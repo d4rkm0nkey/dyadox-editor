@@ -13,6 +13,8 @@ npm run dev:lokal                  # zweite Beispiel-Doku (lokal)
 npm run lokal:reset                # lokale Beispiel-Doku zurücksetzen
 npm run dev:server                   # dritte Beispiel-Doku: Entwurf SuperDoc Server in .NET
 npm run server:reset                 # Server-Doku zurücksetzen
+npm run dev:en                       # englische Beispiel-Doku (examples/en/example-docs)
+npm run dev:en-server                # englische Server-Doku (examples/en/example-docs-server)
 npm run dev:handbuch                 # Handbuch-Wiki (fixtures/handbuch) direkt bearbeiten
 npm test                             # alle Tests (einige brauchen ein Chromium, sonst übersprungen)
 npm run typecheck

@@ -33,6 +33,8 @@
     "lokal:reset": "find ../examples/de/beispiel-doku-lokal -mindepth 1 -delete && cp -r fixtures/beispiel-doku-lokal/. ../examples/de/beispiel-doku-lokal/",
     "dev:server": "DOCS=../examples/de/beispiel-doku-server vite --open",
     "server:reset": "find ../examples/de/beispiel-doku-server -mindepth 1 -delete && cp -r fixtures/beispiel-doku-server/. ../examples/de/beispiel-doku-server/",
+    "dev:en": "DOCS=../examples/en/example-docs vite --open",
+    "dev:en-server": "DOCS=../examples/en/example-docs-server vite --open",
     "build:cli": "esbuild server/cli.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist-cli/superdoc.mjs --log-level=warning --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
     "dev:handbuch": "DOCS=fixtures/handbuch vite --open",
     "paket": "npm run build && npm pack"
