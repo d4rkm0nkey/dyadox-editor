@@ -7,15 +7,15 @@ SuperDoc ist ein Format und ein Werkzeug für technische Doku neben dem Code: Ma
 SuperDoc braucht keine KI. Alles, was ein Agent tun kann, kannst du auch selbst tun, im Editor oder in der Kommandozeile. Wer mit Agenten arbeitet, bekommt dieselben Werkzeuge in einer Form, die Agenten verstehen.
 
 ```markdown
-<!-- Retoure.md -->
-## Retouren-Kontext
+<!-- Ausleihe.md -->
+## Ausleih-Kontext
 
-![Retouren-Kontext](Retoure/kontext.viz)
+![Ausleih-Kontext](Ausleihe/kontext.viz)
 
-Die Gutschrift läuft asynchron, siehe [Gutschrift](Retoure/Gutschrift.md).
+Die Mahnung läuft asynchron, siehe [Mahnwesen](Ausleihe/Mahnwesen.md).
 ```
 
-Die Datei `Retoure/kontext.viz` enthält zum Beispiel ein C4-Diagramm in Kurzschreibweise und, wenn gewünscht, frei gestaltetes HTML daneben. Der Ordner `Retoure/` gehört zur Seite `Retoure.md`. In der App erscheinen beide als **ein** Eintrag, der Seite und Ordner zugleich ist.
+Die Datei `Ausleihe/kontext.viz` enthält zum Beispiel ein C4-Diagramm in Kurzschreibweise und, wenn gewünscht, frei gestaltetes HTML daneben. Der Ordner `Ausleihe/` gehört zur Seite `Ausleihe.md`. In der App erscheinen beide als **ein** Eintrag, der Seite und Ordner zugleich ist.
 
 ## Was SuperDoc für dich prüft
 

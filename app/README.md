@@ -5,17 +5,17 @@
 Technische Doku als Markdown, mit Diagrammen, die als kurzer Text im selben Dokument stehen. Im Text steht, *was* gilt. *Wie* es aussieht, legen Diagrammtypen und ein gemeinsames Theme fest. Alles sind normale Dateien im Repo, neben dem Code. Agenten schreiben die Doku im selben MR wie den Code, und SuperDoc sagt ihnen, ob sie stimmt: Fehler mit Zeile und Vorschlag, Diagramme als Bild mit Layout-Befunden, Seiten, deren Code sich geändert hat. Menschen lesen und korrigieren im Editor.
 
 ```markdown
-## Retouren-Kontext
+## Ausleih-Kontext
 
 <c4-context>
-  Kundin [person]: meldet Rücksendungen an
-  Retourenportal: Anmeldung und Etikett
-  Bestellservice: bucht die Gutschrift
-  Kundin -> Retourenportal: meldet an
-  Retourenportal --> Bestellservice: Retoure eingegangen
+  Leserin [person]: leiht Bücher aus
+  Ausleihportal: Verlängern und Vormerken
+  Katalogservice: verwaltet Bestand und Fristen
+  Leserin -> Ausleihportal: verlängert
+  Ausleihportal --> Katalogservice: Frist verlängert
 </c4-context>
 
-Die Gutschrift läuft asynchron, siehe [Gutschrift](Retoure/Gutschrift.md).
+Die Mahnung läuft asynchron, siehe [Mahnwesen](Ausleihe/Mahnwesen.md).
 ```
 
 In GitLab oder im Terminal bleibt das lesbar. In SuperDoc wird daraus ein gezeichnetes, bearbeitbares Diagramm.
