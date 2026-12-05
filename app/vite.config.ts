@@ -9,7 +9,7 @@ import { initServerLocale } from './server/prefs';
 
 initServerLocale();
 
-const docs = process.env.DOCS ?? path.resolve(__dirname, '../beispiel-doku');
+const docs = process.env.DOCS ?? path.resolve(__dirname, '../examples/de/beispiel-doku');
 
 export default defineConfig({
   // Relative paths: the same frontend runs in the daemon under /p/<project>/

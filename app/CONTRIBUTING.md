@@ -6,7 +6,7 @@ Anleitung für Nutzer: [README.md](README.md). Hier steht, wie man SuperDoc selb
 
 ```bash
 npm install
-npm run dev                          # öffnet ../beispiel-doku auf http://localhost:5180
+npm run dev                          # öffnet ../examples/de/beispiel-doku auf http://localhost:5180
 DOCS=/pfad/zur/doku npm run dev      # eigenen Doku-Ordner öffnen
 npm run beispiel:reset               # Beispiel-Doku auf den Ausgangszustand zurücksetzen
 npm run dev:lokal                  # zweite Beispiel-Doku (lokal)

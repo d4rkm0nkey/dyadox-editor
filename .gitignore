@@ -5,7 +5,7 @@
 /.backup/
 
 # Local examples, not part of the repository
-/beispiel-doku-lokal/
+/examples/de/beispiel-doku-lokal/
 /app/fixtures/beispiel-doku-lokal/
 
 # npm pack output
