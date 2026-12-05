@@ -1,0 +1,339 @@
+<script setup lang="ts">
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
+import { Compartment } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
+import { codeEditor, setLineNumbersHidden } from './cm';
+import { livePreview, refreshBlocks, exportBlock } from './livePreview';
+import { readRole } from './readRole';
+import { attachments, pickAttachments } from './media';
+import { markdownCommands, toggleWrap, toggleLinePrefix, insertLink, insertTable, insertRule, insertCodeBlock, insertBlock } from './mdCommands';
+import { diagramCompletion } from './diagramComplete';
+import { slashSource } from './slashMenu';
+import { codeLangSource } from './codeLangComplete';
+import { linkSource } from './linkComplete';
+import { linkTools } from './brokenLinks';
+import { copyHeadingLink, hasHeadingAt, headingLinkPaste } from './headingLink';
+import { openLinkFrom } from '../ui/linkFix';
+import { copyCodeBlock, codeBlockAt } from './codeBlocks';
+import { rememberView, restoreView } from './viewMemory';
+import { searchMarks, searchHighlight, applyHighlight, clearHighlight, takePendingJump } from './searchMarks';
+import { getCached, setText, subscribe, hasFile, state, updateDocLang } from '../core/store';
+import { openFile, pushViz, pushPlugin, type Entry } from '../ui/nav';
+import { targetAt, type EnterTarget } from './enterTarget';
+import { isPluginTag } from '../core/registry';
+import { resolveLink, join, dirname, stem } from '../core/paths';
+import { pageDir } from '../core/start';
+import { embedLine, createViz } from '../core/ops';
+import { useCommands, commandKeys, shortcut } from '../core/commands';
+import { getSetting, setSetting } from '../core/settings';
+import { focusWanted } from '../ui/regions';
+import DiagramPicker, { type PickMode } from '../ui/DiagramPicker.vue';
+import CmdButton from '../ui/CmdButton.vue';
+import Icon from '../ui/Icon.vue';
+import type { PluginDef } from '../core/registry';
+import { t } from '../core/i18n';
+
+/** What is at the cursor that can be opened? */
+function enterTarget(): EnterTarget | null {
+  if (!ed) return null;
+  const st = ed.view.state;
+  return targetAt(st.doc.toString(), st.selection.main.head, file, isPluginTag);
+}
+
+function enter() {
+  const target = enterTarget();
+  if (!target) return;
+  if (target.kind === 'link') openLink(target.href);
+  else if (target.kind === 'viz') pushViz(target.file);
+  else pushPlugin(file, target.start);
+}
+
+const props = defineProps<{ entry: Entry }>();
+const file = (props.entry as { file: string }).file;
+const host = ref<HTMLElement | null>(null);
+// Mode: edit (live preview), read (without editing aids), text (raw text)
+type Mode = 'edit' | 'read' | 'raw';
+// Settings (core/settings.ts): they also change from the settings dialog while the page is open
+const viewMode = computed<Mode>(() => getSetting('editor.mode'));
+const raw = computed(() => viewMode.value === 'raw');
+const showToolbar = computed(() => getSetting('editor.toolbar'));
+const moreMenu = ref(false);
+const moreWrap = ref<HTMLElement | null>(null);
+// The menu closes on a click elsewhere, on Esc or when the focus leaves it; not when the mouse leaves it,
+// otherwise it closes in the gap between button and menu on the way down
+function closeMoreOutside(e: PointerEvent) {
+  if (moreWrap.value && !moreWrap.value.contains(e.target as Node)) moreMenu.value = false;
+}
+function onMoreFocusOut(e: FocusEvent) {
+  if (!moreWrap.value?.contains(e.relatedTarget as Node | null) && e.relatedTarget) moreMenu.value = false;
+}
+watch(moreMenu, (open) => {
+  if (open) document.addEventListener('pointerdown', closeMoreOutside, true);
+  else document.removeEventListener('pointerdown', closeMoreOutside, true);
+});
+const picker = ref(false);
+const headMenu = ref(false);
+type Width = 'readable' | 'wide' | 'full';
+const WIDTHS: Record<Width, string> = { readable: '760px', wide: '1120px', full: '100%' };
+const WIDTH_LABEL: Record<Width, string> = { readable: t('editor.widthReadable'), wide: t('editor.widthWide'), full: t('editor.widthFull') };
+const width = computed<Width>(() => getSetting('editor.pageWidth'));
+function setWidth(w: Width) {
+  moreMenu.value = false;
+  setSetting('editor.pageWidth', w);
+}
+/** Renderings break out sideways in the reading width, as far as there is room. */
+const bleed = computed(() => width.value === 'readable' ? 'clamp(0px, calc((100cqw - 760px) / 2 - 24px), 220px)' : '0px');
+const mode = new Compartment();
+const readonly = new Compartment();
+const readExt = () => viewMode.value === 'read' ? [EditorView.editable.of(false), EditorView.editorAttributes.of({ class: 'sd-read' }), readRole()] : [];
+// Document language of this page (core/store.ts): set before the editor and its renderings are created.
+// Spell check and hyphenation follow it, not the UI language; it changes when `lang:` is edited.
+updateDocLang(file);
+const langAttr = new Compartment();
+// The name tells screen readers which page this is (the text area otherwise has none)
+const pageName = file.split('/').pop()!.replace(/\.md$/, '');
+const langExt = () => EditorView.contentAttributes.of({ spellcheck: 'true', lang: state.docLang, 'aria-label': t('editor.pageAria', { name: pageName }) });
+watch(() => state.docLang, () => ed?.view.dispatch({ effects: langAttr.reconfigure(langExt()) }));
+const ORIGIN = Symbol('md');
+let ed: ReturnType<typeof codeEditor> | null = null;
+let unsub: (() => void) | null = null;
+let pendingLine: number | null = null;
+
+/** Open a link; anchors jump to the heading, broken links offer the repair (ui/linkFix.ts). */
+function openLink(href: string) {
+  openLinkFrom(file, href);
+}
+
+const lp = () => (raw.value ? [] : livePreview(file, openLink));
+
+onMounted(() => {
+  ed = codeEditor({
+    parent: host.value!,
+    doc: getCached(file) ?? '',
+    lang: 'md',
+    lineNumbers: 'page',
+    placeholder: t('editor.placeholder'),
+    onChange: (doc) => setText(file, doc, ORIGIN),
+    extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), attachments(file), langAttr.of(langExt())],
+  });
+  setLineNumbersHidden(ed.view, viewMode.value === 'read');
+  unsub = subscribe(file, (text, origin) => {
+    if (origin === ORIGIN || !ed) return;
+    ed.set(text);
+  });
+  // Only take the focus if it is nowhere else (e.g. it stays in the file tree when working there)
+  const a = document.activeElement;
+  if (!focusWanted('tree') && (!a || a === document.body || !a.isConnected || a.closest('[data-region="editor"]'))) ed.view.focus();
+  // Match from the search: highlight the matches and jump to the line
+  showHighlight();
+  const jump = takePendingJump(file);
+  if (jump !== null) gotoLine(jump);
+  else if (pendingLine !== null) gotoLine(pendingLine);
+  // Back from a diagram (Esc, breadcrumbs): continue where one was
+  else restoreView(props.entry.id, ed.view);
+  window.addEventListener('sd-plugins-changed', onPlugins);
+});
+function showHighlight() {
+  if (ed) applyHighlight(ed.view, searchHighlight.file === file ? searchHighlight.find : null);
+}
+watch(() => searchHighlight.seq, showHighlight);
+// Show images and attachments again when files appear or disappear (e.g. dropped from outside)
+watch(() => state.files, () => ed?.view.dispatch({ effects: refreshBlocks.of(null) }));
+function onPlugins() { ed?.view.dispatch({ effects: refreshBlocks.of(null) }); }
+onBeforeUnmount(() => { if (ed) rememberView(props.entry.id, ed.view); unsub?.(); ed?.destroy(); window.removeEventListener('sd-plugins-changed', onPlugins); document.removeEventListener('pointerdown', closeMoreOutside, true); });
+
+function setMode(m: Mode) {
+  moreMenu.value = false;
+  setSetting('editor.mode', m);
+  if (m !== 'read') ed?.view.focus();
+}
+// Reconfigure on every change, also when it comes from the settings dialog
+watch(viewMode, (m) => {
+  if (!ed) return;
+  ed.view.dispatch({ effects: [mode.reconfigure(lp()), readonly.reconfigure(readExt())] });
+  setLineNumbersHidden(ed.view, m === 'read');
+});
+function toggleRaw() { setMode(raw.value ? 'edit' : 'raw'); }
+function toggleToolbar() {
+  moreMenu.value = false;
+  setSetting('editor.toolbar', !showToolbar.value);
+}
+
+function gotoLine(n: number) {
+  if (!ed) { pendingLine = n; return; }
+  pendingLine = null;
+  const doc = ed.view.state.doc;
+  const line = doc.line(Math.max(1, Math.min(doc.lines, n)));
+  ed.view.dispatch({ selection: { anchor: line.from }, effects: EditorView.scrollIntoView(line.from, { y: 'start', yMargin: 40 }) });
+  ed.view.focus();
+  // Right after opening the editor is often not measured yet and diagrams above it only grow
+  // while drawing: repeat the jump after layout as long as the cursor is still there.
+  const at = line.from;
+  const again = () => {
+    const v = ed?.view;
+    if (v && v.state.selection.main.head === at) v.dispatch({ effects: EditorView.scrollIntoView(at, { y: 'start', yMargin: 40 }) });
+  };
+  requestAnimationFrame(again);
+  setTimeout(again, 350);
+}
+
+/** Apply a command to the editor; afterwards the focus stays in the text. */
+function cmd(fn: (v: EditorView) => void) {
+  return () => {
+    if (ed) { fn(ed.view); ed.view.focus(); }
+    headMenu.value = false;
+  };
+}
+
+// Definitions and shortcuts: core/commandDefs.ts
+useCommands({
+  'md.bold': cmd((v) => toggleWrap(v, '**')),
+  'md.italic': cmd((v) => toggleWrap(v, '*')),
+  'md.strike': cmd((v) => toggleWrap(v, '~~')),
+  'md.code': cmd(insertCodeBlock),
+  'md.link': cmd(insertLink),
+  'md.paragraph': cmd((v) => toggleLinePrefix(v, 'p')),
+  'md.h1': cmd((v) => toggleLinePrefix(v, 'h1')),
+  'md.h2': cmd((v) => toggleLinePrefix(v, 'h2')),
+  'md.h3': cmd((v) => toggleLinePrefix(v, 'h3')),
+  'md.ul': cmd((v) => toggleLinePrefix(v, 'ul')),
+  'md.ol': cmd((v) => toggleLinePrefix(v, 'ol')),
+  'md.task': cmd((v) => toggleLinePrefix(v, 'task')),
+  'md.quote': cmd((v) => toggleLinePrefix(v, 'quote')),
+  'md.table': cmd(insertTable),
+  'md.rule': cmd(insertRule),
+  'md.insertFile': { run: () => { if (ed) pickAttachments(ed.view, file); }, enabled: () => viewMode.value !== 'read' },
+  'md.diagram': () => { picker.value = true; },
+  'md.toggleRaw': () => toggleRaw(),
+  'md.mode.edit': () => setMode('edit'),
+  'md.mode.read': () => setMode('read'),
+  'md.mode.raw': () => setMode('raw'),
+  'md.toggleToolbar': () => toggleToolbar(),
+  'md.width.readable': () => setWidth('readable'),
+  'md.width.wide': () => setWidth('wide'),
+  'md.width.full': () => setWidth('full'),
+  'md.gotoLine': (n) => gotoLine(Number(n)),
+  'md.clearSearch': { run: clearHighlight, enabled: () => searchHighlight.file === file && !!searchHighlight.find },
+  // Without a target Ctrl+Enter stays with CodeMirror (insert blank line)
+  'md.enter': { run: enter, enabled: () => !!enterTarget() },
+  'md.copyHeadingLink': { run: () => { if (ed) copyHeadingLink(ed.view, file); }, enabled: () => !!ed && hasHeadingAt(ed.view) },
+  'md.copyCode': { run: () => { if (ed) copyCodeBlock(ed.view); }, enabled: () => !!ed && !!codeBlockAt(ed.view.state, ed.view.state.selection.main.head) },
+  'md.fullscreen': { run: () => fullBtn()?.click(), enabled: () => !!fullBtn() },
+  'md.export': { run: () => { exportBlock(activeBlock()!); }, enabled: () => !!activeBlock() },
+  'md.exportSvg': { run: () => { exportBlock(activeBlock()!, 'svg'); }, enabled: () => !!activeBlock() },
+  'md.exportPng': { run: () => { exportBlock(activeBlock()!, 'png'); }, enabled: () => !!activeBlock() },
+  'md.exportJpg': { run: () => { exportBlock(activeBlock()!, 'jpg'); }, enabled: () => !!activeBlock() },
+});
+
+/** Selected rendering (block widget) in the live preview */
+function activeBlock() {
+  return ed?.view.contentDOM.querySelector<HTMLElement>('.cm-lp-active.cm-lp-block') ?? null;
+}
+
+/** Full screen button of the selected rendering in the live preview */
+function fullBtn() {
+  return ed?.view.contentDOM.querySelector<HTMLElement>('.cm-lp-active .cm-lp-bar [data-act="full"]') ?? null;
+}
+
+async function onPick(v: { def: PluginDef | null; template: string; mode: PickMode; name: string }) {
+  picker.value = false;
+  if (!ed) return;
+  if (v.mode === 'inline') {
+    insertBlock(ed.view, v.template);
+    return;
+  }
+  const p = await createViz(pageDir(file), v.name, v.template);
+  insertBlock(ed.view, embedLine(file, p, v.def?.title ?? stem(p)));
+}
+</script>
+
+<template>
+  <div class="md" :class="{ reading: viewMode === 'read' }" data-scope="editor.md">
+    <Teleport to="#sd-bar-tools">
+      <CmdButton cmd="md.diagram" class="icon-btn" :label="t('editor.insertView')" keep-focus><Icon name="plus" /></CmdButton>
+      <div class="modes" role="group" :aria-label="t('editor.viewModes')">
+        <CmdButton cmd="md.mode.edit" :label="t('common.edit')" :class="{ on: viewMode === 'edit' }" :aria-pressed="viewMode === 'edit'">{{ t('common.edit') }}</CmdButton>
+        <CmdButton cmd="md.mode.read" :label="t('editor.modeRead')" :class="{ on: viewMode === 'read' }" :aria-pressed="viewMode === 'read'">{{ t('editor.modeRead') }}</CmdButton>
+        <CmdButton cmd="md.mode.raw" :label="t('editor.modeRawLabel')" :class="{ on: viewMode === 'raw' }" :aria-pressed="viewMode === 'raw'">{{ t('editor.modeRaw') }}</CmdButton>
+      </div>
+      <CmdButton cmd="app.print" class="icon-btn" :label="t('editor.print')"><Icon name="printer" /></CmdButton>
+      <div ref="moreWrap" class="more-wrap" @keydown.esc.stop="moreMenu = false" @focusout="onMoreFocusOut">
+        <button class="icon-btn" :class="{ on: moreMenu }" :title="t('editor.moreSettings')" aria-haspopup="menu" :aria-expanded="moreMenu" @click="moreMenu = !moreMenu"><Icon name="more" /></button>
+        <div v-if="moreMenu" class="more-menu" role="menu">
+          <div class="mm-title">{{ t('editor.pageWidth') }}</div>
+          <button v-for="(_, w) in WIDTHS" :key="w" role="menuitemradio" :aria-checked="width === w" @click="setWidth(w)">
+            <span>{{ WIDTH_LABEL[w] }}</span><Icon v-if="width === w" name="check" :size="15" />
+          </button>
+          <hr />
+          <button role="menuitemcheckbox" :aria-checked="showToolbar" @click="toggleToolbar">
+            <span>{{ t('editor.showToolbar') }}</span><Icon v-if="showToolbar" name="check" :size="15" />
+          </button>
+        </div>
+      </div>
+    </Teleport>
+    <div v-if="showToolbar && viewMode !== 'read'" class="fmt">
+      <div class="dd">
+        <button class="tb wide" :title="t('editor.headingMenuTitle', { from: shortcut('md.paragraph'), to: shortcut('md.h3') })" @mousedown.prevent @click="headMenu = !headMenu">
+          <Icon name="type" :size="15" /> {{ t('editor.paragraph') }} <Icon name="chevron-down" :size="13" />
+        </button>
+        <div v-if="headMenu" class="menu" @mouseleave="headMenu = false">
+          <CmdButton cmd="md.paragraph" keep-focus kbd />
+          <CmdButton cmd="md.h1" class="h1" keep-focus kbd />
+          <CmdButton cmd="md.h2" class="h2" keep-focus kbd />
+          <CmdButton cmd="md.h3" class="h3" keep-focus kbd />
+        </div>
+      </div>
+      <span class="div" />
+      <CmdButton cmd="md.bold" class="tb" keep-focus><Icon name="bold" /></CmdButton>
+      <CmdButton cmd="md.italic" class="tb" keep-focus><Icon name="italic" /></CmdButton>
+      <CmdButton cmd="md.strike" class="tb" keep-focus><Icon name="strike" /></CmdButton>
+      <CmdButton cmd="md.code" class="tb" keep-focus><Icon name="code" /></CmdButton>
+      <CmdButton cmd="md.link" class="tb" keep-focus><Icon name="link" /></CmdButton>
+      <span class="div" />
+      <CmdButton cmd="md.ul" class="tb" keep-focus><Icon name="list" /></CmdButton>
+      <CmdButton cmd="md.ol" class="tb" keep-focus><Icon name="list-ordered" /></CmdButton>
+      <CmdButton cmd="md.task" class="tb" keep-focus><Icon name="list-checks" /></CmdButton>
+      <CmdButton cmd="md.quote" class="tb" keep-focus><Icon name="quote" /></CmdButton>
+      <span class="div" />
+      <CmdButton cmd="md.table" class="tb" keep-focus><Icon name="table" /></CmdButton>
+      <CmdButton cmd="md.rule" class="tb" keep-focus><Icon name="minus" /></CmdButton>
+      <CmdButton cmd="md.insertFile" class="tb" keep-focus><Icon name="paperclip" /></CmdButton>
+    </div>
+    <div ref="host" class="host" :style="{ '--sd-page-width': WIDTHS[width], '--sd-bleed': bleed }" />
+    <DiagramPicker v-if="picker" :modes="['inline', 'file']" :hint="t('editor.pickerHint', { dir: pageDir(file) })" @choose="onPick" @close="picker = false; ed?.view.focus()" />
+  </div>
+</template>
+
+<style scoped>
+.md { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.host { flex: 1; min-height: 0; overflow: hidden; container-type: inline-size; }
+.host :deep(.cm-editor) { height: 100%; }
+.fmt { display: flex; align-items: center; gap: 1px; padding: 4px 12px; border-bottom: 1px solid var(--ui-border); flex-wrap: wrap; animation: sd-fade var(--ui-med); }
+.div { width: 1px; height: 18px; background: var(--ui-border-strong); margin: 0 6px; }
+.tb { display: inline-grid; place-items: center; border: 0; background: none; width: 30px; height: 30px; border-radius: var(--ui-r-s); cursor: pointer;
+  color: var(--ui-muted); transition: background var(--ui-fast), color var(--ui-fast); }
+.tb.wide { display: inline-flex; gap: 6px; width: auto; padding: 0 8px; font-size: 13px; }
+.tb:hover { background: var(--ui-hover); color: var(--ui-text); }
+.dd { position: relative; }
+.menu { position: absolute; top: 100%; left: 0; z-index: 30; display: flex; flex-direction: column; background: var(--ui-raised); border-radius: var(--ui-r-l);
+  padding: 4px; margin-top: 4px; width: 240px; box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-med); }
+.menu button { border: 0; background: none; text-align: left; padding: 6px 8px; border-radius: var(--ui-r-s); cursor: pointer; display: flex;
+  justify-content: space-between; align-items: center; gap: 12px; }
+.menu button:hover { background: var(--ui-hover); }
+.menu .h1 { font-size: 18px; font-weight: 700; } .menu .h2 { font-size: 16px; font-weight: 650; } .menu .h3 { font-size: 14px; font-weight: 650; }
+/* Parts in the header bar (via teleport) */
+.modes { display: flex; background: var(--ui-hover); border-radius: var(--ui-r-m); padding: 2px; margin: 0 4px; }
+.modes button { border: 0; background: none; padding: 3px 10px; border-radius: var(--ui-r-s); color: var(--ui-muted); font-size: 12.5px; cursor: pointer;
+  transition: background var(--ui-fast), color var(--ui-fast); }
+.modes button:hover { color: var(--ui-text); }
+.modes button.on { background: var(--ui-raised); color: var(--ui-text); font-weight: 500; box-shadow: var(--ui-shadow-1); }
+.more-wrap { position: relative; }
+.more-menu { position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 50; width: 220px; display: flex; flex-direction: column; background: var(--ui-raised);
+  border-radius: var(--ui-r-l); padding: 4px; box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-med); }
+.more-menu button { border: 0; background: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: var(--ui-r-s);
+  cursor: pointer; text-align: left; }
+.more-menu button:hover { background: var(--ui-hover); }
+.more-menu .sd-icon { color: var(--ui-accent); }
+.mm-title { font-size: 11.5px; font-weight: 500; color: var(--ui-faint); padding: 6px 8px 2px; }
+.more-menu hr { border: 0; border-top: 1px solid var(--ui-border); margin: 4px 0; }
+</style>

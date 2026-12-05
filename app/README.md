@@ -1,0 +1,154 @@
+# SuperDoc
+
+**Doku, die dein KI-Agent schreibt, prüft und aktuell hält.**
+
+Technische Doku als Markdown, mit Diagrammen, die als kurzer Text im selben Dokument stehen. Im Text steht, *was* gilt. *Wie* es aussieht, legen Diagrammtypen und ein gemeinsames Theme fest. Alles sind normale Dateien im Repo, neben dem Code. Agenten schreiben die Doku im selben MR wie den Code, und SuperDoc sagt ihnen, ob sie stimmt: Fehler mit Zeile und Vorschlag, Diagramme als Bild mit Layout-Befunden, Seiten, deren Code sich geändert hat. Menschen lesen und korrigieren im Editor.
+
+```markdown
+## Retouren-Kontext
+
+<c4-context>
+  Kundin [person]: meldet Rücksendungen an
+  Retourenportal: Anmeldung und Etikett
+  Bestellservice: bucht die Gutschrift
+  Kundin -> Retourenportal: meldet an
+  Retourenportal --> Bestellservice: Retoure eingegangen
+</c4-context>
+
+Die Gutschrift läuft asynchron, siehe [Gutschrift](Retoure/Gutschrift.md).
+```
+
+In GitLab oder im Terminal bleibt das lesbar. In SuperDoc wird daraus ein gezeichnetes, bearbeitbares Diagramm.
+
+## In 5 Minuten
+
+Voraussetzung: Node.js ab 20 und ein Chrome, Edge oder Chromium. Der Browser dient als App-Fenster und zum Zeichnen von Bildern.
+
+```bash
+npm install -g superdoc
+
+cd mein-service
+superdoc init          # legt docs/ an: Startseite, Diagrammtypen, theme.css, AGENTS.md
+superdoc               # öffnet docs/ in einem eigenen Fenster
+```
+
+**Zum Kennenlernen:** `superdoc handbuch` legt das Handbuch unter `~/SuperDoc-Handbuch` an und öffnet es. Es zeigt jede Darstellungsart mit Beispiel und erklärt das Anpassen.
+
+**Erstes Diagramm:** In der App **＋ Diagramm** wählen, einen Typ aussuchen, **In den Text**. Dann die Kurzschreibweise ändern oder in der Vorschau Elemente ziehen, verbinden und beschriften. Gespeichert wird automatisch, in die Markdown-Datei.
+
+**Prüfen:** `superdoc check` findet kaputte Links, unbekannte Komponenten, falsche Attribute und Fehler in der Kurzschreibweise, mit Zeile und Vorschlag.
+
+**Mermaid:** Vorhandene ` ```mermaid `-Blöcke zeigt SuperDoc im eigenen Stil an, `superdoc check` meldet sie, und `superdoc convert --write` oder der Knopf unter dem Diagramm wandelt sie um. Bisher für `flowchart`, andere Typen bleiben Codeblöcke.
+
+## Befehle
+
+```bash
+superdoc [ordner]                    # Doku öffnen (Standard: docs/ im Git-Root, sonst der aktuelle Ordner)
+superdoc handbuch                    # Handbuch anlegen und öffnen
+superdoc init [ordner]               # Doku einrichten; --templates entscheidung,besprechung oder keine
+superdoc status | superdoc stop      # Hintergrundprozess anzeigen / beenden
+
+superdoc check [ordner|datei]        # prüfen; --json für Agenten, --changed nur Geändertes seit dem Ziel-Branch
+superdoc check --format gitlab --output gl-code-quality-report.json   # auch: sarif, junit
+superdoc check --fix                 # Status abgelöster Entscheidungen auf „abgelöst“ setzen
+superdoc docs [--check]              # AGENTS.md aus den Diagrammtypen erzeugen bzw. prüfen
+
+superdoc new <vorlage> "Titel"       # Seite aus templates/<vorlage>.md, z. B. superdoc new entscheidung "Pulsar statt Kafka"
+superdoc new … --supersedes <seite>  # neue Entscheidung löst eine alte ab, deren Status wird gesetzt
+superdoc adr import <ordner> [--write]  # ADRs von adr-tools: Status und Datum in den Seitenkopf übernehmen
+
+superdoc render <datei> [--block n]  # Seite oder Diagramm als PNG, mit Befunden: Überlappung, abgeschnitten, zu breit, Kontrast
+superdoc diff [ordner] [--base ref]  # Diagramme vorher/nachher seit dem Ziel-Branch, Liste und Bilder für den MR
+superdoc drift [ordner] [--fix]      # Seiten, deren Code sich geändert hat, ohne dass die Seite angepasst wurde
+superdoc build [ordner] --out public # statische Seite mit Navigation, dazu llms.txt und llms-full.txt
+superdoc mcp [ordner] [--read-only] # MCP-Server für KI-Clients (stdio)
+superdoc convert [ordner|datei] [--write]  # Mermaid-Blöcke in SuperDoc-Diagramme umwandeln (flowchart → flow)
+```
+
+`superdoc --help` zeigt alle Optionen. `render`, die Bilder von `diff` und das HTML von `build` brauchen einen Chromium-Browser. Findet SuperDoc keinen, hilft `SUPERDOC_RENDER_BROWSER=/pfad/zum/browser` oder `npx playwright install chromium-headless-shell`.
+
+## In der Pipeline
+
+Vorlagen liegen im Paket unter `ci/` (`npm root -g` zeigt, wo):
+
+| Vorlage | Was sie tut |
+|---|---|
+| `superdoc.gitlab-ci.yml` | per `include:` einbinden. Im MR: Befunde von `check` und `drift` als Code-Quality-Hinweise im Diff, Diagramm-Änderungen vorher/nachher als Artefakt oder Kommentar. Auf dem Standard-Branch: alles prüfen. |
+| `superdoc.github-workflow.yml` | dasselbe für GitHub Actions, Befunde als SARIF |
+| `superdoc-pages.gitlab-ci.yml`, `superdoc-pages.github-workflow.yml` | Doku als statische Seite auf GitLab oder GitHub Pages |
+| `pre-commit` | Git-Hook: prüft vor jedem Commit, was sich geändert hat |
+
+## Mit KI-Agenten
+
+- `superdoc init` legt eine `AGENTS.md` an: Regeln und alle Diagrammtypen mit Attributen und Beispiel. Codex, Cursor, Copilot und Claude lesen sie.
+- Für Claude Code gibt es ein Plugin mit Anleitung, Prüfung nach jeder Änderung und Befehlen wie `/superdoc:aktualisieren` (Doku an Code-Änderungen anpassen). Installation siehe `plugin/README.md` im Repo.
+- Entscheidungen (ADRs): Vorlagen in `templates/`, `superdoc new` zum Anlegen, `<page-list>` als Übersicht, Status und „abgelöst durch“ oben auf der Seite. Das Handbuch zeigt es auf der Seite „Entscheidungen und Vorlagen“.
+- Agenten prüfen ihre Arbeit selbst: `check --json` für Fehler, `render` für das Bild, `diff` für die Zusammenfassung, `drift` für Seiten, die zum geänderten Code gehören.
+
+### MCP-Server
+
+`superdoc mcp <ordner>` macht die Doku für jeden MCP-Client zugänglich, auch für solche ohne Dateizugriff wie Claude Desktop. Der Agent sucht und liest gezielt (`search_pages`, `get_outline`, `read_section`), ändert einzelne Stellen (`replace_text`, `replace_section`, `insert_text`, `create_page`) und bekommt nach jeder Änderung die Befunde von `check` zurück. `render` liefert Seite oder Diagramm als Bild mit Layout-Befunden, `get_component_docs` die Diagrammtypen der Doku. Mit `--read-only` nur lesen, prüfen und rendern. Änderungen landen direkt in den Dateien, eine offene App zeigt sie sofort.
+
+Claude Code:
+
+```bash
+claude mcp add superdoc -- superdoc mcp /pfad/zur/doku
+```
+
+Claude Desktop und andere Clients (`claude_desktop_config.json` oder die Datei des Clients):
+
+```json
+{
+  "mcpServers": {
+    "superdoc": { "command": "superdoc", "args": ["mcp", "/pfad/zur/doku"] }
+  }
+}
+```
+
+Ohne Ordner nimmt der Server die Doku über dem Startordner. Clients starten Server oft im Home-Ordner, deshalb den Ordner besser immer angeben.
+
+## Skripte und Vertrauen
+
+Eine Doku darf eigenes HTML, CSS und JavaScript enthalten. JavaScript läuft aber erst, wenn du dem Ordner vertraust: Ein Skript in der App könnte Dateien lesen und ändern, und ein fremdes, frisch geklontes Repo soll das nicht unbemerkt tun. Ohne Freigabe zeigt SuperDoc die Darstellung ohne Skript und einen Knopf **Diesem Ordner vertrauen**. Die Freigabe steht in deinen Einstellungen, nicht in der Doku. Entziehen über die Befehlspalette (<kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>P</kbd>, „Ordner nicht mehr vertrauen“).
+
+## Bedienung in 2 Minuten
+
+| Ich will … | So geht's |
+|---|---|
+| eine Seite schreiben | Seite links anklicken und tippen. Markdown-Zeichen sieht man nur in der Zeile mit dem Cursor. Gespeichert wird automatisch. |
+| einen Link öffnen | Strg/⌘ + Klick |
+| Text formatieren | Werkzeugleiste oben (Überschrift, Fett, Listen, Tabelle …) oder Text markieren → Menü erscheint. Kürzel: <kbd>Strg</kbd>+<kbd>B</kbd>/<kbd>I</kbd>/<kbd>K</kbd>, <kbd>Strg</kbd>+<kbd>1</kbd>–<kbd>3</kbd> Überschriften |
+| ein Diagramm einfügen | **＋ Diagramm**: alle Typen mit Beschreibung, Vorschau und Spickzettel; dann **In den Text** oder **Als eigene Datei** (landet in `Seite/name.viz`) |
+| Diagramm-Code schreiben | Vorschläge kommen beim Tippen: nach `<` die Komponenten, im Tag die Attribute und Werte, im Diagramm Element-Namen, Pfeile und Tags in `[…]`. <kbd>Strg</kbd>+<kbd>Leertaste</kbd> öffnet sie jederzeit, <kbd>Tab</kbd> oder <kbd>Enter</kbd> übernimmt. |
+| eine Darstellung bearbeiten | Maus über die Darstellung → **✎ Bearbeiten** |
+| den Rohtext eines Blocks sehen | Maus über die Darstellung → **</> Quelltext** |
+| im Diagramm ein Element anlegen | **＋ Element**, rechts benennen. In der Vorschau neben dem Code: **＋ Element** über dem Diagramm oder Doppelklick auf eine freie Stelle, dann Name und Beschreibung eingeben. In einer Gruppe landet es in der Gruppe; ist ein Element markiert, wird das neue damit verbunden. |
+| ein Element umbenennen oder löschen | In der Vorschau neben dem Code: Doppelklick auf das Element (oder markieren und <kbd>Enter</kbd>), Löschen im Dialog oder mit <kbd>Entf</kbd>. |
+| zwei Elemente verbinden | Element anklicken, den blauen Punkt auf ein anderes Element ziehen (auch in der Vorschau neben dem Code) |
+| eine Verbindung beschriften oder löschen | In der Vorschau neben dem Code: Linie oder Beschriftung doppelt anklicken (oder anklicken und <kbd>Enter</kbd>); löschen im Dialog oder mit <kbd>Entf</kbd>. Nach dem Verbinden fragt der Dialog gleich nach der Beschriftung. |
+| ein Element verschieben | Ziehen, im Graph-Editor oder direkt in der Vorschau neben dem Code. Die Position wird gemerkt (📌), **Position lösen** gibt sie frei: im Graph-Editor, in der Vorschau im Dialog des Elements oder mit <kbd>P</kbd> (<kbd>Umschalt</kbd>+<kbd>P</kbd> löst alle). Linien weichen den anderen Kästen aus. |
+| eigenes HTML in ein Element | Doppelklick auf das Element oder **＋ HTML-Inhalt** |
+| eine Ebene zurück | <kbd>Esc</kbd> oder Brotkrumen oben |
+| mehrere Elemente markieren | Umschalt/Strg + Klick, Rahmen auf freier Fläche ziehen oder <kbd>Strg</kbd>+<kbd>A</kbd>. Ziehen, Pfeiltasten (mit Umschalt größere Schritte) und <kbd>Entf</kbd> wirken auf alle. |
+| eine Seite als PDF speichern | <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> oder Drucker-Knopf oben; mit Unterseiten als ein Dokument mit Inhaltsverzeichnis. Im Baum: **⋯ → Als PDF …** |
+| rückgängig / wiederholen | <kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Strg</kbd>+<kbd>Y</kbd> oder ↶ ↷ oben rechts, gilt für alle Editoren und Dateien |
+| Seite anlegen, umbenennen, löschen | **⋯** am Eintrag im Baum (oder Rechtsklick). Ordner und Links ziehen mit. |
+| Seite verschieben | Eintrag im Baum auf eine andere Seite oder einen Ordner ziehen |
+| neuen Diagrammtyp anlegen | **+ Diagrammtyp** unten im Baum (oder im Auswahl-Dialog **🧩 Neuer Typ**). Es öffnet sich die Werkstatt mit einer kommentierten Vorlage. |
+| vorhandenen Typ anpassen | Auswahl-Dialog → Typ wählen → **✎ Typ anpassen**. Es entsteht eine Kopie in `components/`, die den mitgelieferten Typ ersetzt; Löschen stellt ihn wieder her. |
+
+## Hintergrundprozess und Einstellungen
+
+Der erste Aufruf von `superdoc` startet einen Hintergrundprozess auf `127.0.0.1:5180` (`SUPERDOC_PORT`), jeder weitere meldet nur das Projekt an. Er nimmt nur Anfragen von diesem Rechner an und verlangt eine Anmeldung, die nur der Befehl `superdoc` vergibt. Das Fenster ist Chrome, Edge oder Chromium im App-Modus (`SUPERDOC_BROWSER`), sonst der Standardbrowser. Ohne offenes Fenster beendet sich der Prozess nach einer Minute. Protokoll: `~/.local/state/superdoc/daemon.log`.
+
+| Datei | Inhalt |
+|---|---|
+| `~/.config/superdoc/settings.json` | Einstellungen (Vim, Tastaturlayout, Ansicht, KI-Modus …), auch von Hand bearbeitbar |
+| `~/.config/superdoc/keybindings.json` | eigene Tastenkürzel |
+| `~/.config/superdoc/ai.json` | Verbindung zur eigenen KI (mit Schlüssel, nur für den Nutzer lesbar) |
+| `~/.local/state/superdoc/state.json` | was sich die App projektübergreifend merkt |
+| `~/.local/state/superdoc/projects/*.json` | was sich die App je Doku-Ordner merkt (aufgeklappte Ordner, zuletzt geöffnet, Vertrauen) |
+
+## Mitarbeiten und Lizenz
+
+Das Dateiformat ist festgeschrieben, damit eine Doku mit jeder künftigen Version gleich aussieht: [FORMAT.md](FORMAT.md). Bauen, Testen und Aufbau des Codes: [CONTRIBUTING.md](CONTRIBUTING.md). Lizenz: Apache License 2.0, siehe `LICENSE` und `NOTICE`.

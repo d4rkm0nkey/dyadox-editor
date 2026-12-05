@@ -1,0 +1,297 @@
+# Format 1
+
+Diese Seite legt fest, wie eine SuperDoc-Doku auf der Platte aussieht. Was hier steht, liest jede künftige Version von SuperDoc unverändert und mit derselben Bedeutung. Die Musterdoku `fixtures/format-1/` enthält jede Regel mindestens einmal. Der Test `tests/format.test.ts` prüft bei jeder Änderung am Code, dass sie fehlerfrei und gleich gelesen wird.
+
+Nicht zum Format gehören Einstellungen und App-Zustand (`~/.config/superdoc`, `~/.local/state/superdoc`) sowie der Ordner `.superdoc/` mit Erzeugtem wie Bildern von `diff` oder dem Ergebnis von `build`.
+
+## Versprechen
+
+**Erlaubt ohne neue Formatversion.** Diese Änderungen lassen alte Dateien unverändert gültig und gleichbedeutend:
+
+- neue Diagrammtypen, neue Attribute und neue Werte
+- neue Felder in Beschreibungsdateien und neue Schlüssel im Seitenkopf
+- neue Platzhalter-Filter und neue Theme-Variablen
+
+**Formatbruch.** Diese Änderungen brauchen eine neue Formatversion:
+
+- etwas entfernen oder umbenennen
+- die Bedeutung einer vorhandenen Schreibweise ändern
+- etwas zur Pflicht machen, das bisher freiwillig war
+
+Kommt es dazu, kennzeichnen sich neue Dateien mit `format: 2`. SuperDoc liest Format 1 dann weiter oder bringt eine Umstellung mit.
+
+**Formatversion.** Alles ohne Angabe ist Format 1. Die Angabe steht im Seitenkopf einer Seite oder oben in einer Beschreibungsdatei: `format: 1`. Verlangt eine Datei eine neuere Version, als die installierte kennt, meldet `superdoc check` den Fehler `format-newer`, statt die Datei still falsch zu lesen.
+
+**Mitgelieferte Typen.** Die Diagrammtypen, die `superdoc init` nach `components/` kopiert, sind Dateien der Doku, kein fester Teil des Programms. Eine Doku behält ihre Kopie, auch wenn spätere Versionen andere Vorlagen mitbringen. Fest eingebaut sind nur `<code-file>` und die Verhalten, auf die `extends:` verweist (siehe unten).
+
+## Ordner
+
+| Pfad | Bedeutung |
+|---|---|
+| `README.md` | Startseite |
+| `README/` | Unterseiten und Dateien der Startseite |
+| `X.md` und `X/` | Seite `X` und ihr Ordner: Unterseiten, Darstellungen, Bilder, Anhänge. In der App ein Eintrag. Ein Ordner ohne `X.md` ist ein reiner Ordner. |
+| `*.viz` | Darstellung zum Einbetten, keine eigene Seite |
+| `<darstellung>/layout.json` | gespeicherte Positionen zu `<darstellung>.viz` |
+| `components/**/*.plugin.yaml` | Diagrammtypen. Unterordner sind frei wählbar, Namen gelten über alle Ordner hinweg. |
+| `templates/*.md` | Seitenvorlagen: Seiten mit dem Schlüssel `template:` im Seitenkopf, siehe unten. Sie erscheinen nicht in Navigation und statischem Build. |
+| `theme.css` | eigenes Aussehen über Theme-Variablen |
+| `superdoc.yaml` | Einstellungen der Doku. Bisher nur `lang:`, die Doku-Sprache, siehe [Sprache](#sprache-und-schlüsselwörter). |
+| `AGENTS.md` | von `superdoc docs` erzeugt, Abschnitt zwischen `<!-- superdoc:begin -->` und `<!-- superdoc:end -->` |
+
+Übergangen werden `.git`, `node_modules`, `.obsidian`, `.trash`, `.superdoc`, `AGENTS.md` und `CLAUDE.md`.
+
+**Reihenfolge.** Die Reihenfolge der Einträge steht im Seitenkopf der Seite, der sie gehören: `order: [Retoure, Betrieb, "Name, mit Komma"]`. Bei Einträgen im Doku-Ordner selbst ist das `README.md`. Einträge ohne Angabe folgen danach: Seiten und Ordner, dann Darstellungen, dann Dateien, jeweils alphabetisch.
+
+## Seiten
+
+Eine Seite ist CommonMark mit Tabellen und HTML. Ein Absatz steht in einer Zeile. `superdoc check` warnt bei Zeilenumbrüchen mitten im Satz.
+
+**Seitenkopf.** Der Seitenkopf ist YAML zwischen zwei Zeilen `---` ganz am Anfang. Bekannt sind:
+
+| Schlüssel | Bedeutung |
+|---|---|
+| `format` | Formatversion, siehe oben |
+| `lang` | Sprache der Seite, z. B. `de` oder `en`, wenn sie von der Doku abweicht, siehe [Sprache](#sprache-und-schlüsselwörter) |
+| `order` | Reihenfolge der Unterseiten |
+| `covers` | Code, den die Seite beschreibt: ein Muster oder eine Liste, relativ zum Git-Root, z. B. `src/Retoure/**`. Gilt für `superdoc drift`. |
+| `status` | freies Wort, z. B. `proposed`, `accepted`, `superseded` (deutsch `vorgeschlagen`, `angenommen`, `abgelöst`). Abgelöste, veraltete und abgelehnte Seiten meldet `superdoc drift` nicht mehr. |
+| `supersedes` | Seite oder Liste von Seiten, die diese ablöst, relativ zur Seite: `supersedes: [0002-kafka.md]` |
+| `properties` | `false` blendet die Eigenschaften-Leiste über der Seite aus |
+| `template` | nur in `templates/`: macht die Seite zur Vorlage, siehe unten |
+
+Andere Schlüssel sind erlaubt. Sie erscheinen in der Eigenschaften-Leiste über der Seite und als Spalten in `<page-list>`.
+
+**Pfade im Seitenkopf.** Ein Wert, der auf `.md` endet (allein oder in einer Liste), ist ein Link auf eine Seite, relativ zur Seite und ohne Prozent-Kodierung. `superdoc check` meldet ihn, wenn die Seite fehlt (`frontmatter-link`), und beim Umbenennen passt SuperDoc ihn an. Ausgenommen sind `covers` und `order`.
+
+**Seitenvorlagen.** Eine Seite in `templates/` mit dem Schlüssel `template:` ist eine Vorlage. Der Dateiname ohne `.md` ist ihr Name für `superdoc new <name>`.
+
+```yaml
+template:
+  title: Entscheidung (ADR)        # Name im Dialog
+  description: …                   # Beschreibung im Dialog und in AGENTS.md
+  folder: Entscheidungen           # vorgeschlagener Zielordner
+  name: "{{number}}-{{title|slug}}" # Muster für den Dateinamen ohne .md
+  digits: 4                        # Stellen der Nummer
+```
+
+Alle Felder sind freiwillig. Beim Anlegen fällt `template:` weg, der Rest der Seite wird übernommen. Platzhalter in Seitenkopf und Text: `{{title}}`, `{{number}}` (höchste Zahl am Anfang der Dateinamen im Zielordner plus 1), `{{date}}` (`JJJJ-MM-TT`), `{{author}}` (Name aus der Git-Konfiguration). Filter: `|slug` (für Dateinamen), `|number` (ohne führende Nullen), `|lower`, `|upper`. Die deutschen Formen `{{titel}}`, `{{nummer}}`, `{{datum}}`, `{{autor}}`, `|zahl`, `|klein`, `|gross` gelten weiter. Groß- und Kleinschreibung spielt keine Rolle. Ein Platzhalter, der außerhalb von `templates/` stehen bleibt, ist ein Fehler (`template-placeholder`).
+
+**Links** sind relativ zur Seite: `[Gutschrift](Retoure/Gutschrift.md)`. Ein Anker zeigt auf eine Überschrift, gebildet wie bei GitLab: klein, Satzzeichen weg, Leerraum wird `-`, Umlaute bleiben (`## Größe & Gewicht` → `#größe-gewicht`). Gibt es dieselbe Überschrift mehrmals, bekommt sie `-1`, `-2` … angehängt.
+
+**Bilder und Anhänge** liegen im Ordner der Seite. Ein Bild in einer eigenen Zeile darf eine Breite im Titel haben: `![Etikett](Retoure/etikett.png "=200 Etikett zum Ausdrucken")`. Erlaubt sind `=200`, `=200px` und `=50%`, Text danach ist der Titel. Ein Link auf eine Datei, die keine Seite ist, allein in einer Zeile, wird als Anhang gezeigt.
+
+**Videos und Audio** aus dem Seitenordner bettet man wie Bilder ein: `![Einrichtung](Retoure/einrichtung.mp4 "=600")`. Daraus wird ein Player, auch in GitLab. Abspielbar sind `.mp4`, `.m4v`, `.webm`, `.mov` und `.ogv` sowie `.mp3`, `.m4a`, `.wav`, `.ogg`, `.oga`, `.opus` und `.flac`. Als Link (`[Einrichtung](Retoure/einrichtung.mp4)`) bleibt es eine Anhang-Karte, mitten im Satz ein Link zum Abspielen. Beim Drucken erscheint statt des Players eine Karte mit dem Pfad.
+
+**Videos bei YouTube und Vimeo** stehen als Link allein in einer Zeile: die Adresse selbst, `<https://youtu.be/…>` oder `[Titel](https://www.youtube.com/watch?v=…)`. Daraus wird eine Karte mit Abspielknopf, Breite wie bei Bildern über den Titel (`"=400"`). Bis zum Klick lädt die Seite nichts von YouTube oder Vimeo. Erst dann kommt der Player, von `youtube-nocookie.com` bzw. von Vimeo mit `dnt=1`. Eine Startzeit (`?t=90`, `&t=1m30s`) gilt mit. Ohne JavaScript (statischer Build), im Druck und in GitLab ist es ein Link auf das Video.
+
+**Code-Blöcke** haben nach der Sprache optionale Angaben: ` ```cs title="Program.cs" {2,4-6} lines collapse=false`.
+
+- `title` (auch `file`, `filename`): Kopfzeile
+- `{…}`: markierte Zeilen
+- `lines`: Zeilennummern
+- `collapse`: eingeklappt
+- ` ```diff ts` färbt `+` und `-` am Zeilenanfang, mit Hervorhebung für TypeScript
+
+Ab 16 Zeilen sind Blöcke ohne Angabe eingeklappt und nummeriert. Unbekannte Angaben werden übergangen.
+
+**Einklappbare Abschnitte** sind HTML-`<details>` mit `<summary>` als Zeile, die Leser sehen. Der Inhalt ist Markdown und darf Komponenten, Codeblöcke und weitere Abschnitte enthalten:
+
+```markdown
+<details>
+<summary>Vollständige Fehlerliste</summary>
+
+| Code | Bedeutung |
+|---|---|
+| 404 | Nicht gefunden |
+
+</details>
+```
+
+- Der Abschnitt ist eingeklappt. Mit `<details open>` ist er anfangs aufgeklappt.
+- `</details>` steht allein in einer Zeile. Nach der Kopfzeile kommt eine Leerzeile, sonst zeigen GitLab und GitHub den Inhalt als Rohtext. `superdoc check` meldet beides, ebenso einen Abschnitt ohne `<summary>`.
+- `<summary>` ist reiner Text, kein Markdown.
+- Steht alles in einer Zeile (`<details><summary>A</summary>kurz</details>`), ist es ein gewöhnlicher HTML-Block.
+- Beim Drucken und als PDF sind alle Abschnitte aufgeklappt. Die Suche findet auch eingeklappten Text und klappt den Abschnitt beim Sprung auf.
+
+Für Zusatzmaterial gedacht (lange Listen, Logs, Herleitungen), nicht für Aussagen, die jeder lesen muss: Eingeklappter Text wird selten gelesen.
+
+## Komponenten
+
+Eine Komponente ist ein HTML-Tag, dessen Name ein Diagrammtyp ist: `<flow>`, `<c4-context>`, `<kpi>`. Das schließende Tag ist Pflicht, außer bei `<code-file>`. Der Inhalt wird nicht als Markdown gelesen, sondern unverändert an den Typ übergeben, ohne die gemeinsame Einrückung. Komponenten dürfen in Seiten und in `.viz`-Dateien stehen, in HTML und in anderen Komponenten, die HTML als Inhalt haben (`<columns>`, `<card>`, `<board>`, Bausteine mit `{{content}}`).
+
+**Attribute** stehen in der Beschreibung des Typs. Zusätzlich sind diese HTML-Attribute immer erlaubt:
+
+- `id`, `class`, `style`, `title`, `hidden`, `lang`, `dir`, `slot`, `tabindex`, `role`
+- `data-*` und `aria-*`
+
+**`id`** benennt eine Komponente. Positionen in `layout.json` hängen an ihr. Verschiebt man in der App ein Element, legt SuperDoc die `id` selbst an (`flow-1`, …).
+
+**Wo eine Komponente steht, ist eine Komponente.** Ausnahme: Code-Blöcke, Inline-Code und der Seitenkopf. Soll ein Tag als Text erscheinen, gehört es in Backticks.
+
+**Mermaid** ist kein Teil des Formats. Ein Codeblock mit der Sprache `mermaid` bleibt in der Datei ein Codeblock. Die App zeigt ihn als SuperDoc-Diagramm an, wenn er sich übersetzen lässt (bisher `flowchart` → `flow`), und `superdoc check` warnt. `superdoc convert --write` ersetzt ihn durch die Komponente.
+
+### Kurzschreibweise der Graph-Diagramme
+
+Alle Graph-Typen (Kästen, Pfeile, Gruppen) teilen sich eine Schreibweise. Eine Zeile ist eins davon:
+
+```text
+# Kommentar
+Name                                  Element
+Name [tag, tag]: Beschreibung         Element mit Tags und Beschreibung
+A -> B                                Verbindung; welche Pfeile es gibt, legt der Typ fest
+A -> B: Beschriftung [tag]            Verbindung mit Beschriftung und Tags
+A [extern] -> B                       Tags am Namen gelten für das Element
+Gruppe:                               Gruppe, wenn darunter eingerückte Zeilen folgen
+  A -> B
+Klasse:                               bei Typen mit Mitgliedern: eingerückte Zeilen mit + - ~
+  +total(): decimal
+kennung = Name [tags]: Beschreibung   Element mit Kennung, verbunden über $kennung
+```
+
+Gleicher Name heißt gleiches Element. Soll derselbe Name mehrmals als eigenes Element vorkommen, bekommt jedes eine Kennung. Kennungen bleiben beim Umbenennen stabil, Positionen und `<part>` hängen an ihnen. Ein Pfeil enthält `--`, `..` oder `->` und kein Leerzeichen (`->`, `-->`, `o--`, `..>`).
+
+**Eigenes HTML in einem Element:** `<part for="Name">…</part>` im Inhalt ersetzt das Innere eines Kastens, `<part for="$kennung">` das eines Elements mit Kennung. `<part name="…">` ist für benannte Bereiche eines Typs reserviert.
+
+### Code aus dem Repo
+
+```html
+<code-file src="../src/Retoure/Gutschrift.cs" lines="40-72" title="Gutschrift"></code-file>
+```
+
+`src` ist relativ zur Seite und darf aus dem Doku-Ordner hinaus bis zum Git-Root zeigen. `lines` ist optional (`40-72`, `40-`, `40`). Fehlt die Datei oder der Bereich, ist das ein kaputter Verweis.
+
+## Darstellungen (.viz)
+
+Eine `.viz`-Datei hat dieselbe Schreibweise wie eine Seite, ist aber zum Einbetten gedacht. Sie liegt im Ordner der Seite und wird wie ein Bild eingebunden. Die Höhe ist optional:
+
+```markdown
+![Retouren-Kontext](Retoure/kontext.viz "height=320")
+```
+
+**Positionen** stehen in `layout.json` in einem Ordner mit dem Namen der Darstellung (`Retoure/kontext.viz` → `Retoure/kontext/layout.json`):
+
+```json
+{
+  "kontext": {
+    "Retourenportal": { "x": 0, "y": 0 },
+    "Datenbank": { "x": 260, "y": 160, "w": 180, "h": 80 }
+  }
+}
+```
+
+- Erste Ebene: die `id` der Komponente.
+- Zweite Ebene: das Element. Das ist der Name, `$kennung` oder bei `<board>` die `id` des Kinds.
+- Werte: Pixel, `w` und `h` sind optional.
+- Elemente ohne Eintrag ordnet SuperDoc selbst an.
+- Schlüssel der Form `typ#n` (die n-te Komponente dieses Typs in der Datei, ab 0) stammen aus der Zeit vor den automatischen `id`s. Sie werden weiter gelesen, aber nicht mehr geschrieben.
+
+## Eigenes HTML, CSS und JavaScript
+
+HTML ist überall erlaubt. Text zwischen HTML-Blöcken ist wieder Markdown (Regeln von CommonMark für HTML-Blöcke). Ausnahme ist `<details>`, dessen Inhalt immer Markdown ist (siehe „Einklappbare Abschnitte“).
+
+**CSS.** `<style>` auf oberster Ebene gilt für die ganze Seite und für das Innere ihrer Komponenten, nicht für andere Seiten.
+
+**JavaScript.** `<script>` läuft erst, wenn der Nutzer dem Ordner vertraut. Im Skript zeigt `root` auf den gerenderten Inhalt der Seite oder Darstellung. `document.querySelector`, `querySelectorAll` und `getElementById` suchen nur darin.
+
+`<script type="text/x-sd">` ist für SuperDoc selbst reserviert.
+
+## Diagrammtypen (components/*.plugin.yaml)
+
+Es gibt drei Arten. Gemeinsam sind:
+
+- `name` (das Tag: Kleinbuchstaben, Ziffern, `-`)
+- `title`, `icon`, `description`, `useWhen`. Texte dürfen ein einfacher Text oder ein Text je Sprache sein: `title: { en: Org chart, de: Organigramm }`. Ein einfacher Text gilt für alle Sprachen.
+- `template` (Beispiel für „Neu einfügen“, ebenfalls je Sprache möglich; eingefügt wird das Beispiel in der Doku-Sprache)
+- `syntax` (Spickzettel: Liste aus `code` und `text`)
+- `css`
+- `format`
+
+Unbekannte Felder werden bei Graph-Typen und Bausteinen übergangen. Bei `extends` sind sie ein Fehler.
+
+**Graph-Typ** (ohne `kind`, ohne `extends`):
+
+- `direction`: `tb` oder `lr`
+- `layout`: `layered`, `tree` oder `radial`
+- `lanes`: Gruppen als Bahnen
+- `members`: `true` oder `uml`
+- `node`: Aussehen ohne Tag
+- `tags`: Aussehen je Tag. `aliases` nennt weitere Schreibweisen je Sprache: `external: { aliases: { de: extern } }` macht `[extern]` gleichbedeutend mit `[external]`. Eine einfache Liste `aliases: [extern]` gilt für alle Sprachen.
+- `arrows`: Pfeile mit `label`, `dashed`, `start`, `end`
+
+Das Aussehen hat die Felder:
+
+- `label`, `kind`, `badge`, `style`
+- `color`: Theme-Farbe `primary`, `system`, `person`, `external`, `success`, `warning`, `danger`, `surface`, `plain`, oder eine CSS-Farbe
+- `shape`: `box`, `rounded`, `pill`, `cylinder` oder `circle`
+- `html`: Vorlage mit `{{name}}`, `{{desc}}`, `{{kind}}`, `{{badge}}` und `{{tags}}`
+
+Spitzen der Pfeile: `arrow`, `triangle-open`, `diamond`, `diamond-open`, `crowfoot`, `none`.
+
+**Baustein** (`kind: block`, deutsch `kind: baustein`): HTML-Vorlage mit Attributen.
+
+- `attributes`: je Attribut `label`, `type`, `values`, `default`, `help`. `type` ist `text`, `number`, `enum`, `color` oder `textarea`.
+- `html` (Pflicht): die Vorlage.
+
+In der Vorlage gilt:
+
+- `{{attribut}}` setzt den Wert als Text ein.
+- `{{#attribut}}…{{/attribut}}` erscheint nur, wenn der Wert gesetzt ist, `{{^attribut}}…{{/attribut}}` nur, wenn er leer ist.
+- `{{content}}` (deutsch `{{inhalt}}`) ist der Inhalt zwischen den Tags, als Markdown und HTML.
+- Filter: `{{wert|direction}}` (up, down, same), `|arrow` (▲ ▼ ▶), `|lower`, `|upper`, `|number`. Die deutschen Filter `|richtung` (steigt, fällt, gleich), `|pfeil`, `|klein`, `|gross`, `|zahl` gelten weiter. Der Name des Filters bestimmt die Sprache der Ausgabe.
+
+**Eingebautes Verhalten** (`extends:`): Ein fester Typ mit Code bekommt eigene Texte, ein eigenes Beispiel und eigenes CSS, auf Wunsch unter eigenem `name`. Erlaubt sind nur die gemeinsamen Felder. Verhalten gibt es für:
+
+- `board`, `columns`
+- `sequence`, `pipeline`, `bars`, `timeline`
+- `story-map`, `journey`, `matrix`, `decisions`
+- `page-list`: Übersicht über die Seiten eines Ordners mit Werten aus ihrem Seitenkopf (Attribute `from`, `columns`, `sort`, `where`, `group`, `view`, `depth`, `empty`). Der Typ `<page-list>` wird mitgeliefert.
+
+**Was ein einzelner Typ kann**, also Attribute, Werte und Beispiel, steht in seiner Beschreibungsdatei. `superdoc docs` erzeugt daraus die Übersicht in `AGENTS.md`.
+
+## Sprache und Schlüsselwörter
+
+**Doku-Sprache.** Jede Seite hat eine Sprache. Sie gilt für Rechtschreibprüfung, Silbentrennung, Zahlen und Daten in Diagrammen, Sortierung, Suche, den statischen Build und erzeugte Dateien wie `AGENTS.md`. Es gilt die erste Angabe aus dieser Liste:
+
+1. `lang:` im Seitenkopf der Seite
+2. `lang:` in `superdoc.yaml`
+3. erkannt aus dem Text
+4. Englisch
+
+Die Sprache der Oberfläche ist davon unabhängig und eine Einstellung der Person, die SuperDoc nutzt.
+
+**Schlüsselwörter.** Wörter mit fester Bedeutung in Diagrammen und Vorlagen haben eine englische Hauptform und deutsche Gleichwerte. Beide Formen gelten immer, egal welche Sprache eingestellt ist, und Groß- und Kleinschreibung spielt keine Rolle. Beim Bearbeiten schreibt SuperDoc die Form, die der Block schon benutzt, in einem neuen Block die Form der Doku-Sprache. Die englischen Formen sind neue Werte im Sinne der [Versprechen](#versprechen): Jede deutsche Doku bleibt unverändert gültig.
+
+| Wo | Englisch | Deutsch |
+|---|---|---|
+| Zeitachse: Monate | `Jan` … `Dec`, `January` … | `Mär`/`Mrz`, `Mai`, `Okt`, `Dez`, `Januar`, `März` … |
+| Zeitachse: Zeitraum, Tag | `Jan to Mar`, `15 Jun`, `Jun 15` | `Jan bis Mär`, `15. Jun` |
+| Zeitachse: Status | `planned`, `in-progress`, `done`, `risk`, `critical`, `blocked`, `idea`, `open` | `geplant`, `läuft`/`in-arbeit`, `fertig`/`erledigt`, `risiko`, `kritisch`, `blockiert`, `idee`, `offen` |
+| Story Map: Status | `done`, `in-progress`, `risk` | `fertig`, `in-arbeit`, `risiko` |
+| Journey: Zeilen | `Pain`, `Problem`, `Opportunity`, `Idea` (auch als Teil des Namens) | `Schmerz`, `Problem`, `Chance`, `Idee` |
+| Entscheidungstabelle | `any`, `not`, `or`, `to` | `egal`, `nicht`, `oder`, `bis` |
+| Sequenz | `note A: …`, `[external]` | `notiz A: …`, `[extern]` |
+| Pipeline | `[external]`, `[ai]`, `[check]`, `[new]`, `[legacy]` | `[extern]`, `[ki]`, `[prüfung]`, `[neu]`, `[alt]` |
+| Balken | `form="bars"`/`"columns"`, `scale="absolute"`/`"share"` | `balken`/`säulen`, `absolut`/`anteil` |
+| Seitenliste: Spalten | `number`, `title`, `path`, `links` | `nummer`, `titel`, `pfad` |
+| Schalter in Attributen | `yes`/`on`/`true`, `no`/`off`/`false` | `ja`, `nein`/`aus` |
+| Status im Seitenkopf | `proposed`, `draft`, `open`, `idea`, `accepted`, `active`, `rejected`, `deprecated`, `superseded`, `obsolete`, `closed` | `vorgeschlagen`, `entwurf`, `offen`, `idee`, `angenommen`/`akzeptiert`, `aktiv`/`gilt`, `abgelehnt`, `veraltet`, `abgelöst`, –, `abgeschlossen` |
+| Seitenkopf: Schlüssel | `date`, `participants`, `author` | `datum`, `teilnehmende`, `autor` |
+| Werte in `kpi`, `card`, `board` | `good`, `warning`, `bad`, `danger`, `success` | `gut`, `warnung`, `schlecht`, `gefahr`, `erfolg` |
+| Bausteine, Vorlagen | siehe oben (`kind: block`, `{{content}}`, Filter, Platzhalter) | |
+
+In den mitgelieferten Diagrammtypen haben Arten englische Namen mit deutschem Alias, z. B. `[external]`/`[extern]`, `[ai]`/`[ki]`, `[end]`/`[ende]`, `[decision]`/`[frage]`, `[goal]`/`[ziel]`. Wo ein Schlüsselwort eine CSS-Klasse erzeugt, setzt SuperDoc beide Klassen (`.t-fertig` und `.t-done`), damit eigenes CSS weiter greift.
+
+## Theme (theme.css)
+
+`theme.css` setzt Theme-Variablen auf `:root`. Diese Namen gehören zum Format:
+
+| Gruppe | Variablen |
+|---|---|
+| Flächen und Text | `--doc-bg`, `--doc-surface`, `--doc-surface-2`, `--doc-border`, `--doc-text`, `--doc-muted` |
+| Farben | `--doc-primary`, `--doc-on-primary`, `--doc-system`, `--doc-person`, `--doc-external`, `--doc-success`, `--doc-warning`, `--doc-warning-bg`, `--doc-danger` |
+| Datenreihen | `--doc-series-1` bis `--doc-series-4` |
+| Schrift | `--doc-font`, `--doc-font-mono`, `--doc-font-size`, `--doc-line-width` |
+| Abstände und Ecken | `--doc-space-s`, `--doc-space-m`, `--doc-space-l`, `--doc-radius`, `--doc-node-radius` |
+
+Eigenes CSS in Seiten und Diagrammtypen soll diese Variablen nutzen statt fester Farben. `superdoc check` warnt bei festen Farben in Beschreibungsdateien.

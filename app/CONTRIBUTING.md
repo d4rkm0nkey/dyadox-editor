@@ -1,0 +1,86 @@
+# An SuperDoc mitarbeiten
+
+Anleitung für Nutzer: [README.md](README.md). Hier steht, wie man SuperDoc selbst baut, testet und erweitert.
+
+## Starten
+
+```bash
+npm install
+npm run dev                          # öffnet ../beispiel-doku auf http://localhost:5180
+DOCS=/pfad/zur/doku npm run dev      # eigenen Doku-Ordner öffnen
+npm run beispiel:reset               # Beispiel-Doku auf den Ausgangszustand zurücksetzen
+npm run dev:lokal                  # zweite Beispiel-Doku (lokal)
+npm run lokal:reset                # lokale Beispiel-Doku zurücksetzen
+npm run dev:server                   # dritte Beispiel-Doku: Entwurf SuperDoc Server in .NET
+npm run server:reset                 # Server-Doku zurücksetzen
+npm run dev:handbuch                 # Handbuch-Wiki (fixtures/handbuch) direkt bearbeiten
+npm test                             # alle Tests (einige brauchen ein Chromium, sonst übersprungen)
+npm run typecheck
+```
+
+Als Befehl `superdoc` aus dem Quellcode:
+
+```bash
+npm run build && npm link            # Frontend + CLI bauen, Befehl `superdoc` anlegen
+```
+
+Paket zum Weitergeben, ohne zu veröffentlichen:
+
+```bash
+npm run paket                        # baut alles und erzeugt superdoc-x.y.z.tgz
+npm install -g ./superdoc-x.y.z.tgz  # beim Empfänger (Node.js ab 20)
+```
+
+`npm test` deckt auch die Teile mit Browser ab (`render`, `diff`, `build`, Vertrauen pro Ordner). Dafür braucht es ein Chromium (siehe README) und das gebaute Frontend (`npm run build`).
+
+## Aufbau
+
+```
+server/docsApi.ts         Dateizugriff (REST + Änderungs-Events), als Handler und als Vite-Plugin
+server/prefsApi.ts        Einstellungen und Zustand als Dateien (server/prefs.ts)
+server/daemon.ts          eigenständiger Server für alle Projekte unter /p/<id>/, Anmeldung per Ticket und Cookie
+server/cli.ts             Befehl `superdoc`: Projekt finden, Hintergrundprozess starten, App-Fenster öffnen
+server/check.ts           `superdoc check` (Komponenten: checkComponents.ts, Formate: report.ts, --changed: changed.ts)
+server/agentDocs.ts       `superdoc docs`: AGENTS.md aus components/ (init.ts: `superdoc init`)
+server/render.ts          `superdoc render`: Lese-Server + Browser über DevTools-Pipe (cdp.ts, browser.ts)
+server/diff.ts            `superdoc diff`: Diagramme vorher/nachher vergleichen (git archive), Bericht mit Bildern
+server/drift.ts           `superdoc drift`: Verweise auf Code gegen git diff -U0 prüfen, Zeilenbereiche nachführen
+server/build.ts           `superdoc build`: Seiten im Render-Modus exportieren (Declarative Shadow DOM), Navigation, llms.txt
+src/renderMode.ts         Render-Modus des Frontends (?render=<datei>): zeichnen, warten, Layout-Befunde messen, statischer Export
+src/core/scan.ts          Scanner: Plugin-Tags, HTML-Blöcke, <part>, Positionen im Text
+src/core/render.ts        Markdown + HTML + Plugins → DOM, <sd-viz>, Plugin-Elemente
+src/core/trust.ts         Vertrauen pro Doku-Ordner: ohne Freigabe keine Skripte, HTML bereinigt
+src/core/store.ts         Dateien, verzögertes Speichern, mitwandernde Textbereiche, Link-Index, layout.json
+src/core/tree.ts          Baum: X.md + X/ → ein Eintrag
+src/core/ops.ts           Umbenennen/Verschieben mit Link-Anpassung, Löschen, Auslagern
+src/core/codeInfo.ts      Codeblöcke: Info-String (title, {3-5}, lines, collapse, diff) und Fenced Code finden
+src/core/media.ts         Bilder und Anhänge: Dateinamen, Breite ("=400"), Dubletten, GPS aus JPEGs entfernen, Markup (Editor: src/editors/media.ts)
+src/core/codeHighlight.ts Hervorhebung je Sprache (language-data, lazy) für Editor und gerendertes HTML
+src/core/ready.ts         wann gerenderter Inhalt fertig gezeichnet ist (whenRendered: Diagramm-Layout, Einbettungen, Bilder)
+src/core/printDoc.ts      Druck: Seitenliste eines Teilbaums, Anker, Querverweise, Überschriften-Stufung (rein funktional)
+src/ui/print.ts           Als PDF / Drucken: Druckansicht im versteckten iframe, Deckblatt, Inhaltsverzeichnis, Querformat
+src/plugins/graph/        Graph-Basis: Kurzschreibweise (model), minimale Textänderungen (edit), ELK-Layout + Zeichnen (draw), Beschreibung → Plugin (plugins)
+src/plugins/examples/     mitgelieferte Diagrammtypen als *.plugin.yaml (gleich denen in fixtures/handbuch/components/)
+src/core/components.ts    lädt Diagrammtypen (mitgeliefert + components/ der Doku), live
+src/plugins/basic.ts      Kennzahl, Karte, Spalten, Board
+src/plugins/codeFile.ts   <code-file src lines>: Code aus dem Repo einbinden (Server: /api/code-file, nur lesend)
+src/editors/              Live Preview, HTML-Editor, Graph-, Board-, Eigenschaften-Editor
+src/ui/                   App, Baum, Dialoge, Editor-Stapel (Brotkrumen)
+fixtures/beispiel-doku    Ausgangszustand der Beispiel-Doku
+fixtures/handbuch         Handbuch-Wiki, kommt ins Paket (`superdoc handbuch`, `superdoc init`)
+ci/                       CI-Vorlagen und pre-commit, kommen ins Paket
+```
+
+## Neue Diagrammtypen
+
+**Graph-Diagramme** (Kästen, Pfeile, Gruppen) sind Beschreibungsdateien, kein Code: `components/<name>.plugin.yaml` im Doku-Ordner. Die App lädt sie beim Start und bei jeder Änderung, der Typ bekommt Graph-Editor, Autovervollständigung, Spickzettel und Auswahl-Dialog automatisch. Die mitgelieferten Typen liegen im selben Format in `src/plugins/examples/`. Wer dort etwas ändert, ändert es auch in `fixtures/handbuch/components/`. Felder: siehe „Felder-Hilfe“ in der Werkstatt oder `GraphSpec` in `src/plugins/graph/spec.ts`.
+
+**Andere Darstellungen** (Kennzahl, Karte, Board …) sind Code: `registerPlugin({...})`, siehe `src/plugins/basic.ts`. Code-Plugins aus `components/*.js` der Doku sind der nächste Schritt.
+
+## Dateiformat
+
+Das Format ist in [FORMAT.md](FORMAT.md) festgeschrieben. `tests/format.test.ts` liest die Musterdoku `fixtures/format-1/` und vergleicht das Ergebnis mit `tests/format-1.lesart.json`. Schlägt der Test fehl, liest der Code vorhandene Dateien anders als vorher. Das ist ein Formatbruch und braucht eine neue Formatversion. Neue Regeln gehören in FORMAT.md und als Beispiel in die Musterdoku, danach den Soll-Stand mit `UPDATE=1 npx tsx tests/format.test.ts` neu schreiben. Vorhandene Teile der Musterdoku nie ändern.
+
+## Doku schreiben
+
+Hinweise für Markdown stehen in `../CLAUDE.md` (keine harten Zeilenumbrüche im Fließtext). Nach jeder Änderung an einer Doku `node dist-cli/superdoc.mjs check <ordner>` ausführen.

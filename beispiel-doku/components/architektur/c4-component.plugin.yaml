@@ -1,0 +1,71 @@
+name: c4-component
+title: C4-Komponente
+icon: c4-component
+description: Bausteine innerhalb eines Containers – Controller, Dienste, Repositories – und ihre Abhängigkeiten
+useWhen: Wie ist ein einzelner Dienst innen aufgebaut? Die dritte Ebene nach Kontext und Container.
+direction: tb
+
+# Gruppen („Bestell-API:“ + eingerückte Zeilen) sind Containergrenzen.
+# Die Technik steht am Anfang der Beschreibung, z. B. „ASP.NET Controller · nimmt Bestellungen an“.
+
+node:
+  kind: Komponente
+  color: system
+  # 35 %: kräftiger als die anderen Kästen, Schrift bleibt hell wie dunkel lesbar; Art in Schriftfarbe
+  style: "min-width: 150px; background: color-mix(in srgb, var(--doc-system) 35%, var(--doc-bg)); --n-accent: var(--doc-text)"
+
+tags:
+  api:
+    label: Schnittstelle
+    kind: Schnittstelle
+    color: system
+    style: "border-top: 6px solid color-mix(in srgb, var(--doc-system) 55%, #000)"
+  repo:
+    label: Repository
+    kind: Repository
+    color: surface
+    style: "border-left: 5px solid var(--doc-system)"
+  db:
+    label: Datenbank
+    kind: Datenbank
+    color: system
+    shape: cylinder
+  topic:
+    label: Topic
+    kind: Topic
+    color: surface
+    shape: pill
+    style: "border-style: dashed; font-size: 12px"
+  container:
+    label: Anderer Container
+    kind: Container
+    color: system
+  extern:
+    label: Extern
+    kind: Externes System
+    color: external
+
+arrows:
+  "->":  { label: ruft auf }
+  "-->": { label: asynchron, dashed: true }
+
+css: |
+  .sd-desc { font-size: 11.5px; }
+  .t-topic .sd-title { font-family: var(--doc-font-mono); font-weight: 600; font-size: 11.5px; }
+
+template: |
+  Web-Shop [container]
+  Bestell-API:
+    Bestell-Controller [api]: ASP.NET · REST-Endpunkte
+    Bestell-Dienst: Regeln und Preise
+    Bestell-Repository [repo]: EF Core
+    Bestell-Controller -> Bestell-Dienst
+    Bestell-Dienst -> Bestell-Repository
+  Bestell-DB [db]: PostgreSQL
+  Web-Shop -> Bestell-Controller: REST
+  Bestell-Repository -> Bestell-DB: SQL
+  Bestell-Dienst --> order.created [topic]: veröffentlicht
+
+syntax:
+  - code: "Container:\n  Komponente: Technik · Aufgabe"
+    text: Containergrenze mit Komponenten; Technik vorn in der Beschreibung

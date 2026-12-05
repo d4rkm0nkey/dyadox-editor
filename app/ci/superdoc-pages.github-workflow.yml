@@ -1,0 +1,44 @@
+# Publish the docs as a static site on GitHub Pages (superdoc build). Copy to
+# .github/workflows/superdoc-pages.yml and choose "GitHub Actions" as the source under "Settings → Pages".
+name: SuperDoc Pages
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**']
+  workflow_dispatch:
+
+env:
+  SUPERDOC_DOCS: docs
+  SUPERDOC_PACKAGE: superdoc
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest   # comes with Chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install -g "$SUPERDOC_PACKAGE"
+      - run: superdoc build "$SUPERDOC_DOCS" --out public
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

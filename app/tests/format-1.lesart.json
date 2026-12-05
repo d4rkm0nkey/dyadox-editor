@@ -1,0 +1,1245 @@
+{
+  "format": 1,
+  "types": [
+    {
+      "name": "abhaengigkeiten",
+      "file": "components/eigene/abhaengigkeiten.plugin.yaml",
+      "attributes": [
+        "direction",
+        "layout"
+      ]
+    },
+    {
+      "name": "ampel",
+      "file": "components/eigene/ampel.plugin.yaml",
+      "attributes": [
+        "stand",
+        "trend"
+      ]
+    },
+    {
+      "name": "bars",
+      "file": "components/zahlen/bars.plugin.yaml",
+      "attributes": [
+        "form",
+        "height",
+        "scale",
+        "series",
+        "title",
+        "unit"
+      ]
+    },
+    {
+      "name": "board",
+      "file": "components/layout/board.plugin.yaml",
+      "attributes": [
+        "height"
+      ]
+    },
+    {
+      "name": "c4-component",
+      "file": "components/architektur/c4-component.plugin.yaml",
+      "attributes": [
+        "direction",
+        "layout"
+      ]
+    },
+    {
+      "name": "c4-container",
+      "file": "components/architektur/c4-container.plugin.yaml",
+      "attributes": [
+        "direction",
+        "layout"
+      ]
+    },
+    {
+      "name": "c4-context",
+      "file": "components/architektur/c4-context.plugin.yaml",
+      "attributes": [
+        "direction",
+        "layout"
+      ]
+    },
+    {
+      "name": "card",
+      "file": "components/layout/card.plugin.yaml",
+      "attributes": [
+        "title",
+        "tone"
+      ]
+    },
+    {
+      "name": "classes",
+      "file": "components/modelle/classes.plugin.yaml",
+      "attributes": [
+        "direction",
+        "layout"
+      ]
+    },
+    {
+      "name": "code-file",
+      "file": null,
+      "attributes": [
+        "lines",
+        "src",
+        "title"
+      ]
+    },
+    {
+      "name": "columns",
+      "file": "components/layout/columns.plugin.yaml",
+      "attributes": [
+        "gap",
+        "widths"
+      ]
+    },
+    {
+      "name": "context-map",
+      "file": "components/architektur/context-map.plugin.yaml",
+      "attributes": [
+        "direction",
+        "layout"
+      ]
+    },
+    {
+      "name": "decisions",
+      "file": "components/modelle/decisions.plugin.yaml",
+      "attributes": [
+        "policy"
+      ]
+    },
+    {
+      "name": "deployment",
+      "file": "components/architektur/deployment.plugin.yaml",
+      "attributes": [
+        "direction",
+        "layout"
+      ]
+    },
+    {
+      "name": "erd",
+      "file": "components/modelle/erd.plugin.yaml",
+      "attributes": [
+        "direction",
+        "layout"
+      ]
+    },
+    {
+      "name": "flow",
+      "file": "components/prozesse/flow.plugin.yaml",
+      "attributes": [
+        "direction",
+        "layout"
+      ]
+    },
+    {
+      "name": "impact-map",
+      "file": "components/planung/impact-map.plugin.yaml",
+      "attributes": [
+        "direction",
+        "layout"
+      ]
+    },
+    {
+      "name": "journey",
+      "file": "components/planung/journey.plugin.yaml",
+      "attributes": []
+    },
+    {
+      "name": "kpi",
+      "file": "components/zahlen/kpi.plugin.yaml",
+      "attributes": [
+        "label",
+        "note",
+        "status",
+        "trend",
+        "unit",
+        "value"
+      ]
+    },
+    {
+      "name": "lage-board",
+      "file": "components/eigene/lage-board.plugin.yaml",
+      "attributes": [
+        "height"
+      ]
+    },
+    {
+      "name": "matrix",
+      "file": "components/planung/matrix.plugin.yaml",
+      "attributes": [
+        "max",
+        "quadrants",
+        "x",
+        "y"
+      ]
+    },
+    {
+      "name": "messaging",
+      "file": "components/architektur/messaging.plugin.yaml",
+      "attributes": [
+        "direction",
+        "layout"
+      ]
+    },
+    {
+      "name": "mindmap",
+      "file": "components/planung/mindmap.plugin.yaml",
+      "attributes": [
+        "direction",
+        "layout"
+      ]
+    },
+    {
+      "name": "page-list",
+      "file": "components/layout/page-list.plugin.yaml",
+      "attributes": [
+        "columns",
+        "depth",
+        "empty",
+        "from",
+        "group",
+        "sort",
+        "view",
+        "where"
+      ]
+    },
+    {
+      "name": "pipeline",
+      "file": "components/zahlen/pipeline.plugin.yaml",
+      "attributes": [
+        "max",
+        "unit"
+      ]
+    },
+    {
+      "name": "risk-matrix",
+      "file": "components/architektur/risk-matrix.plugin.yaml",
+      "attributes": [
+        "max",
+        "quadrants",
+        "x",
+        "y"
+      ]
+    },
+    {
+      "name": "sequence",
+      "file": "components/prozesse/sequence.plugin.yaml",
+      "attributes": [
+        "numbered"
+      ]
+    },
+    {
+      "name": "states",
+      "file": "components/prozesse/states.plugin.yaml",
+      "attributes": [
+        "direction",
+        "layout"
+      ]
+    },
+    {
+      "name": "story-map",
+      "file": "components/planung/story-map.plugin.yaml",
+      "attributes": [
+        "releases"
+      ]
+    },
+    {
+      "name": "swimlane",
+      "file": "components/prozesse/swimlane.plugin.yaml",
+      "attributes": [
+        "direction",
+        "layout"
+      ]
+    },
+    {
+      "name": "timeline",
+      "file": "components/planung/timeline.plugin.yaml",
+      "attributes": [
+        "from",
+        "to",
+        "today",
+        "year"
+      ]
+    }
+  ],
+  "layout": {
+    "Betrieb/lage/layout.json": {
+      "lage": {
+        "k1": {
+          "x": 16,
+          "y": 16,
+          "w": 232
+        },
+        "c1": {
+          "x": 264,
+          "y": 16,
+          "w": 320,
+          "h": 120
+        }
+      }
+    },
+    "Retoure/kontext/layout.json": {
+      "kontext": {
+        "Retourenportal": {
+          "x": 0,
+          "y": 0
+        },
+        "Retouren-API": {
+          "x": 260,
+          "y": 0
+        },
+        "Datenbank": {
+          "x": 260,
+          "y": 160,
+          "w": 180
+        }
+      }
+    }
+  },
+  "pages": {
+    "Betrieb.md": {
+      "start": false,
+      "dir": "Betrieb",
+      "format": null,
+      "order": null,
+      "head": null,
+      "elements": [
+        {
+          "line": 9,
+          "depth": 0,
+          "tag": "columns",
+          "attrs": []
+        },
+        {
+          "line": 10,
+          "depth": 1,
+          "tag": "card",
+          "attrs": [
+            "title=Bereitschaft",
+            "tone=warnung"
+          ]
+        },
+        {
+          "line": 13,
+          "depth": 1,
+          "tag": "ampel",
+          "attrs": [
+            "stand=gelb"
+          ]
+        },
+        {
+          "line": 20,
+          "depth": 0,
+          "tag": "abhaengigkeiten",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Retouren-API · Retouren-API · kritisch · muss laufen ·  · ",
+              "Datenbank · Datenbank ·  ·  ·  · ",
+              "Mailversand · Mailversand ·  ·  ·  · "
+            ],
+            "edges": [
+              "Retouren-API -> Datenbank",
+              "Retouren-API ..> Mailversand: optional"
+            ],
+            "groups": [],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 26,
+          "depth": 0,
+          "tag": "lage-board",
+          "attrs": [
+            "height=160"
+          ]
+        },
+        {
+          "line": 27,
+          "depth": 1,
+          "tag": "kpi",
+          "attrs": [
+            "id=k1",
+            "label=Durchsatz",
+            "value=120",
+            "unit=/min"
+          ]
+        }
+      ],
+      "fences": [
+        {
+          "line": 32,
+          "info": {
+            "lang": "cs",
+            "diff": false,
+            "marks": [
+              2
+            ],
+            "title": "Program.cs",
+            "lines": true,
+            "collapse": false
+          }
+        },
+        {
+          "line": 38,
+          "info": {
+            "lang": "ts",
+            "diff": true,
+            "marks": []
+          }
+        }
+      ],
+      "media": [
+        {
+          "line": 5,
+          "image": true,
+          "alt": "Lagebild",
+          "href": "Betrieb/lage.viz",
+          "title": ""
+        }
+      ]
+    },
+    "Betrieb/lage.viz": {
+      "start": false,
+      "dir": null,
+      "format": null,
+      "order": null,
+      "head": null,
+      "elements": [
+        {
+          "line": 1,
+          "depth": 0,
+          "tag": "board",
+          "attrs": [
+            "id=lage",
+            "height=200"
+          ]
+        },
+        {
+          "line": 2,
+          "depth": 1,
+          "tag": "kpi",
+          "attrs": [
+            "id=k1",
+            "label=Bestellungen heute",
+            "value=1.284",
+            "trend=+6 %",
+            "status=gut"
+          ]
+        },
+        {
+          "line": 3,
+          "depth": 1,
+          "tag": "card",
+          "attrs": [
+            "id=c1",
+            "title=Störung",
+            "tone=warnung"
+          ]
+        }
+      ],
+      "fences": [],
+      "media": []
+    },
+    "Entscheidungen.md": {
+      "start": false,
+      "dir": "Entscheidungen",
+      "format": null,
+      "order": null,
+      "head": null,
+      "elements": [
+        {
+          "line": 5,
+          "depth": 0,
+          "tag": "page-list",
+          "attrs": [
+            "from=Entscheidungen",
+            "columns=nummer, titel, status, date:Beschlossen",
+            "sort=-nummer",
+            "where=status!=abgelehnt"
+          ]
+        }
+      ],
+      "fences": [],
+      "media": []
+    },
+    "Entscheidungen/0001-gutschrift-sofort.md": {
+      "start": false,
+      "dir": "Entscheidungen/0001-gutschrift-sofort",
+      "format": null,
+      "order": null,
+      "head": {
+        "status": "abgelöst",
+        "date": "2026-03-01",
+        "deciders": [
+          "Team Retoure"
+        ],
+        "covers": "src/Retoure/**"
+      },
+      "elements": [],
+      "fences": [],
+      "media": []
+    },
+    "Entscheidungen/0002-gutschrift-nach-pruefung.md": {
+      "start": false,
+      "dir": "Entscheidungen/0002-gutschrift-nach-pruefung",
+      "format": null,
+      "order": null,
+      "head": {
+        "status": "angenommen",
+        "date": "2026-06-15",
+        "deciders": [
+          "Team Retoure"
+        ],
+        "supersedes": [
+          "0001-gutschrift-sofort.md"
+        ],
+        "properties": true
+      },
+      "elements": [],
+      "fences": [],
+      "media": []
+    },
+    "README.md": {
+      "start": true,
+      "dir": "README",
+      "format": 1,
+      "order": [
+        "Retoure",
+        "Betrieb",
+        "Typen",
+        "Entscheidungen"
+      ],
+      "head": {
+        "format": 1,
+        "order": [
+          "Retoure",
+          "Betrieb",
+          "Typen",
+          "Entscheidungen"
+        ]
+      },
+      "elements": [
+        {
+          "line": 16,
+          "depth": 0,
+          "tag": "kpi",
+          "attrs": [
+            "label=Offene Retouren",
+            "value=312",
+            "trend=-12",
+            "status=gut"
+          ]
+        }
+      ],
+      "fences": [],
+      "media": []
+    },
+    "Retoure.md": {
+      "start": false,
+      "dir": "Retoure",
+      "format": null,
+      "order": null,
+      "head": {
+        "covers": [
+          "src/Retoure/**"
+        ],
+        "titel": "Eigene Schlüssel im Seitenkopf sind erlaubt und werden übergangen"
+      },
+      "elements": [
+        {
+          "line": 13,
+          "depth": 0,
+          "tag": "c4-context",
+          "attrs": [
+            "id=retoure-kontext"
+          ],
+          "graph": {
+            "nodes": [
+              "Kundin · Kundin · person · meldet Rücksendungen an ·  · ",
+              "Retourenportal · Retourenportal ·  · Anmeldung und Etikett · Shop · ",
+              "Bestellservice · Bestellservice ·  · bucht die Gutschrift · Shop · ",
+              "Sage · Sage · extern · Buchhaltung ·  · "
+            ],
+            "edges": [
+              "Kundin -> Retourenportal: meldet an",
+              "Retourenportal --> Bestellservice: Retoure eingegangen",
+              "Bestellservice -> Sage: bucht Gutschrift"
+            ],
+            "groups": [
+              "Shop"
+            ],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 27,
+          "depth": 0,
+          "tag": "flow",
+          "attrs": [
+            "direction=tb"
+          ],
+          "graph": {
+            "nodes": [
+              "$k1 · Kundin · start ·  ·  · ",
+              "$k2 · Kundin · ende ·  ·  · ",
+              "Retoure prüfen · Retoure prüfen ·  ·  ·  · "
+            ],
+            "edges": [
+              "$k1 -> Retoure prüfen",
+              "Retoure prüfen -> $k2: Gutschrift"
+            ],
+            "groups": [],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 34,
+          "depth": 0,
+          "tag": "c4-context",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Zahlungsanbieter · Zahlungsanbieter · extern · zahlt aus ·  · ",
+              "Bestellservice · Bestellservice ·  ·  ·  · "
+            ],
+            "edges": [
+              "Bestellservice -> Zahlungsanbieter: erstattet"
+            ],
+            "groups": [],
+            "parts": [
+              "Zahlungsanbieter"
+            ],
+            "errors": []
+          }
+        },
+        {
+          "line": 52,
+          "depth": 0,
+          "tag": "code-file",
+          "attrs": [
+            "src=src/Retoure/Gutschrift.cs",
+            "lines=3-5",
+            "title=Gutschrift"
+          ]
+        }
+      ],
+      "fences": [],
+      "media": [
+        {
+          "line": 44,
+          "image": true,
+          "alt": "Retouren-Kontext",
+          "href": "Retoure/kontext.viz",
+          "title": "height=320"
+        },
+        {
+          "line": 46,
+          "image": true,
+          "alt": "Etikett",
+          "href": "Retoure/etikett.png",
+          "title": "Etikett zum Ausdrucken",
+          "width": "200px"
+        },
+        {
+          "line": 48,
+          "image": false,
+          "alt": "Ablauf als Text",
+          "href": "Retoure/ablauf.txt",
+          "title": ""
+        }
+      ]
+    },
+    "Retoure/Gutschrift.md": {
+      "start": false,
+      "dir": "Retoure/Gutschrift",
+      "format": null,
+      "order": null,
+      "head": null,
+      "elements": [
+        {
+          "line": 5,
+          "depth": 0,
+          "tag": "states",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Angemeldet · Angemeldet ·  ·  ·  · ",
+              "Eingegangen · Eingegangen ·  ·  ·  · ",
+              "Gutgeschrieben · Gutgeschrieben ·  ·  ·  · "
+            ],
+            "edges": [
+              "Angemeldet -> Eingegangen: Paket da",
+              "Eingegangen -> Gutgeschrieben"
+            ],
+            "groups": [],
+            "parts": [],
+            "errors": []
+          }
+        }
+      ],
+      "fences": [],
+      "media": []
+    },
+    "Retoure/kontext.viz": {
+      "start": false,
+      "dir": null,
+      "format": null,
+      "order": null,
+      "head": null,
+      "elements": [
+        {
+          "line": 1,
+          "depth": 0,
+          "tag": "c4-container",
+          "attrs": [
+            "id=kontext"
+          ],
+          "graph": {
+            "nodes": [
+              "Retourenportal · Retourenportal · web · Anmeldung ·  · ",
+              "Retouren-API · Retouren-API · api · Regeln und Status ·  · ",
+              "Datenbank · Datenbank · db ·  ·  · "
+            ],
+            "edges": [
+              "Retourenportal -> Retouren-API: REST",
+              "Retouren-API -> Datenbank: SQL"
+            ],
+            "groups": [],
+            "parts": [],
+            "errors": []
+          }
+        }
+      ],
+      "fences": [],
+      "media": []
+    },
+    "Typen.md": {
+      "start": false,
+      "dir": "Typen",
+      "format": null,
+      "order": null,
+      "head": null,
+      "elements": [
+        {
+          "line": 7,
+          "depth": 0,
+          "tag": "c4-component",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Web-Shop · Web-Shop · container ·  ·  · ",
+              "Bestell-Controller · Bestell-Controller · api · ASP.NET · REST-Endpunkte · Bestell-API · ",
+              "Bestell-Dienst · Bestell-Dienst ·  · Regeln und Preise · Bestell-API · ",
+              "Bestell-Repository · Bestell-Repository · repo · EF Core · Bestell-API · ",
+              "Bestell-DB · Bestell-DB · db · PostgreSQL ·  · ",
+              "order.created · order.created · topic ·  ·  · "
+            ],
+            "edges": [
+              "Bestell-Controller -> Bestell-Dienst",
+              "Bestell-Dienst -> Bestell-Repository",
+              "Web-Shop -> Bestell-Controller: REST",
+              "Bestell-Repository -> Bestell-DB: SQL",
+              "Bestell-Dienst --> order.created: veröffentlicht"
+            ],
+            "groups": [
+              "Bestell-API"
+            ],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 23,
+          "depth": 0,
+          "tag": "c4-container",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Kundin · Kundin · person ·  ·  · ",
+              "Web-Shop · Web-Shop · web · Vue.js · Katalog und Kasse · Shop · ",
+              "Bestell-API · Bestell-API ·  · .NET · Bestellungen · Shop · ",
+              "Bestell-DB · Bestell-DB · db · PostgreSQL · Shop · ",
+              "order.created · order.created · topic ·  ·  · "
+            ],
+            "edges": [
+              "Web-Shop -> Bestell-API: REST",
+              "Bestell-API -> Bestell-DB: liest und schreibt",
+              "Kundin -> Web-Shop: bestellt",
+              "Bestell-API --> order.created: veröffentlicht"
+            ],
+            "groups": [
+              "Shop"
+            ],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 37,
+          "depth": 0,
+          "tag": "c4-context",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Kunde · Kunde · person · kauft im Shop ·  · ",
+              "Shop · Shop ·  ·  ·  · ",
+              "Zahlungsanbieter · Zahlungsanbieter · extern ·  ·  · "
+            ],
+            "edges": [
+              "Kunde -> Shop: bestellt",
+              "Shop -> Zahlungsanbieter: zieht Betrag ein"
+            ],
+            "groups": [],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 45,
+          "depth": 0,
+          "tag": "context-map",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Bestellung · Bestellung · kern · Warenkorb, Kasse, Status ·  · ",
+              "Versand · Versand · unterstuetzend · Sendungen, Paketdienste ·  · ",
+              "Retoure · Retoure · unterstuetzend ·  ·  · ",
+              "Zahlung · Zahlung · extern ·  ·  · ",
+              "Katalog · Katalog · generisch ·  ·  · "
+            ],
+            "edges": [
+              "Bestellung -> Versand: OHS / ACL",
+              "Katalog -> Bestellung: PL",
+              "Zahlung -> Bestellung: CF",
+              "Bestellung <-> Retoure: Partnerschaft"
+            ],
+            "groups": [],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 59,
+          "depth": 0,
+          "tag": "deployment",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Kundin · Kundin · person ·  ·  · ",
+              "Ingress · Ingress · lb · nginx · :443 · shop · ",
+              "Web-Shop · Web-Shop ·  · 2× · Vue.js · shop · ",
+              "Bestell-API · Bestell-API ·  · 3× · .NET 8 · shop · ",
+              "Bestell-DB · Bestell-DB · db · PostgreSQL 16 · primär · Datenbank-Server · ",
+              "Bestell-DB-Replik · Bestell-DB-Replik · db · PostgreSQL 16 · lesend · Datenbank-Server · "
+            ],
+            "edges": [
+              "Ingress -> Web-Shop",
+              "Ingress -> Bestell-API: /api",
+              "Bestell-DB --> Bestell-DB-Replik: Streaming-Replikation",
+              "Kundin -> Ingress: HTTPS",
+              "Bestell-API -> Bestell-DB: :5432"
+            ],
+            "groups": [
+              "Produktion",
+              "Cluster prod-1 in Produktion",
+              "shop in Cluster prod-1",
+              "Datenbank-Server in Produktion"
+            ],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 79,
+          "depth": 0,
+          "tag": "messaging",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Bestell-API · Bestell-API ·  ·  ·  · ",
+              "order.created · order.created · topic ·  ·  · ",
+              "Versand-Dienst · Versand-Dienst ·  ·  ·  · ",
+              "Rechnungs-Dienst · Rechnungs-Dienst ·  ·  ·  · ",
+              "order.created.dlq · order.created.dlq · dlq ·  ·  · "
+            ],
+            "edges": [
+              "Bestell-API -> order.created: OrderCreated",
+              "order.created -> Versand-Dienst: sub versand",
+              "order.created -> Rechnungs-Dienst: sub rechnung",
+              "Rechnungs-Dienst ..> order.created.dlq: nach 3 Versuchen"
+            ],
+            "groups": [],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 88,
+          "depth": 0,
+          "tag": "risk-matrix",
+          "attrs": [
+            "x=Wahrscheinlichkeit",
+            "y=Schaden",
+            "quadrants=beobachten, sofort handeln, hinnehmen, vorbeugen"
+          ]
+        },
+        {
+          "line": 97,
+          "depth": 0,
+          "tag": "board",
+          "attrs": []
+        },
+        {
+          "line": 98,
+          "depth": 1,
+          "tag": "kpi",
+          "attrs": [
+            "id=k1",
+            "label=Bestellungen heute",
+            "value=1.284",
+            "trend=+6 %",
+            "status=gut"
+          ]
+        },
+        {
+          "line": 99,
+          "depth": 1,
+          "tag": "card",
+          "attrs": [
+            "id=c1",
+            "title=Hinweis"
+          ]
+        },
+        {
+          "line": 104,
+          "depth": 0,
+          "tag": "card",
+          "attrs": [
+            "title=Hinweis",
+            "tone=info"
+          ]
+        },
+        {
+          "line": 110,
+          "depth": 0,
+          "tag": "columns",
+          "attrs": []
+        },
+        {
+          "line": 111,
+          "depth": 1,
+          "tag": "card",
+          "attrs": [
+            "title=Links"
+          ]
+        },
+        {
+          "line": 112,
+          "depth": 1,
+          "tag": "card",
+          "attrs": [
+            "title=Rechts"
+          ]
+        },
+        {
+          "line": 117,
+          "depth": 0,
+          "tag": "classes",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Bestellung · Bestellung ·  ·  ·  · +nummer: string|+summe(): Geld",
+              "Position · Position ·  ·  ·  · +menge: int"
+            ],
+            "edges": [
+              "Bestellung *-- Position: 1..*"
+            ],
+            "groups": [],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 128,
+          "depth": 0,
+          "tag": "decisions",
+          "attrs": []
+        },
+        {
+          "line": 138,
+          "depth": 0,
+          "tag": "erd",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Kunde · Kunde ·  ·  ·  · id: uuid PK|email: text",
+              "Bestellung · Bestellung ·  ·  ·  · id: uuid PK|kunde_id: uuid FK|angelegt: timestamptz",
+              "Position · Position · schwach ·  ·  · bestellung_id: uuid FK|artikel_id: uuid FK|menge: int"
+            ],
+            "edges": [
+              "Kunde --< Bestellung: gibt auf",
+              "Bestellung --< Position: enthält"
+            ],
+            "groups": [],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 156,
+          "depth": 0,
+          "tag": "impact-map",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Retourenquote -20 % · Retourenquote -20 % · ziel ·  ·  · ",
+              "Kundin · Kundin · akteur ·  ·  · ",
+              "Service-Team · Service-Team · akteur ·  ·  · ",
+              "wählt die richtige Größe · wählt die richtige Größe · wirkung ·  ·  · ",
+              "meldet Mängel vor dem Rückversand · meldet Mängel vor dem Rückversand · wirkung ·  ·  · ",
+              "klärt Fälle ohne Rücksendung · klärt Fälle ohne Rücksendung · wirkung ·  ·  · ",
+              "Größenberater · Größenberater · lieferung ·  ·  · ",
+              "mehr Produktfotos · mehr Produktfotos · lieferung ·  ·  · ",
+              "Foto-Upload im Retourenportal · Foto-Upload im Retourenportal · lieferung ·  ·  · ",
+              "Teilerstattung per Klick · Teilerstattung per Klick · lieferung ·  ·  · "
+            ],
+            "edges": [
+              "Retourenquote -20 % -> Kundin",
+              "Retourenquote -20 % -> Service-Team",
+              "Kundin -> wählt die richtige Größe",
+              "Kundin -> meldet Mängel vor dem Rückversand",
+              "Service-Team -> klärt Fälle ohne Rücksendung",
+              "wählt die richtige Größe -> Größenberater",
+              "wählt die richtige Größe --> mehr Produktfotos",
+              "meldet Mängel vor dem Rückversand -> Foto-Upload im Retourenportal",
+              "klärt Fälle ohne Rücksendung -> Teilerstattung per Klick"
+            ],
+            "groups": [],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 171,
+          "depth": 0,
+          "tag": "journey",
+          "attrs": []
+        },
+        {
+          "line": 193,
+          "depth": 0,
+          "tag": "matrix",
+          "attrs": [
+            "x=Aufwand",
+            "y=Nutzen",
+            "quadrants=Quick Wins, Große Projekte, Lückenfüller, Zeitfresser"
+          ]
+        },
+        {
+          "line": 203,
+          "depth": 0,
+          "tag": "mindmap",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Kundenportal · Kundenportal · mitte ·  ·  · ",
+              "Bestellungen · Bestellungen · ast ·  ·  · ",
+              "Retouren · Retouren · ast ·  ·  · ",
+              "Konto · Konto · ast ·  ·  · ",
+              "Status verfolgen · Status verfolgen ·  ·  ·  · ",
+              "Rechnung laden · Rechnung laden ·  ·  ·  · ",
+              "Label drucken · Label drucken ·  ·  ·  · ",
+              "Foto hochladen · Foto hochladen ·  ·  ·  · ",
+              "Abholung? · Abholung? · offen ·  ·  · ",
+              "Adressen · Adressen ·  ·  ·  · ",
+              "Newsletter · Newsletter ·  ·  ·  · "
+            ],
+            "edges": [
+              "Kundenportal -- Bestellungen",
+              "Kundenportal -- Retouren",
+              "Kundenportal -- Konto",
+              "Bestellungen -- Status verfolgen",
+              "Bestellungen -- Rechnung laden",
+              "Retouren -- Label drucken",
+              "Retouren -- Foto hochladen",
+              "Retouren -- Abholung?",
+              "Konto -- Adressen",
+              "Konto -- Newsletter"
+            ],
+            "groups": [],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 219,
+          "depth": 0,
+          "tag": "story-map",
+          "attrs": [
+            "releases=mvp=Erste Version, r2=Release 2"
+          ]
+        },
+        {
+          "line": 236,
+          "depth": 0,
+          "tag": "timeline",
+          "attrs": [
+            "year=2026"
+          ]
+        },
+        {
+          "line": 252,
+          "depth": 0,
+          "tag": "flow",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Eingang · Eingang · start ·  ·  · ",
+              "Prüfung · Prüfung · frage ·  ·  · ",
+              "Versand · Versand ·  ·  ·  · ",
+              "Klärung · Klärung ·  ·  ·  · ",
+              "Fertig · Fertig · ende ·  ·  · "
+            ],
+            "edges": [
+              "Eingang -> Prüfung",
+              "Prüfung -> Versand: ok",
+              "Prüfung -> Klärung: unklar",
+              "Versand -> Fertig"
+            ],
+            "groups": [],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 261,
+          "depth": 0,
+          "tag": "sequence",
+          "attrs": [
+            "numbered=ja"
+          ]
+        },
+        {
+          "line": 271,
+          "depth": 0,
+          "tag": "states",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Start · Start · start ·  ·  · ",
+              "Neu · Neu ·  ·  ·  · ",
+              "Bezahlt · Bezahlt ·  ·  ·  · ",
+              "Storniert · Storniert ·  ·  ·  · ",
+              "Versendet · Versendet ·  ·  ·  · ",
+              "Klärung · Klärung · fehler ·  ·  · ",
+              "Zugestellt · Zugestellt ·  ·  ·  · ",
+              "Ende · Ende · ende ·  ·  · "
+            ],
+            "edges": [
+              "Start -> Neu",
+              "Neu -> Bezahlt: Zahlung da / Lager informieren",
+              "Neu --> Storniert: nach 14 Tagen",
+              "Bezahlt -> Versendet: [verpackt] / Mail an Kunde",
+              "Versendet -> Klärung: Adresse falsch",
+              "Versendet -> Zugestellt",
+              "Klärung --> Storniert: nicht erreichbar",
+              "Zugestellt -> Ende",
+              "Storniert -> Ende"
+            ],
+            "groups": [],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 285,
+          "depth": 0,
+          "tag": "swimlane",
+          "attrs": [],
+          "graph": {
+            "nodes": [
+              "Urlaub beantragt · Urlaub beantragt · start ·  · Mitarbeiterin · ",
+              "Abgelehnt · Abgelehnt · ende ·  · Mitarbeiterin · ",
+              "Urlaub eingetragen · Urlaub eingetragen · ende ·  · Mitarbeiterin · ",
+              "Vertretung geklärt · Vertretung geklärt · frage ·  · Teamleitung · ",
+              "Freigeben · Freigeben ·  ·  · Teamleitung · ",
+              "Resturlaub buchen · Resturlaub buchen · system ·  · Personal · "
+            ],
+            "edges": [
+              "Urlaub beantragt -> Vertretung geklärt",
+              "Vertretung geklärt -> Abgelehnt: nein",
+              "Vertretung geklärt -> Freigeben: ja",
+              "Freigeben --> Resturlaub buchen",
+              "Freigeben --> Urlaub eingetragen"
+            ],
+            "groups": [
+              "Mitarbeiterin",
+              "Teamleitung",
+              "Personal"
+            ],
+            "parts": [],
+            "errors": []
+          }
+        },
+        {
+          "line": 304,
+          "depth": 0,
+          "tag": "bars",
+          "attrs": [
+            "title=Bestellungen",
+            "series=Online, Filiale"
+          ]
+        },
+        {
+          "line": 312,
+          "depth": 0,
+          "tag": "kpi",
+          "attrs": [
+            "label=Bestellungen heute",
+            "value=1.284",
+            "trend=+6 %",
+            "status=gut"
+          ]
+        },
+        {
+          "line": 316,
+          "depth": 0,
+          "tag": "pipeline",
+          "attrs": [
+            "unit=% geändert"
+          ]
+        }
+      ],
+      "fences": [],
+      "media": []
+    },
+    "templates/entscheidung.md": {
+      "start": false,
+      "dir": "templates/entscheidung",
+      "format": null,
+      "order": null,
+      "head": {
+        "template": {
+          "title": "Entscheidung",
+          "description": "Entscheidung mit fortlaufender Nummer",
+          "folder": "Entscheidungen",
+          "name": "{{nummer}}-{{titel|slug}}",
+          "digits": 4
+        },
+        "status": "vorgeschlagen",
+        "date": "{{datum}}",
+        "deciders": [
+          "{{autor}}"
+        ]
+      },
+      "elements": [],
+      "fences": [],
+      "media": []
+    }
+  }
+}

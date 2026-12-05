@@ -1,0 +1,82 @@
+name: impact-map
+title: Impact Map
+icon: impact-map
+description:
+  en: From the goal via actors and desired impact to the deliverables
+  de: Vom Ziel über Akteure und gewünschte Wirkung zu den Lieferungen
+useWhen:
+  en: Justify why something is built – which goal, whose behavior should change, and which deliverable should achieve that? Good for roadmaps and prioritization.
+  de: Begründen, warum etwas gebaut wird – welches Ziel, wessen Verhalten soll sich ändern, und welche Lieferung soll das bewirken? Gut für Roadmaps und Priorisierung.
+direction: lr
+
+# Four levels from left to right: goal → actor → impact → deliverable.
+# Dashed: an assumption that still needs to be checked.
+
+node:
+  color: surface
+  style: "min-width: 120px; max-width: 220px"
+
+tags:
+  goal:
+    aliases: { de: ziel }
+    label: { en: Goal (Why?), de: Ziel (Warum?) }
+    kind: { en: Goal, de: Ziel }
+    color: primary
+    shape: pill
+    style: "font-size: 14px"
+  actor:
+    aliases: { de: akteur }
+    label: { en: Actor (Who?), de: Akteur (Wer?) }
+    kind: { en: Actor, de: Akteur }
+    color: person
+    shape: rounded
+  impact:
+    aliases: { de: wirkung }
+    label: { en: Impact (How?), de: Wirkung (Wie?) }
+    kind: { en: Impact, de: Wirkung }
+    color: success
+  deliverable:
+    aliases: { de: lieferung }
+    label: { en: Deliverable (What?), de: Lieferung (Was?) }
+    kind: { en: Deliverable, de: Lieferung }
+    color: surface
+    style: "border-left: 4px solid var(--doc-system)"
+
+arrows:
+  "->":
+    label:
+      en: leads to
+      de: führt zu
+  "-->": { label: { en: Assumption, de: Annahme }, dashed: true }
+
+template:
+  en: |
+    Return rate -20 % [goal]
+    Return rate -20 % -> Customer [actor]
+    Return rate -20 % -> Service team [actor]
+    Customer -> picks the right size [impact]
+    Customer -> reports defects before sending back [impact]
+    Service team -> resolves cases without a return [impact]
+    picks the right size -> Size advisor [deliverable]
+    picks the right size --> more product photos [deliverable]
+    reports defects before sending back -> Photo upload in the returns portal [deliverable]
+    resolves cases without a return -> Partial refund in one click [deliverable]
+  de: |
+    Retourenquote -20 % [ziel]
+    Retourenquote -20 % -> Kundin [akteur]
+    Retourenquote -20 % -> Service-Team [akteur]
+    Kundin -> wählt die richtige Größe [wirkung]
+    Kundin -> meldet Mängel vor dem Rückversand [wirkung]
+    Service-Team -> klärt Fälle ohne Rücksendung [wirkung]
+    wählt die richtige Größe -> Größenberater [lieferung]
+    wählt die richtige Größe --> mehr Produktfotos [lieferung]
+    meldet Mängel vor dem Rückversand -> Foto-Upload im Retourenportal [lieferung]
+    klärt Fälle ohne Rücksendung -> Teilerstattung per Klick [lieferung]
+
+syntax:
+  - code:
+      en: "Goal [goal] -> Actor [actor]"
+      de: "Ziel [ziel] -> Akteur [akteur]"
+    text:
+      en: every level gets its kind; arrows point right to the next level
+      de: jede Ebene bekommt ihre Art; Pfeile zeigen nach rechts zur nächsten Ebene

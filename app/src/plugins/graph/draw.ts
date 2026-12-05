@@ -1,0 +1,872 @@
+// Draws a graph model: nodes as HTML, edges as SVG. Layout by ELK, pinned
+// positions from layout.json take precedence. Optionally interactive (editor).
+import type { ELK as ElkApi } from 'elkjs';
+import type { GraphModel, GNode, GEdge } from './model';
+import { nodePart } from './model';
+import type { Positions } from '../../core/store';
+import { orthoRoute, bends, placeLabels, labelSize } from './route';
+import { layoutLanes, laneAt } from './lanes';
+import { splitStep } from './steps';
+import { t, translate, type MessageKey, type Params } from '../../core/i18n';
+import { docLang } from '../../core/i18n/docLang';
+
+// ELK (about 1.5 MB) computes in a web worker: it is loaded with the first diagram, not at startup, and
+// does not block the UI while computing. One worker for all diagrams.
+let elkP: Promise<ElkApi> | null = null;
+function elk(): Promise<ElkApi> {
+  return (elkP ??= Promise.all([import('elkjs/lib/elk-api.js'), import('elkjs/lib/elk-worker.min.js?url')])
+    .then(([api, url]) => new api.default({ workerUrl: url.default })));
+}
+
+export interface GraphStyle {
+  nodeClass(n: GNode): string;
+  /** Fills the node. `body` is set when a <part> provides the content. */
+  renderNode(n: GNode, el: HTMLElement, body: HTMLElement | null): void;
+  edge(arrow: string): { dashed?: boolean; start?: Marker; end?: Marker };
+  direction: 'DOWN' | 'RIGHT';
+  /** Arrangement: layered (layers, default), tree (compact tree), radial (mind map around the root) */
+  layout?: GraphLayout;
+  /** Top-level groups as continuous lanes (swimlanes) */
+  lanes?: boolean;
+  /** A number at the start of a connection label is a step and drawn as a circle (steps.ts) */
+  numbered?: boolean;
+}
+
+import { GRAPH_LAYOUTS, type GraphLayout, type Marker } from './spec';
+export { GRAPH_LAYOUTS, type GraphLayout, type Marker };
+
+/** ELK options per arrangement (without the shared ones). */
+export function elkLayoutOptions(layout: GraphLayout | undefined, direction: 'DOWN' | 'RIGHT'): Record<string, string> {
+  if (layout === 'radial') return {
+    // root = first node without incoming edge; edges straight from the center outwards
+    'elk.algorithm': 'radial',
+    'elk.spacing.nodeNode': '40',
+  };
+  if (layout === 'tree') return {
+    'elk.algorithm': 'mrtree',
+    'elk.direction': direction,
+    'elk.spacing.nodeNode': '30',
+  };
+  return {
+    'elk.algorithm': 'layered',
+    'elk.direction': direction,
+    'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
+    'elk.spacing.nodeNode': '40',
+    'elk.layered.spacing.nodeNodeBetweenLayers': '45',
+    'elk.spacing.edgeNode': '30',
+    'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF',
+    // Order in the code counts: what comes first goes to the top or left.
+    // Do not pack unconnected parts separately by size, keep them in one layout.
+    'elk.separateConnectedComponents': 'false',
+    'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
+    'elk.layered.considerModelOrder.components': 'MODEL_ORDER',
+    'elk.edgeRouting': 'ORTHOGONAL',
+    'elk.edgeLabels.inline': 'false',
+    'elk.layered.edgeLabels.sideSelection': 'SMART_DOWN',
+    'elk.spacing.edgeLabel': '4',
+  };
+}
+
+
+export type Selection = { kind: 'node'; id: string } | { kind: 'edge'; line: number } | { kind: 'group'; id: string } | null;
+
+export interface Interaction {
+  selected: Selection;              // edge/group (for the panel)
+  selectedNodes: string[];          // all selected nodes
+  onSelect(sel: Selection): void;
+  /** Select nodes; additive = add to / toggle in the selection */
+  onSelectNodes(ids: string[], additive: boolean): void;
+  onMove(moves: Record<string, { x: number; y: number }>): void;
+  onConnect(from: string, to: string): void;
+  onOpenNode?(id: string): void;
+  /**
+   * Preview in the HTML editor: drag, click, connect via the dot. No selection rectangle, no selection
+   * of edges and groups, no double-click on nodes; double-click on an empty area calls onAddAt.
+   */
+  moveOnly?: boolean;
+  /** Double-click on an empty area: new element. Position (top left corner) and group under the pointer. */
+  onAddAt?(pos: { x: number; y: number }, group: string | undefined): void;
+  /** Swimlanes: elements were dragged into another lane (id → lane). */
+  onLane?(moves: Record<string, string>): void;
+  /** Preview: double-click on an element (edit name and description). */
+  onEditNode?(id: string): void;
+  /** Preview: double-click on a connection or its label. */
+  onEditEdge?(line: number): void;
+}
+
+export interface DrawOptions {
+  positions?: Positions;
+  renderPart?(container: HTMLElement, html: string, offsetInRaw: number): void;
+  interaction?: Interaction;
+  /** Name of the figure for screen readers, e.g. the title of the diagram type ("C4 context"). */
+  label?: string;
+}
+
+interface Rect { x: number; y: number; w: number; h: number }
+
+const PAD = 16;
+
+const seqs = new WeakMap<object, number>();
+
+/** Direct children with a class (`:scope >` does not work in shadow roots). */
+/** Nearest scrollable ancestor, also across shadow boundaries. */
+function scrollParent(el: Element): HTMLElement | null {
+  let n: Node | null = el.parentNode;
+  while (n) {
+    if (n instanceof ShadowRoot) { n = n.host; continue; }
+    if (n instanceof HTMLElement) {
+      const o = getComputedStyle(n);
+      if (/(auto|scroll)/.test(o.overflow + o.overflowX + o.overflowY)) return n;
+    }
+    n = n.parentNode;
+  }
+  return null;
+}
+
+function childrenWith(container: ParentNode, cls: string): Element[] {
+  return Array.from(container.children).filter((c) => c.classList.contains(cls));
+}
+
+export async function drawGraph(container: HTMLElement | ShadowRoot, model: GraphModel, style: GraphStyle, opts: DrawOptions = {}) {
+  const seq = (seqs.get(container) ?? 0) + 1;
+  seqs.set(container, seq);
+  childrenWith(container, 'sd-error').forEach((x) => x.remove());
+  const lanesOn = !!style.lanes && (!style.layout || style.layout === 'layered');
+  const laneDir: 'lr' | 'tb' = style.direction === 'RIGHT' ? 'lr' : 'tb';
+  /** Lane of an element: topmost group above it ('' = none) */
+  const laneOf = (n: GNode) => {
+    let g = n.group ? model.groups.get(n.group) : undefined;
+    while (g?.parent && model.groups.has(g.parent)) g = model.groups.get(g.parent);
+    return g?.id ?? '';
+  };
+  const wrap = document.createElement('div');
+  wrap.className = 'sd-graph' + (lanesOn ? ` sd-lanes sd-lanes-${laneDir}` : '') + (opts.interaction ? ' sd-graph-edit' : '') + (opts.interaction?.moveOnly ? ' sd-graph-move' : '');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.classList.add('sd-graph-edges');
+  const groupLayer = document.createElement('div');
+  const nodeLayer = document.createElement('div');
+  wrap.append(groupLayer, svg, nodeLayer);
+
+  // Replace the old content only after measuring, so nothing flickers
+  const old = childrenWith(container, 'sd-graph');
+  wrap.style.visibility = 'hidden';
+  wrap.style.position = old.length ? 'absolute' : 'relative';
+  wrap.style.width = '4000px'; // enough room so nodes do not wrap while measuring
+  container.appendChild(wrap);
+
+  if (model.errors.length) {
+    const e = document.createElement('div');
+    e.className = 'sd-error';
+    e.textContent = model.errors.map((x) => t('graph.drawErrorLine', { line: x.line + 1, message: x.message })).join('\n');
+    container.appendChild(e);
+  }
+
+  // create nodes
+  const nodeEls = new Map<string, HTMLElement>();
+  for (const n of model.nodes.values()) {
+    const el = document.createElement('div');
+    el.className = `sd-node ${style.nodeClass(n)}`;
+    el.dataset.id = n.id;
+    const part = nodePart(model, n.id);
+    let body: HTMLElement | null = null;
+    if (part && opts.renderPart) {
+      body = document.createElement('div');
+      body.className = 'sd-node-part';
+      const raw = model.lines.join('\n');
+      opts.renderPart(body, raw.slice(part.tag.innerStart, part.tag.innerEnd), part.tag.innerStart);
+    }
+    style.renderNode(n, el, body);
+    nodeLayer.appendChild(el);
+    nodeEls.set(n.id, el);
+  }
+  const groupEls = new Map<string, HTMLElement>();
+  for (const g of model.groups.values()) {
+    const el = document.createElement('div');
+    const lane = lanesOn && !g.parent;
+    // external group: the model normalizes tags to the spec's canonical kind ('external'), older specs use 'extern'
+    el.className = 'sd-group' + (g.tags.some((tag) => /^extern(al)?$/i.test(tag)) ? ' sd-ext' : '') + (lane ? ` sd-lane${groupEls.size % 2 ? ' sd-lane-alt' : ''}` : '');
+    el.dataset.id = g.id;
+    const lab = document.createElement('div');
+    lab.className = 'sd-group-label';
+    lab.textContent = g.id;
+    el.appendChild(lab);
+    groupLayer.appendChild(el);
+    groupEls.set(g.id, el);
+  }
+
+  // measure sizes (wait for images in parts)
+  await Promise.all(Array.from(nodeLayer.querySelectorAll('img')).map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; }))));
+  const size = new Map<string, { w: number; h: number }>();
+  // Measure exactly (getBoundingClientRect has decimals; offsetWidth also rounds down, then the last
+  // character wraps). A scaled ancestor (fullscreen zoom) is factored out via the measuring area.
+  const wr = wrap.getBoundingClientRect();
+  const scale = wrap.offsetWidth && wr.width ? wr.width / wrap.offsetWidth : 1;
+  for (const [id, el] of nodeEls) {
+    const b = el.getBoundingClientRect();
+    const w = b.width / scale, h = b.height / scale;
+    // Nodes without text (e.g. start/end point in a state machine) keep their size from the CSS
+    if (w && h && !el.textContent?.trim()) { size.set(id, { w: Math.ceil(w), h: Math.ceil(h) }); continue; }
+    // +1 px reserve against rounding when the width is set later
+    size.set(id, { w: Math.max(60, w ? Math.ceil(w) + 1 : 140), h: Math.max(32, h ? Math.ceil(h) : 60) });
+  }
+
+  // ELK layout (groups as compound nodes)
+  type ElkNode = { id: string; width?: number; height?: number; x?: number; y?: number; children?: ElkNode[]; layoutOptions?: Record<string, string>; labels?: { text: string; width: number; height: number }[] };
+  const elkNodes = new Map<string, ElkNode>();
+  const rootChildren: ElkNode[] = [];
+  const gid = (id: string) => `g:${id}`;
+  const nid = (id: string) => `n:${id}`;
+  // Swimlanes: ELK arranges everything flat (without groups) along the flow, layoutLanes sets the lanes
+  if (!lanesOn) for (const g of model.groups.values()) elkNodes.set(gid(g.id), { id: gid(g.id), children: [], layoutOptions: { 'elk.padding': '[top=34,left=16,bottom=16,right=16]' } });
+  if (!lanesOn) for (const g of model.groups.values()) {
+    const node = elkNodes.get(gid(g.id))!;
+    if (g.parent && elkNodes.has(gid(g.parent))) elkNodes.get(gid(g.parent))!.children!.push(node);
+    else rootChildren.push(node);
+  }
+  for (const n of model.nodes.values()) {
+    const s = size.get(n.id)!;
+    const node: ElkNode = { id: nid(n.id), width: s.w, height: s.h };
+    if (n.group && elkNodes.has(gid(n.group))) elkNodes.get(gid(n.group))!.children!.push(node);
+    else rootChildren.push(node);
+  }
+  if (!lanesOn) for (const g of model.groups.values()) {
+    const node = elkNodes.get(gid(g.id))!;
+    if (!node.children!.length) { node.width = 160; node.height = 60; delete node.children; }
+  }
+  const labelText = (e: GEdge) => [e.label, ...e.tags.map((t) => `[${t}]`)].filter(Boolean).join(' ');
+  const elkEdges = model.edges
+    .filter((e) => e.from !== e.to && model.nodes.has(e.from) && model.nodes.has(e.to))
+    .map((e) => {
+      const t = labelText(e);
+      return { id: `e${e.line}`, sources: [nid(e.from)], targets: [nid(e.to)], labels: t ? [{ text: t, width: Math.min(170, t.length * 6.2 + 12), height: 18 }] : [] };
+    });
+  const laid = await (await elk()).layout({
+    id: 'root',
+    layoutOptions: lanesOn
+      // Lanes: only the position in the flow counts, labels sit on the routes of our own router
+      ? { ...elkLayoutOptions('layered', style.direction), 'elk.layered.spacing.nodeNodeBetweenLayers': '36', 'elk.edgeLabels.inline': 'true' }
+      : elkLayoutOptions(style.layout, style.direction),
+    children: rootChildren,
+    edges: elkEdges,
+  } as never);
+
+  if (seqs.get(container) !== seq) { wrap.remove(); return; }
+  const rects = new Map<string, Rect>();
+  const walk = (n: ElkNode, ox: number, oy: number) => {
+    const x = ox + (n.x ?? 0), y = oy + (n.y ?? 0);
+    if (n.id.startsWith('n:')) rects.set(n.id.slice(2), { x: x + PAD, y: y + PAD, w: n.width!, h: n.height! });
+    for (const c of n.children ?? []) walk(c, x, y);
+  };
+  for (const c of (laid as ElkNode).children ?? []) walk(c, 0, 0);
+
+  // Edge routes from ELK (only as long as neither end was moved by hand)
+  type ElkEdge = { id: string; container?: string; sections?: { startPoint: P; endPoint: P; bendPoints?: P[] }[]; labels?: { x?: number; y?: number; width: number; height: number }[] };
+  type P = { x: number; y: number };
+  const offsets = new Map<string, P>([['root', { x: 0, y: 0 }]]);
+  const walkOff = (n: ElkNode, ox: number, oy: number) => {
+    const x = ox + (n.x ?? 0), y = oy + (n.y ?? 0);
+    offsets.set(n.id, { x, y });
+    for (const c of n.children ?? []) walkOff(c, x, y);
+  };
+  for (const c of (laid as ElkNode).children ?? []) walkOff(c, 0, 0);
+  const routes = new Map<number, { pts: P[]; label?: P }>();
+  for (const e of ((laid as unknown as { edges?: ElkEdge[] }).edges ?? [])) {
+    const sec = e.sections?.[0];
+    if (!sec) continue;
+    const o = offsets.get(e.container ?? 'root') ?? { x: 0, y: 0 };
+    const pts = [sec.startPoint, ...(sec.bendPoints ?? []), sec.endPoint].map((p) => ({ x: p.x + o.x + PAD, y: p.y + o.y + PAD }));
+    const l = e.labels?.[0];
+    routes.set(Number(e.id.slice(1)), { pts, label: l && l.x !== undefined ? { x: l.x + o.x + PAD + l.width / 2, y: l.y! + o.y + PAD + l.height / 2 } : undefined });
+  }
+  const manual = new Set<string>();
+
+  // Swimlanes: position in the flow from ELK, lane from the text. Our own router lays routes around the boxes.
+  let laneRects = new Map<string, Rect>();
+  if (lanesOn) {
+    const flowKey = laneDir === 'lr' ? 'x' : 'y';
+    const laneNodes = [...model.nodes.values()].map((n) => {
+      const r = rects.get(n.id)!;
+      return { id: n.id, w: r.w, h: r.h, lane: laneOf(n), flow: r[flowKey] };
+    });
+    const order = [...model.groups.values()].filter((g) => !g.parent).map((g) => g.id);
+    const res = layoutLanes(laneNodes, order, laneDir, { x: PAD, y: PAD });
+    for (const [id, r] of res.rects) rects.set(id, r);
+    laneRects = res.lanes;
+    routes.clear();
+  }
+
+  // Apply pinned positions (not for swimlanes: there lane and flow determine the position)
+  const pos = lanesOn ? {} : opts.positions ?? {};
+  for (const [id, p] of Object.entries(pos)) {
+    const r = rects.get(id);
+    if (r) { r.x = p.x; r.y = p.y; manual.add(id); }
+  }
+
+  const groupRects = new Map<string, Rect>();
+  const computeGroups = () => {
+    groupRects.clear();
+    const depth = (id: string): number => { const g = model.groups.get(id); return g?.parent ? 1 + depth(g.parent) : 0; };
+    const ordered = [...model.groups.values()].sort((a, b) => depth(b.id) - depth(a.id));
+    for (const g of ordered) {
+      const lane = laneRects.get(g.id);
+      if (lane && !g.parent) { groupRects.set(g.id, { ...lane }); continue; }
+      const inner: Rect[] = [];
+      for (const n of model.nodes.values()) if (n.group === g.id && rects.has(n.id)) inner.push(rects.get(n.id)!);
+      for (const sub of model.groups.values()) if (sub.parent === g.id && groupRects.has(sub.id)) inner.push(groupRects.get(sub.id)!);
+      if (!inner.length) { groupRects.set(g.id, { x: PAD, y: PAD, w: 160, h: 60 }); continue; }
+      const x1 = Math.min(...inner.map((r) => r.x)) - 16, y1 = Math.min(...inner.map((r) => r.y)) - 34;
+      const x2 = Math.max(...inner.map((r) => r.x + r.w)) + 16, y2 = Math.max(...inner.map((r) => r.y + r.h)) + 16;
+      groupRects.set(g.id, { x: x1, y: y1, w: x2 - x1, h: y2 - y1 });
+    }
+  };
+  computeGroups();
+
+  // The topmost or leftmost element (or the group around it) determines the margin: no empty space top/left,
+  // even if everything was moved down/right by hand. Saved without this shift
+  // (norm), so pinned and newly saved positions stay in the same coordinate system.
+  const all = [...rects.values(), ...groupRects.values()];
+  const normX = all.length ? PAD - Math.min(...all.map((r) => r.x)) : 0;
+  const normY = all.length ? PAD - Math.min(...all.map((r) => r.y)) : 0;
+  if (normX || normY) {
+    for (const r of rects.values()) { r.x += normX; r.y += normY; }
+    for (const r of laneRects.values()) { r.x += normX; r.y += normY; }
+    for (const rt of routes.values()) {
+      for (const p of rt.pts) { p.x += normX; p.y += normY; }
+      if (rt.label) { rt.label.x += normX; rt.label.y += normY; }
+    }
+    computeGroups();
+  }
+  // For editors that compute positions from the display themselves (Alt+arrow in the graph editor)
+  wrap.dataset.normX = String(normX);
+  wrap.dataset.normY = String(normY);
+  /** Displayed position → saved position. */
+  const stored = (x: number, y: number) => ({ x: Math.round(x - normX), y: Math.round(y - normY) });
+
+  const place = () => {
+    for (const [id, el] of nodeEls) {
+      const r = rects.get(id)!;
+      Object.assign(el.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+      el.classList.toggle('sd-fixed', !!pos[id]);
+    }
+    for (const [id, el] of groupEls) {
+      const r = groupRects.get(id)!;
+      Object.assign(el.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+    }
+    const everything = [...rects.values(), ...groupRects.values(),
+      ...[...routes.values()].flatMap((r) => r.pts.map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 })))];
+    const W = Math.max(...everything.map((r) => r.x + r.w), 100) + PAD;
+    const H = Math.max(...everything.map((r) => r.y + r.h), 40) + PAD;
+    wrap.style.width = `${W}px`;
+    wrap.style.height = `${H}px`;
+    svg.setAttribute('width', String(W));
+    svg.setAttribute('height', String(H));
+    drawEdges();
+  };
+
+  const drawEdges = () => {
+    svg.innerHTML = MARKER_DEFS;
+    const pairCount = new Map<string, number>();
+    type Route = { pts: P[]; label?: P };
+    const items: { e: GEdge; a: Rect; b: Rect; k: number; rt: Route }[] = [];
+    for (const e of model.edges) {
+      const a = rects.get(e.from), b = rects.get(e.to);
+      if (!a || !b || e.from === e.to) continue;
+      const key = [e.from, e.to].sort().join('→');
+      const k = pairCount.get(key) ?? 0;
+      pairCount.set(key, k + 1);
+      // ELK route only as long as no end was moved by hand. Otherwise – or when ELK makes detours
+      // (edges leaving groups) – a simple route around the other boxes.
+      // Radial (mind map): straight from center to center; the boxes lie on top and cover the end,
+      // so the line also meets rounded shapes exactly at the border
+      if (style.layout === 'radial') {
+        items.push({ e, a, b, k, rt: { pts: [{ x: a.x + a.w / 2, y: a.y + a.h / 2 }, { x: b.x + b.w / 2, y: b.y + b.h / 2 }] } });
+        continue;
+      }
+      let rt: Route | undefined = manual.has(e.from) || manual.has(e.to) ? undefined : routes.get(e.line);
+      if (!rt || bends(rt.pts) > 0) {
+        const obstacles = [...rects].filter(([id]) => id !== e.from && id !== e.to).map(([, r]) => r);
+        const off = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 14;
+        const simple = orthoRoute(a, b, obstacles, style.direction, off);
+        if (simple && (!rt || bends(simple) < bends(rt.pts))) rt = { pts: simple };
+      }
+      items.push({ e, a, b, k, rt: rt ? { pts: rt.pts.map((p) => ({ ...p })), label: rt.label && { ...rt.label } } : { pts: straight(a, b, k) } });
+    }
+    // Place labels together: on their own line, not on boxes, not on top of each other
+    const labelled = items.filter((it) => labelText(it.e));
+    const spots = placeLabels(labelled.map((it) => {
+      const { w, h } = labelSize(labelText(it.e));
+      // In mind maps the line ends lie under the boxes: only offer the free part in between
+      const pts = style.layout === 'radial' ? [{ x: clip(it.a, it.rt.pts[1].x, it.rt.pts[1].y)[0], y: clip(it.a, it.rt.pts[1].x, it.rt.pts[1].y)[1] }, { x: clip(it.b, it.rt.pts[0].x, it.rt.pts[0].y)[0], y: clip(it.b, it.rt.pts[0].x, it.rt.pts[0].y)[1] }] : it.rt.pts;
+      return { pts, w, h, preferred: it.rt.label };
+    }), [...rects.values()]);
+    labelled.forEach((it, i) => { it.rt.label = spots[i]; });
+    for (const it of items) drawEdge(svg, it.e, it.a, it.b, it.k, style, opts.interaction, it.rt);
+    // Put labels above all lines, so no other connection strikes through them
+    for (const fo of [...svg.querySelectorAll('foreignObject')]) svg.appendChild(fo);
+  };
+
+  place();
+  describeGraph(wrap, [groupLayer, svg, nodeLayer], model, nodeEls, opts.label);
+  wrap.style.visibility = '';
+  wrap.style.position = 'relative';
+  // Preview: take over the focus if the old area had it or it is nowhere (e.g. after the dialog),
+  // so Delete/Enter keep acting on the selected element
+  const focused = container instanceof ShadowRoot ? container.activeElement : document.activeElement;
+  const hadFocus = childrenWith(container, 'sd-graph').some((o) => o !== wrap && !!focused && (o === focused || o.contains(focused)));
+  childrenWith(container, 'sd-graph').forEach((o) => { if (o !== wrap) o.remove(); });
+  if (opts.interaction?.moveOnly && (opts.interaction.selectedNodes.length || opts.interaction.selected) && (hadFocus || document.activeElement === document.body || !document.activeElement)) {
+    wrap.tabIndex = -1;
+    wrap.focus({ preventScroll: true });
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Interaction
+  const it = opts.interaction;
+  if (!it) return;
+
+  const sel = it.selected;
+  const selNodes = new Set(it.selectedNodes);
+  for (const id of selNodes) nodeEls.get(id)?.classList.add('sd-selected');
+  if (sel?.kind === 'group') groupEls.get(sel.id)?.classList.add('sd-selected');
+  const isBackground = (t: EventTarget | null) => t === wrap || t === svg || (t as Element)?.classList?.contains('sd-graph-edges');
+
+  if (it.moveOnly) {
+    // Focus on the area, so Delete/Enter (commands in the "preview" scope) work
+    wrap.tabIndex = -1;
+    // Button "＋ Element": below the selected element, otherwise below everything
+    if (it.onAddAt) {
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'sd-add';
+      add.textContent = t('graph.drawAddElement');
+      add.title = t('graph.drawAddElementTitle');
+      add.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+      add.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const s = selNodes.size === 1 ? rects.get([...selNodes][0]) : undefined;
+        if (s) { it.onAddAt!(stored(s.x, s.y + s.h + 70), model.nodes.get([...selNodes][0])?.group); return; }
+        const bottom = Math.max(PAD, ...[...rects.values(), ...groupRects.values()].map((r) => r.y + r.h));
+        it.onAddAt!(stored(PAD, bottom + 40), undefined);
+      });
+      wrap.appendChild(add);
+    }
+    // Preview: click on an empty area clears the selection, double-click adds an element
+    const freeSpot = (t: EventTarget | null) => isBackground(t) || (t as Element)?.classList?.contains('sd-group') || (t as Element)?.classList?.contains('sd-group-label');
+    // Clear only shortly after the click: on a double-click the selection should stay (the new element is connected to it)
+    let clearTimer = 0;
+    wrap.addEventListener('click', (ev) => {
+      if (!freeSpot(ev.target) || !selNodes.size || ev.detail > 1) return;
+      clearTimeout(clearTimer);
+      clearTimer = window.setTimeout(() => it.onSelect(null), 280);
+    });
+    wrap.addEventListener('dblclick', (ev) => {
+      clearTimeout(clearTimer);
+      if (!freeSpot(ev.target) || !it.onAddAt) return;
+      ev.preventDefault();
+      const wr = wrap.getBoundingClientRect();
+      const scale = wrap.offsetWidth && wr.width ? wr.width / wrap.offsetWidth : 1;
+      const x = (ev.clientX - wr.left) / scale, y = (ev.clientY - wr.top) / scale;
+      // innermost group under the pointer
+      let group: string | undefined, area = Infinity;
+      for (const [gid, r] of groupRects) {
+        if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h && r.w * r.h < area) { group = gid; area = r.w * r.h; }
+      }
+      it.onAddAt(stored(x - 70, y - 25), group);
+    });
+  }
+  // Selection rectangle on an empty area
+  if (!it.moveOnly) wrap.addEventListener('pointerdown', (ev) => {
+    if (!isBackground(ev.target) || (ev.target as Element).closest?.('[data-line]')) return;
+    ev.preventDefault();
+    const wr = wrap.getBoundingClientRect();
+    const sx = ev.clientX - wr.left, sy = ev.clientY - wr.top;
+    const additive = ev.shiftKey || ev.ctrlKey || ev.metaKey;
+    const band = document.createElement('div');
+    band.className = 'sd-rubber';
+    let active = false;
+    try { wrap.setPointerCapture(ev.pointerId); } catch { /* synthetische Ereignisse */ }
+    const move = (e: PointerEvent) => {
+      const x = e.clientX - wr.left, y = e.clientY - wr.top;
+      if (!active && Math.hypot(x - sx, y - sy) < 4) return;
+      if (!active) { active = true; wrap.appendChild(band); }
+      Object.assign(band.style, { left: `${Math.min(sx, x)}px`, top: `${Math.min(sy, y)}px`, width: `${Math.abs(x - sx)}px`, height: `${Math.abs(y - sy)}px` });
+    };
+    const up = (e: PointerEvent) => {
+      wrap.removeEventListener('pointermove', move);
+      wrap.removeEventListener('pointerup', up);
+      band.remove();
+      if (!active) { if (!additive) it.onSelect(null); return; }
+      const x = e.clientX - wr.left, y = e.clientY - wr.top;
+      const x1 = Math.min(sx, x), y1 = Math.min(sy, y), x2 = Math.max(sx, x), y2 = Math.max(sy, y);
+      const hit = [...rects].filter(([, r]) => r.x < x2 && r.x + r.w > x1 && r.y < y2 && r.y + r.h > y1).map(([id]) => id);
+      it.onSelectNodes(hit, additive);
+    };
+    wrap.addEventListener('pointermove', move);
+    wrap.addEventListener('pointerup', up);
+  });
+  if (!it.moveOnly) for (const [id, el] of groupEls) {
+    el.querySelector('.sd-group-label')!.addEventListener('click', (ev) => { ev.stopPropagation(); it.onSelect({ kind: 'group', id }); });
+  }
+  svg.addEventListener('click', (ev) => {
+    const t = (ev.target as Element).closest('[data-line]');
+    if (!t) return;
+    if (it.moveOnly) wrap.focus({ preventScroll: true });
+    it.onSelect({ kind: 'edge', line: Number(t.getAttribute('data-line')) });
+  });
+  if (it.moveOnly) svg.addEventListener('dblclick', (ev) => {
+    const t = (ev.target as Element).closest('[data-line]');
+    if (t) { ev.stopPropagation(); it.onEditEdge?.(Number(t.getAttribute('data-line'))); }
+  });
+
+  for (const [id, el] of nodeEls) {
+    el.addEventListener('dblclick', () => (it.moveOnly ? it.onEditNode?.(id) : it.onOpenNode?.(id)));
+    el.addEventListener('pointerdown', (ev) => {
+      if ((ev.target as Element).closest('.sd-connect')) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (it.moveOnly) wrap.focus({ preventScroll: true });
+      const additive = ev.shiftKey || ev.ctrlKey || ev.metaKey;
+      if (additive) { it.onSelectNodes([id], true); return; }
+      // Dragging moves all selected nodes if this one belongs to them
+      const group = selNodes.has(id) && selNodes.size > 1 ? [...selNodes] : [id];
+      const starts = new Map(group.map((g) => [g, { ...rects.get(g)! }]));
+      const sx = ev.clientX, sy = ev.clientY;
+      const sc = scrollParent(wrap);
+      // Initial scroll values; updated when the area is shifted
+      let s0x = sc?.scrollLeft ?? 0, s0y = sc?.scrollTop ?? 0;
+      // Total shift of the area while dragging (extended to the top/left)
+      let shiftX = 0, shiftY = 0;
+      let last: PointerEvent | null = null;
+      let raf = 0;
+      let moved = false;
+      try { el.setPointerCapture(ev.pointerId); } catch { /* synthetische Ereignisse */ }
+      const update = () => {
+        const e = last!;
+        const dx = e.clientX - sx + ((sc?.scrollLeft ?? 0) - s0x);
+        const dy = e.clientY - sy + ((sc?.scrollTop ?? 0) - s0y);
+        if (!moved && Math.hypot(dx, dy) < 4) return;
+        moved = true;
+        const ddx = Math.round(dx / 4) * 4, ddy = Math.round(dy / 4) * 4;
+        for (const [g, st] of starts) {
+          const r = rects.get(g)!;
+          r.x = st.x + ddx;
+          r.y = st.y + ddy;
+          manual.add(g);
+          nodeEls.get(g)?.classList.add('sd-dragging');
+        }
+        computeGroups();
+        // Something sticks out at the top/left: shift the whole area and compensate the scroll position,
+        // so nothing jumps and new room appears above/left
+        const all = [...rects.values(), ...groupRects.values()];
+        const gx = Math.max(0, PAD - Math.min(...all.map((r) => r.x)));
+        const gy = Math.max(0, PAD - Math.min(...all.map((r) => r.y)));
+        if (!lanesOn && (gx || gy)) {
+          for (const r of rects.values()) { r.x += gx; r.y += gy; }
+          for (const rt of routes.values()) {
+            for (const pt of rt.pts) { pt.x += gx; pt.y += gy; }
+            if (rt.label) { rt.label.x += gx; rt.label.y += gy; }
+          }
+          for (const st of starts.values()) { st.x += gx; st.y += gy; }
+          shiftX += gx; shiftY += gy;
+          computeGroups();
+        }
+        place();
+        if (sc && (gx || gy)) {
+          sc.scrollLeft += gx; sc.scrollTop += gy;
+          s0x += gx; s0y += gy;
+        }
+      };
+      // Scroll on automatically at the edge of the visible area
+      const EDGE = 36;
+      const autoScroll = () => {
+        raf = 0;
+        if (!sc || !last) return;
+        const b = sc.getBoundingClientRect();
+        const speed = (d: number) => Math.ceil((EDGE - d) / 3);
+        let vx = 0, vy = 0;
+        if (last.clientX < b.left + EDGE) vx = -speed(last.clientX - b.left);
+        else if (last.clientX > b.right - EDGE) vx = speed(b.right - last.clientX);
+        if (last.clientY < b.top + EDGE) vy = -speed(last.clientY - b.top);
+        else if (last.clientY > b.bottom - EDGE) vy = speed(b.bottom - last.clientY);
+        if (!vx && !vy) return;
+        const bx = sc.scrollLeft, by = sc.scrollTop;
+        sc.scrollLeft += vx; sc.scrollTop += vy;
+        // Reached the start: still allow dragging further up/left (the area grows there)
+        if (sc.scrollLeft === bx && vx < 0) s0x -= vx;
+        if (sc.scrollTop === by && vy < 0) s0y -= vy;
+        update();
+        raf = requestAnimationFrame(autoScroll);
+      };
+      const move = (e: PointerEvent) => {
+        last = e;
+        update();
+        if (moved && !raf) raf = requestAnimationFrame(autoScroll);
+      };
+      const up = () => {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        for (const g of group) nodeEls.get(g)?.classList.remove('sd-dragging');
+        // Saved without the shift of the area, so other pinned positions still fit
+        // (drawing shifts everything anyway so that nothing sticks out at the top/left)
+        if (moved && lanesOn) {
+          // The lane under the center determines the new assignment; the position in the flow is recomputed
+          const changes: Record<string, string> = {};
+          for (const g of group) {
+            const r = rects.get(g)!, n = model.nodes.get(g);
+            const lane = laneAt(laneRects, r.x + r.w / 2, r.y + r.h / 2, laneDir);
+            if (n && lane !== undefined && lane !== laneOf(n)) changes[g] = lane;
+          }
+          if (Object.keys(changes).length && it.onLane) it.onLane(changes);
+          else {
+            for (const [g, st] of starts) Object.assign(rects.get(g)!, st);
+            computeGroups();
+            place();
+          }
+        } else if (moved) it.onMove(Object.fromEntries(group.map((g) => [g, stored(rects.get(g)!.x - shiftX, rects.get(g)!.y - shiftY)])));
+        else if (!(selNodes.has(id) && selNodes.size === 1)) it.onSelectNodes([id], false);
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+    });
+
+    // Connect: handle on the selected node
+    if (selNodes.size === 1 && selNodes.has(id)) {
+      const h = document.createElement('div');
+      h.className = 'sd-connect';
+      h.title = t('graph.drawConnectHandle');
+      el.appendChild(h);
+      h.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        try { h.setPointerCapture(ev.pointerId); } catch { /* synthetische Ereignisse */ }
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('class', 'sd-connect-line');
+        svg.appendChild(line);
+        const r = rects.get(id)!;
+        const wr = wrap.getBoundingClientRect();
+        const move = (e: PointerEvent) => {
+          line.setAttribute('x1', String(r.x + r.w / 2));
+          line.setAttribute('y1', String(r.y + r.h / 2));
+          line.setAttribute('x2', String(e.clientX - wr.left));
+          line.setAttribute('y2', String(e.clientY - wr.top));
+        };
+        const up = (e: PointerEvent) => {
+          h.removeEventListener('pointermove', move);
+          h.removeEventListener('pointerup', up);
+          line.remove();
+          const x = e.clientX - wr.left, y = e.clientY - wr.top;
+          for (const [tid, tr] of rects) {
+            if (tid !== id && x >= tr.x && x <= tr.x + tr.w && y >= tr.y && y <= tr.y + tr.h) { it.onConnect(id, tid); return; }
+          }
+        };
+        h.addEventListener('pointermove', move);
+        h.addEventListener('pointerup', up);
+      });
+    }
+  }
+}
+
+const MARKER_DEFS = `<defs>
+  <marker id="m-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1.5,1.5 L9,5 L1.5,8.5" class="sd-mk-line"/></marker>
+  <marker id="m-triangle-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 z" class="sd-mk-open"/></marker>
+  <marker id="m-diamond" viewBox="0 0 14 10" refX="13" refY="5" markerWidth="14" markerHeight="10" orient="auto-start-reverse"><path d="M1,5 L7,1 L13,5 L7,9 z" class="sd-mk-fill"/></marker>
+  <marker id="m-crowfoot" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M1,7 L13,7 M13,1 L1,7 L13,13" class="sd-mk-open" fill="none"/></marker>
+  <marker id="m-diamond-open" viewBox="0 0 14 10" refX="13" refY="5" markerWidth="14" markerHeight="10" orient="auto-start-reverse"><path d="M1,5 L7,1 L13,5 L7,9 z" class="sd-mk-open"/></marker>
+</defs>`;
+
+function clip(r: Rect, tx: number, ty: number): [number, number] {
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  const dx = tx - cx, dy = ty - cy;
+  if (!dx && !dy) return [cx, cy];
+  const sx = (r.w / 2 + 2) / Math.abs(dx || 1e-9), sy = (r.h / 2 + 2) / Math.abs(dy || 1e-9);
+  const s = Math.min(sx, sy);
+  return [cx + dx * s, cy + dy * s];
+}
+
+/** Straight connection from border to border; several edges between the same boxes are offset sideways. */
+function straight(a: Rect, b: Rect, k: number): { x: number; y: number }[] {
+  const ac = [a.x + a.w / 2, a.y + a.h / 2], bc = [b.x + b.w / 2, b.y + b.h / 2];
+  const len = Math.hypot(bc[0] - ac[0], bc[1] - ac[1]) || 1;
+  const nx = -(bc[1] - ac[1]) / len, ny = (bc[0] - ac[0]) / len;
+  const off = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 14;
+  const [x1, y1] = clip(a, bc[0] + nx * off, bc[1] + ny * off);
+  const [x2, y2] = clip(b, ac[0] + nx * off, ac[1] + ny * off);
+  return [{ x: x1 + nx * off, y: y1 + ny * off }, { x: x2 + nx * off, y: y2 + ny * off }];
+}
+
+function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, style: GraphStyle, it?: Interaction, route?: { pts: { x: number; y: number }[]; label?: { x: number; y: number } }) {
+  const st = style.edge(e.arrow);
+  const ac = [a.x + a.w / 2, a.y + a.h / 2], bc = [b.x + b.w / 2, b.y + b.h / 2];
+  // Offset several edges between the same nodes sideways
+  const len = Math.hypot(bc[0] - ac[0], bc[1] - ac[1]) || 1;
+  const nx = -(bc[1] - ac[1]) / len, ny = (bc[0] - ac[0]) / len;
+  const off = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 14;
+  const [x1, y1] = clip(a, bc[0] + nx * off, bc[1] + ny * off);
+  const [x2, y2] = clip(b, ac[0] + nx * off, ac[1] + ny * off);
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('class', 'sd-edge' + (it?.selected?.kind === 'edge' && it.selected.line === e.line ? ' sd-selected' : ''));
+  g.setAttribute('data-line', String(e.line));
+  g.setAttribute('data-from', e.from);
+  g.setAttribute('data-to', e.to);
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  let lx = (x1 + x2) / 2 + nx * off, ly = (y1 + y2) / 2 + ny * off;
+  if (route) {
+    p.setAttribute('d', roundedPath(route.pts));
+    if (route.label) { lx = route.label.x; ly = route.label.y; }
+    else { const m = Math.floor((route.pts.length - 1) / 2); lx = (route.pts[m].x + route.pts[m + 1].x) / 2; ly = (route.pts[m].y + route.pts[m + 1].y) / 2; }
+  } else {
+    p.setAttribute('d', `M${x1 + nx * off},${y1 + ny * off} L${x2 + nx * off},${y2 + ny * off}`);
+  }
+  p.setAttribute('class', 'sd-edge-line' + (st.dashed ? ' sd-dashed' : ''));
+  if (st.end && st.end !== 'none') p.setAttribute('marker-end', `url(#m-${st.end})`);
+  if (st.start && st.start !== 'none') p.setAttribute('marker-start', `url(#m-${st.start})`);
+  const hit = p.cloneNode() as SVGPathElement;
+  hit.setAttribute('class', 'sd-edge-hit');
+  hit.removeAttribute('marker-end');
+  hit.removeAttribute('marker-start');
+  g.append(hit, p);
+  const label = [e.label, ...e.tags.map((t) => `[${t}]`)].filter(Boolean).join(' ');
+  if (label) {
+    const mx = lx, my = ly;
+    const fo = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
+    fo.setAttribute('x', String(mx - 90));
+    fo.setAttribute('y', String(my - 30));
+    fo.setAttribute('width', '180');
+    fo.setAttribute('height', '60');
+    fo.setAttribute('data-line', String(e.line));
+    fo.setAttribute('data-from', e.from);
+    fo.setAttribute('data-to', e.to);
+    const div = document.createElement('div');
+    div.className = 'sd-edge-label-wrap';
+    const span = document.createElement('span');
+    span.className = 'sd-edge-label';
+    const step = style.numbered ? splitStep(label) : { text: label };
+    if (step.step) {
+      span.classList.add('sd-edge-label-step');
+      const num = document.createElement('span');
+      num.className = 'sd-step';
+      num.textContent = step.step;
+      span.append(num);
+      if (step.text) span.append(document.createTextNode(step.text));
+    } else span.textContent = label;
+    div.appendChild(span);
+    fo.appendChild(div);
+    g.appendChild(fo);
+  }
+  svg.appendChild(g);
+}
+
+/** Orthogonal path with slightly rounded corners. */
+function roundedPath(pts: { x: number; y: number }[]): string {
+  if (pts.length < 3) return `M${pts[0].x},${pts[0].y} L${pts[pts.length - 1].x},${pts[pts.length - 1].y}`;
+  let d = `M${pts[0].x},${pts[0].y}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1];
+    const r = Math.min(8, Math.hypot(p1.x - p0.x, p1.y - p0.y) / 2, Math.hypot(p2.x - p1.x, p2.y - p1.y) / 2);
+    const a = { x: p1.x - Math.sign(p1.x - p0.x) * r, y: p1.y - Math.sign(p1.y - p0.y) * r };
+    const b = { x: p1.x + Math.sign(p2.x - p1.x) * r, y: p1.y + Math.sign(p2.y - p1.y) * r };
+    d += ` L${a.x},${a.y} Q${p1.x},${p1.y} ${b.x},${b.y}`;
+  }
+  const last = pts[pts.length - 1];
+  return d + ` L${last.x},${last.y}`;
+}
+
+/** Text in the document language (the description belongs to the content, not to the app). */
+const dt = (key: MessageKey, params?: Params) => translate(docLang(), key, params);
+
+/**
+ * Text version for screen readers. The drawing (positioned boxes, lines in SVG) does not say who is connected to
+ * whom, so it is hidden from assistive technology and a visually hidden list of the elements and connections,
+ * built from the model, takes its place.
+ */
+function describeGraph(wrap: HTMLElement, layers: Element[], model: GraphModel, nodeEls: Map<string, HTMLElement>, label?: string) {
+  for (const layer of layers) layer.setAttribute('aria-hidden', 'true');
+  wrap.setAttribute('role', 'figure');
+  if (label) wrap.setAttribute('aria-label', label);
+  const nameOf = (id: string) => model.nodes.get(id)?.label || id;
+  // What the box shows (name, kind, description), each part on its own; plain boxes only have their name
+  const nodeText = (n: GNode) => {
+    const el = nodeEls.get(n.id);
+    const parts = el ? Array.from(el.children, (c) => (c.textContent ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
+    const text = parts.length ? parts.join(', ') : n.label;
+    return n.group ? dt('graph.a11yInGroup', { text, group: n.group }) : text;
+  };
+  const edgeText = (e: GEdge) => e.label
+    ? dt('graph.a11yEdgeLabel', { from: nameOf(e.from), to: nameOf(e.to), label: e.label })
+    : dt('graph.a11yEdge', { from: nameOf(e.from), to: nameOf(e.to) });
+  const sr = document.createElement('div');
+  sr.className = 'sd-sr';
+  const list = (title: string, items: string[]) => {
+    if (!items.length) return;
+    const ul = document.createElement('ul');
+    ul.setAttribute('aria-label', title);
+    for (const it of items) ul.appendChild(Object.assign(document.createElement('li'), { textContent: it }));
+    sr.appendChild(ul);
+  };
+  list(dt('graph.a11yElements'), Array.from(model.nodes.values(), nodeText));
+  list(dt('graph.a11yConnections'), model.edges.map(edgeText));
+  wrap.appendChild(sr);
+}
+
+export const GRAPH_CSS = `
+.sd-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.sd-lanes .sd-lane { border-radius: 0; background: color-mix(in srgb, var(--doc-primary) 3%, transparent); border-color: var(--doc-border); }
+.sd-lanes .sd-lane.sd-lane-alt { background: color-mix(in srgb, var(--doc-text) 2.5%, transparent); }
+.sd-lanes-lr .sd-lane + .sd-lane { border-top: none; }
+.sd-lanes-tb .sd-lane + .sd-lane { border-left: none; }
+.sd-lanes .sd-lane > .sd-group-label { display: flex; align-items: center; justify-content: center; text-align: center; box-sizing: border-box;
+  font-size: 12.5px; color: var(--doc-text); padding: 6px 10px; background: color-mix(in srgb, var(--doc-primary) 6%, transparent); }
+.sd-lanes-lr .sd-lane > .sd-group-label { left: 0; top: 0; bottom: 0; width: 120px; border-right: 1px solid var(--doc-border); }
+.sd-lanes-tb .sd-lane > .sd-group-label { left: 0; top: 0; right: 0; height: 40px; border-bottom: 1px solid var(--doc-border); }
+.sd-graph { position: relative; font-family: var(--doc-font); color: var(--doc-text); margin: 4px 0; }
+.sd-graph-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.sd-graph-edit .sd-graph-edges { pointer-events: auto; }
+.sd-graph-move .sd-graph-edges { pointer-events: none; }
+.sd-graph-move .sd-edge-hit { pointer-events: stroke; cursor: pointer; }
+.sd-graph-move .sd-edge-label { pointer-events: auto; cursor: pointer; }
+.sd-graph-move { outline: none; margin-top: 30px; }
+.sd-add { position: absolute; left: 0; top: -30px; z-index: 9; border: 1px solid var(--doc-border); background: var(--doc-bg); color: var(--doc-muted);
+  font: 500 12px var(--doc-font); padding: 3px 9px; border-radius: 7px; cursor: pointer; opacity: .75; }
+.sd-add:hover { opacity: 1; color: var(--doc-primary); border-color: var(--doc-primary); }
+.sd-node { position: absolute; box-sizing: border-box; border-radius: var(--doc-node-radius);
+  border: 1px solid var(--doc-border); background: var(--doc-bg); padding: 9px 14px;
+  font-size: 13px; line-height: 1.35; text-align: center; overflow: hidden; z-index: 2;
+  display: flex; flex-direction: column; justify-content: center; }
+.sd-graph:not(.sd-graph-edit) .sd-node { position: absolute; }
+.sd-node .sd-title { font-weight: 600; letter-spacing: -.005em; }
+.sd-node .sd-kind { font-size: 10.5px; font-weight: 600; color: color-mix(in srgb, var(--n-accent, var(--doc-muted)) 70%, var(--doc-text)); letter-spacing: .01em; }
+.sd-node .sd-desc { font-size: 12px; color: color-mix(in srgb, currentColor 72%, transparent); margin-top: 2px; }
+.sd-node-part { margin-top: 4px; text-align: left; }
+.sd-node-part > :first-child { margin-top: 0; } .sd-node-part > :last-child { margin-bottom: 0; }
+.sd-group { position: absolute; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--doc-primary) 14%, var(--doc-border));
+  background: color-mix(in srgb, var(--doc-primary) 4%, transparent); border-radius: calc(var(--doc-radius) + 2px); z-index: 1; }
+.sd-group-label { position: absolute; left: 12px; top: 7px; font-size: 11.5px; font-weight: 600; color: var(--doc-muted); }
+.sd-edge-line { fill: none; stroke: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-bg)); stroke-width: var(--doc-line-width); }
+.sd-edge-line.sd-dashed { stroke-dasharray: 5 4; }
+.sd-edge-hit { fill: none; stroke: transparent; stroke-width: 12; }
+.sd-mk-fill { fill: var(--doc-muted); }
+.sd-mk-open { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: 1.2; }
+.sd-mk-line { fill: none; stroke: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-bg)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sd-edge-label-wrap { width: 180px; height: 60px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.sd-edge-label { background: var(--doc-bg); color: var(--doc-muted); font: 11.5px/1.3 var(--doc-font);
+  padding: 1px 6px; border-radius: 5px; text-align: center; max-width: 170px; }
+.sd-edge-label-step { display: inline-flex; align-items: center; gap: 5px; color: var(--doc-text); }
+.sd-step { flex: none; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px;
+  background: var(--doc-primary); color: var(--doc-bg); font: 600 11.5px/20px var(--doc-font); text-align: center; }
+.sd-graph-edit .sd-node { cursor: grab; user-select: none; }
+.sd-graph-edit .sd-node.sd-dragging { cursor: grabbing; opacity: .95; box-shadow: 0 12px 28px -8px rgba(16,18,24,.3); z-index: 5; }
+.sd-graph-edit .sd-node.sd-fixed::after { content: ''; position: absolute; right: 5px; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--doc-primary); opacity: .6; }
+.sd-graph-edit .sd-edge { cursor: pointer; }
+.sd-graph-edit .sd-edge:hover .sd-edge-line { stroke: var(--doc-primary); }
+.sd-selected.sd-node, .sd-selected.sd-group { outline: 2px solid var(--doc-primary); outline-offset: 3px; }
+.sd-edge.sd-selected .sd-edge-line { stroke: var(--doc-primary); stroke-width: 2.5px; }
+.sd-group-label { cursor: default; }
+.sd-graph-edit .sd-group-label { cursor: pointer; pointer-events: auto; }
+.sd-connect { position: absolute; right: -1px; top: 50%; width: 14px; height: 14px; margin-top: -7px;
+  border-radius: 50%; background: var(--doc-primary); border: 2px solid var(--doc-bg); cursor: crosshair; z-index: 6; }
+.sd-node:has(.sd-connect) { overflow: visible; }
+.sd-rubber { position: absolute; border: 1.5px solid var(--doc-primary); background: color-mix(in srgb, var(--doc-primary) 10%, transparent); border-radius: 3px; z-index: 8; pointer-events: none; }
+.sd-connect-line { stroke: var(--doc-primary); stroke-width: 2; stroke-dasharray: 4 3; }
+`;

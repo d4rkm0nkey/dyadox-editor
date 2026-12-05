@@ -1,0 +1,32 @@
+<div class="ticker">
+  <div class="kopf">
+    <strong>Bestellungen pro Minute</strong>
+    <span class="wert" id="wert">–</span>
+  </div>
+  <div class="balken" id="balken"></div>
+</div>
+
+<style>
+.ticker { background: var(--doc-surface); border-radius: var(--doc-radius); padding: var(--doc-space-m) var(--doc-space-l); }
+.kopf { display: flex; justify-content: space-between; align-items: baseline; }
+.wert { font-size: 26px; font-weight: 700; color: var(--doc-primary); font-variant-numeric: tabular-nums; }
+.balken { display: flex; align-items: flex-end; gap: 3px; height: 80px; margin-top: 8px; }
+.balken span { flex: 1; background: var(--doc-primary); border-radius: 3px 3px 0 0; opacity: .75; transition: height .4s; }
+</style>
+
+<script>
+const balken = document.getElementById('balken');
+const wert = document.getElementById('wert');
+const werte = Array.from({ length: 40 }, () => 10 + Math.random() * 20);
+function zeichnen() {
+  balken.innerHTML = werte.map((v) => `<span style="height:${v * 2.2}px"></span>`).join('');
+  wert.textContent = Math.round(werte[werte.length - 1]);
+}
+zeichnen();
+const t = setInterval(() => {
+  if (!root.isConnected) return clearInterval(t);
+  werte.shift();
+  werte.push(Math.max(4, Math.min(34, werte[werte.length - 1] + (Math.random() - 0.5) * 8)));
+  zeichnen();
+}, 1200);
+</script>

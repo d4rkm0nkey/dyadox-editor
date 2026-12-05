@@ -1,0 +1,4 @@
+<board id="lage" height="200">
+  <kpi id="k1" label="Bestellungen heute" value="1.284" trend="+6 %" status="gut"></kpi>
+  <card id="c1" title="Störung" tone="warnung">Zahlungsanbieter langsam.</card>
+</board>

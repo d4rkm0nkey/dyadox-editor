@@ -1,0 +1,5 @@
+/* Firmen-Theme: überschreibt die Theme-Variablen */
+:root {
+  --doc-primary: #2457c5;
+  --doc-radius: 6px;
+}

@@ -1,0 +1,13 @@
+# Local notes, not part of the repository
+/docs/
+
+# Local backups
+/.backup/
+
+# Local examples, not part of the repository
+/beispiel-doku-lokal/
+/app/fixtures/beispiel-doku-lokal/
+
+# npm pack output
+/app/superdoc-*.tgz
+/app/superdoc-*/

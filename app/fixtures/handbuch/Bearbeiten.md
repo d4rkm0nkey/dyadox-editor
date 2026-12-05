@@ -1,0 +1,49 @@
+# Bearbeiten
+
+Der Text ist immer die Quelle. Die Oberfläche ist eine zweite Ansicht darauf und schreibt nur **minimale Änderungen** zurück in den Text: Verschiebst du einen Kasten, ändert sich keine Zeile im Diagramm, nur seine Position in `layout.json`.
+
+Zum Üben:
+
+<c4-context direction="lr">
+  Nutzerin [person] -> App: benutzt
+  App -> Datenbank: speichert
+  App --> Mail-Dienst [extern]: verschickt Mails
+</c4-context>
+
+## Zwei Wege in ein Diagramm
+
+Fahr mit der Maus über eine Darstellung:
+
+- **✎ Bearbeiten** öffnet den passenden Editor: Graph-Editor für Diagramme, Board-Editor, Zeitachsen-Editor oder Eigenschaften-Editor für Kennzahlen und Karten.
+- **</> Quelltext** zeigt den Text des Blocks mit einer Vorschau daneben. Auch in dieser Vorschau kannst du mit der Maus arbeiten.
+
+<kbd>Esc</kbd> oder die Brotkrumen oben führen eine Ebene zurück.
+
+## Was geht mit der Maus?
+
+| Ich will … | So geht's |
+|---|---|
+| ein Element anlegen | **＋ Element** oder Doppelklick auf eine freie Stelle. In einer Gruppe landet es in der Gruppe. Ist ein Element markiert, wird das neue gleich damit verbunden. |
+| umbenennen | Doppelklick auf das Element, oder markieren und <kbd>Enter</kbd> |
+| verbinden | Element anklicken und den **blauen Punkt** auf ein anderes ziehen. Danach fragt ein Dialog nach der Beschriftung. Per Tastatur: <kbd>C</kbd> |
+| Verbindung beschriften | Linie doppelt anklicken |
+| verschieben | ziehen. Die Position wird gemerkt (📌), Linien weichen anderen Kästen aus. |
+| Position freigeben | **Position lösen** im Dialog oder <kbd>P</kbd>; <kbd>Umschalt</kbd>+<kbd>P</kbd> löst alle |
+| mehrere markieren | <kbd>Umschalt</kbd>/<kbd>Strg</kbd> + Klick, Rahmen auf freier Fläche ziehen oder <kbd>Strg</kbd>+<kbd>A</kbd> |
+| löschen | <kbd>Entf</kbd> |
+| fein verschieben | Pfeiltasten, mit <kbd>Umschalt</kbd> größere Schritte |
+| eigenes HTML in ein Element | Doppelklick im Graph-Editor oder **＋ HTML-Inhalt**, siehe [Eigenes HTML](Darstellungen/Eigenes-HTML.md) |
+
+## Kennzahlen und Karten
+
+**✎ Bearbeiten** an einer Kennzahl öffnet ein Formular mit allen Feldern. Felder mit festen Werten (z. B. `status`) erscheinen als Auswahl.
+
+<kpi label="Ändere mich" value="42" status="neutral" note="✎ Bearbeiten → Bewertung auf „gut“ stellen"></kpi>
+
+## Positionen brauchen eine eigene Datei
+
+Positionen stehen in `layout.json` neben einer `.viz`-Datei. Verschiebst du zum ersten Mal etwas in einer Darstellung, die direkt im Text steht (wie das Diagramm oben), fragt SuperDoc: **In eigene Datei auslagern?** Mit **Auslagern** wandert die Darstellung in den Ordner der Seite, im Text bleibt nur `![Titel](Seite/name.viz)` stehen. Danach werden Positionen gespeichert.
+
+<card title="Probier's aus" tone="erfolg">
+Zieh im Diagramm oben einen Kasten woanders hin und bestätige das Auslagern. Danach hat diese Seite im Baum einen Ordner mit der neuen Datei (<kbd>.</kbd> im Baum blendet sie ein).
+</card>

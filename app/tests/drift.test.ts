@@ -1,0 +1,95 @@
+// superdoc drift (server/drift.ts): mapping code → page, line ranges, run with Git
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { globRe, mapRange, parseHunks, driftRefs, runDrift, formatDrift } from '../server/drift';
+import { setLocale } from '../src/core/i18n/index';
+
+// The expected messages below are German
+setLocale('de');
+
+// Patterns as in .gitignore
+assert.ok(globRe('src/Retoure/**').test('src/Retoure/a/b.cs'));
+assert.ok(globRe('src/Retoure').test('src/Retoure/x.cs'));
+assert.ok(!globRe('src/Retoure/**').test('src/RetoureX/a.cs'));
+assert.ok(globRe('db/*.sql').test('db/0042.sql'));
+assert.ok(!globRe('db/*.sql').test('db/alt/0042.sql'));
+assert.ok(globRe('**/*.proto').test('api/v1/order.proto'));
+
+// Line ranges: shifted, changed, unchanged
+const h = (oldStart: number, oldLines: number, newStart: number, newLines: number) => ({ oldStart, oldLines, newStart, newLines });
+assert.deepEqual(mapRange({ from: 10, to: 20 }, [h(2, 0, 3, 3)]), { status: 'shifted', from: 13, to: 23 });   // 3 lines inserted before
+assert.deepEqual(mapRange({ from: 10, to: 20 }, [h(3, 2, 2, 0)]), { status: 'shifted', from: 8, to: 18 });    // 2 lines deleted before
+assert.equal(mapRange({ from: 10, to: 20 }, [h(15, 1, 15, 1)]).status, 'changed');
+assert.equal(mapRange({ from: 10, to: 20 }, [h(19, 0, 20, 2)]).status, 'changed');    // insertion after line 19: inside the range
+assert.equal(mapRange({ from: 10, to: 20 }, [h(20, 0, 21, 2)]).status, 'same');       // after line 20: behind it
+assert.equal(mapRange({ from: 10, to: 20 }, [h(30, 1, 30, 4)]).status, 'same');
+assert.deepEqual(mapRange({ from: 10, to: Infinity }, [h(1, 0, 2, 1)]), { status: 'shifted', from: 11, to: Infinity });
+
+// Read git diff -U0, also deleted files
+const hunks = parseHunks('diff --git a/x b/x\n--- a/src/x.cs\n+++ b/src/x.cs\n@@ -0,0 +1,2 @@\n+a\n+b\n@@ -9 +11 @@\n-x\n+y\n--- a/src/weg.cs\n+++ /dev/null\n@@ -1,3 +0,0 @@\n');
+assert.deepEqual(hunks.get('src/x.cs'), [h(0, 0, 1, 2), h(9, 1, 11, 1)]);
+assert.deepEqual(hunks.get('src/weg.cs'), [h(1, 3, 0, 0)]);
+
+// References of a page: code-file, links out of the docs, covers; nothing from code blocks
+{
+  const text = '---\ncovers:\n  - src/a/**\n  - db/*.sql\n---\n# P\n\n<code-file src="../src/x.cs" lines="4-6"></code-file>\n\nSiehe [x](../src/y.cs) und [Seite](Q.md).\n\n```\n[nein](../src/z.cs)\n```\n';
+  const refs = driftRefs('P.md', text, (p) => path.posix.normalize(`docs/${p}`), (p) => p === 'Q.md');
+  assert.deepEqual(refs.map((r) => `${r.kind} ${r.code ?? r.pattern}`), ['code-file src/x.cs', 'link src/y.cs', 'covers src/a/**', 'covers db/*.sql']);
+  const lines = refs[0].lines!;
+  assert.equal(text.slice(lines.at, lines.at + lines.raw.length), '4-6');
+}
+
+// Whole run
+{
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'sd-drift-'));
+  const g = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
+  const put = (p: string, t: string) => { fs.mkdirSync(path.dirname(path.join(repo, p)), { recursive: true }); fs.writeFileSync(path.join(repo, p), t); };
+  const lines = (n: number, tag = 'Zeile') => Array.from({ length: n }, (_, i) => `${tag} ${i + 1}`).join('\n') + '\n';
+  g('init', '-q', '-b', 'main');
+  put('src/A.cs', lines(12));
+  put('src/B.cs', lines(3, 'B'));
+  put('src/weg.cs', 'weg\n');
+  put('docs/P.md', '# P\n\n<code-file src="../src/A.cs" lines="4-6"></code-file>\n');   // gets shifted
+  put('docs/S.md', '# S\n\n<code-file src="../src/A.cs" lines="8-9"></code-file>\n');   // gets changed
+  put('docs/Q.md', '# Q\n\nSiehe [B](../src/B.cs).\n');
+  put('docs/U.md', '# U\n\nAuch [B](../src/B.cs).\n');                                    // adjusted in the MR
+  put('docs/R.md', '---\ncovers: src/neu/**\n---\n# R\n');
+  put('docs/T.md', '# T\n\n<code-file src="../src/weg.cs"></code-file>\n');
+  put('docs/Z.md', '# Z\n\n<code-file src="../src/A.cs" lines="11-12"></code-file>\n');  // shifted, but already adjusted in the MR
+  g('add', '-A');
+  g('-c', 'user.email=t@x', '-c', 'user.name=t', 'commit', '-qm', 'base');
+  const commit = g('rev-parse', 'HEAD').trim();
+  // In the MR: two lines on top of A.cs, old line 9 changed, B.cs changed, new file under covers, weg.cs deleted
+  const a = lines(12).split('\n'); a[8] = 'Zeile 9 neu';
+  put('src/A.cs', 'neu 1\nneu 2\n' + a.join('\n'));
+  put('src/B.cs', lines(4, 'B'));
+  put('src/neu/x.cs', 'x\n');
+  fs.rmSync(path.join(repo, 'src/weg.cs'));
+  put('docs/U.md', '# U\n\nAuch [B](../src/B.cs), jetzt mit vier Zeilen.\n');
+  put('docs/Z.md', '# Z\n\n<code-file src="../src/A.cs" lines="13-14"></code-file>\n');
+
+  const root = path.join(repo, 'docs');
+  const r = runDrift(root, { commit, base: 'main' });
+  const got = r.issues.map((i) => `${i.file} ${i.code}`);
+  assert.deepEqual(got, ['P.md drift-lines-shifted', 'Q.md drift-file-changed', 'R.md drift-new-file', 'S.md drift-code-changed', 'T.md drift-deleted'], got.join('\n'));
+  assert.equal(r.issues[0].suggestion, 'lines="6-8"');
+  assert.equal(r.issues.find((i) => i.file === 'T.md')!.severity, 'error');
+  assert.deepEqual([...new Set(r.adjusted.map((x) => x.page))], ['U.md']);
+  assert.match(formatDrift(r), /Im MR mit angepasst: U\.md/);
+  assert.match(formatDrift(r), /^ {5}3 {2}Fehler {3}src\/weg\.cs wurde im MR gelöscht/m);
+  setLocale('en');
+  assert.match(formatDrift(r), /Adjusted in the MR as well: U\.md\n\nCheck 5 places \(compared with main\)\.\n$/);
+  setLocale('de');
+
+  // --fix writes the new range and no longer reports it
+  const f = runDrift(root, { commit, base: 'main', fix: true });
+  assert.deepEqual(f.fixed, ['P.md']);
+  assert.match(fs.readFileSync(path.join(root, 'P.md'), 'utf8'), /lines="6-8"/);
+  assert.ok(!f.issues.some((i) => i.code === 'drift-lines-shifted'));
+  fs.rmSync(repo, { recursive: true, force: true });
+}
+
+console.log('drift: ok');

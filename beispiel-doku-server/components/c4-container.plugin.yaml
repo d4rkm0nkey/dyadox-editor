@@ -1,0 +1,77 @@
+name: c4-container
+title: C4-Container
+icon: 🧱
+description: Container eines Systems – Dienste, Apps, Datenbanken, Topics – und wie sie zusammenhängen
+useWhen: Aus welchen laufenden Teilen besteht das System, welche Technik steckt dahinter und wer spricht mit wem? Die zweite Ebene nach dem Systemkontext.
+direction: tb
+
+# Gruppen („System:“ + eingerückte Zeilen) sind Systemgrenzen.
+# Die Technik steht am Anfang der Beschreibung, z. B. „.NET · validiert Adressen“.
+
+node:
+  kind: Container
+  color: system
+  style: "min-width: 150px"
+
+tags:
+  person:
+    label: Person
+    kind: Person
+    color: person
+    shape: rounded
+  web:
+    label: Web-App
+    kind: Web-App
+    color: system
+    style: "border-top: 7px solid color-mix(in srgb, var(--doc-system) 55%, #000); border-radius: 6px"
+  db:
+    label: Datenbank
+    kind: Datenbank
+    color: system
+    shape: cylinder
+  topic:
+    label: Topic
+    kind: Topic
+    color: surface
+    shape: pill
+    style: "border-style: dashed; font-size: 12px"
+  job:
+    label: Job
+    kind: Job
+    color: surface
+    style: "border-left: 5px solid var(--doc-system)"
+  extern:
+    label: Extern
+    kind: Externes System
+    color: external
+  ki:
+    label: KI-Dienst
+    kind: KI-Dienst (extern)
+    color: external
+    style: "background: repeating-linear-gradient(135deg, var(--doc-external) 0 8px, color-mix(in srgb, var(--doc-external) 85%, #fff) 8px 10px)"
+
+arrows:
+  "->":
+    label: synchron (HTTP)
+  "-->":
+    label: asynchron (Topic)
+    dashed: true
+
+css: |
+  .sd-desc { font-size: 11.5px; }
+  .t-topic .sd-title { font-family: var(--doc-font-mono); font-weight: 600; font-size: 11.5px; }
+
+template: |
+  Kundin [person]
+  Shop:
+    Web-Shop [web]: Vue.js · Katalog und Kasse
+    Bestell-API: .NET · Bestellungen
+    Bestell-DB [db]: PostgreSQL
+    Web-Shop -> Bestell-API: REST
+    Bestell-API -> Bestell-DB: liest und schreibt
+  Kundin -> Web-Shop: bestellt
+  Bestell-API --> order.created [topic]: veröffentlicht
+
+syntax:
+  - code: "System:\n  Dienst: .NET · Aufgabe"
+    text: Systemgrenze mit Containern; Technik vorn in der Beschreibung

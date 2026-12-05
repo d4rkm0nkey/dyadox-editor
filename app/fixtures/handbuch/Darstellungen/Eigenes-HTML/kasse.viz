@@ -1,0 +1,158 @@
+<div class="launch">
+  <div class="thumb" aria-hidden="true"><i></i><i></i><i class="wide"></i><i class="btn"></i></div>
+  <div>
+    <strong>Kasse, Schritt „Bezahlen“</strong>
+    <p>Klickbares Mockup: Zahlungsart wählen, kaufen und sehen, was der Kunde bei Erfolg, Ablehnung oder Zeitüberschreitung angezeigt bekommt.</p>
+  </div>
+  <button class="try" type="button">Probier mich aus</button>
+</div>
+
+<div class="stage" hidden>
+  <div class="doc-bar">
+    <span>Für die Doku: Antwort des Zahlungsanbieters</span>
+    <label><input type="radio" name="scenario" value="ok" checked> Erfolg</label>
+    <label><input type="radio" name="scenario" value="declined"> Abgelehnt</label>
+    <label><input type="radio" name="scenario" value="timeout"> Keine Antwort</label>
+    <button class="close" type="button">✕ Schließen</button>
+  </div>
+
+  <div class="site">
+    <header><b>Beispielshop</b><nav>Warenkorb › Adresse › <u>Bezahlen</u></nav></header>
+
+    <main class="checkout">
+      <section>
+        <h2>Wie möchtest du bezahlen?</h2>
+        <div class="banner" hidden></div>
+        <label class="method"><input type="radio" name="method" value="card" checked> <span><b>Karte</b><small>Gespeicherte Karte, endet auf 4242</small></span></label>
+        <label class="method"><input type="radio" name="method" value="paypal"> <span><b>PayPal</b><small>Du meldest dich im nächsten Schritt an.</small></span></label>
+        <label class="method"><input type="radio" name="method" value="invoice"> <span><b>Rechnung</b><small>Zahlbar innerhalb von 14 Tagen.</small></span></label>
+        <button class="buy" type="button">Jetzt kaufen</button>
+      </section>
+      <aside>
+        <h3>Deine Bestellung</h3>
+        <p><span>Gartenstuhl, 2 ×</span><span>99,80 €</span></p>
+        <p><span>Sitzkissen, 2 ×</span><span>30,10 €</span></p>
+        <p><span>Versand</span><span>0,00 €</span></p>
+        <p class="sum"><span>Gesamt</span><span>129,90 €</span></p>
+      </aside>
+    </main>
+
+    <main class="done" hidden>
+      <div class="check">✓</div>
+      <h2>Danke für deine Bestellung!</h2>
+      <p>Bestellnummer 100 482. Die Bestätigung kommt per E-Mail.</p>
+      <button class="again" type="button">Noch einmal durchspielen</button>
+    </main>
+  </div>
+</div>
+
+<style>
+/* hidden must win over display: grid/flex below */
+[hidden] { display: none !important; }
+.launch { display: flex; align-items: center; gap: 16px; padding: 14px 18px; background: var(--doc-surface); border-radius: var(--doc-radius); }
+.launch p { margin: 2px 0 0; color: var(--doc-muted); font-size: .9em; }
+.launch > div:nth-child(2) { flex: 1; }
+.thumb { flex: none; width: 74px; height: 52px; padding: 6px; display: grid; gap: 4px; align-content: start;
+  background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: 6px; }
+.thumb i { height: 5px; width: 60%; background: var(--doc-surface-2); border-radius: 2px; }
+.thumb i.wide { width: 90%; }
+.thumb i.btn { width: 40%; height: 8px; background: var(--doc-primary); }
+.try { flex: none; font: inherit; font-weight: 600; padding: 8px 16px; border: 0; border-radius: var(--doc-radius); cursor: pointer;
+  background: var(--doc-primary); color: var(--doc-on-primary); }
+
+/* Full screen: native if possible, otherwise a fixed layer over the page */
+.stage { display: flex; flex-direction: column; background: var(--doc-surface-2); }
+.stage:fullscreen, .stage.overlay { width: 100vw; height: 100vh; }
+.stage.overlay { position: fixed; inset: 0; z-index: 1000; }
+.doc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 16px; font-size: .9em;
+  background: var(--doc-warning-bg); color: var(--doc-text); border-bottom: 1px dashed var(--doc-warning); }
+.doc-bar span { font-weight: 600; }
+.doc-bar label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.close { margin-left: auto; font: inherit; padding: 4px 10px; cursor: pointer; color: var(--doc-text);
+  background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: 6px; }
+
+/* The mocked website */
+.site { flex: 1; overflow: auto; background: #fff; color: #1d1d22; font-family: system-ui, sans-serif; }
+.site header { display: flex; justify-content: space-between; align-items: center; padding: 14px 28px; border-bottom: 1px solid #e4e4ea; }
+.site header b { font-size: 1.2em; }
+.site nav { color: #777; }
+.site nav u { color: #1d1d22; text-decoration-thickness: 2px; }
+.checkout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 32px; max-width: 900px; margin: 32px auto; padding: 0 28px; }
+.checkout h2 { margin: 0 0 16px; }
+.method { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin-bottom: 10px; cursor: pointer;
+  border: 1px solid #d8d8e0; border-radius: 10px; }
+.method:has(input:checked) { border-color: #1d1d22; box-shadow: 0 0 0 1px #1d1d22; }
+.method span { display: grid; gap: 2px; }
+.method small { color: #777; }
+.buy, .again { margin-top: 12px; font: inherit; font-weight: 600; padding: 12px 28px; border: 0; border-radius: 10px; cursor: pointer;
+  background: #1d1d22; color: #fff; }
+.buy:disabled { opacity: .6; cursor: wait; }
+.banner { padding: 12px 14px; margin-bottom: 14px; border-radius: 10px; background: #fdecea; color: #8a1c12; }
+.site aside { align-self: start; padding: 18px; background: #f6f6f8; border-radius: 10px; }
+.site aside h3 { margin: 0 0 12px; }
+.site aside p { display: flex; justify-content: space-between; margin: 6px 0; }
+.site aside .sum { margin-top: 12px; padding-top: 10px; border-top: 1px solid #ddd; font-weight: 700; }
+.done { max-width: 480px; margin: 72px auto; text-align: center; }
+.check { width: 64px; height: 64px; margin: 0 auto 12px; display: grid; place-items: center; font-size: 32px;
+  border-radius: 50%; background: #e3f6ec; color: #17804a; }
+@media (max-width: 700px) { .checkout { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const stage = $('.stage'), banner = $('.banner'), buy = $('.buy');
+  const checkout = $('.checkout'), done = $('.done');
+
+  const messages = {
+    declined: 'Deine Bank hat die Zahlung abgelehnt. Bitte wähle eine andere Zahlungsart.',
+    timeout: 'Der Zahlungsanbieter antwortet gerade nicht. Dein Konto wurde nicht belastet. Versuch es in ein paar Minuten noch einmal.',
+  };
+  let timer = 0;
+
+  function reset() {
+    clearTimeout(timer);
+    banner.hidden = true;
+    buy.disabled = false;
+    buy.textContent = 'Jetzt kaufen';
+    checkout.hidden = false;
+    done.hidden = true;
+  }
+
+  function open() {
+    reset();
+    stage.hidden = false;
+    if (stage.requestFullscreen) stage.requestFullscreen().catch(() => stage.classList.add('overlay'));
+    else stage.classList.add('overlay');
+  }
+
+  function close() {
+    if (root.ownerDocument.fullscreenElement) root.ownerDocument.exitFullscreen();
+    stage.classList.remove('overlay');
+    stage.hidden = true;
+    clearTimeout(timer);
+  }
+
+  // Esc leaves native full screen by itself; then hide the mockup again
+  stage.addEventListener('fullscreenchange', () => { if (!root.ownerDocument.fullscreenElement) close(); });
+  stage.addEventListener('keydown', (e) => { if (e.key === 'Escape' && stage.classList.contains('overlay')) close(); });
+
+  buy.addEventListener('click', () => {
+    const scenario = $('[name="scenario"]:checked').value;
+    banner.hidden = true;
+    buy.disabled = true;
+    buy.textContent = 'Zahlung wird geprüft …';
+    // "No answer" waits longer, like the real timeout
+    timer = setTimeout(() => {
+      buy.disabled = false;
+      buy.textContent = 'Jetzt kaufen';
+      if (scenario === 'ok') { checkout.hidden = true; done.hidden = false; return; }
+      banner.textContent = messages[scenario];
+      banner.hidden = false;
+    }, scenario === 'timeout' ? 3000 : 1200);
+  });
+
+  $('.try').addEventListener('click', open);
+  $('.close').addEventListener('click', close);
+  $('.again').addEventListener('click', reset);
+  for (const r of document.querySelectorAll('[name="scenario"]')) r.addEventListener('change', reset);
+</script>

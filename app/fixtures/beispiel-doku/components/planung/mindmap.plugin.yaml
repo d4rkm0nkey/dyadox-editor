@@ -1,0 +1,49 @@
+name: mindmap
+title: Mindmap
+icon: mindmap
+description: Ein Thema in der Mitte, Gedanken als Äste darum herum
+useWhen: Ideen sammeln und ordnen, ein Thema auffächern oder einen Überblick vor dem Schreiben gewinnen.
+layout: radial
+
+# Die Mitte ist das erste Element ohne eingehende Verbindung.
+# „A -- B“ hängt B als Ast an A.
+
+node:
+  color: surface
+  shape: pill
+  style: "font-size: 12.5px"
+
+tags:
+  mitte:
+    label: Mitte
+    color: primary
+    shape: pill
+    style: "font-size: 15px; padding: 12px 22px"
+  ast:
+    label: Hauptast
+    color: system
+    shape: pill
+  offen:
+    label: offene Frage
+    style: "border-style: dashed"
+
+arrows:
+  "--":  { label: Ast, end: none }
+  "..":  { label: lose verbunden, dashed: true, end: none }
+
+template: |
+  Kundenportal [mitte]
+  Kundenportal -- Bestellungen [ast]
+  Kundenportal -- Rücksendung [ast]
+  Kundenportal -- Konto [ast]
+  Bestellungen -- Status verfolgen
+  Bestellungen -- Rechnung laden
+  Rücksendung -- Label drucken
+  Rücksendung -- Foto hochladen
+  Rücksendung -- Abholung? [offen]
+  Konto -- Adressen
+  Konto -- Newsletter
+
+syntax:
+  - code: "Thema [mitte]\nThema -- Ast [ast]\nAst -- Gedanke"
+    text: Mitte, Hauptäste und Gedanken; „..“ für lose Verbindungen quer

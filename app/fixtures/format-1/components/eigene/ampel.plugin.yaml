@@ -1,0 +1,18 @@
+# Eigener Baustein: HTML-Vorlage mit Attributen, Abschnitten, Filtern und Inhalt
+format: 1
+name: ampel
+kind: baustein
+title: Ampel
+attributes:
+  stand: { label: Stand, values: [grün, gelb, rot], default: grün }
+  trend: { label: Trend }
+html: |
+  <div class="ampel {{stand|klein}}">
+    {{#trend}}<span>{{trend|pfeil}} {{trend|richtung}}</span>{{/trend}}
+    {{^trend}}<span>ohne Trend</span>{{/trend}}
+    <div>{{inhalt}}</div>
+  </div>
+css: |
+  .ampel { border-left: 4px solid var(--doc-success); padding: 8px 12px; }
+  .ampel.gelb { border-color: var(--doc-warning); }
+  .ampel.rot { border-color: var(--doc-danger); }

@@ -1,0 +1,636 @@
+// Views with their own shorthand, but without graph layout:
+//   <sequence>  sequence diagram: who sends whom which message when
+//   <pipeline>  processing chains: steps in order, one measured value per step
+//   <bars>      bar and column chart from lines "Label: value, value"
+// All three only read text, write nothing and use the theme variables (--doc-*).
+// Keywords (note, kinds, attribute values) are accepted in every language, see core/i18n/keywords.ts.
+// Labels inside the diagrams and numbers follow the document language, messages and type descriptions the UI language.
+import { registerPlugin, type PluginDef } from '../core/registry';
+import { t, translate, type MessageKey, type Params } from '../core/i18n';
+import { docLang, formatNumber } from '../core/i18n/docLang';
+import { canonicalKeyword, spellKeyword, allKeywordForms, type KeywordGroupName } from '../core/i18n/keywords';
+
+// ---------------------------------------------------------------------------------------------
+// Shared helpers
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+/** Text inside the diagram: in the document language, like the rest of the page. */
+const dt = (key: MessageKey, params?: Params) => translate(docLang(), key, params);
+/** Form of a keyword for a new value (attribute choices): in the document language. */
+const spell = (group: KeywordGroupName, canonical: string) => spellKeyword(group, canonical, docLang());
+/** Message with line prefix ("Line 3: …") and the same as { line, message } for validate (line from 0). */
+interface LineProblem { line: number; message: string }
+const lineMessage = (p: LineProblem) => t('views.atLine', { line: p.line + 1, text: p.message });
+
+/**
+ * Number as written in a document, German or English: "1.234" = 1234, "2,5" = 2.5, "1,234.5" = 1234.5,
+ * "1.234,5" = 1234.5, "-12", also with "%".
+ * Both separators: the last one is the decimal separator. Only dots: thousands separators if there are
+ * several or each is followed by three digits ("1.234", "1.234.567"), else a decimal point ("2.5").
+ * Only commas: several commas are thousands separators (groups of three); a single comma is a decimal
+ * comma, except "1,234" (three digits after it) outside German documents.
+ */
+export function parseNumber(s: string): number | null {
+  const m = /^([-+−]?)([\d.,]+)$/.exec(s.trim().replace(/\s*%$/, ''));
+  if (!m || !/\d/.test(m[2])) return null;
+  const body = m[2];
+  const hasDot = body.includes('.'), hasComma = body.includes(',');
+  let dec: '.' | ',' | null = null;
+  if (hasDot && hasComma) dec = body.lastIndexOf('.') > body.lastIndexOf(',') ? '.' : ',';
+  else if (hasDot) dec = /^\d{1,3}(\.\d{3})+$/.test(body) || /\..*\./.test(body) ? null : '.';
+  else if (hasComma) {
+    const grouped = /^\d{1,3}(,\d{3})+$/.test(body);
+    if (/,.*,/.test(body)) { if (!grouped) return null; } else dec = grouped && docLang() !== 'de' ? null : ',';
+  }
+  let int = body, frac = '';
+  if (dec) {
+    const i = body.lastIndexOf(dec);
+    int = body.slice(0, i); frac = body.slice(i + 1);
+    if (frac && !/^\d+$/.test(frac)) return null;
+  }
+  int = int.replace(/[.,]/g, '') || (frac ? '0' : '');
+  if (!/^\d+$/.test(int)) return null;
+  const n = Number(frac ? `${int}.${frac}` : int);
+  return m[1] === '-' || m[1] === '−' ? -n : n;
+}
+
+/** Number formatted in the document language. */
+const fmt = (n: number, digits = 0) => formatNumber(n, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+
+const TAGS_RE = /\s*\[([^\]]*)\]\s*$/;
+function splitTags(s: string): { text: string; tags: string[] } {
+  const m = TAGS_RE.exec(s);
+  if (!m) return { text: s.trim(), tags: [] };
+  return { text: s.slice(0, m.index).trim(), tags: m[1].split(',').map((t) => t.trim()).filter(Boolean) };
+}
+
+let measureCtx: CanvasRenderingContext2D | null = null;
+/** Text width in px (canvas); estimated roughly without a canvas. */
+function textWidth(text: string, size: number, weight = 400): number {
+  if (!measureCtx && typeof document !== 'undefined') measureCtx = document.createElement('canvas').getContext('2d');
+  if (!measureCtx) return text.length * size * 0.56;
+  measureCtx.font = `${weight} ${size}px Inter, system-ui, -apple-system, "Segoe UI", sans-serif`;
+  return measureCtx.measureText(text).width;
+}
+
+/** Content lines without blank lines and comments, with indent and line number. */
+function contentLines(raw: string) {
+  return raw.split('\n').map((l, i) => ({ text: l.trim(), indent: /^\s*/.exec(l)![0].replace(/\t/g, '  ').length, line: i }))
+    .filter((l) => l.text && !l.text.startsWith('#') && !l.text.startsWith('//'));
+}
+
+/** Small tooltip that follows the pointer (one instance per view). */
+function tooltip(root: ShadowRoot | HTMLElement, host: HTMLElement) {
+  const tip = document.createElement('div');
+  tip.className = 'sd-tip';
+  tip.hidden = true;
+  host.appendChild(tip);
+  return {
+    show(html: string, ev: MouseEvent) {
+      tip.innerHTML = html;
+      tip.hidden = false;
+      const r = host.getBoundingClientRect();
+      const x = ev.clientX - r.left + 14, y = ev.clientY - r.top + 14;
+      const maxX = host.clientWidth - tip.offsetWidth - 4;
+      tip.style.left = `${Math.max(4, Math.min(x, maxX))}px`;
+      tip.style.top = `${y}px`;
+    },
+    hide() { tip.hidden = true; },
+  };
+}
+
+const TIP_CSS = `
+.sd-tip { position: absolute; z-index: 30; pointer-events: none; background: var(--doc-text); color: var(--doc-bg);
+  font: 12px/1.45 var(--doc-font); padding: 6px 9px; border-radius: 6px; max-width: 280px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+.sd-tip b { font-weight: 650; }
+.sd-tip .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+`;
+
+// ---------------------------------------------------------------------------------------------
+// Sequence diagram
+
+interface SeqParticipant { name: string; tags: string[]; desc: string }
+type SeqStep =
+  | { kind: 'msg'; from: string; to: string; label: string; async: boolean; n: number; line: number }
+  | { kind: 'divider'; label: string; line: number }
+  | { kind: 'note'; over: string[]; label: string; line: number };
+
+const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+let noteRe: RegExp | null = null;
+/** Note line in every language: "note A: text", "notiz A: text". */
+const noteRegExp = () => (noteRe ??= new RegExp(`^(?:${allKeywordForms('sequenceNote').map(escRe).join('|')})\\s+(.+?)\\s*:\\s*(.*)$`, 'i'));
+/** Canonical kind of a participant tag (`extern` → `external`), or undefined for other tags. */
+const seqKind = (tag: string) => canonicalKeyword('sequenceKind', tag);
+
+export function parseSequence(raw: string) {
+  const parts = new Map<string, SeqParticipant>();
+  const steps: SeqStep[] = [];
+  const problems: LineProblem[] = [];
+  const ensure = (s: string) => {
+    const { text, tags } = splitTags(s);
+    let p = parts.get(text);
+    if (!p) { p = { name: text, tags: [], desc: '' }; parts.set(text, p); }
+    for (const x of tags) if (!p.tags.includes(x)) p.tags.push(x);
+    return p;
+  };
+  let n = 0;
+  for (const { text: tx, line } of contentLines(raw)) {
+    let m: RegExpExecArray | null;
+    if ((m = /^==+\s*(.*?)\s*=*$/.exec(tx))) { steps.push({ kind: 'divider', label: m[1], line }); continue; }
+    if ((m = noteRegExp().exec(tx))) {
+      const over = m[1].split(',').map((x) => ensure(x).name);
+      steps.push({ kind: 'note', over, label: m[2], line });
+      continue;
+    }
+    if ((m = /^(.+?)\s+(-->|->)\s+(.+?)(?:\s*:\s*(.*))?$/.exec(tx))) {
+      const a = ensure(m[1]), b = ensure(m[3]);
+      steps.push({ kind: 'msg', from: a.name, to: b.name, label: m[4] ?? '', async: m[2] === '-->', n: ++n, line });
+      continue;
+    }
+    const ci = tx.indexOf(':');
+    const p = ensure(ci >= 0 ? tx.slice(0, ci) : tx);
+    if (ci >= 0) p.desc = tx.slice(ci + 1).trim();
+    if (!p.name) problems.push({ line, message: t('views.sequenceMissingName') });
+  }
+  return { participants: [...parts.values()], steps, errors: problems.map(lineMessage), problems };
+}
+
+const SEQ_CSS = `
+:host { display: block; }
+.seq { position: relative; overflow-x: auto; font-family: var(--doc-font); color: var(--doc-text); }
+svg { display: block; }
+.p-box { fill: var(--doc-system); stroke: color-mix(in srgb, var(--doc-system) 70%, #000); stroke-width: 1; }
+.p-name { fill: #fff; font-size: 13px; font-weight: 650; }
+.p-desc { fill: #fff; font-size: 11px; opacity: .85; }
+.t-person .p-box { fill: var(--doc-person); stroke: color-mix(in srgb, var(--doc-person) 70%, #000); }
+.t-external .p-box { fill: var(--doc-external); stroke: color-mix(in srgb, var(--doc-external) 70%, #000); }
+.t-queue .p-box, .t-db .p-box { fill: var(--doc-surface-2); stroke: var(--doc-muted); }
+.t-queue .p-name, .t-db .p-name { fill: var(--doc-text); }
+.t-queue .p-desc, .t-db .p-desc { fill: var(--doc-muted); opacity: 1; }
+.life { stroke: var(--doc-border); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.act { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: 1; }
+.m-line { stroke: var(--doc-text); stroke-width: 1.5; fill: none; }
+.m-async .m-line { stroke-dasharray: 6 4; stroke: var(--doc-muted); }
+.m-label { fill: var(--doc-text); font-size: 12px; }
+.m-async .m-label { fill: var(--doc-muted); }
+.m-num { fill: var(--doc-primary); }
+.m-num-t { fill: var(--doc-on-primary, #fff); font-size: 10px; font-weight: 700; }
+.m-hit { stroke: transparent; stroke-width: 14; fill: none; }
+.msg:hover .m-line { stroke: var(--doc-primary); }
+.mk-fill { fill: var(--doc-text); } .m-async .mk-open { stroke: var(--doc-muted); }
+.mk-open { fill: none; stroke: var(--doc-text); stroke-width: 1.5; }
+.div-line { stroke: var(--doc-muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.div-box { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: 1; }
+.div-t { fill: var(--doc-muted); font-size: 11.5px; font-weight: 650; }
+.note-box { fill: var(--doc-warning-bg); stroke: var(--doc-warning); stroke-width: 1; }
+.note-t { fill: var(--doc-text); font-size: 12px; }
+.sd-err { color: var(--doc-danger); font: 12px var(--doc-font-mono); }
+` + TIP_CSS;
+
+function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+  const { participants: ps, steps, errors } = parseSequence(raw);
+  const wrap = document.createElement('div');
+  wrap.className = 'seq';
+  root.replaceChildren(wrap);
+  if (!ps.length) { wrap.innerHTML = `<div class="sd-err">${esc(t('views.sequenceEmpty'))}</div>`; return; }
+  const numbered = attrs.numbered !== undefined && canonicalKeyword('yesNo', attrs.numbered) !== 'no';
+  const idx = new Map(ps.map((p, i) => [p.name, i]));
+
+  // widths: header per participant, gaps by the longest labels
+  const boxW = ps.map((p) => Math.max(110, Math.min(220, Math.max(textWidth(p.name, 13, 650), textWidth(p.desc, 11)) + 28)));
+  const gap = ps.map((_, i) => (i < ps.length - 1 ? boxW[i] / 2 + boxW[i + 1] / 2 + 28 : 0));
+  const labelW = (s: SeqStep) => (s.kind === 'msg' ? textWidth(s.label, 12) + (numbered ? 30 : 12) + 16 : 0);
+  let rightExtra = 0;
+  for (const s of steps) {
+    if (s.kind !== 'msg') continue;
+    const a = idx.get(s.from)!, b = idx.get(s.to)!;
+    if (a === b) {
+      const need = labelW(s) + 34;
+      if (a < ps.length - 1) gap[a] = Math.max(gap[a], need + boxW[a + 1] / 2);
+      else rightExtra = Math.max(rightExtra, need - boxW[a] / 2);
+      continue;
+    }
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    let span = 0;
+    for (let i = lo; i < hi; i++) span += gap[i];
+    const need = labelW(s);
+    if (span < need) { const add = (need - span) / (hi - lo); for (let i = lo; i < hi; i++) gap[i] += add; }
+  }
+  for (const s of steps) {
+    if (s.kind !== 'note' || s.over.length !== 1) continue;
+    const i = idx.get(s.over[0])!;
+    const need = textWidth(s.label, 12) + 24;
+    if (i < ps.length - 1) gap[i] = Math.max(gap[i], need / 2 + boxW[i + 1] / 2 + 8);
+  }
+  const pad = 12;
+  const cx: number[] = [];
+  let x = pad + boxW[0] / 2;
+  ps.forEach((_, i) => { cx.push(x); x += gap[i]; });
+  const width = Math.ceil(cx[cx.length - 1] + boxW[ps.length - 1] / 2 + pad + Math.max(0, rightExtra));
+  const headH = ps.some((p) => p.desc) ? 50 : 38;
+
+  // rows
+  let y = headH + 26;
+  const out: string[] = [];
+  const msgs: { el: string; tip: string }[] = [];
+  for (const s of steps) {
+    if (s.kind === 'divider') {
+      y += 6;
+      const tw = textWidth(s.label, 11.5, 650) + 18;
+      out.push(`<line class="div-line" x1="${pad}" x2="${width - pad}" y1="${y}" y2="${y}"/>`);
+      if (s.label) out.push(`<rect class="div-box" x="${pad}" y="${y - 11}" width="${tw}" height="22" rx="4"/><text class="div-t" x="${pad + 9}" y="${y + 4}">${esc(s.label)}</text>`);
+      y += 30;
+    } else if (s.kind === 'note') {
+      const is = s.over.map((n) => idx.get(n)!);
+      const tw = textWidth(s.label, 12) + 20;
+      const l = Math.min(...is.map((i) => cx[i])), r = Math.max(...is.map((i) => cx[i]));
+      const w = Math.max(tw, r - l + 40);
+      const nx = Math.max(2, Math.min((l + r) / 2 - w / 2, width - w - 2));
+      out.push(`<rect class="note-box" x="${nx}" y="${y - 12}" width="${w}" height="26" rx="4"/><text class="note-t" x="${nx + w / 2}" y="${y + 5}" text-anchor="middle">${esc(s.label)}</text>`);
+      y += 36;
+    } else {
+      const a = idx.get(s.from)!, b = idx.get(s.to)!;
+      const cls = `msg${s.async ? ' m-async' : ''}`;
+      const mk = s.async ? 'url(#mk-open)' : 'url(#mk-fill)';
+      const num = numbered ? `<circle class="m-num" cx="__NX__" cy="${y - 6}" r="8"/><text class="m-num-t" x="__NX__" y="${y - 2.5}" text-anchor="middle">${s.n}</text>` : '';
+      let g: string;
+      if (a === b) {
+        const x0 = cx[a];
+        const lx = x0 + 42 + (numbered ? 20 : 0);
+        g = `<g class="${cls}"><path class="m-hit" d="M${x0} ${y} h30 v18 h-30"/><path class="m-line" d="M${x0 + 4} ${y} h30 v18 h-28" marker-end="${mk}"/>`
+          + num.replace(/__NX__/g, String(x0 + 46)) + `<text class="m-label" x="${lx}" y="${y + 13}">${esc(s.label)}</text></g>`;
+        y += 44;
+      } else {
+        const x1 = cx[a] + (b > a ? 4 : -4), x2 = cx[b] + (b > a ? -6 : 6);
+        const mid = (x1 + x2) / 2;
+        const lw = textWidth(s.label, 12);
+        const lx = mid + (numbered ? 10 : 0);
+        g = `<g class="${cls}"><line class="m-hit" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}"/><line class="m-line" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" marker-end="${mk}"/>`
+          + num.replace(/__NX__/g, String(lx - lw / 2 - 12)) + `<text class="m-label" x="${lx}" y="${y - 6}" text-anchor="middle">${esc(s.label)}</text></g>`;
+        y += 38;
+      }
+      msgs.push({ el: g, tip: `<b>${numbered ? `${s.n}. ` : ''}${esc(s.from)} → ${esc(s.to)}</b><br>${esc(s.label) || '–'}<br><span style="opacity:.75">${esc(dt(s.async ? 'views.sequenceAsync' : 'views.sequenceSync'))}</span>` });
+      out.push(`<!--msg${msgs.length - 1}-->`);
+    }
+  }
+  const height = y + 4;
+
+  const heads = ps.map((p, i) => {
+    const w = boxW[i], x0 = cx[i] - w / 2;
+    const name = p.name.length > 30 ? p.name.slice(0, 29) + '…' : p.name;
+    const kinds = p.tags.map(seqKind);
+    // class as written (documented for own CSS) and the canonical kind for the built-in CSS
+    const cls = [...new Set(p.tags.flatMap((x, k) => [`t-${x}`, kinds[k] ? `t-${kinds[k]}` : '']).filter(Boolean))].join(' ');
+    const rx = kinds.includes('person') ? 18 : kinds.includes('queue') ? headH / 2 : 6;
+    return `<g class="${cls}"><title>${esc(p.name)}${p.desc ? ` – ${esc(p.desc)}` : ''}</title>`
+      + `<line class="life" x1="${cx[i]}" x2="${cx[i]}" y1="${headH}" y2="${height}"/>`
+      + `<rect class="p-box" x="${x0}" y="2" width="${w}" height="${headH - 4}" rx="${rx}"/>`
+      + (kinds.includes('db') ? `<path class="p-box" d="M${x0} 9 q${w / 2} 10 ${w} 0" style="fill:none"/>` : '')
+      + `<text class="p-name" x="${cx[i]}" y="${p.desc ? 22 : headH / 2 + 4}" text-anchor="middle">${esc(name)}</text>`
+      + (p.desc ? `<text class="p-desc" x="${cx[i]}" y="38" text-anchor="middle">${esc(p.desc.length > 34 ? p.desc.slice(0, 33) + '…' : p.desc)}</text>` : '')
+      + '</g>';
+  }).join('');
+
+  let body = out.join('');
+  msgs.forEach((m, i) => { body = body.replace(`<!--msg${i}-->`, m.el.replace('<g ', `<g data-i="${i}" `)); });
+  wrap.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(dt('views.sequenceTitle'))}">
+    <defs>
+      <marker id="mk-fill" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk-fill" d="M0 0 L10 5 L0 10 z"/></marker>
+      <marker id="mk-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk-open" d="M1 1 L9 5 L1 9"/></marker>
+    </defs>${heads}${body}</svg>`
+    + (errors.length ? `<div class="sd-err">${errors.map(esc).join('<br>')}</div>` : '');
+  const tip = tooltip(root, wrap);
+  wrap.querySelectorAll<SVGGElement>('g.msg').forEach((g) => {
+    const m = msgs[Number(g.dataset.i)];
+    g.addEventListener('mousemove', (ev) => tip.show(m.tip, ev));
+    g.addEventListener('mouseleave', () => tip.hide());
+  });
+}
+
+const sequencePlugin: PluginDef = {
+  name: 'sd-sequence',
+  alias: 'sequence',
+  get title() { return t('views.sequenceTitle'); },
+  icon: 'sequence',
+  get description() { return t('views.sequenceDescription'); },
+  get useWhen() { return t('views.sequenceUseWhen'); },
+  editor: 'properties',
+  textContent: true,
+  validate: (raw) => parseSequence(raw).problems,
+  get attributes() {
+    const no = spell('yesNo', 'no');
+    return {
+      numbered: { label: t('views.sequenceAttrNumbered'), type: 'enum' as const, values: [no, spell('yesNo', 'yes')], default: no, help: t('views.sequenceAttrNumberedHelp') },
+    };
+  },
+  get syntax() {
+    return [
+      { code: t('views.sequenceSyntaxSync'), text: t('views.sequenceSyntaxSyncText') },
+      { code: t('views.sequenceSyntaxAsync'), text: t('views.sequenceSyntaxAsyncText') },
+      { code: t('views.sequenceSyntaxSelf'), text: t('views.sequenceSyntaxSelfText') },
+      { code: t('views.sequenceSyntaxDivider'), text: t('views.sequenceSyntaxDividerText') },
+      { code: 'note A: Text', text: t('views.sequenceSyntaxNoteText') },
+      { code: t('views.sequenceSyntaxParticipant'), text: t('views.sequenceSyntaxParticipantText') },
+      { code: t('views.sequenceSyntaxKinds'), text: t('views.sequenceSyntaxKindsText') },
+    ];
+  },
+  /** Example to insert: in the document language, because it ends up in the page. */
+  get template() { return dt('views.sequenceTemplate'); },
+  css: SEQ_CSS,
+  render(ctx) { renderSequence(ctx.root, ctx.raw, ctx.attrs); },
+};
+registerPlugin(sequencePlugin);
+
+// ---------------------------------------------------------------------------------------------
+// Pipeline: processing chains with steps and one measured value per step
+
+interface PipeStep { name: string; tags: string[]; value: number | null; note: string }
+interface Pipe { name: string; desc: string; tags: string[]; steps: PipeStep[] }
+
+export function parsePipeline(raw: string): Pipe[] {
+  const pipes: Pipe[] = [];
+  const lines = contentLines(raw);
+  const base = Math.min(...lines.map((l) => l.indent), 99);
+  for (const l of lines) {
+    const ci = l.text.indexOf(':');
+    const head = splitTags(ci >= 0 ? l.text.slice(0, ci) : l.text);
+    const rest = ci >= 0 ? l.text.slice(ci + 1).trim() : '';
+    if (l.indent <= base || !pipes.length) {
+      pipes.push({ name: head.text, desc: rest, tags: head.tags, steps: [] });
+      continue;
+    }
+    const m = /^([-+−]?[\d.]+(?:,\d+)?)\s*%?\s*(.*)$/.exec(rest);
+    const value = m ? parseNumber(m[1]) : null;
+    const note = (m ? m[2] : rest).replace(/^[–\-·]\s*/, '');
+    pipes[pipes.length - 1].steps.push({ name: head.text, tags: head.tags, value, note });
+  }
+  return pipes;
+}
+
+/** Step kinds with an icon (canonical forms, see `pipelineTag` in core/i18n/keywords.ts); labels in the document language. */
+const PIPE_TAGS: Record<string, { icon: string; label: MessageKey }> = {
+  external: { icon: '↗', label: 'views.pipelineTagExternal' },
+  ai: { icon: '✦', label: 'views.pipelineTagAi' },
+  check: { icon: '✓', label: 'views.pipelineTagCheck' },
+  new: { icon: '★', label: 'views.pipelineTagNew' },
+  legacy: { icon: '⌛', label: 'views.pipelineTagLegacy' },
+};
+/** Known kind of a step tag (`ki` → `ai`), or undefined. */
+const pipeTag = (tag: string) => { const c = canonicalKeyword('pipelineTag', tag); return c && PIPE_TAGS[c] ? c : undefined; };
+
+const PIPE_CSS = `
+:host { display: block; }
+.pl { position: relative; font-family: var(--doc-font); color: var(--doc-text); display: grid; gap: 14px; }
+.row { display: grid; grid-template-columns: 170px 1fr; gap: 12px; align-items: start; }
+@media (max-width: 720px) { .row { grid-template-columns: 1fr; } }
+.ph { padding-top: 4px; }
+.pn { font-weight: 700; font-size: 14px; }
+.pd { font-size: 12px; color: color-mix(in srgb, var(--doc-muted) 70%, var(--doc-text)); margin-top: 1px; }
+.steps { display: flex; flex-wrap: wrap; gap: 6px 2px; }
+.st { position: relative; min-width: 96px; max-width: 170px; padding: 6px 18px 8px 16px; box-sizing: border-box;
+  background: var(--doc-surface-2); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%);
+  font-size: 11.5px; line-height: 1.25; cursor: default; }
+.st:first-child { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%); padding-left: 10px; border-radius: 4px 0 0 4px; }
+.st:hover { background: color-mix(in srgb, var(--doc-primary) 14%, var(--doc-surface-2)); }
+.sn { font-weight: 600; overflow-wrap: break-word; hyphens: auto; }
+.sv { font-size: 11px; color: color-mix(in srgb, var(--doc-muted) 55%, var(--doc-text)); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.sv b { color: var(--doc-text); font-weight: 650; }
+.bar { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--doc-series-1, var(--doc-primary)); border-radius: 0 2px 2px 0; }
+.ic { font-size: 10.5px; margin-left: 3px; color: var(--doc-primary); }
+.t-ai { background: color-mix(in srgb, var(--doc-series-3, #00b894) 18%, var(--doc-surface-2)); }
+.t-external .sn::after { content: ''; }
+.lg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11.5px; color: var(--doc-muted); padding-top: 6px; border-top: 1px solid var(--doc-border); }
+.lg .bar-s { display: inline-block; width: 22px; height: 4px; background: var(--doc-series-1, var(--doc-primary)); border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+` + TIP_CSS;
+
+function renderPipeline(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+  const pipes = parsePipeline(raw);
+  const max = parseNumber(attrs.max ?? '') ?? 100;
+  const unit = attrs.unit ?? '';
+  const wrap = document.createElement('div');
+  wrap.className = 'pl';
+  wrap.lang = docLang(); // hyphenation of long step names
+  root.replaceChildren(wrap);
+  if (!pipes.length) { wrap.textContent = t('views.pipelineEmpty'); return; }
+  const used = new Set<string>();
+  const tips: string[] = [];
+  let hasValue = false;
+  // long CamelCase names may break at word boundaries
+  const breakable = (x: string) => esc(x).replace(/(\p{Ll})(\p{Lu})/gu, '$1<wbr>$2');
+  wrap.innerHTML = pipes.map((p) => `<div class="row"><div class="ph"><div class="pn">${esc(p.name)}</div>${p.desc ? `<div class="pd">${esc(p.desc)}</div>` : ''}</div><div class="steps">`
+    + p.steps.map((s) => {
+      s.tags.forEach((x) => used.add(x));
+      if (s.value !== null) hasValue = true;
+      const kinds = s.tags.map(pipeTag);
+      const icons = kinds.map((k) => (k ? `<span class="ic" aria-label="${esc(dt(PIPE_TAGS[k].label))}">${PIPE_TAGS[k].icon}</span>` : '')).join('');
+      const pct = s.value === null ? 0 : Math.max(0, Math.min(100, (s.value / max) * 100));
+      tips.push(`<b>${esc(s.name)}</b><br>${s.value !== null ? `${fmt(s.value, 1)} ${esc(unit)}<br>` : ''}${s.note ? `${esc(s.note)}<br>` : ''}`
+        + s.tags.map((x, i) => { const k = kinds[i]; return `<span style="opacity:.75">${k ? PIPE_TAGS[k].icon : '·'} ${esc(k ? dt(PIPE_TAGS[k].label) : x)}</span>`; }).join('<br>'));
+      // class as written (documented for own CSS, e.g. German aliases) and the canonical kind for the built-in CSS
+      const cls = [...new Set(s.tags.flatMap((x, i) => [`t-${x}`, kinds[i] ? `t-${kinds[i]}` : '']).filter(Boolean))].join(' ');
+      return `<div class="st ${cls}" data-i="${tips.length - 1}"><div class="sn">${breakable(s.name)}${icons}</div>`
+        + (s.value !== null ? `<div class="sv"><b>${fmt(s.value, 1)}</b>${unit.startsWith('%') ? ' %' : ''}</div><div class="bar" style="width:${pct}%"></div>` : (s.note ? `<div class="sv">${esc(s.note)}</div>` : ''))
+        + '</div>';
+    }).join('') + '</div></div>').join('')
+    + ((hasValue || used.size) ? `<div class="lg">${hasValue ? `<span><span class="bar-s"></span>${esc(dt('views.pipelineLegend', { unit: unit || dt('views.chartValue'), max: fmt(max) }))}</span>` : ''}`
+      + [...new Set([...used].map(pipeTag))].filter((k): k is string => !!k).map((k) => `<span>${PIPE_TAGS[k].icon} ${esc(dt(PIPE_TAGS[k].label))}</span>`).join('') + '</div>' : '');
+  const tip = tooltip(root, wrap);
+  wrap.querySelectorAll<HTMLElement>('.st').forEach((el) => {
+    el.addEventListener('mousemove', (ev) => tip.show(tips[Number(el.dataset.i)], ev));
+    el.addEventListener('mouseleave', () => tip.hide());
+  });
+}
+
+const pipelinePlugin: PluginDef = {
+  name: 'sd-pipeline',
+  alias: 'pipeline',
+  get title() { return t('views.pipelineTitle'); },
+  icon: 'workflow',
+  get description() { return t('views.pipelineDescription'); },
+  get useWhen() { return t('views.pipelineUseWhen'); },
+  editor: 'properties',
+  textContent: true,
+  get attributes() {
+    return {
+      unit: { label: t('views.pipelineAttrUnit'), type: 'text' as const, help: t('views.pipelineAttrUnitHelp') },
+      max: { label: t('views.pipelineAttrMax'), type: 'number' as const, default: '100', help: t('views.pipelineAttrMaxHelp') },
+    };
+  },
+  get syntax() {
+    return [
+      { code: t('views.pipelineSyntaxChain'), text: t('views.pipelineSyntaxChainText') },
+      { code: t('views.pipelineSyntaxNote'), text: t('views.pipelineSyntaxNoteText') },
+      { code: t('views.pipelineSyntaxExternal'), text: t('views.pipelineSyntaxExternalText') },
+      { code: t('views.pipelineSyntaxAi'), text: t('views.pipelineSyntaxAiText') },
+      { code: t('views.pipelineSyntaxCheck'), text: t('views.pipelineSyntaxCheckText') },
+      { code: t('views.pipelineSyntaxUnit'), text: t('views.pipelineSyntaxUnitText') },
+    ];
+  },
+  /** Example to insert: in the document language, because it ends up in the page. */
+  get template() { return dt('views.pipelineTemplate'); },
+  css: PIPE_CSS,
+  render(ctx) { renderPipeline(ctx.root, ctx.raw, ctx.attrs); },
+};
+registerPlugin(pipelinePlugin);
+
+// ---------------------------------------------------------------------------------------------
+// Bar and column chart
+
+export function parseBars(raw: string) {
+  const rows: { label: string; values: number[]; line: number }[] = [];
+  const problems: LineProblem[] = [];
+  for (const l of contentLines(raw)) {
+    const ci = l.text.lastIndexOf(':');
+    if (ci < 0) { problems.push({ line: l.line, message: t('views.barsNeedsLabel') }); continue; }
+    const vals = l.text.slice(ci + 1).split(/[;|]|,\s+/).map((v) => parseNumber(v));
+    if (vals.some((v) => v === null)) { problems.push({ line: l.line, message: t('views.barsNeedsNumbers') }); continue; }
+    rows.push({ label: l.text.slice(0, ci).trim(), values: vals as number[], line: l.line });
+  }
+  return { rows, errors: problems.map(lineMessage), problems };
+}
+
+/** "Nice" axis steps: 1, 2, 2.5, 5 × 10^n */
+function niceStep(max: number, count = 4) {
+  const raw = max / count;
+  const p = 10 ** Math.floor(Math.log10(raw || 1));
+  const f = [1, 2, 2.5, 5, 10].find((x) => x * p >= raw) ?? 10;
+  return f * p;
+}
+
+const BARS_CSS = `
+:host { display: block; }
+.bc { position: relative; font-family: var(--doc-font); color: var(--doc-text); font-size: 12px; }
+.title { font-weight: 650; font-size: 13.5px; margin-bottom: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 10px; color: var(--doc-text); }
+.legend .sw, .sd-tip .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.s0 { background: var(--doc-series-1); } .s1 { background: var(--doc-series-2); } .s2 { background: var(--doc-series-3); } .s3 { background: var(--doc-series-4); }
+.s4 { background: var(--doc-muted); }
+/* bars (horizontal) */
+.hb { display: grid; grid-template-columns: minmax(60px, max-content) 1fr minmax(52px, max-content); gap: 5px 10px; align-items: center; }
+.hb .lab { text-align: right; color: var(--doc-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.hb .track { display: flex; gap: 2px; height: 16px; }
+.hb .seg { height: 100%; min-width: 0; }
+.hb .seg:last-child { border-radius: 0 4px 4px 0; }
+.hb .val { color: var(--doc-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hb .r:hover .seg, .hb .grp:hover .seg { filter: brightness(1.08); }
+/* columns (vertical) */
+.vb { position: relative; display: grid; grid-template-columns: max-content 1fr; gap: 0 8px; }
+.ax { position: relative; color: var(--doc-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.ax span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
+.plot { position: relative; border-bottom: 1px solid var(--doc-border); }
+.grid { position: absolute; left: 0; right: 0; border-top: 1px solid color-mix(in srgb, var(--doc-border) 60%, transparent); }
+.cols { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; }
+.col { flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; height: 100%; justify-content: flex-start; min-width: 0; }
+.col .seg { width: 100%; flex: none; }
+.col .seg:last-child { border-radius: 4px 4px 0 0; }
+.col:hover .seg { filter: brightness(1.08); }
+.xl { display: flex; gap: 2px; grid-column: 2; color: var(--doc-muted); margin-top: 4px; }
+.xl span { flex: 1; text-align: center; white-space: nowrap; overflow: visible; min-width: 0; font-size: 11px; }
+details { margin-top: 8px; color: var(--doc-muted); }
+summary { cursor: pointer; font-size: 11.5px; }
+table { border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
+th, td { padding: 2px 10px 2px 0; text-align: right; border-bottom: 1px solid var(--doc-border); }
+th:first-child, td:first-child { text-align: left; }
+.sd-err { color: var(--doc-danger); font: 12px var(--doc-font-mono); }
+` + TIP_CSS;
+
+function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+  const { rows, errors } = parseBars(raw);
+  const series = (attrs.series ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  const nSeries = Math.max(1, ...rows.map((r) => r.values.length));
+  while (series.length < nSeries) series.push(nSeries === 1 ? (attrs.unit ?? dt('views.chartValue')) : dt('views.barsSeries', { n: series.length + 1 }));
+  const share = canonicalKeyword('barsScale', attrs.scale ?? '') === 'share';
+  const vertical = canonicalKeyword('barsForm', attrs.form ?? '') === 'columns';
+  const unit = attrs.unit ? ` ${attrs.unit}` : '';
+  const sc = (i: number) => `s${Math.min(i, 4)}`;
+  const wrap = document.createElement('div');
+  wrap.className = 'bc';
+  root.replaceChildren(wrap);
+  if (!rows.length) { wrap.innerHTML = `<div class="sd-err">${errors.map(esc).join('<br>') || esc(t('views.barsEmpty'))}</div>`; return; }
+
+  const total = (r: { values: number[] }) => r.values.reduce((a, b) => a + b, 0);
+  const pctOf = (r: { values: number[] }, i: number) => (total(r) ? (r.values[i] / total(r)) * 100 : 0);
+  const tipFor = (r: { label: string; values: number[] }) => `<b>${esc(r.label)}</b><br>` + r.values.map((v, i) =>
+    `<span class="sw ${sc(i)}"></span>${esc(series[i])}: ${fmt(v, 2)}${unit}${nSeries > 1 ? ` (${fmt(pctOf(r, i), 1)} %)` : ''}`).join('<br>')
+    + (nSeries > 1 ? `<br>${esc(dt('views.barsSum'))}: ${fmt(total(r), 2)}${unit}` : '');
+
+  let html = attrs.title ? `<div class="title">${esc(attrs.title)}</div>` : '';
+  if (nSeries > 1) html += `<div class="legend">${series.map((s, i) => `<span><span class="sw ${sc(i)}"></span>${esc(s)}</span>`).join('')}</div>`;
+
+  if (!vertical) {
+    const max = share ? 100 : Math.max(...rows.map(total), 1);
+    html += '<div class="hb">' + rows.map((r, ri) => {
+      const segs = r.values.map((v, i) => {
+        const w = share ? pctOf(r, i) : (v / max) * 100;
+        return w > 0 ? `<div class="seg ${sc(i)}" style="width:${w}%"></div>` : '';
+      }).join('');
+      const val = share && nSeries > 1 ? `${fmt(pctOf(r, nSeries - 1), 1)} % ${esc(series[nSeries - 1])}` : `${fmt(total(r), 2)}${unit}`;
+      return `<div class="lab" title="${esc(r.label)}">${esc(r.label)}</div><div class="track grp" data-i="${ri}">${segs}</div><div class="val">${val}</div>`;
+    }).join('') + '</div>';
+  } else {
+    const h = Number(attrs.height) || 180;
+    const top = share ? 100 : Math.max(...rows.map(total), 1);
+    const step = share ? 25 : niceStep(top);
+    const axisMax = share ? 100 : Math.ceil(top / step) * step;
+    const ticks: number[] = [];
+    for (let v = 0; v <= axisMax + 1e-9; v += step) ticks.push(v);
+    const every = Math.ceil(rows.length / 14);
+    html += `<div class="vb"><div class="ax" style="height:${h}px">${ticks.map((v) => `<span style="top:${h - (v / axisMax) * h}px">${fmt(v)}${share ? ' %' : ''}</span>`).join('')}</div>`
+      + `<div class="plot" style="height:${h}px">${ticks.slice(1).map((v) => `<div class="grid" style="top:${h - (v / axisMax) * h}px"></div>`).join('')}`
+      + `<div class="cols">${rows.map((r, ri) => `<div class="col grp" data-i="${ri}">${r.values.map((v, i) => {
+        const px = share ? (pctOf(r, i) / 100) * h : (v / axisMax) * h;
+        return px > 0 ? `<div class="seg ${sc(i)}" style="height:${Math.max(1, px - 2)}px"></div>` : '';
+      }).join('')}</div>`).join('')}</div></div>`
+      + `<div class="xl">${rows.map((r, i) => `<span>${i % every === 0 ? esc(r.label) : ''}</span>`).join('')}</div></div>`;
+  }
+  // table as an alternative to the chart (accessibility, exact values)
+  html += `<details><summary>${esc(dt('views.barsAsTable'))}</summary><table><tr><th></th>${series.map((s) => `<th>${esc(s)}</th>`).join('')}${nSeries > 1 ? `<th>${esc(dt('views.barsSum'))}</th>` : ''}</tr>`
+    + rows.map((r) => `<tr><td>${esc(r.label)}</td>${series.map((_, i) => `<td>${r.values[i] !== undefined ? fmt(r.values[i], 2) : ''}</td>`).join('')}${nSeries > 1 ? `<td>${fmt(total(r), 2)}</td>` : ''}</tr>`).join('')
+    + '</table></details>';
+  if (errors.length) html += `<div class="sd-err">${errors.map(esc).join('<br>')}</div>`;
+  wrap.innerHTML = html;
+  const tip = tooltip(root, wrap);
+  wrap.querySelectorAll<HTMLElement>('.grp').forEach((el) => {
+    const r = rows[Number(el.dataset.i)];
+    el.addEventListener('mousemove', (ev) => tip.show(tipFor(r), ev));
+    el.addEventListener('mouseleave', () => tip.hide());
+  });
+}
+
+const barsPlugin: PluginDef = {
+  name: 'sd-bars',
+  alias: 'bars',
+  get title() { return t('views.barsTitle'); },
+  icon: 'chart',
+  get description() { return t('views.barsDescription'); },
+  get useWhen() { return t('views.barsUseWhen'); },
+  editor: 'properties',
+  textContent: true,
+  validate: (raw) => parseBars(raw).problems,
+  /** Choices of `form` and `scale` in the document language; every form is read (core/i18n/keywords.ts). */
+  get attributes() {
+    const bars = spell('barsForm', 'bars'), absolute = spell('barsScale', 'absolute');
+    return {
+      title: { label: t('views.barsAttrTitle'), type: 'text' as const },
+      form: { label: t('views.barsAttrForm'), type: 'enum' as const, values: [bars, spell('barsForm', 'columns')], default: bars, help: t('views.barsAttrFormHelp') },
+      series: { label: t('views.barsAttrSeries'), type: 'text' as const, help: t('views.barsAttrSeriesHelp') },
+      scale: { label: t('views.barsAttrScale'), type: 'enum' as const, values: [absolute, spell('barsScale', 'share')], default: absolute, help: t('views.barsAttrScaleHelp') },
+      unit: { label: t('views.barsAttrUnit'), type: 'text' as const },
+      height: { label: t('views.barsAttrHeight'), type: 'number' as const, default: '180' },
+    };
+  },
+  get syntax() {
+    return [
+      { code: t('views.barsSyntaxRow'), text: t('views.barsSyntaxRowText') },
+      { code: t('views.barsSyntaxStacked'), text: t('views.barsSyntaxStackedText') },
+      { code: t('views.barsSyntaxSeries'), text: t('views.barsSyntaxSeriesText') },
+      { code: t('views.barsSyntaxColumns'), text: t('views.barsSyntaxColumnsText') },
+      { code: t('views.barsSyntaxShare'), text: t('views.barsSyntaxShareText') },
+    ];
+  },
+  /** Example to insert: in the document language, because it ends up in the page. */
+  get template() { return dt('views.barsTemplate'); },
+  css: BARS_CSS,
+  render(ctx) { renderBars(ctx.root, ctx.raw, ctx.attrs); },
+};
+registerPlugin(barsPlugin);

@@ -1,0 +1,19 @@
+/* Firmen-Theme „Lumora“. Alle Darstellungen der Doku nutzen diese Variablen. */
+:root {
+  --doc-primary: #c2410c;
+  --doc-system: #1e5aa8;
+  --doc-person: #0f2f5c;
+  --doc-external: #7b8494;
+  --doc-radius: 12px;
+  --doc-node-radius: 10px;
+}
+
+/* Dunkelmodus: dieselben Farben heller, damit Schrift in diesen Farben auf dunklem Grund lesbar bleibt */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --doc-primary: #fb8a4c;
+    --doc-system: #6aa6ef;
+    --doc-person: #8db4ec;
+    --doc-on-primary: #1a1206;
+  }
+}

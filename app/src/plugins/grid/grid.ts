@@ -1,0 +1,360 @@
+// Drawing the grid views (reading in model.ts):
+//   <story-map>  user story map    <journey>  customer journey
+//   <matrix>     2×2 matrix        <decisions> decision table with check
+// All of them only read text (editing in the source or the properties editor) and use the theme variables.
+// Labels inside the diagrams follow the document language, messages and type descriptions the UI language.
+import { registerPlugin, type PluginDef } from '../../core/registry';
+import { t, translate, type MessageKey, type Params } from '../../core/i18n';
+import { docLang, formatNumber } from '../../core/i18n/docLang';
+import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, NO_RELEASE, type Problem, type DecisionTable } from './model';
+import { parseNumber } from '../charts';
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const fmt = (n: number) => formatNumber(n, { maximumFractionDigits: 1 });
+/** Text inside the diagram: in the document language, like the rest of the page. */
+const dt = (key: MessageKey, params?: Params) => translate(docLang(), key, params);
+const errBox = (errors: Problem[]) => (errors.length
+  ? `<div class="sd-err">${errors.map((e) => esc(t('views.atLine', { line: e.line + 1, text: e.message }))).join('<br>')}</div>` : '');
+
+const BASE_CSS = `
+:host { display: block; }
+.sd-err { color: var(--doc-danger); font: 12px var(--doc-font-mono); margin-top: 8px; }
+.empty { color: var(--doc-muted); font: 13px var(--doc-font); }
+.scroll { overflow-x: auto; padding-bottom: 4px; }
+`;
+
+/** Registers a type with text content. Object.assign keeps the getters of `def` (texts are read lazily). */
+function textPlugin(def: Omit<PluginDef, 'editor' | 'textContent'>): void {
+  registerPlugin(Object.assign(def, { editor: 'properties' as const, textContent: true }));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Story Map
+
+/** Look of the story status (canonical forms, see `storyStatus` in core/i18n/keywords.ts). */
+const STATUS: Record<string, { icon: string; label: MessageKey }> = {
+  done: { icon: '✓', label: 'views.storyMapStatusDone' },
+  'in-progress': { icon: '◐', label: 'views.storyMapStatusInProgress' },
+  risk: { icon: '⚠', label: 'views.storyMapStatusRisk' },
+};
+
+const STORY_CSS = BASE_CSS + `
+.sm { display: grid; gap: 0 8px; font: 13px/1.35 var(--doc-font); color: var(--doc-text); min-width: min-content; }
+.act { background: var(--doc-primary); color: var(--doc-on-primary, #fff); border-radius: var(--doc-node-radius, 8px); padding: 7px 10px; font-weight: 650; margin-bottom: 6px; }
+.act small, .stp small { display: block; font-weight: 400; opacity: .8; font-size: 11.5px; }
+.stp { background: color-mix(in srgb, var(--doc-primary) 12%, var(--doc-bg)); border: 1px solid color-mix(in srgb, var(--doc-primary) 30%, var(--doc-border));
+  border-radius: var(--doc-node-radius, 8px); padding: 6px 9px; font-weight: 600; margin-bottom: 4px; }
+.rl { font-size: 11.5px; font-weight: 650; color: var(--doc-muted); padding: 10px 4px 0 0; text-transform: uppercase; letter-spacing: .03em; }
+.rl.cut, .cell.cut { border-top: 2px dashed var(--doc-border); }
+.cell { display: flex; flex-direction: column; gap: 5px; padding: 8px 0 4px; }
+.st { background: var(--doc-warning-bg, #fff7e0); border: 1px solid color-mix(in srgb, var(--doc-warning) 35%, var(--doc-border)); border-radius: 6px;
+  padding: 6px 8px; font-size: 12.5px; box-shadow: 0 1px 2px rgba(16,18,24,.06); }
+.st small { display: block; color: color-mix(in srgb, var(--doc-muted) 75%, var(--doc-text)); font-size: 11.5px; margin-top: 2px; }
+.st .ic { float: right; margin-left: 4px; font-size: 12px; }
+.st.t-done { opacity: .6; } .st.t-done .ic { color: var(--doc-success); }
+.st.t-risk { border-color: var(--doc-danger); } .st.t-risk .ic { color: var(--doc-danger); }
+.chip { display: inline-block; font-size: 10.5px; color: var(--doc-muted); border: 1px solid var(--doc-border); border-radius: 999px; padding: 0 6px; margin: 3px 3px 0 0; }
+`;
+
+function renderStoryMap(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+  const m = parseStoryMap(raw, attrs);
+  const steps = m.activities.flatMap((a) => a.steps.map((s) => ({ a, s })));
+  if (!m.activities.length) { root.innerHTML = `<div class="empty">${esc(t('views.storyMapEmpty'))}</div>`; return; }
+  const cols = Math.max(1, steps.length);
+  let col = 2;
+  const acts = m.activities.map((a) => {
+    const span = Math.max(1, a.steps.length);
+    const html = `<div class="act" style="grid-column: ${col} / span ${span}; grid-row: 1">${esc(a.name)}${a.desc ? `<small>${esc(a.desc)}</small>` : ''}</div>`;
+    col += span;
+    return html;
+  }).join('');
+  const stepRow = steps.map(({ s }, i) => `<div class="stp" style="grid-column: ${i + 2}; grid-row: 2">${esc(s.name)}${s.desc ? `<small>${esc(s.desc)}</small>` : ''}</div>`).join('');
+  const releases = m.releases.length ? m.releases : [{ key: NO_RELEASE, label: '' }];
+  const bands = releases.map((r, ri) => {
+    const row = ri + 3;
+    const cut = ri > 0 ? ' cut' : '';
+    const cells = steps.map(({ s }, i) => {
+      const cards = s.stories.filter((st) => st.release === r.key).map((st) => {
+        const tag = st.tags.find((x) => STATUS[storyStatus(x) ?? '']);
+        const status = tag ? storyStatus(tag)! : undefined;
+        const extra = st.tags.filter((x) => x !== st.release && !STATUS[storyStatus(x) ?? '']);
+        const label = status ? dt(STATUS[status].label) : '';
+        // canonical class for the built-in CSS, the written form too (documented for own CSS, e.g. German aliases)
+        const cls = status ? ` t-${status}${tag!.toLowerCase() !== status ? ` t-${esc(tag!.toLowerCase())}` : ''}` : '';
+        return `<div class="st${cls}" title="${esc([st.name, st.desc, label].filter(Boolean).join(' – '))}">`
+          + (status ? `<span class="ic" aria-label="${esc(label)}">${STATUS[status].icon}</span>` : '')
+          + esc(st.name) + (st.desc ? `<small>${esc(st.desc)}</small>` : '')
+          + extra.map((x) => `<span class="chip">${esc(x)}</span>`).join('') + '</div>';
+      }).join('');
+      return `<div class="cell${cut}" style="grid-column: ${i + 2}; grid-row: ${row}">${cards}</div>`;
+    }).join('');
+    return `<div class="rl${cut}" style="grid-column: 1; grid-row: ${row}">${esc(r.label)}</div>${cells}`;
+  }).join('');
+  root.innerHTML = `<div class="scroll"><div class="sm" style="grid-template-columns: 92px repeat(${cols}, minmax(130px, 1fr))">`
+    + `<div style="grid-column:1;grid-row:1"></div>${acts}${stepRow}${bands}</div></div>${errBox(m.errors)}`;
+}
+
+textPlugin({
+  name: 'sd-story-map',
+  alias: 'story-map',
+  get title() { return t('views.storyMapTitle'); },
+  icon: 'story-map',
+  get description() { return t('views.storyMapDescription'); },
+  get useWhen() { return t('views.storyMapUseWhen'); },
+  get attributes() {
+    return { releases: { label: t('views.storyMapAttrReleases'), type: 'text' as const, help: t('views.storyMapAttrReleasesHelp') } };
+  },
+  get syntax() {
+    return [
+      { code: t('views.storyMapSyntaxLevels'), text: t('views.storyMapSyntaxLevelsText') },
+      { code: t('views.storyMapSyntaxDesc'), text: t('views.storyMapSyntaxDescText') },
+      { code: t('views.storyMapSyntaxStatus'), text: t('views.storyMapSyntaxStatusText') },
+      { code: t('views.storyMapSyntaxReleases'), text: t('views.storyMapSyntaxReleasesText') },
+    ];
+  },
+  /** Example to insert: in the document language, because it ends up in the page. */
+  get template() { return dt('views.storyMapTemplate'); },
+  css: STORY_CSS,
+  render(ctx) { renderStoryMap(ctx.root, ctx.raw, ctx.attrs); },
+  validate: (raw, attrs) => parseStoryMap(raw, attrs).errors,
+});
+
+// ---------------------------------------------------------------------------------------------
+// Customer journey
+
+const JOURNEY_CSS = BASE_CSS + `
+.jr { display: grid; font: 13px/1.4 var(--doc-font); color: var(--doc-text); min-width: min-content; border-top: 1px solid var(--doc-border); }
+.jr > div { padding: 8px 10px; border-bottom: 1px solid var(--doc-border); }
+.rh { font-weight: 650; font-size: 12px; color: var(--doc-muted); background: var(--doc-surface); }
+.ph { background: var(--doc-primary); color: var(--doc-on-primary, #fff); font-weight: 650; text-align: center; position: relative;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%); padding-left: 18px !important; }
+.ph.first { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); }
+.ph small { display: block; font-weight: 400; font-size: 11.5px; opacity: .85; }
+.c ul { margin: 0; padding-left: 16px; } .c li + li { margin-top: 3px; }
+.c.bad { background: color-mix(in srgb, var(--doc-danger) 8%, var(--doc-bg)); }
+.c.good { background: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); }
+.curve { padding: 0 !important; position: relative; }
+.curve svg { display: block; width: 100%; height: 96px; overflow: visible; }
+.curve path { fill: none; stroke: var(--doc-primary); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.curve .area { fill: color-mix(in srgb, var(--doc-primary) 10%, transparent); stroke: none; }
+.curve .mid { stroke: var(--doc-border); stroke-dasharray: 4 4; stroke-width: 1; }
+.dots { position: absolute; inset: 0; pointer-events: none; }
+.dot { pointer-events: auto; }
+.dot { position: absolute; transform: translate(-50%, -50%); font-size: 18px; line-height: 1; background: var(--doc-bg); border-radius: 50%; }
+`;
+
+/** Former class names of the row tones, documented for own CSS in the description file (journey.plugin.yaml). */
+const TONE_CLASS = { neutral: '', good: 'gut', bad: 'schlecht' } as const; // i18n-ok
+
+const FACES = ['😠', '🙁', '😐', '🙂', '😀'];
+
+function renderJourney(root: ShadowRoot, raw: string) {
+  const j = parseJourney(raw);
+  if (!j.phases.length) { root.innerHTML = `<div class="empty">${esc(t('views.journeyEmpty'))}</div>`; return; }
+  const n = j.phases.length;
+  const head = `<div class="rh"></div>` + j.phases.map((p, i) => `<div class="ph${i === 0 ? ' first' : ''}">${esc(p.name)}${p.desc ? `<small>${esc(p.desc)}</small>` : ''}</div>`).join('');
+  const rows = j.rows.map((r) => {
+    if (!r.numeric) {
+      return `<div class="rh">${esc(r.name)}</div>` + j.phases.map((p) => {
+        const v = p.cells.get(r.name) ?? [];
+        return `<div class="c ${r.tone} ${TONE_CLASS[r.tone]}">${v.length > 1 ? `<ul>${v.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : esc(v[0] ?? '')}</div>`;
+      }).join('');
+    }
+    // number row: curve across all phases, a face per value
+    const vals = j.phases.map((p) => { const v = p.cells.get(r.name)?.[0]; return v === undefined ? null : parseNumber(v); });
+    const known = vals.filter((v): v is number => v !== null);
+    const lo = Math.min(...known, known.every((v) => v >= 1 && v <= 5) ? 1 : Infinity), hi = Math.max(...known, known.every((v) => v >= 1 && v <= 5) ? 5 : -Infinity);
+    const yOf = (v: number) => (hi === lo ? 50 : 88 - ((v - lo) / (hi - lo)) * 76);
+    const pts = vals.map((v, i) => (v === null ? null : { x: ((i + 0.5) / n) * 100, y: yOf(v), v })).filter((p): p is { x: number; y: number; v: number } => !!p);
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' ');
+    const area = pts.length ? `${d} L${pts[pts.length - 1].x},100 L${pts[0].x},100 Z` : '';
+    const face = (v: number) => FACES[Math.round(hi === lo ? 2 : ((v - lo) / (hi - lo)) * 4)];
+    return `<div class="rh">${esc(r.name)}</div><div class="curve" style="grid-column: 2 / span ${n}">`
+      + `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="${esc(r.name)}"><line class="mid" x1="0" x2="100" y1="${yOf((lo + hi) / 2)}" y2="${yOf((lo + hi) / 2)}"/>`
+      + `<path class="area" d="${area}"/><path d="${d}"/></svg>`
+      + `<div class="dots">${pts.map((p) => `<span class="dot" style="left:${p.x}%; top:${p.y}%" title="${fmt(p.v)}">${face(p.v)}</span>`).join('')}</div></div>`;
+  }).join('');
+  root.innerHTML = `<div class="scroll"><div class="jr" style="grid-template-columns: 110px repeat(${n}, minmax(140px, 1fr))">${head}${rows}</div></div>${errBox(j.errors)}`;
+}
+
+textPlugin({
+  name: 'sd-journey',
+  alias: 'journey',
+  get title() { return t('views.journeyTitle'); },
+  icon: 'journey',
+  get description() { return t('views.journeyDescription'); },
+  get useWhen() { return t('views.journeyUseWhen'); },
+  get syntax() {
+    return [
+      { code: t('views.journeySyntaxPhase'), text: t('views.journeySyntaxPhaseText') },
+      { code: t('views.journeySyntaxMood'), text: t('views.journeySyntaxMoodText') },
+      { code: t('views.journeySyntaxTone'), text: t('views.journeySyntaxToneText') },
+      { code: t('views.journeySyntaxList'), text: t('views.journeySyntaxListText') },
+    ];
+  },
+  get template() { return dt('views.journeyTemplate'); },
+  css: JOURNEY_CSS,
+  render(ctx) { renderJourney(ctx.root, ctx.raw); },
+  validate: (raw) => parseJourney(raw).errors,
+});
+
+// ---------------------------------------------------------------------------------------------
+// 2×2 matrix
+
+const MATRIX_CSS = BASE_CSS + `
+.mx { font-family: var(--doc-font); color: var(--doc-text); max-width: 680px; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+.q { stroke: none; }
+.q0 { fill: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); }
+.q1 { fill: color-mix(in srgb, var(--doc-primary) 8%, var(--doc-bg)); }
+.q2 { fill: var(--doc-surface); }
+.q3 { fill: color-mix(in srgb, var(--doc-danger) 7%, var(--doc-bg)); }
+.ql { font-size: 12px; font-weight: 650; fill: var(--doc-muted); }
+.ax { stroke: var(--doc-border); stroke-width: 1.5; }
+.at { font-size: 12px; font-weight: 600; fill: var(--doc-text); }
+.tk { font-size: 10.5px; fill: var(--doc-muted); }
+.pt { stroke: var(--doc-bg); stroke-width: 2; }
+.pl { font-size: 12px; fill: var(--doc-text); paint-order: stroke; stroke: var(--doc-bg); stroke-width: 3px; stroke-linejoin: round; }
+.lg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--doc-muted); margin-top: 6px; }
+.lg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+`;
+
+const SERIES = ['var(--doc-series-1, var(--doc-primary))', 'var(--doc-series-2, var(--doc-system))', 'var(--doc-series-3, var(--doc-success))', 'var(--doc-series-4, var(--doc-warning))'];
+
+function renderMatrix(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+  const m = parseMatrix(raw, attrs);
+  const W = 640, H = 440, L = 56, T = 16, R = 16, B = 46;
+  const pw = W - L - R, ph = H - T - B;
+  const X = (v: number) => L + (v / m.max) * pw, Y = (v: number) => T + ph - (v / m.max) * ph;
+  const ql = parseKeyList(attrs.quadrants).map((q) => q.label);
+  const [tl, tr, bl, br] = [ql[0] ?? '', ql[1] ?? '', ql[2] ?? '', ql[3] ?? ''];
+  // color per first kind (legend), without kind the first series
+  const groups = [...new Set(m.items.map((i) => i.tags[0] ?? ''))];
+  const color = (i: { tags: string[] }) => SERIES[Math.max(0, groups.indexOf(i.tags[0] ?? '')) % SERIES.length];
+  const half = m.max / 2;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(dt('views.matrixAria', { x: attrs.x ?? 'x', y: attrs.y ?? 'y' }))}">`
+    + `<rect class="q q0" x="${L}" y="${T}" width="${pw / 2}" height="${ph / 2}"/><rect class="q q1" x="${L + pw / 2}" y="${T}" width="${pw / 2}" height="${ph / 2}"/>`
+    + `<rect class="q q2" x="${L}" y="${T + ph / 2}" width="${pw / 2}" height="${ph / 2}"/><rect class="q q3" x="${L + pw / 2}" y="${T + ph / 2}" width="${pw / 2}" height="${ph / 2}"/>`
+    + `<text class="ql" x="${L + 10}" y="${T + 20}">${esc(tl)}</text><text class="ql" x="${L + pw - 10}" y="${T + 20}" text-anchor="end">${esc(tr)}</text>`
+    + `<text class="ql" x="${L + 10}" y="${T + ph - 10}">${esc(bl)}</text><text class="ql" x="${L + pw - 10}" y="${T + ph - 10}" text-anchor="end">${esc(br)}</text>`
+    + `<line class="ax" x1="${L}" y1="${T + ph}" x2="${L + pw}" y2="${T + ph}"/><line class="ax" x1="${L}" y1="${T}" x2="${L}" y2="${T + ph}"/>`
+    + `<line class="ax" x1="${X(half)}" y1="${T}" x2="${X(half)}" y2="${T + ph}" stroke-dasharray="4 4"/><line class="ax" x1="${L}" y1="${Y(half)}" x2="${L + pw}" y2="${Y(half)}" stroke-dasharray="4 4"/>`
+    + `<text class="tk" x="${L}" y="${T + ph + 16}" text-anchor="middle">0</text><text class="tk" x="${L + pw}" y="${T + ph + 16}" text-anchor="middle">${fmt(m.max)}</text>`
+    + `<text class="tk" x="${L - 8}" y="${T + ph + 4}" text-anchor="end">0</text><text class="tk" x="${L - 8}" y="${T + 4}" text-anchor="end">${fmt(m.max)}</text>`
+    + `<text class="at" x="${L + pw / 2}" y="${H - 8}" text-anchor="middle">${esc(attrs.x ?? 'x')} →</text>`
+    + `<text class="at" transform="translate(16 ${T + ph / 2}) rotate(-90)" text-anchor="middle">${esc(attrs.y ?? 'y')} →</text>`;
+  for (const it of m.items) {
+    const x = X(it.x), y = Y(it.y);
+    const right = x < L + pw - 140;
+    svg += `<g><title>${esc(`${it.name}: ${attrs.x ?? 'x'} ${fmt(it.x)}, ${attrs.y ?? 'y'} ${fmt(it.y)}${it.note ? ` – ${it.note}` : ''}`)}</title>`
+      + `<circle class="pt" cx="${x}" cy="${y}" r="7" fill="${color(it)}"/>`
+      + `<text class="pl" x="${x + (right ? 11 : -11)}" y="${y + 4}" text-anchor="${right ? 'start' : 'end'}">${esc(it.name)}</text></g>`;
+  }
+  svg += '</svg>';
+  const legend = groups.length > 1 ? `<div class="lg">${groups.map((g, i) => `<span><i style="background:${SERIES[i % SERIES.length]}"></i>${esc(g || dt('views.matrixNoKind'))}</span>`).join('')}</div>` : '';
+  root.innerHTML = `<div class="mx">${m.items.length ? '' : `<div class="empty">${esc(t('views.matrixEmpty'))}</div>`}${svg}${legend}</div>${errBox(m.errors)}`;
+}
+
+textPlugin({
+  name: 'sd-matrix',
+  alias: 'matrix',
+  get title() { return t('views.matrixTitle'); },
+  icon: 'matrix',
+  get description() { return t('views.matrixDescription'); },
+  get useWhen() { return t('views.matrixUseWhen'); },
+  get attributes() {
+    return {
+      x: { label: t('views.matrixAttrX'), type: 'text' as const, default: dt('views.matrixDefaultX') },
+      y: { label: t('views.matrixAttrY'), type: 'text' as const, default: dt('views.matrixDefaultY') },
+      quadrants: { label: t('views.matrixAttrQuadrants'), type: 'text' as const, help: t('views.matrixAttrQuadrantsHelp') },
+      max: { label: t('views.matrixAttrMax'), type: 'number' as const, default: '10' },
+    };
+  },
+  get syntax() {
+    return [
+      { code: t('views.matrixSyntaxItem'), text: t('views.matrixSyntaxItemText') },
+      { code: t('views.matrixSyntaxNote'), text: t('views.matrixSyntaxNoteText') },
+      { code: t('views.matrixSyntaxKind'), text: t('views.matrixSyntaxKindText') },
+      { code: t('views.matrixSyntaxAxes'), text: t('views.matrixSyntaxAxesText') },
+    ];
+  },
+  get template() { return dt('views.matrixTemplate'); },
+  css: MATRIX_CSS,
+  render(ctx) { renderMatrix(ctx.root, ctx.raw, ctx.attrs); },
+  validate: (raw, attrs) => parseMatrix(raw, attrs).errors,
+});
+
+// ---------------------------------------------------------------------------------------------
+// Decision table
+
+const DECISION_CSS = BASE_CSS + `
+table { border-collapse: separate; border-spacing: 0; font: 13px/1.4 var(--doc-font); color: var(--doc-text); min-width: 100%; }
+th, td { padding: 6px 10px; border-bottom: 1px solid var(--doc-border); text-align: left; vertical-align: top; }
+th { font-size: 12px; font-weight: 650; background: var(--doc-surface); }
+th.out { background: color-mix(in srgb, var(--doc-primary) 12%, var(--doc-bg)); }
+th.out::before { content: '→ '; color: var(--doc-primary); }
+td.out { background: color-mix(in srgb, var(--doc-primary) 4%, var(--doc-bg)); font-weight: 550; }
+th.sep, td.sep { border-left: 2px solid color-mix(in srgb, var(--doc-primary) 40%, var(--doc-border)); }
+td.no, th.no { color: var(--doc-muted); font-size: 11.5px; width: 1%; white-space: nowrap; }
+td.any { color: var(--doc-muted); }
+td.num { font-variant-numeric: tabular-nums; }
+tr.hit td { background: color-mix(in srgb, var(--doc-warning) 12%, var(--doc-bg)); }
+.fx { margin-top: 10px; font: 12.5px/1.45 var(--doc-font); display: grid; gap: 4px; }
+.fx div { padding: 6px 10px; border-radius: 6px; background: var(--doc-warning-bg, #fff7e0); border-left: 3px solid var(--doc-warning); }
+.fx .conflict { background: color-mix(in srgb, var(--doc-danger) 9%, var(--doc-bg)); border-left-color: var(--doc-danger); }
+.fx .ok { background: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); border-left-color: var(--doc-success); color: color-mix(in srgb, var(--doc-muted) 60%, var(--doc-text)); }
+.pol { font-size: 11.5px; color: var(--doc-muted); margin-top: 6px; }
+`;
+
+const FINDING_ICON = { conflict: '✕', duplicate: '≡', gap: '○' } as const;
+/** Former class names of the findings, documented for own CSS in the description file (decisions.plugin.yaml). */
+const FINDING_CLASS: Record<DecisionTable['findings'][number]['kind'], string> = { conflict: 'konflikt', duplicate: 'doppelt', gap: 'luecke' }; // i18n-ok
+
+function renderDecisions(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+  const tbl = parseDecisions(raw, attrs);
+  if (!tbl.inputs.length && !tbl.outputs.length) { root.innerHTML = errBox(tbl.errors); return; }
+  const flagged = new Set(tbl.findings.flatMap((f) => f.rules));
+  const ni = tbl.inputs.length;
+  const head = `<tr><th class="no">#</th>${tbl.inputs.map((h) => `<th>${esc(h)}</th>`).join('')}${tbl.outputs.map((h, i) => `<th class="out${i === 0 ? ' sep' : ''}">${esc(h)}</th>`).join('')}</tr>`;
+  const body = tbl.rules.map((r) => `<tr class="${flagged.has(r.no) ? 'hit' : ''}"><td class="no">${r.no}</td>`
+    + r.cells.map((c, i) => {
+      const isOut = i >= ni;
+      const any = !isOut && r.conds[i].kind === 'any';
+      const cls = [isOut ? 'out' : '', isOut && i === ni ? 'sep' : '', any ? 'any' : '', !isOut && tbl.numeric[i] ? 'num' : ''].filter(Boolean).join(' ');
+      return `<td class="${cls}">${any ? '–' : esc(c)}</td>`;
+    }).join('') + '</tr>').join('');
+  const findings = tbl.findings.length
+    ? tbl.findings.map((f) => `<div class="${f.kind} ${FINDING_CLASS[f.kind]}">${FINDING_ICON[f.kind]} ${esc(f.message)}</div>`).join('')
+    : (tbl.errors.length || !tbl.rules.length ? '' : `<div class="ok">✓ ${esc(t('views.decisionsOk'))}</div>`);
+  root.innerHTML = `<div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`
+    + `<div class="pol">${esc(dt(tbl.policy === 'first' ? 'views.decisionsPolicyFirst' : 'views.decisionsPolicyUnique'))}</div>`
+    + (findings ? `<div class="fx">${findings}</div>` : '') + errBox(tbl.errors);
+}
+
+textPlugin({
+  name: 'sd-decisions',
+  alias: 'decisions',
+  get title() { return t('views.decisionsTitle'); },
+  icon: 'decisions',
+  get description() { return t('views.decisionsDescription'); },
+  get useWhen() { return t('views.decisionsUseWhen'); },
+  get attributes() {
+    return {
+      policy: { label: t('views.decisionsAttrPolicy'), type: 'enum' as const, values: ['unique', 'first'], default: 'unique', help: t('views.decisionsAttrPolicyHelp') },
+    };
+  },
+  get syntax() {
+    return [
+      { code: t('views.decisionsSyntaxHead'), text: t('views.decisionsSyntaxHeadText') },
+      { code: t('views.decisionsSyntaxRule'), text: t('views.decisionsSyntaxRuleText') },
+      { code: '-', text: t('views.decisionsSyntaxAnyText') },
+      { code: '< 50 · >= 50 · 50..100', text: t('views.decisionsSyntaxNumbersText') },
+      { code: t('views.decisionsSyntaxList'), text: t('views.decisionsSyntaxListText') },
+      { code: 'policy="first"', text: t('views.decisionsSyntaxPolicyText') },
+    ];
+  },
+  get template() { return dt('views.decisionsTemplate'); },
+  css: DECISION_CSS,
+  render(ctx) { renderDecisions(ctx.root, ctx.raw, ctx.attrs); },
+  validate: (raw, attrs) => parseDecisions(raw, attrs).errors,
+});

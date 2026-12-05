@@ -1,0 +1,40 @@
+# Einstieg
+
+## Die Oberfläche
+
+<board height="260">
+  <card id="baum" title="① Dateibaum" tone="info">Alle Seiten der Doku. Eine Seite und ihr gleichnamiger Ordner sind **ein** Eintrag.</card>
+  <card id="krumen" title="② Brotkrumen">Wo du gerade bist: Seite → Darstellung → Element. <kbd>Esc</kbd> geht eine Ebene zurück.</card>
+  <card id="editor" title="③ Editor" tone="erfolg">Die Seite selbst. Hier schreibst du und siehst die Darstellungen direkt im Text.</card>
+  <card id="panel" title="④ Panel">Rechts: Eigenschaften, Quelltext oder der KI-Assistent.</card>
+</board>
+
+*Dieses Bild ist ein Board: Die Karten lassen sich mit **✎ Bearbeiten** frei verschieben. Wie das genau geht, steht auf [Bearbeiten](Bearbeiten.md).*
+
+## Drei Ansichten einer Seite
+
+Im Editor wählst du, wie du die Seite siehst (auch über die Befehlspalette, Stichwort „Modus“):
+
+| Modus | Wofür |
+|---|---|
+| **Bearbeiten** | Standard. Markdown-Zeichen wie `**` oder `#` siehst du nur in der Zeile mit dem Cursor. Darstellungen erscheinen fertig gezeichnet. |
+| **Lesen** | Die Seite ohne Bearbeitungshilfen, z. B. zum Vorlesen oder Teilen des Bildschirms. |
+| **Text** | Der reine Markdown-Text, so wie er in der Datei steht. |
+
+Die Seitenbreite (Lesbar, Breit, Voll) stellst du über die Befehlspalette ein: <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>P</kbd>, dann „Seitenbreite“.
+
+## Speichern
+
+Du musst nichts tun. SuperDoc speichert nach einer kurzen Pause selbst. <kbd>Strg</kbd>+<kbd>S</kbd> speichert sofort. Ändert jemand die Datei außerhalb (Git, VS Code), lädt SuperDoc sie neu.
+
+## Rückgängig
+
+<kbd>Strg</kbd>+<kbd>Z</kbd> und <kbd>Strg</kbd>+<kbd>Y</kbd> (oder ↶ ↷ oben rechts) gelten für **alle** Editoren und Dateien gemeinsam. Hast du ein Element im Diagramm verschoben und danach Text getippt, nimmt das zweite Rückgängig auch das Verschieben zurück.
+
+## Links folgen
+
+Ein Link wie [Seiten](Seiten.md) öffnet sich mit <kbd>Strg</kbd> + Klick oder mit <kbd>Strg</kbd>+<kbd>Enter</kbd>, wenn der Cursor darauf steht. <kbd>Alt</kbd>+<kbd>←</kbd> geht zurück.
+
+<card title="Probier's aus" tone="erfolg">
+Stell den Cursor auf den Link oben und drück <kbd>Strg</kbd>+<kbd>Enter</kbd>. Mit <kbd>Alt</kbd>+<kbd>←</kbd> kommst du wieder hierher.
+</card>

@@ -1,0 +1,548 @@
+<script setup lang="ts">
+import Icon from '../ui/Icon.vue';
+// Shared graph editor for all graph plugins (C4, classes, flow).
+import { onMounted, onBeforeUnmount, ref, computed, watch, nextTick } from 'vue';
+import { usePluginEntry } from './usePluginEntry';
+import { graphPlugins } from '../plugins';
+import { parseGraph, nodePart, isRef } from '../plugins/graph/model';
+import { drawGraph, type Selection } from '../plugins/graph/draw';
+import * as G from '../plugins/graph/edit';
+import { isStepOnly } from '../plugins/graph/steps';
+import { mount, docSheet, dedentMap, applyFileCss } from '../core/render';
+import { getCached, writeLayout, state } from '../core/store';
+import { ensureId } from '../core/ops';
+import { pushFragment, type Entry } from '../ui/nav';
+import SourcePane from './SourcePane.vue';
+import CmdButton from '../ui/CmdButton.vue';
+import Kbd from '../ui/Kbd.vue';
+import { useCommands, openPicker } from '../core/commands';
+import { nearest, boxesOf, type Dir } from './spatial';
+import { takePendingNode } from './searchMarks';
+import { t, translate } from '../core/i18n';
+import { docLang } from '../core/i18n/docLang';
+
+const props = defineProps<{ entry: Entry }>();
+const p = usePluginEntry(props.entry);
+const pluginVersion = ref(0);
+const bumpPlugins = () => { pluginVersion.value++; };
+window.addEventListener('sd-plugins-changed', bumpPlugins);
+onBeforeUnmount(() => window.removeEventListener('sd-plugins-changed', bumpPlugins));
+const gdef = computed(() => { void pluginVersion.value; return graphPlugins.get(p.def.value.name)!; });
+const dialect = computed(() => gdef.value.dialect);
+const model = computed(() => parseGraph(p.raw.value, dialect.value));
+
+const canvas = ref<HTMLElement | null>(null);
+const sel = ref<Selection>(null);          // edge or group
+const nodesSel = ref<string[]>([]);        // selected nodes (one or more)
+function selectNodes(ids: string[]) { sel.value = null; nodesSel.value = ids; }
+let sr: ShadowRoot | null = null;
+
+// Panel fields (local, so typing stays smooth)
+const fName = ref('');
+const fDesc = ref('');
+const fMembers = ref('');
+const fLabel = ref('');
+const fFreeTags = ref('');
+
+const selNode = computed(() => (nodesSel.value.length === 1 ? model.value.nodes.get(nodesSel.value[0]) ?? null : null));
+const selEdge = computed(() => (sel.value?.kind === 'edge' ? model.value.edges.find((e) => e.line === (sel.value as { line: number }).line) ?? null : null));
+const selGroup = computed(() => (sel.value?.kind === 'group' ? model.value.groups.get(sel.value.id) ?? null : null));
+const selPart = computed(() => (selNode.value ? nodePart(model.value, selNode.value.id) : undefined));
+
+watch([sel, nodesSel], () => {
+  const n = selNode.value, e = selEdge.value, g = selGroup.value;
+  fName.value = n?.label ?? g?.id ?? '';
+  fDesc.value = n?.desc ?? '';
+  fMembers.value = n?.members.join('\n') ?? '';
+  fLabel.value = e?.label ?? '';
+  const known = new Set(gdef.value.tagOptions.map((o) => o.tag));
+  fFreeTags.value = (n?.tags ?? e?.tags ?? []).filter((tag) => !known.has(tag)).join(', ');
+}, { immediate: true });
+
+// If the element no longer exists after a change → clear the selection
+watch(model, (m) => {
+  if (nodesSel.value.some((id) => !m.nodes.has(id))) nodesSel.value = nodesSel.value.filter((id) => m.nodes.has(id));
+  if (sel.value?.kind === 'edge' && !m.edges.some((e) => e.line === (sel.value as { line: number }).line)) sel.value = null;
+});
+
+async function redraw() {
+  if (!sr) return;
+  const file = p.ref.file;
+  applyFileCss(sr, getCached(file) ?? '');
+  const innerStart = p.el.value?.innerStart ?? -1;
+  await drawGraph(sr, model.value, gdef.value.style(p.attrMap.value), {
+    positions: p.positions.value,
+    renderPart: (c, html, off) => {
+      const d = dedentMap(html);
+      mount(c, d.text, { file, base: innerStart + off, map: (x) => innerStart + off + d.map(x), depth: 1, editable: false });
+    },
+    interaction: {
+      selected: sel.value,
+      selectedNodes: nodesSel.value,
+      onSelect: (s) => {
+        if (s?.kind === 'node') selectNodes([s.id]);
+        else { sel.value = s; nodesSel.value = []; }
+      },
+      onSelectNodes: (ids, additive) => {
+        if (!additive) return selectNodes(ids);
+        const cur = new Set(nodesSel.value);
+        if (ids.length === 1 && cur.has(ids[0])) cur.delete(ids[0]);
+        else ids.forEach((i) => cur.add(i));
+        selectNodes([...cur]);
+      },
+      onMove,
+      onLane: (moves) => p.setRaw(Object.entries(moves).reduce((r, [id, lane]) => G.moveToGroup(r, dialect.value, id, lane), p.raw.value)),
+      onConnect: (a, b) => {
+        const label = gdef.value.newEdgeLabel(model.value, a);
+        p.setRaw(G.addEdge(p.raw.value, dialect.value, a, b, gdef.value.defaultArrow, label));
+        nextTick(() => {
+          const e = [...model.value.edges].reverse().find((x) => x.from === a && x.to === b);
+          if (!e) return;
+          nodesSel.value = [];
+          sel.value = { kind: 'edge', line: e.line };
+          // numbered types: write the activity right behind the suggested step
+          if (label) editName();
+        });
+      },
+      onOpenNode: (id) => editPart(id),
+    },
+  }).catch((e) => console.error(e));
+}
+
+function onMove(moves: Record<string, { x: number; y: number }>) {
+  if (!p.requireViz(t('diagramEditor.graphPositionsReason'), (viz, start) => {
+    // save the move that triggered the question in the new file
+    const id = ensureId(viz, start, p.def.value.alias);
+    writeLayout(viz, id, moves);
+  })) { redraw(); return; }
+  p.savePositions({ ...(p.positions.value ?? {}), ...moves });
+}
+
+watch([model, () => p.positions.value, sel, nodesSel, () => p.attrMap.value.direction, gdef], () => {
+  if (sr) { const sheet = new CSSStyleSheet(); sheet.replaceSync((gdef.value.css ?? '') + ':host{display:block;padding:12px;}'); sr.adoptedStyleSheets = [docSheet, sheet]; }
+  redraw();
+});
+
+onMounted(() => {
+  const host = document.createElement('div');
+  canvas.value!.appendChild(host);
+  sr = host.attachShadow({ mode: 'open' });
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync((gdef.value.css ?? '') + ':host{display:block;padding:12px;}');
+  sr.adoptedStyleSheets = [docSheet, sheet];
+  // Search hit: select the element that was found
+  if (props.entry.kind === 'plugin') {
+    const hit = takePendingNode(props.entry.ref.file, props.entry.ref.start);
+    const m = model.value;
+    if (hit?.kind === 'node' && m.nodes.has(hit.id)) selectNodes([hit.id]);
+    else if (hit?.kind === 'group' && m.groups.has(hit.id)) { nodesSel.value = []; sel.value = { kind: 'group', id: hit.id }; }
+    else if (hit?.kind === 'edge' && m.edges.some((e) => e.line === hit.line)) { nodesSel.value = []; sel.value = { kind: 'edge', line: hit.line }; }
+  }
+  redraw();
+});
+
+// ---------------------------------------------------------------------------------------------
+// Actions
+
+function uniqueName(base: string) {
+  let n = base, i = 2;
+  while (model.value.nodes.has(n) || model.value.groups.has(n)) n = `${base} ${i++}`;
+  return n;
+}
+
+/** New element; if one is selected, the new one is connected to it. Afterwards the cursor is in the name. */
+function addNode() {
+  const id = uniqueName(translate(docLang(), 'diagramEditor.docNewElement'));
+  const from = selNode.value?.id;
+  const group = selGroup.value?.id ?? selNode.value?.group;
+  let raw = G.addNode(p.raw.value, dialect.value, id, group);
+  if (from) raw = G.addEdge(raw, dialect.value, from, id, gdef.value.defaultArrow, gdef.value.newEdgeLabel(model.value, from));
+  p.setRaw(raw);
+  nextTick(() => { selectNodes([id]); editName(); });
+}
+
+function duplicateSel() {
+  if (!selNode.value) return;
+  const r = G.duplicateNode(p.raw.value, dialect.value, selNode.value.id);
+  p.setRaw(r.raw);
+  nextTick(() => selectNodes([r.id]));
+}
+
+function renameSel() {
+  const n = fName.value.trim();
+  const old = selNode.value?.id ?? selGroup.value?.id;
+  if (!old || !n || n === old) return;
+  // Element with an ID: only the displayed name changes
+  if (selNode.value && isRef(old)) {
+    if (n !== selNode.value.label) p.setRaw(G.setLabel(p.raw.value, dialect.value, old, n));
+    return;
+  }
+  if (model.value.nodes.has(n) || model.value.groups.has(n)) {
+    state.error = t(model.value.groups.has(n) ? 'diagramEditor.graphNameTakenGroup' : 'diagramEditor.graphNameTaken', { name: n });
+    fName.value = old;
+    return;
+  }
+  p.setRaw(G.renameNode(p.raw.value, dialect.value, old, n));
+  const pos = p.positions.value;
+  if (pos?.[old]) { const { [old]: v, ...rest } = pos; p.savePositions({ ...rest, [n]: v }); }
+  if (selGroup.value) sel.value = { kind: 'group', id: n };
+  else selectNodes([n]);
+}
+
+function saveDesc() {
+  if (!selNode.value || fDesc.value === selNode.value.desc) return;
+  p.setRaw(G.setNode(p.raw.value, dialect.value, selNode.value.id, { desc: fDesc.value.trim() }));
+}
+
+function saveMembers() {
+  if (!selNode.value) return;
+  p.setRaw(G.setMembers(p.raw.value, dialect.value, selNode.value.id, fMembers.value.split('\n')));
+}
+
+function toggleTag(tag: string) {
+  const n = selNode.value;
+  if (!n) return;
+  const tags = n.tags.includes(tag) ? n.tags.filter((x) => x !== tag) : [...n.tags, tag];
+  p.setRaw(G.setNode(p.raw.value, dialect.value, n.id, { tags }));
+}
+
+function saveFreeTags() {
+  const known = new Set(gdef.value.tagOptions.map((o) => o.tag));
+  const free = fFreeTags.value.split(',').map((x) => x.trim()).filter(Boolean);
+  if (selNode.value) {
+    const tags = [...selNode.value.tags.filter((x) => known.has(x)), ...free];
+    if (tags.join() !== selNode.value.tags.join()) p.setRaw(G.setNode(p.raw.value, dialect.value, selNode.value.id, { tags }));
+  } else if (selEdge.value) {
+    if (free.join() !== selEdge.value.tags.join()) p.setRaw(G.setEdge(p.raw.value, dialect.value, selEdge.value.line, { tags: free }));
+  }
+}
+
+function deleteSel() {
+  if (nodesSel.value.length) {
+    let raw = p.raw.value;
+    const pos = { ...(p.positions.value ?? {}) };
+    let posChanged = false;
+    for (const id of nodesSel.value) {
+      raw = G.deleteNode(raw, dialect.value, id);
+      if (pos[id]) { delete pos[id]; posChanged = true; }
+    }
+    p.setRaw(raw);
+    if (posChanged) p.savePositions(pos);
+    nodesSel.value = [];
+  } else if (selEdge.value) {
+    p.setRaw(G.deleteEdge(p.raw.value, selEdge.value.line));
+  }
+  sel.value = null;
+}
+
+/** Moves the selected nodes by keyboard (pins them). */
+function nudge(dx: number, dy: number) {
+  if (!nodesSel.value.length || !sr) return;
+  const moves: Record<string, { x: number; y: number }> = {};
+  for (const id of nodesSel.value) {
+    const el = sr.querySelector<HTMLElement>(`.sd-node[data-id="${CSS.escape(id)}"]`);
+    if (!el) continue;
+    // Shown shifted by the margin (topmost element at the top); saved without this shift
+    const g = el.closest<HTMLElement>('.sd-graph');
+    const nx = Number(g?.dataset.normX ?? 0), ny = Number(g?.dataset.normY ?? 0);
+    moves[id] = { x: el.offsetLeft + dx - nx, y: el.offsetTop + dy - ny };
+  }
+  onMove(moves);
+}
+
+function unpinSelected() {
+  const pos = { ...(p.positions.value ?? {}) };
+  nodesSel.value.forEach((id) => delete pos[id]);
+  p.savePositions(pos);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Keyboard (definitions and shortcuts: core/commandDefs.ts)
+
+const hasSel = () => nodesSel.value.length > 0;
+const anySel = () => hasSel() || !!sel.value;
+
+/** Starting point for arrow keys: the last selected element, for a connection its start. */
+let edgeAnchor: string | undefined;
+function anchor(): string | undefined {
+  return nodesSel.value[nodesSel.value.length - 1] ?? selEdge.value?.from ?? edgeAnchor;
+}
+
+function selectDir(dir: Dir, e?: unknown) {
+  if (!sr) return;
+  const boxes = boxesOf(sr, '.sd-node[data-id]', (el) => el.dataset.id!);
+  const next = nearest(boxes, anchor(), dir);
+  if (!next) return;
+  const extend = (e as KeyboardEvent | undefined)?.shiftKey;
+  if (extend) selectNodes([...nodesSel.value.filter((x) => x !== next), next]);
+  else selectNodes([next]);
+  nextTick(() => sr?.querySelector(`.sd-node[data-id="${CSS.escape(next)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+}
+
+const nudgeBy = (dx: number, dy: number) => ({
+  run: (e?: unknown) => { const f = (e as KeyboardEvent | undefined)?.shiftKey ? 4 : 1; nudge(dx * f, dy * f); },
+  enabled: hasSel,
+});
+
+/** Edit the name (element/group) or label (connection) in the panel. */
+const nameInput = ref<HTMLInputElement | null>(null);
+const labelInput = ref<HTMLInputElement | null>(null);
+async function editName() {
+  await nextTick();
+  const el = selEdge.value ? labelInput.value : nameInput.value;
+  el?.focus();
+  // only a suggested step ("3"): keep it and write the activity behind it
+  if (el && selEdge.value && gdef.value.style({}).numbered && isStepOnly(fLabel.value)) {
+    fLabel.value = `${fLabel.value.trim()} `;
+    await nextTick();
+    el.setSelectionRange(el.value.length, el.value.length);
+  } else el?.select();
+}
+
+function connect() {
+  const from = selNode.value;
+  if (!from) return;
+  const items = [...model.value.nodes.values()]
+    .filter((n) => n.id !== from.id)
+    .map((n) => ({
+      key: n.id, label: n.label, detail: [n.group, ...n.tags].filter(Boolean).join(' · '), icon: '→',
+      run: async () => {
+        p.setRaw(G.addEdge(p.raw.value, dialect.value, from.id, n.id, gdef.value.defaultArrow, gdef.value.newEdgeLabel(model.value, from.id)));
+        await nextTick();
+        const e = [...model.value.edges].reverse().find((x) => x.from === from.id && x.to === n.id);
+        if (e) { nodesSel.value = []; sel.value = { kind: 'edge', line: e.line }; editName(); }
+      },
+    }));
+  openPicker(t('diagramEditor.graphConnectTo', { label: from.label }), items);
+}
+
+function nextEdge(e?: unknown) {
+  const a = nodesSel.value.length === 1 ? nodesSel.value[0] : edgeAnchor;
+  const list = model.value.edges.filter((x) => !a || x.from === a || x.to === a);
+  if (!list.length) return;
+  const cur = list.findIndex((x) => x.line === selEdge.value?.line);
+  const d = (e as KeyboardEvent | undefined)?.shiftKey ? -1 : 1;
+  const next = list[(cur + d + list.length) % list.length];
+  edgeAnchor = a;
+  nodesSel.value = [];
+  sel.value = { kind: 'edge', line: next.line };
+}
+
+function toggleArrow() {
+  const e = selEdge.value;
+  const opts = gdef.value.arrowOptions.map((o) => o.arrow);
+  if (!e || opts.length < 2) return;
+  setArrow(opts[(opts.indexOf(e.arrow) + 1) % opts.length]);
+}
+
+function clearSel() {
+  nodesSel.value = [];
+  sel.value = null;
+  edgeAnchor = undefined;
+}
+
+// --- Selection ↔ source ------------------------------------------------------------------------
+const source = ref<InstanceType<typeof SourcePane> | null>(null);
+
+/** First line in which an element occurs (declaration or first connection). */
+function nodeLine(id: string): number | undefined {
+  const n = model.value.nodes.get(id);
+  return n?.declLine ?? model.value.edges.find((e) => e.from === id || e.to === id)?.line;
+}
+
+const selLines = computed(() => {
+  if (selEdge.value) return [selEdge.value.line];
+  if (selGroup.value) return [selGroup.value.line];
+  return nodesSel.value.flatMap((id) => {
+    const n = model.value.nodes.get(id);
+    const l = nodeLine(id);
+    return [...(l !== undefined ? [l] : []), ...(n?.memberLines ?? [])];
+  });
+});
+
+function onSourceCursor(line: number) {
+  const m = model.value;
+  const node = [...m.nodes.values()].find((n) => n.declLine === line || n.memberLines.includes(line));
+  if (node) { if (nodesSel.value.join() !== node.id) selectNodes([node.id]); return; }
+  const edge = m.edges.find((e) => e.line === line);
+  if (edge) { if (selEdge.value?.line !== line) { nodesSel.value = []; sel.value = { kind: 'edge', line }; } return; }
+  const group = [...m.groups.values()].find((g) => g.line === line);
+  if (group) { nodesSel.value = []; sel.value = { kind: 'group', id: group.id }; }
+}
+
+function toSource() {
+  const l = selLines.value[0] ?? 0;
+  source.value?.reveal(l);
+}
+
+useCommands({
+  'graph.addNode': () => addNode(),
+  'graph.connect': { run: connect, enabled: () => !!selNode.value },
+  'graph.nextEdge': { run: nextEdge, enabled: () => model.value.edges.length > 0 },
+  'graph.toggleArrow': { run: toggleArrow, enabled: () => !!selEdge.value },
+  'graph.rename': { run: editName, enabled: () => !!selNode.value || !!selEdge.value || !!selGroup.value },
+  'graph.selectAll': () => selectNodes([...model.value.nodes.keys()]),
+  'graph.deselect': { run: clearSel, enabled: anySel },
+  'graph.delete': { run: () => deleteSel(), enabled: () => hasSel() || !!selEdge.value },
+  'graph.selectLeft': (e) => selectDir('left', e),
+  'graph.selectRight': (e) => selectDir('right', e),
+  'graph.selectUp': (e) => selectDir('up', e),
+  'graph.selectDown': (e) => selectDir('down', e),
+  'graph.moveLeft': nudgeBy(-8, 0),
+  'graph.moveRight': nudgeBy(8, 0),
+  'graph.moveUp': nudgeBy(0, -8),
+  'graph.moveDown': nudgeBy(0, 8),
+  'graph.toSource': toSource,
+  'graph.unpinSelected': { run: () => unpinSelected(), enabled: () => nodesSel.value.some((id) => !!p.positions.value?.[id]) },
+  'graph.enter': { run: () => editPart(nodesSel.value[0]), enabled: () => nodesSel.value.length === 1 },
+  'graph.unpinAll': { run: () => unpin(), enabled: () => pinnedCount.value > 0 },
+  'graph.toggleDirection': () => p.setAttr('direction', direction.value === 'tb' ? 'lr' : 'tb'),
+});
+function saveLabel() {
+  if (!selEdge.value || fLabel.value === selEdge.value.label) return;
+  p.setRaw(G.setEdge(p.raw.value, dialect.value, selEdge.value.line, { label: fLabel.value.trim() }));
+}
+
+function setArrow(a: string) {
+  if (!selEdge.value) return;
+  p.setRaw(G.setEdge(p.raw.value, dialect.value, selEdge.value.line, { arrow: a }));
+}
+
+function unpin(id?: string) {
+  const pos = { ...(p.positions.value ?? {}) };
+  if (id) delete pos[id];
+  p.savePositions(id ? pos : null);
+}
+
+async function editPart(id: string) {
+  if (!p.requireViz(t('diagramEditor.graphPartReason'))) return;
+  let part = nodePart(model.value, id);
+  if (!part) {
+    p.setRaw(G.setPart(p.raw.value, { forName: id }, `\n    <strong>${id}</strong>\n    <p>${translate(docLang(), 'diagramEditor.docCustomContent')}</p>\n  `));
+    await nextTick();
+    part = nodePart(model.value, id);
+  }
+  const e = p.el.value;
+  if (!part || !e) return;
+  pushFragment(p.ref.file, e.innerStart + part.tag.innerStart, e.innerStart + part.tag.innerEnd, `${id} (HTML)`);
+}
+
+function removePart() {
+  if (!selNode.value) return;
+  p.setRaw(G.removePart(p.raw.value, selNode.value.id));
+}
+
+const direction = computed(() => p.attrMap.value.direction ?? gdef.value.attributes?.direction?.default ?? 'tb');
+const pinnedCount = computed(() => Object.keys(p.positions.value ?? {}).length);
+void getCached;
+
+/** Splits a translated text at its placeholders: 'Press {key} …' → ['Press ', '{key}', ' …']. */
+const segs = (text: string) => text.split(/(\{\w+\})/).filter(Boolean);
+const membersLabel = t('diagramEditor.graphMembers').split('{example}');
+/** Placeholders in the help texts that show a shortcut */
+const KBD: Record<string, string> = {
+  '{selectAll}': 'graph.selectAll', '{delete}': 'graph.delete', '{addNode}': 'graph.addNode', '{connect}': 'graph.connect',
+  '{rename}': 'graph.rename', '{toSource}': 'graph.toSource', '{shortcuts}': 'app.shortcuts', '{key}': 'graph.moveRight',
+};
+</script>
+
+<template>
+  <div class="ge" data-scope="editor.graph">
+    <div class="toolbar">
+      <CmdButton cmd="graph.addNode" class="btn primary"><Icon name="plus" :size="15" />{{ t('diagramEditor.graphAddNode') }}</CmdButton>
+      <span class="hint">{{ t('diagramEditor.graphHintConnect') }}</span>
+      <span class="spacer" />
+      <label class="dir">{{ t('diagramEditor.graphDirection') }}
+        <select :value="direction" @change="p.setAttr('direction', ($event.target as HTMLSelectElement).value)">
+          <option value="tb">{{ t('diagramEditor.graphDirTb') }}</option>
+          <option value="lr">{{ t('diagramEditor.graphDirLr') }}</option>
+        </select>
+      </label>
+      <CmdButton cmd="graph.unpinAll" class="btn" :label="t('diagramEditor.graphUnpinAllTitle')"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpinAll', { n: pinnedCount }) }}</CmdButton>
+    </div>
+    <div v-if="!p.isViz.value" class="banner">{{ t('diagramEditor.graphInlineBanner') }}</div>
+    <div class="body">
+      <div ref="canvas" class="canvas" tabindex="-1" data-focus-default />
+      <aside class="panel" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
+        <template v-if="selNode">
+          <div class="panel-title">{{ t('diagramEditor.graphNode') }}</div>
+          <label class="field"><span>{{ t('diagramEditor.fieldName') }}</span><input ref="nameInput" v-model="fName" @change="renameSel" @keydown.enter="renameSel" /></label>
+          <label v-if="gdef.nodeFields.includes('desc')" class="field"><span>{{ t('diagramEditor.graphDescription') }}</span><input v-model="fDesc" @change="saveDesc" @keydown.enter="saveDesc" /></label>
+          <label v-if="gdef.nodeFields.includes('members')" class="field"><span>{{ membersLabel[0] }}<code>+name: string</code>{{ membersLabel[1] }}</span>
+            <textarea v-model="fMembers" rows="6" @change="saveMembers" />
+          </label>
+          <div class="field"><span class="lbl">{{ t('diagramEditor.graphKind') }}</span>
+            <div class="chips">
+              <button v-for="o in gdef.tagOptions" :key="o.tag" class="chip" :class="{ on: selNode.tags.includes(o.tag) }" @click="toggleTag(o.tag)">{{ o.label }}</button>
+            </div>
+          </div>
+          <label class="field"><span>{{ t('diagramEditor.graphMoreTags') }}</span><input v-model="fFreeTags" @change="saveFreeTags" /></label>
+          <div class="field"><span class="lbl">{{ t('diagramEditor.graphCustomHtml') }}</span>
+            <div class="row">
+              <button class="btn" @click="editPart(selNode.id)"><Icon :name="selPart ? 'pencil' : 'plus'" :size="15" />{{ selPart ? t('diagramEditor.graphEditHtml') : t('diagramEditor.graphAddHtml') }}</button>
+              <button v-if="selPart" class="btn" @click="removePart">{{ t('diagramEditor.remove') }}</button>
+            </div>
+            <div class="hint">{{ t('diagramEditor.graphCustomHtmlHint') }}</div>
+          </div>
+          <div v-if="isRef(selNode.id)" class="hint"><template v-for="(s, i) in segs(t('diagramEditor.graphRefHint'))" :key="i"><code v-if="s === '{id}'">{{ selNode.id }}</code><template v-else>{{ s }}</template></template></div>
+          <div class="row end">
+            <button class="btn" :title="t('diagramEditor.graphDuplicateTitle')" @click="duplicateSel">{{ t('diagramEditor.graphDuplicate') }}</button>
+            <button v-if="p.positions.value?.[selNode.id]" class="btn" @click="unpin(selNode.id)"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpin') }}</button>
+            <button class="btn danger" @click="deleteSel">{{ t('common.delete') }}</button>
+          </div>
+        </template>
+        <template v-else-if="nodesSel.length > 1">
+          <div class="panel-title">{{ t('diagramEditor.graphSelectedCount', { n: nodesSel.length }) }}</div>
+          <p class="hint">{{ nodesSel.map((id) => model.nodes.get(id)?.label ?? id).join(', ') }}</p>
+          <p class="hint"><template v-for="(s, i) in segs(t('diagramEditor.graphMultiHint'))" :key="i"><Kbd v-if="KBD[s]" :cmd="KBD[s]" /><template v-else>{{ s }}</template></template></p>
+          <div class="row end">
+            <button class="btn" @click="unpinSelected"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpinSelected') }}</button>
+            <button class="btn danger" @click="deleteSel">{{ t('diagramEditor.graphDeleteAll') }}</button>
+          </div>
+        </template>
+        <template v-else-if="selEdge">
+          <div class="panel-title">{{ t('diagramEditor.graphEdge') }}</div>
+          <p class="hint">{{ selEdge.from }} → {{ selEdge.to }}</p>
+          <label class="field"><span>{{ t('diagramEditor.graphEdgeLabel') }}</span><input ref="labelInput" v-model="fLabel" @change="saveLabel" @keydown.enter="saveLabel" /></label>
+          <div class="field"><span class="lbl">{{ t('diagramEditor.graphKind') }}</span>
+            <div class="chips">
+              <button v-for="a in gdef.arrowOptions" :key="a.arrow" class="chip" :class="{ on: selEdge.arrow === a.arrow }" @click="setArrow(a.arrow)">{{ a.label }}</button>
+            </div>
+          </div>
+          <label class="field"><span>{{ t('diagramEditor.graphTags') }}</span><input v-model="fFreeTags" @change="saveFreeTags" /></label>
+          <div class="row end"><button class="btn danger" @click="deleteSel">{{ t('common.delete') }}</button></div>
+        </template>
+        <template v-else-if="selGroup">
+          <div class="panel-title">{{ t('diagramEditor.graphGroup') }}</div>
+          <label class="field"><span>{{ t('diagramEditor.fieldName') }}</span><input ref="nameInput" v-model="fName" @change="renameSel" @keydown.enter="renameSel" /></label>
+          <p class="hint">{{ t('diagramEditor.graphGroupHint') }}</p>
+        </template>
+        <template v-else>
+          <div class="panel-title">{{ p.def.value.title }}</div>
+          <p class="hint">{{ t('diagramEditor.graphHelpClick') }}</p>
+          <p class="hint">{{ t('diagramEditor.graphHelpDblClick') }}</p>
+          <p class="hint"><b>{{ t('diagramEditor.graphHelpMultiTitle') }}</b> <template v-for="(s, i) in segs(t('diagramEditor.graphHelpMulti'))" :key="i"><Kbd v-if="KBD[s]" :cmd="KBD[s]" /><template v-else>{{ s }}</template></template></p>
+          <p class="hint"><b>{{ t('diagramEditor.graphHelpKeysTitle') }}</b> <template v-for="(s, i) in segs(t('diagramEditor.graphHelpKeys'))" :key="i"><Kbd v-if="KBD[s]" :cmd="KBD[s]" /><template v-else>{{ s }}</template></template></p>
+          <p class="hint" v-if="model.errors.length">{{ t('diagramEditor.graphSourceErrors', { n: model.errors.length }) }}</p>
+        </template>
+      </aside>
+    </div>
+    <SourcePane ref="source" :value="p.raw.value" :plugin="p.def.value.name" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
+  </div>
+</template>
+
+<style scoped>
+.ge { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.dir { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ui-muted); }
+.dir select { width: auto; }
+.body { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; }
+.canvas { overflow: auto; background: var(--doc-bg); background-image: radial-gradient(var(--ui-border) 1px, transparent 1px); background-size: 16px 16px; }
+.panel { border-left: 1px solid var(--ui-border); padding: 12px 14px; overflow: auto; background: var(--ui-side); }
+.lbl { display: block; font-size: 12px; color: var(--ui-muted); margin-bottom: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { border: 1px solid var(--ui-border); background: var(--ui-bg); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; cursor: pointer; }
+.chip.on { background: var(--ui-accent); color: #fff; border-color: transparent; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; }
+.row.end { justify-content: flex-end; margin-top: 12px; }
+code { font-size: 11.5px; }
+</style>

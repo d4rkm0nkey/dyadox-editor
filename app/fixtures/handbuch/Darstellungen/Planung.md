@@ -1,0 +1,106 @@
+# Planung und Regeln
+
+Darstellungen in Zeilen und Spalten statt Kästen und Pfeilen. Wie bei allen Darstellungen steht nur der Inhalt im Text. Bearbeiten geht im Quelltext oder über **Eigenschaften**.
+
+## User Story Map
+
+Oben das Rückgrat: Aktivitäten, darunter ihre Schritte. Darunter die Stories, geschnitten nach Release. Die Art in `[ ]` ist das Release, `releases="…"` legt Reihenfolge und Namen fest.
+
+<story-map releases="mvp=Erste Version, r2=Release 2">
+  Finden:
+    Suchen
+      Volltextsuche [mvp]
+      Filter nach Größe [r2]
+    Stöbern
+      Kategorien [mvp, fertig]
+  Kaufen:
+    Warenkorb
+      Artikel ablegen [mvp]
+    Bezahlen
+      Rechnung [mvp]
+      PayPal [r2, risiko]: Vertrag noch offen
+</story-map>
+
+| Schreibweise | Bedeutung |
+|---|---|
+| `Aktivität:` → `Schritt` → `Story` | drei Ebenen durch Einrückung |
+| `Story [mvp]` | Release der Story; Stories ohne Release landen in der letzten Zeile |
+| `[fertig]`, `[in-arbeit]`, `[risiko]` | Status ✓ ◐ ⚠, zählt nicht als Release |
+| `Story: Text` | Beschreibung unter der Story |
+
+## Customer Journey
+
+Phasen ohne Einrückung, darunter Zeilen als `Zeile: Inhalt`. Die Zeilen heißen, wie du willst.
+Zeilen mit „Schmerz“ oder „Problem“ im Namen sind rot hinterlegt, mit „Chance“ oder „Idee“ grün. Eine Zeile nur mit Zahlen wird zur Kurve mit Gesichtern (Skala 1 bis 5 oder eigene).
+
+<journey>
+  Entdecken: Instagram, Google
+    Tun: sieht Werbung, vergleicht Preise
+    Schmerz: zu viele ähnliche Artikel
+    Stimmung: 3
+  Bestellen
+    Tun: wählt Größe, bezahlt
+    Schmerz: unsicher bei der Größe
+    Chance: Größenberater
+    Stimmung: 2
+  Erhalten
+    Tun: packt aus
+    Stimmung: 4
+  Zurücksenden
+    Tun: druckt Label
+    Schmerz: kein Drucker
+    Chance: QR-Code statt Label
+    Stimmung: 1
+</journey>
+
+## 2×2-Matrix
+
+Jeder Eintrag hat zwei Werte: `Name: x, y`. Achsen und Quadranten stehen in den Attributen, die Quadranten in der Reihenfolge oben links, oben rechts, unten links, unten rechts. Die erste Art in `[ ]` bestimmt die Farbe.
+
+<matrix x="Aufwand" y="Nutzen" quadrants="Quick Wins, Große Projekte, Lückenfüller, Zeitfresser">
+  Größenberater: 3, 8 – Daten liegen schon vor
+  Foto-Upload: 6, 7
+  QR-Code statt Label: 2, 6
+  Neues Design: 9, 4
+  Newsletter-Umfrage: 2, 2
+</matrix>
+
+## Risikomatrix
+
+Dieselbe Darstellung mit anderen Achsen und Farben. Sie zeigt, wie aus einem eingebauten Verhalten ein eigener Typ wird: eine Datei mit `extends: matrix` und `name: risk-matrix` (siehe [Anpassen](../Anpassen.md)).
+
+<risk-matrix x="Wahrscheinlichkeit" y="Schaden" quadrants="beobachten, sofort handeln, hinnehmen, vorbeugen">
+  Paketdienst-API fällt aus: 6, 8 – kein zweiter Anbieter
+  Datenbank voll: 2, 9
+  Zertifikat wird ungültig: 8, 3 – Erinnerung fehlt
+  Alte Bibliothek: 7, 6
+</risk-matrix>
+
+## Entscheidungstabelle
+
+Eine Tabelle wie in Markdown, auch im Rohtext gut lesbar. Spalten mit `→` sind Ergebnisse, alle davor Bedingungen. SuperDoc prüft die Regeln und meldet unter der Tabelle:
+
+- **Widersprüche:** zwei Regeln passen auf denselben Fall, aber mit anderem Ergebnis,
+- **Doppelte:** zwei Regeln passen auf denselben Fall mit gleichem Ergebnis,
+- **Lücken:** für eine Kombination der genannten Werte passt keine Regel.
+
+<decisions>
+  | Kundentyp | Bestellwert | → Versand | → Rabatt |
+  |-----------|-------------|-----------|----------|
+  | Neu       | < 50 €      | 4,95 €    | 0 %      |
+  | Neu       | >= 50 €     | frei      | 5 %      |
+  | Stamm     | -           | frei      | 10 %     |
+</decisions>
+
+| Bedingung | Bedeutung |
+|---|---|
+| `-` | egal |
+| `< 50`, `>= 50`, `50..100` | Zahlen; eine Einheit dahinter ist erlaubt (`50 €`) |
+| `DE, AT` | einer der Werte |
+| `nicht DE` | alles außer DE |
+
+Mit `policy="first"` gilt die erste passende Regel. Überschneidungen sind dann gewollt und werden nicht gemeldet, Lücken schon.
+
+<card title="Probier's aus" tone="erfolg">
+Ändere in der Entscheidungstabelle <code>&gt;= 50 €</code> in <code>&gt; 50 €</code>. Unter der Tabelle erscheint sofort die Lücke bei genau 50.
+</card>

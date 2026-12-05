@@ -1,0 +1,685 @@
+// Messages: timeline, grid types (story map, journey, matrix, decisions), charts, page list.
+// Keys are camelCase without dots and start with a short topic, e.g. paletteTitle, saveFailed.
+// en is the reference; de must contain every key (checked by npm run typecheck).
+//
+// Texts inside diagrams (labels, tooltips, examples to insert) are read in the document language
+// with translate(docLang(), …); errors, hints and type descriptions in the UI language with t().
+import type { Messages, Translation } from '../types';
+
+export const en = {
+  atLine: 'Line {line}: {text}',
+
+  // timeline
+  timelineTitle: 'Timeline',
+  timelineDescription: 'Items as bars over months, with milestones and lanes',
+  timelineUseWhen: 'Roadmaps, release and project plans: what happens when, and what of it is done?',
+  timelineSyntaxLane: '== Area ==',
+  timelineSyntaxLaneText: 'new band, e.g. team or topic',
+  timelineSyntaxBar: 'Project: Jan–Mar',
+  timelineSyntaxBarText: 'bar; also 01-03, Q2, Jan to Mar, 2026-11 .. 2027-02',
+  timelineSyntaxStatus: 'Project [in-progress]: Q2',
+  timelineSyntaxStatusText: 'status: planned, in-progress, done, risk',
+  timelineSyntaxDetail: '  Detail',
+  timelineSyntaxDetailText: 'indented below: points in the tooltip',
+  timelineSyntaxMilestone: '◆ Milestone: Jun',
+  timelineSyntaxMilestoneText: 'milestone (also * Name: Jun); before the first lane it applies to all',
+  timelineSyntaxYearText: 'year for values without a year',
+  timelineSyntaxFromToText: 'visible range',
+  timelineSyntaxToday: 'today="off"',
+  timelineSyntaxTodayText: 'hide the today line (or a fixed month, e.g. 2026-06)',
+  timelineAttrYear: 'Year',
+  timelineAttrYearHelp: 'for values without a year; empty = current year',
+  timelineAttrFrom: 'Visible from',
+  timelineAttrFromHelp: 'e.g. 2026-01; empty = automatic',
+  timelineAttrTo: 'Visible to',
+  timelineAttrToHelp: 'e.g. 2026-12; empty = automatic',
+  timelineAttrToday: 'Today line',
+  timelineAttrTodayHelp: 'empty = current day, "off" = none, or e.g. 2026-06',
+  timelineMissingRange: 'time range missing, e.g. "{name}: Jan–Mar"',
+  timelineInvalidRange: '"{range}" is not a time range. Possible: 03, Mar, 2027-03, Q2, Jan–Mar',
+  timelineMissingName: 'name missing',
+  timelineEmpty: 'No items yet. Example: "== Area ==" and below it "Project: Jan–Mar".',
+  timelineAllLanes: 'All',
+  timelineToday: 'today',
+  timelineDays: { one: '{n} day', other: '{n} days' },
+  timelineTemplate: `<timeline year="2026">
+  ◆ Annual plan ready: Jan
+
+  == Product ==
+  New search [done]: Jan–Mar
+    Filter by brand and price
+  Checkout redesign [in-progress]: Mar–Jun
+  ◆ Beta for regular customers: May
+
+  == Operations ==
+  Unified monitoring [planned]: Q3
+  Data center move [risk]: Sep–Dec
+</timeline>`,
+
+  // story map
+  storyMapTitle: 'User Story Map',
+  storyMapDescription: 'Activities and steps as the backbone, stories sliced by release below',
+  storyMapUseWhen: 'Plan a product from the users\' point of view: what goes into the first release, what comes later, and is a step missing?',
+  storyMapAttrReleases: 'Releases',
+  storyMapAttrReleasesHelp: 'Order and names, e.g. "mvp=First version, r2=Release 2". Empty: order in the text',
+  storyMapSyntaxLevels: 'Activity:\n  Step\n    Story [mvp]',
+  storyMapSyntaxLevelsText: 'three levels by indent; the kind in [ ] is the release',
+  storyMapSyntaxDesc: 'Story: description',
+  storyMapSyntaxDescText: 'the description appears small below the story',
+  storyMapSyntaxStatus: 'Story [mvp, done]',
+  storyMapSyntaxStatusText: 'status: done ✓, in-progress ◐, risk ⚠',
+  storyMapSyntaxReleases: 'releases="mvp=First version, r2=Later"',
+  storyMapSyntaxReleasesText: 'order and names of the release slices',
+  storyMapNeedsActivity: 'First an activity without indent, e.g. "Find:".',
+  storyMapNeedsStep: 'Story "{name}" needs a step above it (indented one level less).',
+  storyMapTooDeep: 'Indented too deep: activity → step → story, there are no more levels.',
+  storyMapEmpty: 'No activity yet. Example: "Find:", indented below it steps, below them stories.',
+  storyMapNoRelease: 'No release',
+  storyMapStatusDone: 'done',
+  storyMapStatusInProgress: 'in progress',
+  storyMapStatusRisk: 'Risk',
+  storyMapTemplate: `<story-map releases="mvp=First version, r2=Release 2">
+  Find:
+    Search
+      Full-text search [mvp]
+      Filter by size [r2]
+    Browse
+      Categories [mvp, done]
+  Buy:
+    Cart
+      Add item [mvp]
+    Pay
+      Invoice [mvp]
+      PayPal [r2, risk]: contract still open
+</story-map>`,
+
+  // customer journey
+  journeyTitle: 'Customer Journey',
+  journeyDescription: 'Phases of a customer journey with actions, pain points, opportunities and a mood curve',
+  journeyUseWhen: 'Show a person\'s experience across all steps and see where it gets stuck and where there are opportunities.',
+  journeySyntaxPhase: 'Phase: description\n  Do: compares prices',
+  journeySyntaxPhaseText: 'phases without indent, rows indented as "Row: content"',
+  journeySyntaxMood: '  Mood: 3',
+  journeySyntaxMoodText: 'row with numbers only → curve with faces (1 to 5 or your own scale)',
+  journeySyntaxTone: '  Pain: …\n  Opportunity: …',
+  journeySyntaxToneText: 'rows with Pain/Problem get a red background, with Opportunity/Idea a green one',
+  journeySyntaxList: '  Do: first\n  Do: second',
+  journeySyntaxListText: 'same row several times = list',
+  journeyNeedsPhase: 'First a phase without indent, e.g. "Discover:".',
+  journeyNeedsColon: '"{text}": separate row and content with a colon, e.g. "Do: compares prices".',
+  journeyEmpty: 'No phase yet. Example: "Discover:", indented below it "Do: …", "Pain: …", "Mood: 3".',
+  journeyTemplate: `<journey>
+  Discover: Instagram, Google
+    Do: sees ads, compares prices
+    Pain: too many similar products
+    Mood: 3
+  Order
+    Do: picks a size, pays
+    Pain: unsure about the size
+    Opportunity: size advisor
+    Mood: 2
+  Receive
+    Do: unpacks
+    Mood: 4
+  Return
+    Do: prints a label
+    Pain: no printer
+    Opportunity: QR code instead of a label
+    Mood: 1
+</journey>`,
+
+  // 2×2 matrix
+  matrixTitle: '2×2 matrix',
+  matrixDescription: 'Items by two values in four quadrants, e.g. value and effort',
+  matrixUseWhen: 'Prioritize or assess risks: what brings a lot for little effort, what is likely and expensive?',
+  matrixAttrX: 'x axis',
+  matrixAttrY: 'y axis',
+  matrixDefaultX: 'Effort',
+  matrixDefaultY: 'Value',
+  matrixAttrQuadrants: 'Quadrants',
+  matrixAttrQuadrantsHelp: 'top left, top right, bottom left, bottom right – separated by commas',
+  matrixAttrMax: 'Maximum',
+  matrixSyntaxItem: 'Item: 3, 8',
+  matrixSyntaxItemText: 'x value, y value (0 to max)',
+  matrixSyntaxNote: 'Item: 3, 8 – note',
+  matrixSyntaxNoteText: 'the note appears on hover',
+  matrixSyntaxKind: 'Item [r2]: 6, 7',
+  matrixSyntaxKindText: 'the first kind sets the color (legend)',
+  matrixSyntaxAxes: 'x="Effort" y="Value" quadrants="Quick wins, Big projects, Fill-ins, Time sinks"',
+  matrixSyntaxAxesText: 'axes and quadrants (top left, top right, bottom left, bottom right)',
+  matrixMissingValues: '"{text}": values missing, e.g. "{text}: 3, 8" (x, y).',
+  matrixTwoNumbers: '"{name}": two numbers expected, e.g. "3, 8" (x, y).',
+  matrixOutOfRange: '"{name}": values must be between 0 and {max} (max="{max}").',
+  matrixAria: '{y} over {x}',
+  matrixNoKind: 'no kind',
+  matrixEmpty: 'No items yet. Example: "Size advisor: 3, 8" (x, y).',
+  matrixTemplate: `<matrix x="Effort" y="Value" quadrants="Quick wins, Big projects, Fill-ins, Time sinks">
+  Size advisor: 3, 8 – data is already there
+  Photo upload: 6, 7
+  QR code instead of a label: 2, 6
+  New design: 9, 4
+  Newsletter survey: 2, 2
+</matrix>`,
+
+  // decision table
+  decisionsTitle: 'Decision table',
+  decisionsDescription: 'Business rules as a table of conditions and results, checked for gaps and contradictions',
+  decisionsUseWhen: 'Record rules that business and development should read the same way, e.g. shipping costs, discounts or approvals.',
+  decisionsAttrPolicy: 'Hit policy',
+  decisionsAttrPolicyHelp: 'unique = exactly one rule matches, first = the first matching one applies',
+  decisionsSyntaxHead: '| Customer type | Amount | → Shipping |',
+  decisionsSyntaxHeadText: 'header row: conditions, then results with "→"',
+  decisionsSyntaxRule: '| New | < 50 | Standard |',
+  decisionsSyntaxRuleText: 'one rule per row',
+  decisionsSyntaxAnyText: 'any (always matches)',
+  decisionsSyntaxNumbersText: 'number conditions (a unit after them is allowed)',
+  decisionsSyntaxList: 'DE, AT · not DE',
+  decisionsSyntaxListText: 'list of values, negated',
+  decisionsSyntaxPolicyText: 'the first matching rule applies; overlaps are intended then',
+  decisionsEmpty: 'No table yet. Header row e.g. "| Customer type | Amount | → Shipping |".',
+  decisionsNoOutput: 'No result column: results start with "→", e.g. "| → Shipping |".',
+  decisionsOrder: 'First all conditions, then the results (with "→").',
+  decisionsColumnCount: '{found} instead of {expected} columns.',
+  decisionsInvalidCondition: '"{cell}" in "{column}" is not a valid condition, e.g. "< 50", "50..100" or "-".',
+  decisionsTooMany: 'Too many combinations ({count}) for a complete check.',
+  decisionsDuplicate: 'Rules {a} and {b} partly match the same cases (same result), e.g. {example}.',
+  decisionsConflict: 'Rules {a} and {b} contradict each other, e.g. for {example}.',
+  decisionsGap: 'No rule for: {example}.',
+  decisionsOtherValue: 'other value',
+  decisionsAnyValue: 'any',
+  decisionsBetween: '{col} between {lower} and {upper}',
+  decisionsOk: 'Complete and without contradictions (for the values named).',
+  decisionsPolicyFirst: 'Hit policy: the first matching rule applies',
+  decisionsPolicyUnique: 'Hit policy: exactly one rule matches',
+  decisionsTemplate: `<decisions>
+  | Customer type | Order value | → Shipping | → Discount |
+  |---------------|-------------|------------|------------|
+  | New           | < 50 €      | 4.95 €     | 0 %        |
+  | New           | >= 50 €     | free       | 5 %        |
+  | Regular       | -           | free       | 10 %       |
+</decisions>`,
+
+  // charts: shared
+  chartValue: 'Value',
+
+  // sequence diagram
+  sequenceTitle: 'Sequence diagram',
+  sequenceDescription: 'Messages between participants in time order',
+  sequenceUseWhen: 'Who calls whom in which order? For interfaces, event flows and error cases.',
+  sequenceAttrNumbered: 'Numbered',
+  sequenceAttrNumberedHelp: 'number the messages',
+  sequenceSyntaxSync: 'A -> B: call',
+  sequenceSyntaxSyncText: 'synchronous message (call), solid',
+  sequenceSyntaxAsync: 'B --> A: event',
+  sequenceSyntaxAsyncText: 'asynchronous message or reply, dashed',
+  sequenceSyntaxSelf: 'A -> A: computes',
+  sequenceSyntaxSelfText: 'message to itself',
+  sequenceSyntaxDivider: '== Error case ==',
+  sequenceSyntaxDividerText: 'section (divider with title)',
+  sequenceSyntaxNoteText: 'note above a participant; "note A, B: …" above several',
+  sequenceSyntaxParticipant: 'Name [person]: description',
+  sequenceSyntaxParticipantText: 'participant up front, order = first mention',
+  sequenceSyntaxKinds: '[person] [external] [queue] [db]',
+  sequenceSyntaxKindsText: 'kind of participant',
+  sequenceMissingName: 'name missing',
+  sequenceEmpty: 'No participants yet. Example: "A -> B: message"',
+  sequenceAsync: 'asynchronous (message/event)',
+  sequenceSync: 'synchronous (call)',
+  sequenceTemplate: `<sequence numbered="yes">
+  Shop [person]
+  Shop -> API: POST /orders
+  API -> DB [db]: store
+  API --> Queue [queue]: order.created
+  API --> Shop: 201 Created
+</sequence>`,
+
+  // pipeline
+  pipelineTitle: 'Pipeline',
+  pipelineDescription: 'Processing chains: steps in order with one measured value per step',
+  pipelineUseWhen: 'Compare several chains of processing steps, e.g. which step changes something how often.',
+  pipelineAttrUnit: 'Unit of the value',
+  pipelineAttrUnitHelp: 'e.g. "% changed"',
+  pipelineAttrMax: 'Maximum',
+  pipelineAttrMaxHelp: 'value at which the bar is full',
+  pipelineSyntaxChain: 'Chain: description\n  Step A\n  Step B: 42',
+  pipelineSyntaxChainText: 'chain with steps (indented), value after the colon',
+  pipelineSyntaxNote: 'Step: 42 – hint',
+  pipelineSyntaxNoteText: 'value and hint (appears on hover)',
+  pipelineSyntaxExternal: 'Step [external]',
+  pipelineSyntaxExternalText: '↗ calls an external service',
+  pipelineSyntaxAi: 'Step [ai]',
+  pipelineSyntaxAiText: '✦ AI model',
+  pipelineSyntaxCheck: 'Step [check]',
+  pipelineSyntaxCheckText: '✓ only checks, changes nothing',
+  pipelineSyntaxUnit: 'unit="% changed" max="100"',
+  pipelineSyntaxUnitText: 'unit and full bar',
+  pipelineTagExternal: 'calls an external service',
+  pipelineTagAi: 'AI model',
+  pipelineTagCheck: 'only checks, changes nothing',
+  pipelineTagNew: 'new',
+  pipelineTagLegacy: 'being replaced',
+  pipelineEmpty: 'No chain yet. Example: "Name: description" and indented below it the steps.',
+  pipelineLegend: '{unit} (bar = share of {max})',
+  pipelineTemplate: `<pipeline unit="% changed">
+  Domestic: DE, 1,200 runs
+    Normalize: 12
+    Check street [external]: 64 – match with reference data
+    Plausibility [ai, check]
+  International: all other countries
+    Normalize: 9
+    Geocoding [external]: 31
+</pipeline>`,
+
+  // bar chart
+  barsTitle: 'Bar chart',
+  barsDescription: 'Values as bars or columns, also stacked',
+  barsUseWhen: 'Compare amounts (bars) or show a development over time (columns).',
+  barsAttrTitle: 'Title',
+  barsAttrForm: 'Form',
+  barsAttrFormHelp: 'bars = horizontal, columns = vertical (over time)',
+  barsAttrSeries: 'Series',
+  barsAttrSeriesHelp: 'names of the values per row, separated by commas',
+  barsAttrScale: 'Scale',
+  barsAttrScaleHelp: 'share = each row to 100 %',
+  barsAttrUnit: 'Unit',
+  barsAttrHeight: 'Height (columns, px)',
+  barsSyntaxRow: 'Monday: 1234',
+  barsSyntaxRowText: 'one row = one bar; 1,234.5 and 1.234,5 both work',
+  barsSyntaxStacked: 'Monday: 1234, 56',
+  barsSyntaxStackedText: 'several values = stacked',
+  barsSyntaxSeries: 'series="Automatic, Manual"',
+  barsSyntaxSeriesText: 'names of the values (legend)',
+  barsSyntaxColumns: 'form="columns"',
+  barsSyntaxColumnsText: 'vertical columns, e.g. for days',
+  barsSyntaxShare: 'scale="share"',
+  barsSyntaxShareText: 'each row to 100 %; on the right the share of the last series',
+  barsNeedsLabel: '"Label: value" expected',
+  barsNeedsNumbers: 'values as numbers, e.g. "1234, 56"',
+  barsEmpty: 'No data yet. Example: "Monday: 12, 3"',
+  barsSeries: 'Series {n}',
+  barsSum: 'Total',
+  barsAsTable: 'As table',
+  barsTemplate: `<bars title="Orders" series="Online, Store">
+  January: 1,240, 310
+  February: 1,105, 290
+  March: 1,390, 335
+</bars>`,
+
+  // page list
+  pageListTitle: 'Page list',
+  pageListDescription: 'Pages of a folder as a table, list or cards, with columns from the front matter; maintains itself',
+  pageListUseWhen: 'Overview of decisions (ADRs), runbooks, services or meetings that picks up new pages by itself.',
+  pageListAttrFrom: 'Folder',
+  pageListAttrFromHelp: 'relative to the page, several separated by commas; empty = the page\'s own folder',
+  pageListAttrColumns: 'Columns',
+  pageListAttrColumnsHelp: 'keys from the front matter or number, title, path, links; "date:Decided" sets the heading',
+  pageListAttrSort: 'Sorting',
+  pageListAttrSortHelp: 'column, with "-" descending, several separated by commas; empty = as in the tree',
+  pageListAttrWhere: 'Filter',
+  pageListAttrWhereHelp: 'status=accepted|proposed, status!=superseded, owner (set), !supersedes (empty)',
+  pageListAttrGroup: 'Group by',
+  pageListAttrGroupHelp: 'one column, e.g. status',
+  pageListAttrView: 'View',
+  pageListAttrDepth: 'Depth',
+  pageListAttrDepthHelp: 'how many levels of subfolders are included',
+  pageListAttrEmpty: 'Text without results',
+  pageListSyntaxFrom: 'from="Decisions"',
+  pageListSyntaxFromText: 'folder relative to the page; without it the page\'s own folder (X.md → X/)',
+  pageListSyntaxColumns: 'columns="number, title, status, date"',
+  pageListSyntaxColumnsText: 'columns; number = number at the start of the file name, title = first heading',
+  pageListSyntaxSort: 'sort="-number"',
+  pageListSyntaxSortText: 'descending by number',
+  pageListSyntaxWhere: 'where="status!=superseded"',
+  pageListSyntaxWhereText: 'filter; several separated by commas, join values with |',
+  pageListSyntaxGroupText: 'groups and view (table, list, cards)',
+  pageListNoFolder: 'Folder "{dir}" does not exist (from="{from}").',
+  pageListBadView: 'view="{view}" does not exist. Allowed: table, list, cards',
+  pageListBadDepth: 'depth is a number from 1 to 9',
+  pageListBadWhere: 'Filter "{where}" cannot be read. Example: status=accepted',
+  pageListColNumber: 'No.',
+  pageListColTitle: 'Title',
+  pageListColPath: 'Path',
+  pageListColLinks: 'Linked from',
+  pageListNoValue: '(not set)',
+  pageListEmpty: 'No pages.',
+  pageListTemplate: '<page-list columns="number, title, status, date" sort="-number"></page-list>',
+} satisfies Messages;
+
+export const de: Translation<typeof en> = {
+  atLine: 'Zeile {line}: {text}',
+
+  // timeline
+  timelineTitle: 'Zeitachse',
+  timelineDescription: 'Vorhaben als Balken über Monate, mit Meilensteinen und Bereichen',
+  timelineUseWhen: 'Roadmaps, Release- und Projektpläne: Was passiert wann, und was davon ist fertig?',
+  timelineSyntaxLane: '== Bereich ==',
+  timelineSyntaxLaneText: 'neues Band, z. B. Team oder Thema',
+  timelineSyntaxBar: 'Vorhaben: Jan–Mär',
+  timelineSyntaxBarText: 'Balken; auch 01-03, Q2, 2026-11 .. 2027-02',
+  timelineSyntaxStatus: 'Vorhaben [läuft]: Q2',
+  timelineSyntaxStatusText: 'Status: geplant, läuft, fertig, risiko',
+  timelineSyntaxDetail: '  Detail',
+  timelineSyntaxDetailText: 'eingerückt darunter: Punkte im Tooltip',
+  timelineSyntaxMilestone: '◆ Meilenstein: Jun',
+  timelineSyntaxMilestoneText: 'Meilenstein (auch * Name: Jun); vor dem ersten Bereich gilt er für alle',
+  timelineSyntaxYearText: 'Jahr für Angaben ohne Jahr',
+  timelineSyntaxFromToText: 'sichtbarer Zeitraum',
+  timelineSyntaxToday: 'today="aus"',
+  timelineSyntaxTodayText: 'Heute-Linie ausblenden (oder fester Monat, z. B. 2026-06)',
+  timelineAttrYear: 'Jahr',
+  timelineAttrYearHelp: 'für Angaben ohne Jahr; leer = aktuelles Jahr',
+  timelineAttrFrom: 'Sichtbar ab',
+  timelineAttrFromHelp: 'z. B. 2026-01; leer = automatisch',
+  timelineAttrTo: 'Sichtbar bis',
+  timelineAttrToHelp: 'z. B. 2026-12; leer = automatisch',
+  timelineAttrToday: 'Heute-Linie',
+  timelineAttrTodayHelp: 'leer = aktueller Tag, „aus“ = keine, oder z. B. 2026-06',
+  timelineMissingRange: 'Zeitraum fehlt, z. B. „{name}: Jan–Mär“',
+  timelineInvalidRange: '„{range}“ ist kein Zeitraum. Möglich: 03, Mär, 2027-03, Q2, Jan–Mär',
+  timelineMissingName: 'Name fehlt',
+  timelineEmpty: 'Noch keine Einträge. Beispiel: „== Bereich ==“ und darunter „Vorhaben: Jan–Mär“.',
+  timelineAllLanes: 'Gesamt',
+  timelineToday: 'heute',
+  timelineDays: { one: '{n} Tag', other: '{n} Tage' },
+  timelineTemplate: `<timeline year="2026">
+  ◆ Jahresplanung steht: Jan
+
+  == Produkt ==
+  Neue Suche [fertig]: Jan–Mär
+    Filter nach Marke und Preis
+  Checkout überarbeiten [läuft]: Mär–Jun
+  ◆ Beta für Stammkunden: Mai
+
+  == Betrieb ==
+  Monitoring vereinheitlichen [geplant]: Q3
+  Umzug Rechenzentrum [risiko]: Sep–Dez
+</timeline>`,
+
+  // story map
+  storyMapTitle: 'User Story Map',
+  storyMapDescription: 'Aktivitäten und Schritte als Rückgrat, darunter die Stories nach Release geschnitten',
+  storyMapUseWhen: 'Ein Produkt aus Sicht der Nutzer planen: was gehört ins erste Release, was kommt später, und fehlt ein Schritt?',
+  storyMapAttrReleases: 'Releases',
+  storyMapAttrReleasesHelp: 'Reihenfolge und Namen, z. B. „mvp=Erste Version, r2=Release 2“. Ohne Angabe: Reihenfolge im Text',
+  storyMapSyntaxLevels: 'Aktivität:\n  Schritt\n    Story [mvp]',
+  storyMapSyntaxLevelsText: 'drei Ebenen durch Einrückung; die Art in [ ] ist das Release',
+  storyMapSyntaxDesc: 'Story: Beschreibung',
+  storyMapSyntaxDescText: 'Beschreibung erscheint klein unter der Story',
+  storyMapSyntaxStatus: 'Story [mvp, fertig]',
+  storyMapSyntaxStatusText: 'Status: fertig ✓, in-arbeit ◐, risiko ⚠',
+  storyMapSyntaxReleases: 'releases="mvp=Erste Version, r2=Später"',
+  storyMapSyntaxReleasesText: 'Reihenfolge und Namen der Release-Scheiben',
+  storyMapNeedsActivity: 'Zuerst eine Aktivität ohne Einrückung, z. B. „Finden:“.',
+  storyMapNeedsStep: 'Story „{name}“ braucht einen Schritt darüber (eine Ebene weniger eingerückt).',
+  storyMapTooDeep: 'Zu tief eingerückt: Aktivität → Schritt → Story, mehr Ebenen gibt es nicht.',
+  storyMapEmpty: 'Noch keine Aktivität. Beispiel: „Finden:“, darunter eingerückt Schritte, darunter Stories.',
+  storyMapNoRelease: 'Ohne Release',
+  storyMapStatusDone: 'fertig',
+  storyMapStatusInProgress: 'in Arbeit',
+  storyMapStatusRisk: 'Risiko',
+  storyMapTemplate: `<story-map releases="mvp=Erste Version, r2=Release 2">
+  Finden:
+    Suchen
+      Volltextsuche [mvp]
+      Filter nach Größe [r2]
+    Stöbern
+      Kategorien [mvp, fertig]
+  Kaufen:
+    Warenkorb
+      Artikel ablegen [mvp]
+    Bezahlen
+      Rechnung [mvp]
+      PayPal [r2, risiko]: Vertrag noch offen
+</story-map>`,
+
+  // customer journey
+  journeyTitle: 'Customer Journey',
+  journeyDescription: 'Phasen einer Kundenreise mit Aktionen, Schmerzpunkten, Chancen und Stimmungskurve',
+  journeyUseWhen: 'Das Erlebnis einer Person über alle Schritte zeigen und sehen, wo es hakt und wo es Chancen gibt.',
+  journeySyntaxPhase: 'Phase: Beschreibung\n  Tun: vergleicht Preise',
+  journeySyntaxPhaseText: 'Phasen ohne Einrückung, Zeilen eingerückt als „Zeile: Inhalt“',
+  journeySyntaxMood: '  Stimmung: 3',
+  journeySyntaxMoodText: 'Zeile nur mit Zahlen → Kurve mit Gesichtern (1 bis 5 oder eigene Skala)',
+  journeySyntaxTone: '  Schmerz: …\n  Chance: …',
+  journeySyntaxToneText: 'Zeilen mit Schmerz/Problem rot, mit Chance/Idee grün hinterlegt',
+  journeySyntaxList: '  Tun: erstens\n  Tun: zweitens',
+  journeySyntaxListText: 'gleiche Zeile mehrfach = Aufzählung',
+  journeyNeedsPhase: 'Zuerst eine Phase ohne Einrückung, z. B. „Entdecken:“.',
+  journeyNeedsColon: '„{text}“: Zeile und Inhalt mit Doppelpunkt trennen, z. B. „Tun: vergleicht Preise“.',
+  journeyEmpty: 'Noch keine Phase. Beispiel: „Entdecken:“, darunter eingerückt „Tun: …“, „Schmerz: …“, „Stimmung: 3“.',
+  journeyTemplate: `<journey>
+  Entdecken: Instagram, Google
+    Tun: sieht Werbung, vergleicht Preise
+    Schmerz: zu viele ähnliche Artikel
+    Stimmung: 3
+  Bestellen
+    Tun: wählt Größe, bezahlt
+    Schmerz: unsicher bei der Größe
+    Chance: Größenberater
+    Stimmung: 2
+  Erhalten
+    Tun: packt aus
+    Stimmung: 4
+  Zurücksenden
+    Tun: druckt Label
+    Schmerz: kein Drucker
+    Chance: QR-Code statt Label
+    Stimmung: 1
+</journey>`,
+
+  // 2×2 matrix
+  matrixTitle: '2×2-Matrix',
+  matrixDescription: 'Einträge nach zwei Werten in vier Quadranten, z. B. Nutzen und Aufwand',
+  matrixUseWhen: 'Priorisieren oder Risiken einschätzen: Was bringt viel bei wenig Aufwand, was ist wahrscheinlich und teuer?',
+  matrixAttrX: 'x-Achse',
+  matrixAttrY: 'y-Achse',
+  matrixDefaultX: 'Aufwand',
+  matrixDefaultY: 'Nutzen',
+  matrixAttrQuadrants: 'Quadranten',
+  matrixAttrQuadrantsHelp: 'oben links, oben rechts, unten links, unten rechts – mit Komma getrennt',
+  matrixAttrMax: 'Höchstwert',
+  matrixSyntaxItem: 'Eintrag: 3, 8',
+  matrixSyntaxItemText: 'x-Wert, y-Wert (0 bis max)',
+  matrixSyntaxNote: 'Eintrag: 3, 8 – Notiz',
+  matrixSyntaxNoteText: 'Notiz erscheint beim Darüberfahren',
+  matrixSyntaxKind: 'Eintrag [r2]: 6, 7',
+  matrixSyntaxKindText: 'erste Art bestimmt die Farbe (Legende)',
+  matrixSyntaxAxes: 'x="Aufwand" y="Nutzen" quadrants="Quick Wins, Große Projekte, Lückenfüller, Zeitfresser"',
+  matrixSyntaxAxesText: 'Achsen und Quadranten (oben links, oben rechts, unten links, unten rechts)',
+  matrixMissingValues: '„{text}“: Werte fehlen, z. B. „{text}: 3, 8“ (x, y).',
+  matrixTwoNumbers: '„{name}“: zwei Zahlen erwartet, z. B. „3, 8“ (x, y).',
+  matrixOutOfRange: '„{name}“: Werte müssen zwischen 0 und {max} liegen (max="{max}").',
+  matrixAria: '{y} über {x}',
+  matrixNoKind: 'ohne Art',
+  matrixEmpty: 'Noch keine Einträge. Beispiel: „Größenberater: 3, 8“ (x, y).',
+  matrixTemplate: `<matrix x="Aufwand" y="Nutzen" quadrants="Quick Wins, Große Projekte, Lückenfüller, Zeitfresser">
+  Größenberater: 3, 8 – Daten liegen schon vor
+  Foto-Upload: 6, 7
+  QR-Code statt Label: 2, 6
+  Neues Design: 9, 4
+  Newsletter-Umfrage: 2, 2
+</matrix>`,
+
+  // decision table
+  decisionsTitle: 'Entscheidungstabelle',
+  decisionsDescription: 'Geschäftsregeln als Tabelle aus Bedingungen und Ergebnissen, geprüft auf Lücken und Widersprüche',
+  decisionsUseWhen: 'Regeln festhalten, die Fachbereich und Entwicklung gleich lesen sollen, z. B. Versandkosten, Rabatte oder Freigaben.',
+  decisionsAttrPolicy: 'Trefferregel',
+  decisionsAttrPolicyHelp: 'unique = genau eine Regel passt, first = die erste passende gilt',
+  decisionsSyntaxHead: '| Kundentyp | Betrag | → Versand |',
+  decisionsSyntaxHeadText: 'Kopfzeile: Bedingungen, dann Ergebnisse mit „→“',
+  decisionsSyntaxRule: '| Neu | < 50 | Standard |',
+  decisionsSyntaxRuleText: 'eine Regel je Zeile',
+  decisionsSyntaxAnyText: 'egal (passt immer)',
+  decisionsSyntaxNumbersText: 'Zahlenbedingungen (Einheit dahinter erlaubt)',
+  decisionsSyntaxList: 'DE, AT · nicht DE',
+  decisionsSyntaxListText: 'Werteliste, verneint',
+  decisionsSyntaxPolicyText: 'erste passende Regel gilt; Überschneidungen sind dann gewollt',
+  decisionsEmpty: 'Noch keine Tabelle. Kopfzeile z. B. „| Kundentyp | Betrag | → Versand |“.',
+  decisionsNoOutput: 'Keine Ergebnis-Spalte: Ergebnisse beginnen mit „→“, z. B. „| → Versand |“.',
+  decisionsOrder: 'Erst alle Bedingungen, dann die Ergebnisse (mit „→“).',
+  decisionsColumnCount: '{found} statt {expected} Spalten.',
+  decisionsInvalidCondition: '„{cell}“ in „{column}“ ist keine gültige Bedingung, z. B. „< 50“, „50..100“ oder „-“.',
+  decisionsTooMany: 'Zu viele Kombinationen ({count}) für eine vollständige Prüfung.',
+  decisionsDuplicate: 'Regeln {a} und {b} treffen teils dieselben Fälle (gleiches Ergebnis), z. B. {example}.',
+  decisionsConflict: 'Regeln {a} und {b} widersprechen sich, z. B. bei {example}.',
+  decisionsGap: 'Keine Regel für: {example}.',
+  decisionsOtherValue: 'sonstiger Wert',
+  decisionsAnyValue: 'beliebig',
+  decisionsBetween: '{col} zwischen {lower} und {upper}',
+  decisionsOk: 'Vollständig und ohne Widersprüche (für die genannten Werte).',
+  decisionsPolicyFirst: 'Trefferregel: die erste passende Regel gilt',
+  decisionsPolicyUnique: 'Trefferregel: genau eine Regel passt',
+  decisionsTemplate: `<decisions>
+  | Kundentyp | Bestellwert | → Versand | → Rabatt |
+  |-----------|-------------|-----------|----------|
+  | Neu       | < 50 €      | 4,95 €    | 0 %      |
+  | Neu       | >= 50 €     | frei      | 5 %      |
+  | Stamm     | -           | frei      | 10 %     |
+</decisions>`,
+
+  // charts: shared
+  chartValue: 'Wert',
+
+  // sequence diagram
+  sequenceTitle: 'Sequenzdiagramm',
+  sequenceDescription: 'Nachrichten zwischen Beteiligten in zeitlicher Reihenfolge',
+  sequenceUseWhen: 'Wer ruft wen in welcher Reihenfolge auf? Für Schnittstellen, Event-Flüsse und Fehlerfälle.',
+  sequenceAttrNumbered: 'Nummeriert',
+  sequenceAttrNumberedHelp: 'Nachrichten durchnummerieren',
+  sequenceSyntaxSync: 'A -> B: Aufruf',
+  sequenceSyntaxSyncText: 'synchrone Nachricht (Aufruf), durchgezogen',
+  sequenceSyntaxAsync: 'B --> A: Ereignis',
+  sequenceSyntaxAsyncText: 'asynchrone Nachricht oder Antwort, gestrichelt',
+  sequenceSyntaxSelf: 'A -> A: rechnet',
+  sequenceSyntaxSelfText: 'Nachricht an sich selbst',
+  sequenceSyntaxDivider: '== Fehlerfall ==',
+  sequenceSyntaxDividerText: 'Abschnitt (Trennlinie mit Titel)',
+  sequenceSyntaxNoteText: 'Notiz über einem Beteiligten; „note A, B: …“ über mehreren',
+  sequenceSyntaxParticipant: 'Name [person]: Beschreibung',
+  sequenceSyntaxParticipantText: 'Beteiligter vorab, Reihenfolge = erste Nennung',
+  sequenceSyntaxKinds: '[person] [extern] [queue] [db]',
+  sequenceSyntaxKindsText: 'Art des Beteiligten',
+  sequenceMissingName: 'Name fehlt',
+  sequenceEmpty: 'Noch keine Teilnehmer. Beispiel: „A -> B: Nachricht“',
+  sequenceAsync: 'asynchron (Nachricht/Ereignis)',
+  sequenceSync: 'synchron (Aufruf)',
+  sequenceTemplate: `<sequence numbered="ja">
+  Shop [person]
+  Shop -> API: POST /orders
+  API -> DB [db]: speichern
+  API --> Queue [queue]: order.created
+  API --> Shop: 201 Created
+</sequence>`,
+
+  // pipeline
+  pipelineTitle: 'Pipeline',
+  pipelineDescription: 'Verarbeitungsketten: Schritte in Reihenfolge mit einem Messwert je Schritt',
+  pipelineUseWhen: 'Mehrere Ketten aus Verarbeitungsschritten vergleichen, z. B. welcher Schritt wie oft etwas ändert.',
+  pipelineAttrUnit: 'Einheit des Werts',
+  pipelineAttrUnitHelp: 'z. B. „% geändert“',
+  pipelineAttrMax: 'Höchstwert',
+  pipelineAttrMaxHelp: 'Wert, bei dem der Balken voll ist',
+  pipelineSyntaxChain: 'Kette: Beschreibung\n  Schritt A\n  Schritt B: 42',
+  pipelineSyntaxChainText: 'Kette mit Schritten (eingerückt), Wert nach dem Doppelpunkt',
+  pipelineSyntaxNote: 'Schritt: 42 – Hinweis',
+  pipelineSyntaxNoteText: 'Wert und Hinweis (erscheint beim Darüberfahren)',
+  pipelineSyntaxExternal: 'Schritt [extern]',
+  pipelineSyntaxExternalText: '↗ ruft externen Dienst',
+  pipelineSyntaxAi: 'Schritt [ki]',
+  pipelineSyntaxAiText: '✦ KI-Modell',
+  pipelineSyntaxCheck: 'Schritt [pruefung]',
+  pipelineSyntaxCheckText: '✓ prüft nur, ändert nichts',
+  pipelineSyntaxUnit: 'unit="% geändert" max="100"',
+  pipelineSyntaxUnitText: 'Einheit und voller Balken',
+  pipelineTagExternal: 'ruft externen Dienst',
+  pipelineTagAi: 'KI-Modell',
+  pipelineTagCheck: 'prüft nur, ändert nichts',
+  pipelineTagNew: 'neu',
+  pipelineTagLegacy: 'wird abgelöst',
+  pipelineEmpty: 'Noch keine Kette. Beispiel: „Name: Beschreibung“ und darunter eingerückt die Schritte.',
+  pipelineLegend: '{unit} (Balken = Anteil an {max})',
+  pipelineTemplate: `<pipeline unit="% geändert">
+  Inland: DE, 1.200 Läufe
+    Normalisieren: 12
+    Straße prüfen [extern]: 64 – Abgleich mit Referenzdaten
+    Plausibilität [ki, pruefung]
+  Ausland: alle anderen Länder
+    Normalisieren: 9
+    Geocoding [extern]: 31
+</pipeline>`,
+
+  // bar chart
+  barsTitle: 'Balkendiagramm',
+  barsDescription: 'Werte als Balken oder Säulen, auch gestapelt',
+  barsUseWhen: 'Mengen vergleichen (Balken) oder eine Entwicklung über die Zeit zeigen (Säulen).',
+  barsAttrTitle: 'Titel',
+  barsAttrForm: 'Form',
+  barsAttrFormHelp: 'Balken = waagerecht, Säulen = senkrecht (Zeitverlauf)',
+  barsAttrSeries: 'Reihen',
+  barsAttrSeriesHelp: 'Namen der Werte je Zeile, mit Komma getrennt',
+  barsAttrScale: 'Skala',
+  barsAttrScaleHelp: 'anteil = jede Zeile auf 100 %',
+  barsAttrUnit: 'Einheit',
+  barsAttrHeight: 'Höhe (Säulen, px)',
+  barsSyntaxRow: 'Montag: 1.234',
+  barsSyntaxRowText: 'eine Zeile = ein Balken; Zahlen deutsch geschrieben',
+  barsSyntaxStacked: 'Montag: 1.234, 56',
+  barsSyntaxStackedText: 'mehrere Werte = gestapelt',
+  barsSyntaxSeries: 'series="Automatisch, Manuell"',
+  barsSyntaxSeriesText: 'Namen der Werte (Legende)',
+  barsSyntaxColumns: 'form="säulen"',
+  barsSyntaxColumnsText: 'senkrechte Säulen, z. B. für Tage',
+  barsSyntaxShare: 'scale="anteil"',
+  barsSyntaxShareText: 'jede Zeile auf 100 %; rechts steht der Anteil der letzten Reihe',
+  barsNeedsLabel: '„Beschriftung: Wert“ erwartet',
+  barsNeedsNumbers: 'Werte als Zahlen, z. B. „1.234, 56“',
+  barsEmpty: 'Noch keine Daten. Beispiel: „Montag: 12, 3“',
+  barsSeries: 'Reihe {n}',
+  barsSum: 'Summe',
+  barsAsTable: 'Als Tabelle',
+  barsTemplate: `<bars title="Bestellungen" series="Online, Filiale">
+  Januar: 1.240, 310
+  Februar: 1.105, 290
+  März: 1.390, 335
+</bars>`,
+
+  // page list
+  pageListTitle: 'Seitenliste',
+  pageListDescription: 'Seiten eines Ordners als Tabelle, Liste oder Karten, mit Spalten aus dem Seitenkopf; pflegt sich selbst',
+  pageListUseWhen: 'Übersicht über Entscheidungen (ADRs), Runbooks, Services oder Besprechungen, die neue Seiten von selbst aufnimmt.',
+  pageListAttrFrom: 'Ordner',
+  pageListAttrFromHelp: 'relativ zur Seite, mehrere mit Komma; leer = eigener Ordner der Seite',
+  pageListAttrColumns: 'Spalten',
+  pageListAttrColumnsHelp: 'Schlüssel aus dem Seitenkopf oder nummer, titel, pfad, links; „date:Beschlossen“ setzt die Überschrift',
+  pageListAttrSort: 'Sortierung',
+  pageListAttrSortHelp: 'Spalte, mit „-“ absteigend, mehrere mit Komma; leer = wie im Baum',
+  pageListAttrWhere: 'Filter',
+  pageListAttrWhereHelp: 'status=angenommen|vorgeschlagen, status!=abgelöst, owner (gesetzt), !supersedes (leer)',
+  pageListAttrGroup: 'Gruppieren nach',
+  pageListAttrGroupHelp: 'eine Spalte, z. B. status',
+  pageListAttrView: 'Ansicht',
+  pageListAttrDepth: 'Tiefe',
+  pageListAttrDepthHelp: 'wie viele Ebenen von Unterordnern einbezogen werden',
+  pageListAttrEmpty: 'Text ohne Treffer',
+  pageListSyntaxFrom: 'from="Entscheidungen"',
+  pageListSyntaxFromText: 'Ordner relativ zur Seite; ohne Angabe der eigene Ordner (X.md → X/)',
+  pageListSyntaxColumns: 'columns="nummer, titel, status, date"',
+  pageListSyntaxColumnsText: 'Spalten; nummer = Zahl am Anfang des Dateinamens, titel = erste Überschrift',
+  pageListSyntaxSort: 'sort="-nummer"',
+  pageListSyntaxSortText: 'absteigend nach Nummer',
+  pageListSyntaxWhere: 'where="status!=abgelöst"',
+  pageListSyntaxWhereText: 'Filter; mehrere mit Komma, Werte mit | verbinden',
+  pageListSyntaxGroupText: 'Gruppen und Ansicht (table, list, cards)',
+  pageListNoFolder: 'Ordner „{dir}“ gibt es nicht (from="{from}").',
+  pageListBadView: 'view="{view}" gibt es nicht. Erlaubt: table, list, cards',
+  pageListBadDepth: 'depth ist eine Zahl von 1 bis 9',
+  pageListBadWhere: 'Filter „{where}“ nicht lesbar. Beispiel: status=angenommen',
+  pageListColNumber: 'Nr.',
+  pageListColTitle: 'Titel',
+  pageListColPath: 'Pfad',
+  pageListColLinks: 'Verlinkt von',
+  pageListNoValue: '(ohne Angabe)',
+  pageListEmpty: 'Keine Seiten.',
+  pageListTemplate: '<page-list columns="nummer, titel, status, date" sort="-nummer"></page-list>',
+};

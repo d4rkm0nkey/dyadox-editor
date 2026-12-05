@@ -1,0 +1,412 @@
+<script setup lang="ts">
+import { isTrusted } from '../core/trust';
+import { setTrusted } from '../core/trustPrefs';
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
+import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, subscribe, flushAll, brokenLinks, undo, redo } from '../core/store';
+import { nav, top, openFile, pushViz, pushPlugin, popTo, pop, entryLabel, validateStack } from './nav';
+import { useCommands, runCommand, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, bindingsOf, shortcut } from '../core/commands';
+import { setRevealKey } from './treeContext';
+import JumpOverlay from './JumpOverlay.vue';
+import { dirname, basename } from '../core/paths';
+import { START_FILE, START_TITLE, isStart } from '../core/start';
+import CmdButton from './CmdButton.vue';
+import { askPrint } from './print';
+import Kbd from './Kbd.vue';
+import Icon from './Icon.vue';
+import CommandPalette from './CommandPalette.vue';
+import ShortcutsOverlay from './ShortcutsOverlay.vue';
+import SettingsDialog from './SettingsDialog.vue';
+import HintBar from './HintBar.vue';
+import { registerFocuser, focusRegion, cycleRegion, canFocusRegion, currentRegion } from './regions';
+import type { OpenRequest } from '../core/render';
+import FileTree from './FileTree.vue';
+import DialogHost from './DialogHost.vue';
+import TemplateDialog from './TemplateDialog.vue';
+import NodeDialog from './NodeDialog.vue';
+import MarkdownEditor from '../editors/MarkdownEditor.vue';
+import HtmlEditor from '../editors/HtmlEditor.vue';
+import GraphEditor from '../editors/GraphEditor.vue';
+import BoardEditor from '../editors/BoardEditor.vue';
+import PropsEditor from '../editors/PropsEditor.vue';
+import TimelineEditor from '../editors/TimelineEditor.vue';
+import FileView from '../editors/FileView.vue';
+import { pluginFor } from '../core/registry';
+import { loadComponents, isSpecFile } from '../core/components';
+import PluginWorkshop from '../editors/PluginWorkshop.vue';
+import ChatPanel from './ChatPanel.vue';
+import SearchReplacePanel from './SearchReplacePanel.vue';
+import { replacePanel, openReplacePanel } from './searchJump';
+import BrokenLinksPanel from './BrokenLinksPanel.vue';
+import { linkPanel, toggleLinkPanel, offer, acceptOffer, dismissOffer, problemText } from './linkFix';
+import { installLinkWatch } from './linkWatch';
+import { warmUp } from '../core/liveSearch';
+import { getPref, setPref } from '../core/prefs';
+import { getSetting, setSetting } from '../core/settings';
+import { t } from '../core/i18n';
+
+/** Saves the UI language and reloads the window: texts are resolved once at load time (see core/i18n). */
+function setUiLanguage(lang: 'auto' | 'en' | 'de') {
+  setSetting('ui.language', lang);
+}
+const chatOpen = ref(getPref('state', 'chat.open', false));
+function setChat(open: boolean) {
+  chatOpen.value = open;
+  setPref('state', 'chat.open', open);
+  if (!open) focusRegion('editor');
+}
+
+const ready = ref(false);
+const current = computed(() => top());
+const editorKind = computed(() => {
+  const e = current.value;
+  if (!e) return null;
+  if (e.kind === 'plugin') return pluginFor(e.tag)?.editor ?? null;
+  if (e.kind === 'file' && isSpecFile(e.file)) return 'workshop';
+  return e.kind;
+});
+const docName = computed(() => (state.root || '').split(/[\\/]/).filter(Boolean).pop() ?? t('ui.docNameFallback'));
+const quickKey = computed(() => shortcut('app.quickOpen'));
+// Notices disappear by themselves after a while, errors stay until clicked
+let noticeTimer = 0;
+watch(() => state.notice, (n) => {
+  clearTimeout(noticeTimer);
+  // Notices with a button (e.g. "Delete") stay longer
+  if (n) noticeTimer = window.setTimeout(() => { if (state.notice === n) state.notice = ''; }, state.noticeAction?.text === n ? 12000 : 6000);
+});
+const broken = computed(() => { void state.version; void state.files; return brokenLinks(); });
+
+// Load the documentation's company theme (theme.css) into the page
+const themeEl = document.createElement('style');
+themeEl.id = 'sd-doc-theme';
+document.head.appendChild(themeEl);
+async function loadTheme() {
+  if (hasFile('theme.css')) themeEl.textContent = await getText('theme.css');
+}
+subscribe('theme.css', (text) => { themeEl.textContent = text; });
+
+function onOpen(e: Event) {
+  const req = (e as CustomEvent<OpenRequest>).detail;
+  if (req.kind === 'viz') pushViz(req.file);
+  else if (req.kind === 'plugin') pushPlugin(req.file, req.start);
+  else openFile(req.file);
+}
+
+function routeFromHash() {
+  const p = decodeURI(location.hash.replace(/^#\/?/, ''));
+  if (p && hasFile(p)) openFile(p);
+  else if (hasFile(START_FILE)) openFile(START_FILE);
+}
+
+// Links in rendered content (also in shadow DOM)
+function onClick(e: MouseEvent) {
+  const a = e.composedPath().find((x) => x instanceof HTMLAnchorElement && x.dataset.sdLink) as HTMLAnchorElement | undefined;
+  if (!a) return;
+  e.preventDefault();
+  const target = a.dataset.sdLink!;
+  if (hasFile(target)) openFile(target);
+  else state.error = t('ui.linkTargetNotFound', { target });
+}
+
+// App commands (definitions and shortcuts: core/commandDefs.ts)
+useCommands({
+  'app.quickOpen': () => openPalette(''),
+  'app.commandPalette': () => openPalette('>'),
+  'app.gotoHeading': { run: () => openPalette('@'), enabled: () => nav.stack[0]?.kind === 'page' },
+  'app.shortcuts': () => openShortcuts(),
+  'app.settings': () => openSettings(),
+  'settings.theme.auto': () => setSetting('ui.theme', 'auto'),
+  'settings.theme.light': () => setSetting('ui.theme', 'light'),
+  'settings.theme.dark': () => setSetting('ui.theme', 'dark'),
+  'settings.lineNumbers.off': () => setSetting('editor.lineNumbers', 'off'),
+  'settings.lineNumbers.on': () => setSetting('editor.lineNumbers', 'on'),
+  'settings.lineNumbers.relative': () => setSetting('editor.lineNumbers', 'relative'),
+  'app.save': () => flushAll(),
+  // In regular form fields the browser's undo stays (see forms: false in the definitions)
+  'app.undo': { run: () => undo().then(validateStack), enabled: () => state.canUndo },
+  'app.redo': { run: () => redo().then(validateStack), enabled: () => state.canRedo },
+  // Esc: one level out. On the page itself the next level is the navigation (open page in the tree).
+  'nav.back': {
+    run: () => {
+      if (nav.stack.length > 1) { pop(); keepFocusInEditor(); return; }
+      if (!runCommand('page.reveal')) focusRegion('tree');
+    },
+    enabled: () => !nav.dialog && (nav.stack.length > 1 || (nav.stack.length === 1 && currentRegion()?.dataset.region !== 'tree')),
+  },
+  'nav.historyBack': () => history.back(),
+  'nav.historyForward': () => history.forward(),
+  'app.focusTree': () => focusRegion('tree'),
+  'app.nextRegion': () => cycleRegion(1),
+  'app.prevRegion': () => cycleRegion(-1),
+  'panel.leave': { run: () => focusRegion('editor'), enabled: () => canFocusRegion('editor') },
+  'source.leave': { run: () => focusRegion('editor'), enabled: () => canFocusRegion('editor') },
+  'nav.parent': { run: () => openFile(parentPage()!), enabled: () => !!parentPage() },
+  'app.focusEditor': () => focusRegion('editor'),
+  'app.jump': () => { ui.palette = null; ui.shortcuts = null; ui.jump = true; },
+  'settings.preset.standard': () => setPreset('standard'),
+  'settings.preset.vim': () => setPreset('vim'),
+  'settings.vim.toggle': () => { setVim(!vimSettings.on); state.notice = vimSettings.on ? t('ui.vimOn') : t('ui.vimOff'); },
+  'settings.vim.deleteClipboard': () => { setVimDeleteToClipboard(!vimSettings.deleteToClipboard); state.notice = vimSettings.deleteToClipboard ? t('ui.vimDeleteClipboardOn') : t('ui.vimDeleteClipboardOff'); },
+  'settings.media.removeLocation': () => {
+    const on = !getSetting('media.removeLocation');
+    setSetting('media.removeLocation', on);
+    state.notice = on ? t('ui.removeLocationOn') : t('ui.removeLocationOff');
+  },
+  'app.toggleTips': () => { setTips(!tips.on); state.notice = tips.on ? t('ui.tipsOn') : t('ui.tipsOff'); },
+  'app.home': { run: () => openFile(START_FILE), enabled: () => hasFile(START_FILE) },
+  'settings.layout.auto': () => setLayout('auto'),
+  'settings.layout.de': () => setLayout('de'),
+  'settings.layout.us': () => setLayout('us'),
+  'settings.language.auto': () => void setUiLanguage('auto'),
+  'settings.language.en': () => void setUiLanguage('en'),
+  'settings.language.de': () => void setUiLanguage('de'),
+  'ai.toggleChat': () => setChat(!chatOpen.value),
+  'app.brokenLinks': () => toggleLinkPanel(true),
+  'app.trust': { run: () => void setTrusted(true), enabled: () => !isTrusted() },
+  'app.untrust': { run: () => void setTrusted(false), enabled: () => isTrusted() },
+  'app.print': { run: () => { const e = nav.stack[0]; if (e?.kind === 'page') askPrint({ file: e.file, name: e.file }); }, enabled: () => nav.stack[0]?.kind === 'page' },
+  'app.searchReplace': () => openReplacePanel(window.getSelection()?.toString().split('\n')[0] ?? ''),
+});
+let uninstallKeys: (() => void) | null = null;
+setTipSink((text) => { state.notice = text; });
+
+/** Parent page of the open page (a/b/c.md → a/b.md → a.md → README.md). */
+function parentPage(): string | undefined {
+  const cur = nav.stack[0] && 'file' in nav.stack[0] ? nav.stack[0].file : '';
+  if (!cur || isStart(cur)) return undefined;
+  let d = dirname(cur);
+  while (d) {
+    if (hasFile(d + '.md')) return d + '.md';
+    d = dirname(d);
+  }
+  return hasFile(START_FILE) ? START_FILE : undefined;
+}
+
+/** After changing the level: do not leave the focus nowhere (the page editor takes it by itself). */
+async function keepFocusInEditor() {
+  await nextTick();
+  await nextTick();
+  const a = document.activeElement;
+  if (!a || a === document.body || !a.isConnected) focusRegion('editor');
+}
+
+// Breadcrumbs: one tab stop (the current level), arrows left/right inside
+const offCrumbs = registerFocuser('crumbs', () => {
+  const b = document.querySelector<HTMLElement>('.crumbs .crumb.cur');
+  b?.focus();
+  return !!b;
+});
+onBeforeUnmount(offCrumbs);
+function onCrumbKey(e: KeyboardEvent) {
+  const list = [...document.querySelectorAll<HTMLElement>('.crumbs .crumb')];
+  const i = list.indexOf(document.activeElement as HTMLElement);
+  if (i < 0) return;
+  const to = e.key === 'ArrowLeft' ? i - 1 : e.key === 'ArrowRight' ? i + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : -2;
+  if (to === -2) return;
+  e.preventDefault();
+  list[Math.max(0, Math.min(list.length - 1, to))].focus();
+}
+async function goCrumb(i: number) {
+  popTo(i);
+  keepFocusInEditor();
+}
+
+/** Path above the open file: Start › Processes › Returns. Folders without their own page show up in the file tree. */
+interface Ancestor { label: string; file?: string; folder?: string; title: string }
+const trail = computed<Ancestor[]>(() => {
+  void state.files;
+  const b = nav.stack[0];
+  if (!b || !('file' in b) || isStart(b.file)) return [];
+  const out: Ancestor[] = [];
+  const parent = parentPage();
+  for (let d = dirname(b.file); d; d = dirname(d)) {
+    const page = d + '.md';
+    out.unshift(hasFile(page)
+      ? { label: basename(d), file: page, title: page === parent ? tip('nav.parent', t('ui.crumbParent')) : t('ui.crumbOpenPage') }
+      : { label: basename(d), folder: d + '/', title: t('ui.crumbShowFolder') });
+  }
+  if (hasFile(START_FILE)) out.unshift({ label: START_TITLE, file: START_FILE, title: tip('app.home', t('ui.crumbHome')) });
+  return out;
+});
+async function goAncestor(a: Ancestor) {
+  if (a.file) { await openFile(a.file); keepFocusInEditor(); return; }
+  setRevealKey(a.folder!);
+  focusRegion('tree');
+}
+function crumbTitle(i: number): string | undefined {
+  if (i === nav.stack.length - 1) return undefined;
+  return i === nav.stack.length - 2 ? tip('nav.back', t('ui.crumbBack')) : t('ui.crumbBackTo');
+}
+
+onMounted(async () => {
+  await loadFiles();
+  await loadAllTexts();
+  await loadComponents();
+  warmUp();   // build the search index in the background
+  await loadTheme();
+  connectEvents();
+  installLinkWatch();
+  ready.value = true;
+  routeFromHash();
+  window.addEventListener('sd-open', onOpen);
+  window.addEventListener('popstate', routeFromHash);
+  window.addEventListener('click', onClick, true);
+  uninstallKeys = installKeyDispatcher();
+  window.addEventListener('beforeunload', () => { flushAll(); });
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('sd-open', onOpen);
+  window.removeEventListener('popstate', routeFromHash);
+  window.removeEventListener('click', onClick, true);
+  uninstallKeys?.();
+});
+</script>
+
+<template>
+  <div class="app" :class="{ 'with-chat': chatOpen || replacePanel.open || linkPanel.open }" v-if="ready">
+    <aside class="side" data-region="tree" :aria-label="t('ui.sidebarLabel')">
+      <div class="brand" :title="state.root">
+        <span class="mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 7h9M6 12h12M6 17h7"/><circle cx="19" cy="17" r="1.7" fill="currentColor" stroke="none"/></svg></span>
+        <span class="brand-text"><b>{{ docName }}</b><small>SuperDoc</small></span>
+      </div>
+      <button class="search" :title="tip('app.quickOpen')" @click="openPalette('')">
+        <Icon name="search" :size="15" />
+        <span class="search-label">{{ t('common.search') }}</span>
+        <span class="search-key">{{ quickKey }}</span>
+      </button>
+      <FileTree />
+      <button v-if="broken.length" class="broken" :class="{ on: linkPanel.open }" :title="broken.slice(0, 30).map((b) => `${b.from} → ${b.raw}: ${problemText(b)}`).join('\n') + '\n\n' + t('ui.brokenLinksClickHint')" @click="toggleLinkPanel()">
+        <Icon name="warn" :size="15" />
+        {{ t('ui.brokenLinks', { n: broken.length }) }}
+      </button>
+    </aside>
+    <main class="main">
+      <nav class="crumbs" data-region="crumbs" :aria-label="t('ui.crumbsLabel')" @keydown="onCrumbKey">
+        <div class="trail">
+          <template v-for="a in trail" :key="a.file ?? a.folder">
+            <button class="crumb anc" :class="{ folder: !!a.folder }" tabindex="-1" :title="a.title" @click="goAncestor(a)">{{ a.label }}</button>
+            <span class="sep">/</span>
+          </template>
+          <template v-for="(e, i) in nav.stack" :key="e.id">
+            <span v-if="i > 0" class="sep">/</span>
+            <button class="crumb" :class="{ cur: i === nav.stack.length - 1 }" :tabindex="i === nav.stack.length - 1 ? 0 : -1"
+              :title="crumbTitle(i)" :aria-current="i === nav.stack.length - 1 ? 'location' : undefined" @click="goCrumb(i)">{{ entryLabel(e) }}</button>
+          </template>
+        </div>
+        <span class="spacer" />
+        <span class="save" :class="{ busy: state.saving > 0 }" role="status">{{ state.saving > 0 ? t('ui.saving') : t('ui.saved') }}</span>
+        <CmdButton cmd="app.undo" class="icon-btn"><Icon name="undo" /></CmdButton>
+        <CmdButton cmd="app.redo" class="icon-btn"><Icon name="redo" /></CmdButton>
+        <div id="sd-bar-tools" class="bar-tools" />
+        <CmdButton cmd="app.shortcuts" class="icon-btn" :label="t('ui.shortcutsButton')"><Icon name="keyboard" /></CmdButton>
+        <CmdButton cmd="app.settings" class="icon-btn" :label="t('settings.title')"><Icon name="settings" /></CmdButton>
+        <CmdButton cmd="ai.toggleChat" class="icon-btn" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="sparkles" /></CmdButton>
+      </nav>
+      <div class="editor" v-if="current" data-editor-root data-region="editor">
+        <MarkdownEditor v-if="editorKind === 'page'" :key="current.id" :entry="current" />
+        <HtmlEditor v-else-if="editorKind === 'viz' || editorKind === 'fragment'" :key="current.id" :entry="current" />
+        <GraphEditor v-else-if="editorKind === 'graph'" :key="current.id" :entry="current" />
+        <BoardEditor v-else-if="editorKind === 'board'" :key="current.id" :entry="current" />
+        <PropsEditor v-else-if="editorKind === 'properties'" :key="current.id" :entry="current" />
+        <TimelineEditor v-else-if="editorKind === 'timeline'" :key="current.id" :entry="current" />
+        <PluginWorkshop v-else-if="editorKind === 'workshop'" :key="current.id" :entry="current" />
+        <FileView v-else :key="current.id" :entry="current" />
+      </div>
+      <div v-else class="empty">
+        <Icon name="book" :size="28" />
+        <h2>{{ t('ui.emptyTitle') }}</h2>
+        <p>{{ t('ui.emptyChoose') }} <Kbd cmd="app.quickOpen" />.</p>
+        <p class="hint">{{ t('ui.emptyAllCommands') }} <Kbd cmd="app.commandPalette" /> · {{ t('ui.emptyAllShortcuts') }} <Kbd cmd="app.shortcuts" /></p>
+      </div>
+      <HintBar />
+    </main>
+    <SearchReplacePanel v-if="replacePanel.open" />
+    <BrokenLinksPanel v-else-if="linkPanel.open" />
+    <ChatPanel v-else-if="chatOpen" @close="setChat(false)" />
+    <div class="toasts" aria-live="polite">
+      <TransitionGroup name="toast">
+        <div v-if="state.error" key="err" class="toast err" role="alert" @click="state.error = ''">
+          <Icon name="warn" :size="15" /><span>{{ state.error }}</span><button class="icon-btn x" :title="t('common.close')"><Icon name="x" :size="14" /></button>
+        </div>
+        <div v-if="offer.text" key="offer" class="toast offer">
+          <Icon name="link" :size="15" /><span>{{ offer.text }}</span>
+          <button class="act" @click="acceptOffer()">{{ offer.label }}</button>
+          <button class="icon-btn x" :title="t('ui.toastNoThanks')" @click="dismissOffer()"><Icon name="x" :size="14" /></button>
+        </div>
+        <div v-if="state.notice" key="notice" class="toast" @click="state.notice = ''">
+          <Icon name="info" :size="15" /><span>{{ state.notice }}</span>
+          <button v-if="state.noticeAction?.text === state.notice" class="act" @click.stop="state.notice = ''; state.noticeAction!.run()">{{ state.noticeAction!.label }}</button>
+          <button class="icon-btn x" :title="t('common.close')"><Icon name="x" :size="14" /></button>
+        </div>
+      </TransitionGroup>
+    </div>
+    <DialogHost />
+    <TemplateDialog />
+    <NodeDialog />
+    <CommandPalette v-if="ui.palette" :key="ui.palette.id" />
+    <JumpOverlay v-if="ui.jump" />
+    <div v-if="ui.pending" class="which" role="status" aria-live="polite">
+      <div class="which-head"><kbd>{{ ui.pending.prefix }}</kbd> {{ t('ui.whichContinue') }}</div>
+      <div v-for="it in ui.pending.items" :key="it.keys" class="which-row"><Kbd :binding="it.keys" /> {{ it.title }}</div>
+    </div>
+    <ShortcutsOverlay v-if="ui.shortcuts" />
+    <SettingsDialog v-if="ui.settings" />
+  </div>
+</template>
+
+<style scoped>
+.app { display: grid; grid-template-columns: 252px 1fr; height: 100%; }
+.app.with-chat { grid-template-columns: 252px 1fr minmax(320px, 400px); }
+.icon-btn.on { background: var(--ui-active); color: var(--ui-accent); }
+.side { background: var(--ui-side); border-right: 1px solid var(--ui-border); display: flex; flex-direction: column; min-height: 0; padding: 10px 8px 8px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 10px; min-width: 0; }
+.mark { width: 26px; height: 26px; border-radius: 8px; background: var(--ui-accent); color: var(--ui-on-accent); display: grid; place-items: center; flex: none;
+  box-shadow: inset 0 -1px 0 rgba(0,0,0,.15); }
+.brand-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.brand-text b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand-text small { font-size: 11.5px; color: var(--ui-faint); }
+.search { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 6px 9px; border: 1px solid var(--ui-border); border-radius: var(--ui-r-m);
+  background: var(--ui-raised); color: var(--ui-faint); cursor: pointer; text-align: left; box-shadow: var(--ui-shadow-1); transition: border-color var(--ui-fast), color var(--ui-fast); }
+.search:hover { border-color: var(--ui-border-strong); color: var(--ui-muted); }
+.search-label { flex: 1; }
+.search-key { font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+.broken { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 7px 8px; font-size: 12.5px; color: var(--ui-warn); border: 0; background: none;
+  border-radius: var(--ui-r-s); cursor: pointer; text-align: left; }
+.broken:hover, .broken.on { background: var(--ui-hover); }
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.crumbs { display: flex; align-items: center; gap: 2px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--ui-border); height: 46px; flex: none; }
+.trail { display: flex; align-items: center; gap: 0; min-width: 0; overflow: hidden; white-space: nowrap; }
+.crumb { border: 0; background: none; padding: 4px 6px; border-radius: var(--ui-r-s); cursor: pointer; color: var(--ui-muted); max-width: 220px;
+  overflow: hidden; text-overflow: ellipsis; transition: background var(--ui-fast), color var(--ui-fast); }
+.crumb:hover { background: var(--ui-hover); color: var(--ui-text); }
+.crumb.cur { color: var(--ui-text); font-weight: 500; }
+.crumb.folder { color: var(--ui-faint); }
+.crumb:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+.sep { color: var(--ui-faint); padding: 0 1px; }
+.spacer { flex: 1; }
+.save { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; font-size: 12px; color: var(--ui-faint); white-space: nowrap; }
+.save::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-success); transition: background var(--ui-fast); }
+.save.busy { color: var(--ui-muted); }
+.save.busy::before { background: var(--ui-accent); animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.bar-tools { display: contents; }
+.editor { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ui-muted); text-align: center; padding: 40px; }
+.empty h2 { margin: 10px 0 2px; font-size: 17px; font-weight: 600; color: var(--ui-text); }
+.empty p { margin: 2px 0; }
+.toasts { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 940; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: min(560px, 90vw); padding: 8px 8px 8px 14px; border-radius: var(--ui-r-l);
+  background: var(--ui-text); color: var(--ui-bg); box-shadow: var(--ui-shadow-3); font-size: 13px; cursor: pointer; }
+.toast.err { background: var(--ui-danger); color: #fff; }
+.toast.offer { cursor: default; }
+.toast .act { border: 0; border-radius: var(--ui-r-s); background: var(--ui-accent); color: var(--ui-on-accent); padding: 4px 10px; cursor: pointer; font: inherit; font-weight: 500; white-space: nowrap; }
+.toast .act { border: 1px solid currentColor; background: none; color: inherit; border-radius: var(--ui-r-s); padding: 2px 10px; cursor: pointer; font: inherit; white-space: nowrap; }
+.toast .act:hover { background: rgba(255,255,255,.15); }
+.toast .x { width: 24px; height: 24px; color: inherit; opacity: .7; }
+.toast .x:hover { background: rgba(255,255,255,.15); color: inherit; opacity: 1; }
+.toast-enter-active, .toast-leave-active { transition: opacity var(--ui-med), transform var(--ui-med); }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(8px); }
+.which { position: fixed; bottom: 40px; right: 20px; z-index: 950; background: var(--ui-raised); border-radius: var(--ui-r-l);
+  box-shadow: var(--ui-shadow-2); padding: 10px 12px; font-size: 13px; min-width: 220px; animation: sd-pop var(--ui-med); }
+.which-head { color: var(--ui-muted); font-size: 12px; margin-bottom: 6px; }
+.which-row { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
+</style>

@@ -1,0 +1,16 @@
+SuperDoc
+Copyright 2026 Tim Jeske
+
+Lizenziert unter der Apache License, Version 2.0 (siehe LICENSE).
+
+Enthaltene Software von Dritten (im gebauten Frontend, unverändert):
+
+- elkjs (Eclipse Layout Kernel), Eclipse Public License 2.0
+  https://github.com/kieler/elkjs
+- Inter, SIL Open Font License 1.1 (über @fontsource-variable/inter)
+  https://github.com/rsms/inter
+- JetBrains Mono, SIL Open Font License 1.1 (über @fontsource-variable/jetbrains-mono)
+  https://github.com/JetBrains/JetBrainsMono
+
+Alle weiteren Abhängigkeiten stehen unter MIT-, ISC-, BSD- oder Apache-2.0-Lizenzen; ihre Lizenztexte
+liegen den jeweiligen Paketen bei.

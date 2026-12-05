@@ -1,0 +1,11 @@
+# Eigener Graph-Typ: Kästen, Pfeile, Tags
+name: abhaengigkeiten
+title: Abhängigkeiten
+description: Welcher Dienst braucht welchen
+direction: lr
+node: { color: system, shape: rounded }
+tags:
+  kritisch: { label: Kritisch, color: danger, badge: "kritisch" }
+arrows:
+  "->": { label: braucht }
+  "..>": { label: optional, dashed: true, end: triangle-open }

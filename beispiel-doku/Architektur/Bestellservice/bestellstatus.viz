@@ -1,0 +1,8 @@
+<flow id="status">
+  Neu [start] -> Bezahlt: Zahlung bestätigt
+  Bezahlt -> Kommissioniert: Lager meldet fertig
+  Kommissioniert -> Versendet: Paket übergeben
+  Versendet -> Zugestellt [ende]
+  Neu -> Storniert [fehler]: Zahlung abgelehnt
+  Bezahlt --> Storniert: Kundin storniert
+</flow>

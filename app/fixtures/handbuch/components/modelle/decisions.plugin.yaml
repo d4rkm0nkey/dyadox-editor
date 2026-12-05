@@ -1,0 +1,11 @@
+# Entscheidungstabelle: Bedingungen und Ergebnisse, geprüft auf Lücken und Widersprüche.
+# Das Verhalten ist eingebaut; hier lassen sich Texte, Beispiel und Aussehen ändern.
+extends: decisions
+title: Entscheidungstabelle
+icon: decisions
+description: Geschäftsregeln als Tabelle aus Bedingungen und Ergebnissen, geprüft auf Lücken und Widersprüche
+useWhen: Regeln festhalten, die Fachbereich und Entwicklung gleich lesen sollen, z. B. Versandkosten, Rabatte oder Freigaben.
+
+# Klassen: th.out / td.out (Ergebnisse), tr.hit (Regel mit Befund), .fx (Befunde: .konflikt, .doppelt, .luecke)
+css: |
+  /* z. B. th.out { background: #eef; } */

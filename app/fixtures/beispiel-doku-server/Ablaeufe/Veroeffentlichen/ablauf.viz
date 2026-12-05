@@ -1,0 +1,28 @@
+<sequence numbered="ja">
+  CI-Pipeline [extern]: superdoc publish
+  PublishEndpoint: POST /api/v1/publish
+  PackageReader
+  SpaceDirectory: Spaces, Policies
+  DbContentStore
+  PostgreSQL [db]
+  OutboxWorker: LISTEN superdoc_outbox
+
+  CI-Pipeline -> PublishEndpoint: manifest + package, Bearer sdp_…
+  PublishEndpoint -> PostgreSQL: Token-Hash suchen, Space des Tokens
+  note PublishEndpoint: manifest.space ≠ Token-Space → 403
+  PublishEndpoint -> PostgreSQL: gleicher Quell-Commit schon da? → Unchanged
+  PublishEndpoint -> PackageReader: Paket im Speicher lesen
+  PackageReader -> PackageReader: Pfade, Endungen, Größen, Prüfsumme, Hashes
+  PublishEndpoint -> SpaceDirectory: superdoc.yml prüfen
+  PublishEndpoint -> DbContentStore: ReplaceAllAsync(dateien)
+  note DbContentStore: eine Transaktion, Space-Zeile FOR UPDATE
+  DbContentStore -> PostgreSQL: Blobs, Files, ChangeSet, Revisionen
+  DbContentStore -> PostgreSQL: superdoc.yml anwenden, Publication, Audit, Outbox
+  DbContentStore -> PostgreSQL: COMMIT, NOTIFY
+  PublishEndpoint -> CI-Pipeline: 200 Published, URL
+
+  == im Hintergrund ==
+  PostgreSQL --> OutboxWorker: NOTIFY
+  OutboxWorker -> PostgreSQL: Pages und Links je geändertem Pfad
+  note OutboxWorker: SSE an Browser, die den Space sehen
+</sequence>

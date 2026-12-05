@@ -1,0 +1,20 @@
+<c4-container id="verteilung" direction="tb">
+  Browser [person]
+  CI-Runner [extern]
+  Identity-Provider [extern]
+
+  Firmennetz:
+    Reverse Proxy [extern]: nginx, Traefik · TLS, eigenes Zertifikat
+    superdoc-server: Docker · aspnet:11.0 chiseled · Port 8080 · ohne Zustand
+    PostgreSQL [db]: ab 16 · vom Kunden betrieben oder mitgeliefert
+    Sicherung [job]: pg_dump oder Sicherung des DB-Teams
+    Monitoring [extern]: Prometheus, Grafana, Loki
+    Reverse Proxy -> superdoc-server: HTTP, SSE, WebSocket, X-Forwarded-*
+    superdoc-server -> PostgreSQL: Npgsql, TLS
+    Sicherung -> PostgreSQL: nachts
+    Monitoring -> superdoc-server: /metrics, /health/ready
+
+  Browser -> Reverse Proxy: HTTPS
+  CI-Runner -> Reverse Proxy: HTTPS, publish
+  superdoc-server -> Identity-Provider: OIDC
+</c4-container>

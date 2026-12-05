@@ -1,0 +1,172 @@
+// Basic CodeMirror setup for all text editors of the app.
+import { EditorView, keymap, highlightActiveLine, drawSelection, placeholder as ph } from '@codemirror/view';
+import { EditorState, Compartment, Prec, type Extension } from '@codemirror/state';
+import { acceptCompletion } from '@codemirror/autocomplete';
+import { watch } from 'vue';
+import { vimSettings } from '../core/commands';
+import { vimExtension } from './vim';
+import { lineNumbersFor, type NumbersKind } from './lineNumbers';
+import { getSetting } from '../core/settings';
+import { defaultKeymap, indentWithTab } from '@codemirror/commands';
+import { syntaxHighlighting, HighlightStyle, indentOnInput, bracketMatching } from '@codemirror/language';
+import { tags as t } from '@lezer/highlight';
+import { html } from '@codemirror/lang-html';
+import { css } from '@codemirror/lang-css';
+import { javascript } from '@codemirror/lang-javascript';
+import { markdown } from '@codemirror/lang-markdown';
+import { htmlBlocks } from './htmlBlocks';
+import { yaml } from '@codemirror/lang-yaml';
+import { codeLanguageWrap } from '../core/codeHighlight';
+
+export const highlight = HighlightStyle.define([
+  { tag: t.heading, fontWeight: '700' },
+  { tag: t.strong, fontWeight: '700' },
+  { tag: t.emphasis, fontStyle: 'italic' },
+  { tag: t.link, color: 'var(--ui-accent)' },
+  { tag: t.url, color: 'var(--ui-muted)' },
+  { tag: [t.keyword, t.tagName], color: 'var(--code-tag)' },
+  { tag: [t.attributeName, t.propertyName], color: 'var(--code-attr)' },
+  { tag: [t.string, t.attributeValue], color: 'var(--code-string)' },
+  { tag: [t.comment, t.meta], color: 'var(--ui-muted)', fontStyle: 'italic' },
+  { tag: [t.number, t.bool, t.atom], color: 'var(--code-number)' },
+  { tag: t.monospace, fontFamily: 'var(--doc-font-mono)' },
+  { tag: t.processingInstruction, color: 'var(--ui-muted)' },
+  // Code in code blocks (all languages, see core/codeHighlight.ts); same colors as theme/doc.css
+  { tag: [t.controlKeyword, t.definitionKeyword, t.moduleKeyword, t.operatorKeyword, t.modifier, t.self], color: 'var(--code-tag)' },
+  { tag: [t.typeName, t.className, t.namespace, t.macroName], color: 'var(--code-attr)' },
+  { tag: [t.function(t.variableName), t.function(t.propertyName), t.definition(t.function(t.variableName))], color: 'var(--ui-accent)' },
+  { tag: [t.regexp, t.escape, t.special(t.string)], color: 'var(--code-string)' },
+  { tag: [t.null, t.literal], color: 'var(--code-number)' },
+  { tag: t.inserted, color: 'var(--ui-success)' },
+  { tag: t.deleted, color: 'var(--ui-danger)' },
+  { tag: t.changed, color: 'var(--ui-warn)' },
+  { tag: t.invalid, color: 'var(--ui-danger)' },
+]);
+
+export const baseTheme = EditorView.theme({
+  '&': { height: '100%', fontSize: '13.5px', backgroundColor: 'var(--ui-editor-bg)', color: 'var(--ui-text)' },
+  // No ligatures: in code "->" should look the way it was typed
+  '.cm-scroller': { fontFamily: 'var(--doc-font-mono)', lineHeight: '1.6', fontVariantLigatures: 'none' },
+  '.cm-content': { caretColor: 'var(--ui-accent)', padding: '10px 0' },
+  '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--ui-muted)', border: 'none' },
+  '.cm-activeLine': { backgroundColor: 'var(--ui-active-line)' },
+  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--ui-text)' },
+  '&.cm-focused': { outline: 'none' },
+  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'var(--ui-selection) !important' },
+  '.cm-cursor': { borderLeftColor: 'var(--ui-accent)' },
+  // Autocompletion in app colors (otherwise light text on light background in dark mode)
+  '.cm-tooltip.cm-tooltip-autocomplete, .cm-tooltip.cm-completionInfo': {
+    backgroundColor: 'var(--ui-raised)', color: 'var(--ui-text)', border: 'none',
+    borderRadius: '10px', boxShadow: 'var(--ui-shadow-2)', overflow: 'hidden', padding: '4px',
+  },
+  '.cm-tooltip-autocomplete > ul': { fontFamily: 'var(--ui-font)', fontSize: '13px', maxHeight: '18em' },
+  '.cm-tooltip-autocomplete > ul > li': { padding: '4px 8px !important', color: 'var(--ui-text)', borderRadius: '6px' },
+  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--ui-active)', color: 'var(--ui-text)' },
+  '.cm-completionDetail': { color: 'var(--ui-muted)', marginLeft: '8px' },
+  '.cm-tooltip-autocomplete > ul > li[aria-selected] .cm-completionDetail': { color: 'var(--ui-muted)' },
+  '.cm-completionMatchedText': { textDecoration: 'none', fontWeight: '700', color: 'var(--ui-accent)' },
+  'li[aria-selected] .cm-completionMatchedText': { color: 'var(--ui-accent)' },
+  '.cm-completionInfo': { padding: '6px 10px', whiteSpace: 'pre-wrap', fontSize: '12.5px', maxWidth: '420px' },
+});
+
+export type Lang = 'html' | 'css' | 'js' | 'md' | 'text' | 'json' | 'yaml';
+
+export function langExt(lang: Lang): Extension {
+  switch (lang) {
+    case 'html': return html({ autoCloseTags: true, selfClosingTags: false });
+    case 'css': return css();
+    case 'js': case 'json': return javascript();
+    // Fenced code with highlighting per language (parsers are loaded on demand)
+    case 'md': return markdown({ extensions: [codeLanguageWrap, htmlBlocks] });
+    case 'yaml': return yaml();
+    default: return [];
+  }
+}
+
+export interface CodeEditorOptions {
+  parent: HTMLElement;
+  doc: string;
+  lang: Lang;
+  onChange?(doc: string): void;
+  /** false: never; 'page': as the setting editor.lineNumbers says (Markdown); default: always (code) */
+  lineNumbers?: false | 'page';
+  placeholder?: string;
+  extensions?: Extension[];
+}
+
+// Vim mode (docs/19-vim-modus.md): toggleable in all open editors
+const vimMode = new Compartment();
+const openViews = new Set<EditorView>();
+watch(() => vimSettings.on, () => {
+  for (const v of openViews) v.dispatch({ effects: vimMode.reconfigure(vimExtension()) });
+});
+
+// Line numbers (lineNumbers.ts): kind per editor; a page hides them in read mode
+const numbers = new Compartment();
+const numbersOf = new WeakMap<EditorView, { kind: NumbersKind; hidden: boolean }>();
+const numbersExt = (v: EditorView) => { const n = numbersOf.get(v)!; return lineNumbersFor(n.kind, n.hidden); };
+watch(() => getSetting('editor.lineNumbers'), () => {
+  for (const v of openViews) v.dispatch({ effects: numbers.reconfigure(numbersExt(v)) });
+});
+/** Shows or hides the line numbers of an editor (the page in read mode). */
+export function setLineNumbersHidden(view: EditorView, hidden: boolean) {
+  const n = numbersOf.get(view);
+  if (!n || n.hidden === hidden) return;
+  n.hidden = hidden;
+  view.dispatch({ effects: numbers.reconfigure(numbersExt(view)) });
+}
+
+/** A plain code editor; `set()` applies external changes without the cursor jumping. */
+export function codeEditor(o: CodeEditorOptions) {
+  let silent = false;
+  const kind: NumbersKind = o.lineNumbers === false ? 'none' : o.lineNumbers === 'page' ? 'page' : 'code';
+  const view = new EditorView({
+    parent: o.parent,
+    state: EditorState.create({
+      doc: o.doc,
+      extensions: [
+        // must come before all other key bindings
+        vimMode.of(vimExtension()),
+        numbers.of(lineNumbersFor(kind)),
+        drawSelection(),
+        highlightActiveLine(),
+        indentOnInput(),
+        bracketMatching(),
+        EditorView.lineWrapping,
+        // Tab accepts an open suggestion (like Enter, as in VS Code); without a suggestion list it indents
+        Prec.high(keymap.of([{ key: 'Tab', run: acceptCompletion }])),
+        keymap.of([...defaultKeymap, indentWithTab]),
+        syntaxHighlighting(highlight),
+        baseTheme,
+        langExt(o.lang),
+        o.placeholder ? ph(o.placeholder) : [],
+        EditorView.updateListener.of((u) => {
+          if (u.docChanged && !silent) o.onChange?.(u.state.doc.toString());
+        }),
+        ...(o.extensions ?? []),
+      ],
+    }),
+  });
+  openViews.add(view);
+  numbersOf.set(view, { kind, hidden: false });
+  return {
+    view,
+    set(doc: string) {
+      const cur = view.state.doc.toString();
+      if (cur === doc) return;
+      silent = true;
+      view.dispatch({ changes: minimalChange(cur, doc) });
+      silent = false;
+    },
+    destroy() { openViews.delete(view); view.destroy(); },
+  };
+}
+
+export function minimalChange(a: string, b: string) {
+  let p = 0;
+  const max = Math.min(a.length, b.length);
+  while (p < max && a.charCodeAt(p) === b.charCodeAt(p)) p++;
+  let s = 0;
+  while (s < max - p && a.charCodeAt(a.length - 1 - s) === b.charCodeAt(b.length - 1 - s)) s++;
+  return { from: p, to: a.length - s, insert: b.slice(p, b.length - s) };
+}

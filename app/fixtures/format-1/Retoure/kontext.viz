@@ -1,0 +1,7 @@
+<c4-container id="kontext">
+  Retourenportal [web]: Anmeldung
+  Retouren-API [api]: Regeln und Status
+  Datenbank [db]
+  Retourenportal -> Retouren-API: REST
+  Retouren-API -> Datenbank: SQL
+</c4-container>

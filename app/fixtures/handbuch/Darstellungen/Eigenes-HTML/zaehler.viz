@@ -1,0 +1,21 @@
+<div class="zaehler">
+  <button class="knopf">Klick mich</button>
+  <span class="stand">0 Klicks</span>
+</div>
+
+<style>
+.zaehler { display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+  background: var(--doc-surface); border-radius: var(--doc-radius); }
+.knopf { font: inherit; padding: 6px 14px; border-radius: var(--doc-radius); border: 0; cursor: pointer;
+  background: var(--doc-primary); color: var(--doc-on-primary); }
+.stand { color: var(--doc-muted); font-variant-numeric: tabular-nums; }
+</style>
+
+<script>
+  let n = 0;
+  const stand = document.querySelector('.stand');
+  document.querySelector('.knopf').addEventListener('click', () => {
+    n++;
+    stand.textContent = n + (n === 1 ? ' Klick' : ' Klicks');
+  });
+</script>

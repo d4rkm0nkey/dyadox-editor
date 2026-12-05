@@ -1,0 +1,26 @@
+<sequence numbered="ja">
+  Skript [extern]: z. B. Pipeline, die eine Seite erzeugt
+  ContentEndpoints: PUT /api/spaces/{space}/file
+  AccessResolver
+  DbContentStore
+  LiveDocCache
+  PostgreSQL [db]
+  LiveHub: WebSocket an offene Browser
+
+  Skript -> ContentEndpoints: Text, If-Match: "sha256-A"
+  ContentEndpoints -> AccessResolver: Rolle ≥ Bearbeiten?
+  ContentEndpoints -> DbContentStore: WriteAsync(path, text, ifMatch)
+  DbContentStore -> LiveDocCache: aktueller Text und HeadVersion n
+  note DbContentStore: Hash des aktuellen Textes = A? Sonst 409
+  DbContentStore -> DbContentStore: TextChanges.Diff(alt, neu) = Schritt
+  DbContentStore -> PostgreSQL: UPDATE Files SET HeadVersion = n+1 WHERE HeadVersion = n
+  DbContentStore -> PostgreSQL: INSERT DocSteps (clientId api), NOTIFY superdoc_live, COMMIT
+  ContentEndpoints -> Skript: 200, ETag: "sha256-B"
+  PostgreSQL --> LiveHub: NOTIFY
+  LiveHub -> LiveHub: Schritt an alle Abos der Datei
+  note PostgreSQL: Blob, Revision und Outbox schreibt der CheckpointWorker nach 3 s
+
+  == Konflikt ==
+  Skript -> ContentEndpoints: If-Match: "sha256-A", Text ist inzwischen C
+  ContentEndpoints -> Skript: 409 edit-conflict, letzte Änderung von Cem
+</sequence>

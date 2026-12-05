@@ -1,0 +1,11 @@
+<flow id="zustaende" direction="lr">
+  Seite geöffnet [start] -> Synchron: opened, Version n
+  Synchron -> Eigene Schritte offen: tippen
+  Eigene Schritte offen -> Wartet auf Bestätigung: push auf Version n
+  Wartet auf Bestätigung -> Synchron: eigene Schritte kommen in steps zurück
+  Wartet auf Bestätigung -> Abgleichen: behind
+  Abgleichen -> Eigene Schritte offen: fremde Schritte anwenden, eigene verschieben
+  Wartet auf Bestätigung -> Getrennt [fehler]: Verbindung weg
+  Getrennt -> Abgleichen: wieder verbunden, open mit since
+  Getrennt -> Neu geladen [ende]: über 24 h, eigene Änderungen als Diff anbieten
+</flow>

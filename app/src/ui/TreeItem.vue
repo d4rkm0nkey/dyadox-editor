@@ -1,0 +1,284 @@
+<script setup lang="ts">
+import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import type { TreeNode } from '../core/tree';
+import { nav, openFile } from './nav';
+import { createFile, hasFile } from '../core/store';
+import { isAttachment } from '../core/media';
+import { stem } from '../core/paths';
+import { moveNode } from './treeActions';
+import { askPrint, targetOf } from './print';
+import { TREE_KEY, type RowApi } from './treeContext';
+import { shortcut } from '../core/commands';
+import Icon from './Icon.vue';
+import { usagesOf } from '../core/usageIndex';
+import { specFileName } from '../core/typePaths';
+import { state } from '../core/store';
+import { isTemplateFile } from '../core/templates';
+import { t } from '../core/i18n';
+
+const props = defineProps<{ node: TreeNode; depth: number; expanded: Set<string>; current: string; referenced: Set<string>; currentPage: string; toggledElements: Set<string> }>();
+const ctx = inject(TREE_KEY)!;
+
+// Page elements slide out only on request: double click on the page, click on the counter or ".".
+// Open/closed is controlled by the tree (FileTree.vue) via toggledElements.
+const elements = computed(() => props.node.elements ?? []);
+const showElements = computed(() => elements.value.length > 0 && props.toggledElements.has(props.node.key));
+/** View without an embedding, or attachment in the page folder that nothing links to */
+const isUnused = (n: TreeNode) => !!n.file && (n.kind === 'viz' || (n.kind === 'file' && isAttachment(n.file, hasFile))) && !props.referenced.has(n.file);
+const unreferencedCount = computed(() => elements.value.filter(isUnused).length);
+function toggleElements() {
+  if (props.toggledElements.has(props.node.key)) props.toggledElements.delete(props.node.key);
+  else props.toggledElements.add(props.node.key);
+}
+
+/** Diagram type: how often it occurs in the documentation */
+const usageCount = computed(() => {
+  if (props.node.special !== 'type' || !props.node.file) return null;
+  void state.version;
+  return usagesOf(specFileName(props.node.file)).length;
+});
+const usageTitle = computed(() => usageCount.value === 0 ? t('ui.treeUsageNone')
+  : t('ui.treeUsages', { n: usageCount.value ?? 0 }));
+
+const open = computed(() => props.expanded.has(props.node.key));
+const hasChildren = computed(() => props.node.children.length > 0);
+const selected = computed(() => !!props.node.file && props.node.file === props.current);
+const unreferenced = computed(() => isUnused(props.node));
+const menu = ref(false);
+const menuEl = ref<HTMLElement | null>(null);
+const rowEl = ref<HTMLElement | null>(null);
+const dropHover = ref(false);
+
+const icon = computed(() => {
+  if (props.node.icon) return props.node.icon;
+  switch (props.node.kind) {
+    case 'page': return 'file-text';
+    case 'folder': return 'folder';
+    case 'viz': return 'chart';
+    default: return /\.(svg|png|jpe?g|gif|webp)$/i.test(props.node.name) ? 'image' : 'paperclip';
+  }
+});
+
+function toggle() {
+  if (open.value) props.expanded.delete(props.node.key);
+  else props.expanded.add(props.node.key);
+}
+
+function click() {
+  if (props.node.file) openFile(props.node.file);
+  else toggle();
+}
+
+function action(kind: string) {
+  closeMenu(false);
+  if (kind === 'toPage') return toPage();
+  nav.dialog = { kind, node: props.node };
+  if (!open.value && (kind === 'newPage' || kind === 'newViz' || kind === 'newFolder')) props.expanded.add(props.node.key);
+}
+
+/** As PDF / print: page (with the choice "with subpages") or whole folder */
+function printNode() {
+  closeMenu(false);
+  askPrint(targetOf(props.node));
+}
+
+async function toPage() {
+  const d = props.node.dir!;
+  const p = d + '.md';
+  await createFile(p, `# ${stem(d + '.md')}\n\n`);
+  openFile(p);
+}
+
+function dragStart(e: DragEvent) {
+  e.dataTransfer!.setData('application/x-sd-node', JSON.stringify({ ...props.node, children: [] }));
+  e.dataTransfer!.effectAllowed = 'move';
+}
+
+async function drop(e: DragEvent) {
+  dropHover.value = false;
+  const data = e.dataTransfer?.getData('application/x-sd-node');
+  if (!data) return;
+  const n = JSON.parse(data) as TreeNode;
+  if (n.key === props.node.key) return;
+  if (await moveNode(n, props.node)) props.expanded.add(props.node.key);
+}
+
+/** Are there page templates (templates/)? Then offer "New page from template …". */
+const hasTemplates = computed(() => state.files.some((f) => f.type === 'file' && isTemplateFile(f.path)));
+const canHaveChildren = computed(() => !props.node.special && (props.node.kind === 'page' || props.node.kind === 'folder'));
+
+// --- Keyboard: menu ----------------------------------------------------------------------------
+async function openMenu() {
+  menu.value = true;
+  await nextTick();
+  menuEl.value?.querySelector<HTMLElement>('button')?.focus();
+}
+function closeMenu(refocus: boolean) {
+  menu.value = false;
+  if (refocus) rowEl.value?.focus();
+}
+function onMenuKey(e: KeyboardEvent) {
+  const btns = [...(menuEl.value?.querySelectorAll<HTMLElement>('button') ?? [])];
+  const i = btns.indexOf(document.activeElement as HTMLElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    e.stopPropagation();
+    const d = e.key === 'ArrowDown' ? 1 : -1;
+    btns[(i + d + btns.length) % btns.length]?.focus();
+  } else if (e.key === 'Home' || e.key === 'End') {
+    e.preventDefault();
+    e.stopPropagation();
+    (e.key === 'Home' ? btns[0] : btns[btns.length - 1])?.focus();
+  } else if (e.key === 'Escape' || e.key === 'Tab') {
+    e.preventDefault();
+    e.stopPropagation();
+    closeMenu(true);
+  }
+}
+function onMenuFocusOut(e: FocusEvent) {
+  if (!menuEl.value?.contains(e.relatedTarget as Node)) menu.value = false;
+}
+
+// --- Keyboard: register with the tree ----------------------------------------------------------
+const api: RowApi = {
+  get node() { return props.node; },
+  isOpen: () => open.value,
+  hasChildren: () => hasChildren.value,
+  toggle,
+  hasElements: () => elements.value.length > 0,
+  elementsShown: () => showElements.value,
+  toggleElements,
+  action,
+  openMenu,
+};
+watch(() => props.node.key, (k, old) => {
+  if (old) ctx.unregister(old, api);
+  ctx.register(k, api);
+}, { immediate: true });
+onBeforeUnmount(() => ctx.unregister(props.node.key, api));
+
+const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide' : 'ui.treeElementsShow', { n: elements.value.length, key: shortcut('tree.elements') })
+  + (unreferencedCount.value ? ` – ${t('ui.treeElementsUnused', { n: unreferencedCount.value })}` : ''));
+</script>
+
+<template>
+  <div class="item">
+    <div
+      ref="rowEl"
+      class="row"
+      role="treeitem"
+      :data-key="node.key"
+      :data-name="node.name"
+      :tabindex="ctx.focusKey.value === node.key ? 0 : -1"
+      :aria-level="depth + 1"
+      :aria-expanded="hasChildren ? open : undefined"
+      :aria-selected="selected"
+      :class="{ sel: selected, dim: unreferenced, drop: dropHover, cut: ctx.cutKey.value === node.key }"
+      :style="{ paddingLeft: `${4 + depth * 16}px` }"
+      draggable="true"
+      @focus="ctx.setFocus(node.key)"
+      @dragstart="dragStart"
+      @dragover.prevent="canHaveChildren && (dropHover = true)"
+      @dragleave="dropHover = false"
+      @drop.prevent.stop="drop"
+      @click="click"
+      @dblclick="elements.length && toggleElements()"
+      @contextmenu.prevent="openMenu"
+    >
+      <span class="chev" :class="{ open, hidden: !hasChildren }" @click.stop="toggle"><Icon name="chevron-right" :size="13" /></span>
+      <span class="ic"><Icon :name="icon" /></span>
+      <span class="name" :title="unreferenced && node.kind === 'file' ? t('ui.treeAttachmentUnused') : undefined">{{ node.name }}</span>
+      <span v-if="unreferenced && node.kind === 'viz'" class="tag" :title="t('ui.treeVizUnusedTitle')">{{ t('ui.treeVizUnused') }}</span>
+      <span v-if="node.warn" class="warn" :title="node.warn"><Icon name="warn" :size="14" /></span>
+      <button v-if="elements.length" class="els-count" tabindex="-1" :class="{ on: showElements, dot: unreferencedCount > 0 }"
+        :title="elementsTitle" @click.stop="toggleElements">{{ elements.length }}</button>
+      <button v-if="usageCount !== null" class="els-count" :class="{ zero: usageCount === 0 }" tabindex="-1" :title="usageTitle" @click.stop="click">{{ usageCount }}</button>
+      <button class="more" tabindex="-1" :title="t('ui.treeActions', { key: shortcut('tree.menu') })" @click.stop="menu ? closeMenu(false) : openMenu()"><Icon name="more" :size="15" /></button>
+    </div>
+    <div v-if="menu" ref="menuEl" class="menu" role="menu" :style="{ marginLeft: `${4 + depth * 16}px` }"
+      @mouseleave="menu = false" @keydown="onMenuKey" @focusout="onMenuFocusOut">
+      <template v-if="node.special === 'templates'">
+        <button role="menuitem" @click="action('newPage')"><span><Icon name="file-plus" />{{ t('ui.dialogNewTemplate') }}</span></button>
+      </template>
+      <template v-else-if="node.special === 'types'">
+        <button role="menuitem" @click="action('newType')"><span><Icon name="blocks" />{{ t('ui.dialogNewType') }}</span></button>
+      </template>
+      <template v-else-if="node.special === 'type'">
+        <button role="menuitem" class="danger" @click="action('delete')"><span><Icon name="trash" />{{ t('common.delete') }}</span> <kbd>{{ shortcut('tree.delete') }}</kbd></button>
+      </template>
+      <template v-else-if="canHaveChildren">
+        <button role="menuitem" @click="action('newPage')"><span><Icon name="file-plus" />{{ node.kind === 'page' ? t('ui.treeNewSubpage') : t('ui.dialogNewPage') }}</span> <kbd>{{ shortcut('tree.newPage') }}</kbd></button>
+        <button role="menuitem" @click="action('newViz')"><span><Icon name="chart" />{{ t('ui.dialogNewViz') }}</span> <kbd>{{ shortcut('tree.newViz') }}</kbd></button>
+        <button v-if="hasTemplates" role="menuitem" @click="action('fromTemplate')"><span><Icon name="file-plus" />{{ t('ui.treeFromTemplate') }}</span></button>
+        <button role="menuitem" @click="action('newFolder')"><span><Icon name="folder-plus" />{{ t('ui.dialogNewFolder') }}</span> <kbd>{{ shortcut('tree.newFolder') }}</kbd></button>
+        <button v-if="node.kind === 'folder'" role="menuitem" @click="action('toPage')"><span><Icon name="file-text" />{{ t('ui.treeToPage') }}</span></button>
+        <hr />
+      </template>
+      <template v-if="!node.special">
+        <button v-if="canHaveChildren" role="menuitem" @click="printNode"><span><Icon name="printer" />{{ t('ui.treeAsPdf') }}</span></button>
+        <button role="menuitem" @click="action('rename')"><span><Icon name="rename" />{{ t('common.rename') }}</span> <kbd>{{ shortcut('tree.rename') }}</kbd></button>
+        <button role="menuitem" class="danger" @click="action('delete')"><span><Icon name="trash" />{{ t('common.delete') }}</span> <kbd>{{ shortcut('tree.delete') }}</kbd></button>
+      </template>
+    </div>
+    <Transition name="els">
+      <div v-if="showElements" class="els" role="group">
+        <div class="els-inner" :style="{ marginLeft: `${22 + depth * 16}px` }">
+          <TreeItem v-for="c in elements" :key="c.key" :node="c" :depth="0" :expanded="expanded" :current="current" :referenced="referenced" :current-page="currentPage" :toggled-elements="toggledElements" />
+        </div>
+      </div>
+    </Transition>
+    <div v-if="open && hasChildren" role="group">
+      <TreeItem v-for="c in node.children" :key="c.key" :node="c" :depth="depth + 1" :expanded="expanded" :current="current" :referenced="referenced" :current-page="currentPage" :toggled-elements="toggledElements" />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.row { display: flex; align-items: center; gap: 6px; height: 30px; padding-right: 4px; border-radius: var(--ui-r-s); cursor: pointer; user-select: none;
+  position: relative; color: var(--ui-text); transition: background var(--ui-fast); }
+.row:hover { background: var(--ui-hover); }
+.row.sel { background: var(--ui-active); font-weight: 500; }
+.row.sel .ic { color: var(--ui-accent); }
+.row.dim .name { opacity: .55; }
+.row.drop { outline: 2px dashed var(--ui-accent); outline-offset: -2px; }
+.chev { width: 14px; display: grid; place-items: center; color: var(--ui-faint); transition: transform var(--ui-fast); flex: none; }
+.chev.open { transform: rotate(90deg); }
+.chev.hidden { visibility: hidden; }
+.ic { display: grid; place-items: center; color: var(--ui-faint); flex: none; }
+.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.tag { font-size: 10.5px; color: var(--ui-warn); background: color-mix(in srgb, var(--ui-warn) 10%, transparent); border-radius: 99px; padding: 0 6px;
+  white-space: nowrap; font-weight: 500; }
+.warn { color: var(--ui-warn); display: grid; place-items: center; }
+.more { border: 0; background: none; opacity: 0; cursor: pointer; padding: 0; width: 22px; height: 22px; border-radius: 5px; display: grid; place-items: center;
+  color: var(--ui-muted); transition: opacity var(--ui-fast), background var(--ui-fast); }
+.row:hover .more, .row:focus-visible .more { opacity: 1; }
+.row:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+.row.cut { opacity: .5; outline: 1px dashed var(--ui-muted); outline-offset: -1px; }
+.more:hover { background: var(--ui-border-strong); color: var(--ui-text); }
+.els-count { border: 0; background: none; font-size: 11.5px; color: var(--ui-faint); padding: 0 6px; height: 20px; border-radius: 99px; cursor: pointer;
+  white-space: nowrap; position: relative; font-weight: 500; font-variant-numeric: tabular-nums; }
+.els-count:hover { background: var(--ui-border-strong); color: var(--ui-text); }
+.els-count.zero { opacity: .55; }
+.els-count.on { color: var(--ui-accent); background: var(--ui-active); }
+.els-count.dot::after { content: ''; position: absolute; top: 1px; right: 1px; width: 5px; height: 5px; border-radius: 50%; background: var(--ui-warn); }
+/* Page elements: own, slightly smaller group with a line on the left; expands animated */
+.els { display: grid; grid-template-rows: 1fr; }
+.els-inner { min-height: 0; overflow: hidden; border-left: 1px solid var(--ui-border-strong); padding-left: 4px; margin-top: 1px; margin-bottom: 3px; font-size: 13px; }
+.els-enter-active, .els-leave-active { transition: grid-template-rows .2s ease, opacity .2s ease; }
+.els-enter-active .els-inner, .els-leave-active .els-inner { transition: transform .2s ease; }
+.els-enter-from, .els-leave-to { grid-template-rows: 0fr; opacity: 0; }
+.els-enter-from .els-inner, .els-leave-to .els-inner { transform: translateY(-6px); }
+@media (prefers-reduced-motion: reduce) { .els-enter-active, .els-leave-active, .els-enter-active .els-inner, .els-leave-active .els-inner { transition: none; } }
+.menu { display: flex; flex-direction: column; background: var(--ui-raised); border-radius: var(--ui-r-l); padding: 4px; margin: 2px 2px 6px;
+  box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-med); position: relative; z-index: 5; }
+.menu button { border: 0; background: none; text-align: left; padding: 6px 8px; border-radius: var(--ui-r-s); cursor: pointer; font-size: 13px;
+  display: flex; justify-content: space-between; gap: 16px; align-items: center; white-space: nowrap; }
+.menu button > span { display: inline-flex; align-items: center; gap: 8px; }
+.menu button .sd-icon { color: var(--ui-muted); }
+.menu button:focus-visible { background: var(--ui-active); outline: none; }
+.menu kbd:empty { display: none; }
+.menu kbd { font-size: 10.5px; background: none; color: var(--ui-faint); }
+.menu button:hover { background: var(--ui-hover); }
+.menu .danger, .menu .danger .sd-icon { color: var(--ui-danger); }
+.menu hr { border: 0; border-top: 1px solid var(--ui-border); margin: 4px 0; width: 100%; }
+</style>

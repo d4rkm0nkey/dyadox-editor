@@ -1,0 +1,62 @@
+// Custom icons for diagram types in the style of Lucide: 24×24, strokes only (currentColor), round caps.
+// Each icon is a tiny picture of the diagram itself. Icon.vue sets the stroke width (as with Lucide).
+// Name = name of the diagram type, so that "icon: erd" in a *.plugin.yaml simply fits.
+
+const DOT = 'fill="currentColor" stroke="none"';
+
+export const DIAGRAM_ICONS: Record<string, string> = {
+  // Person and system, connected
+  'c4-context': '<circle cx="6" cy="7" r="2.5"/><path d="M2 15a4 4 0 0 1 8 0"/><rect x="13" y="8" width="9" height="8" rx="2"/><path d="M10 12h3"/>',
+  // System boundary with two containers
+  'c4-container': '<rect x="2" y="3" width="20" height="18" rx="2" stroke-dasharray="3 2.5"/><rect x="5" y="7" width="6" height="5" rx="1"/><rect x="13" y="12" width="6" height="5" rx="1"/><path d="M11 9.5h2.5v2.5"/>',
+  // UML component with two tabs
+  'c4-component': '<rect x="7" y="3" width="14" height="18" rx="2"/><rect x="4" y="7" width="6" height="3" rx="1"/><rect x="4" y="14" width="6" height="3" rx="1"/>',
+  // Server stack
+  deployment: '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01M12 10v4"/>',
+  // Producer → Topic → Consumer
+  messaging: '<rect x="2" y="9" width="5" height="6" rx="1"/><rect x="9.5" y="7" width="5" height="10" rx="2.5"/><rect x="17" y="9" width="5" height="6" rx="1"/><path d="M7 12h2.5M14.5 12H17"/>',
+  // Two bounded contexts with a relationship
+  'context-map': '<circle cx="7" cy="8" r="5"/><circle cx="17" cy="16" r="5"/><path d="M10.5 11.5l3 1"/>',
+  // UML class: name, attributes, methods
+  classes: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M8 6h8M7 12h6M7 18h8"/>',
+  // Two tables with crow's foot
+  erd: '<rect x="2" y="3" width="9" height="7" rx="1"/><path d="M2 6h9"/><rect x="13" y="14" width="9" height="7" rx="1"/><path d="M13 17h9M6.5 10v7.5H13M10 17.5l3-2.5M10 17.5l3 2.5"/>',
+  // Rule table with result column
+  decisions: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 15h18M11 4v16"/><path d="M13.5 6.75h4.5m-1.5-1.5 1.5 1.5-1.5 1.5"/>',
+  // Decision, a step below
+  flow: '<path d="M12 2l5 5-5 5-5-5z"/><path d="M12 12v3M17 7h3v11h-2"/><rect x="6" y="15" width="12" height="6" rx="3"/>',
+  // Two lifelines with message and reply
+  sequence: '<rect x="3" y="2" width="6" height="4" rx="1"/><rect x="15" y="2" width="6" height="4" rx="1"/><path d="M6 6v16M18 6v16" stroke-dasharray="2 2.5"/><path d="M6 11h12m-2.5-2 2.5 2-2.5 2M18 17H6m2.5-2L6 17l2.5 2"/>',
+  // Start point, two states, way back
+  states: `<circle cx="3.5" cy="7" r="1.5" ${DOT}/><path d="M5 7h2"/><rect x="7" y="4" width="10" height="6" rx="3"/><rect x="7" y="14" width="10" height="6" rx="3"/><path d="M17 7c4 0 4 10 0 10M12 10v4"/>`,
+  // Goal, branching into impacts
+  'impact-map': '<circle cx="5" cy="12" r="3"/><path d="M5 12h.01"/><path d="M8 12h3M11 6v12M11 6h3M11 18h3"/><rect x="14" y="4" width="7" height="4" rx="1"/><rect x="14" y="16" width="7" height="4" rx="1"/>',
+  // Center with four branches
+  mindmap: '<rect x="8" y="10" width="8" height="4" rx="2"/><path d="M8 12C6 12 6 6 3 6M8 12c-2 0-2 6-5 6M16 12c2 0 2-6 5-6M16 12c2 0 2 6 5 6"/>',
+  // Head at the top, two units below
+  'org-chart': '<rect x="8" y="3" width="8" height="5" rx="1"/><path d="M12 8v4M6 12h12M6 12v4M18 12v4"/><rect x="2" y="16" width="8" height="5" rx="1"/><rect x="14" y="16" width="8" height="5" rx="1"/>',
+  // Backbone at the top, stories below
+  'story-map': '<rect x="2" y="3" width="5" height="4" rx="1"/><rect x="9.5" y="3" width="5" height="4" rx="1"/><rect x="17" y="3" width="5" height="4" rx="1"/><rect x="2" y="10" width="5" height="4" rx="1"/><rect x="2" y="17" width="5" height="4" rx="1"/><rect x="9.5" y="10" width="5" height="4" rx="1"/><rect x="17" y="10" width="5" height="4" rx="1"/><rect x="17" y="17" width="5" height="4" rx="1"/>',
+  // Mood curve across phases
+  journey: `<path d="M2 15c3 0 4-8 7-8s4 11 7 11 3-6 6-6"/><circle cx="9" cy="7" r="1.5" ${DOT}/><circle cx="16" cy="18" r="1.5" ${DOT}/><path d="M2 21h20" stroke-dasharray="2 2.5"/>`,
+  // Four quadrants with entries
+  matrix: `<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/><circle cx="7.5" cy="16.5" r="1.5" ${DOT}/><circle cx="16.5" cy="7.5" r="1.5" ${DOT}/><circle cx="15" cy="16" r="1.5" ${DOT}/>`,
+  // 3×3 grid, the risk at the top right
+  'risk-matrix': `<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><path d="M15 3h4a2 2 0 0 1 2 2v4h-6z" ${DOT}/>`,
+  // Lanes with header column and a flow across the boundaries
+  swimlane: '<rect x="2" y="3" width="20" height="18" rx="2"/><path d="M2 9h20M2 15h20M6.5 3v18"/><path d="M9.5 6h3v6h3.5v6h2.5"/>',
+  // Status badge with dot
+  status: `<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="7" cy="12" r="2" ${DOT}/><path d="M12 12h6"/>`,
+  // Board with sticky notes
+  board: '<rect x="2" y="2" width="20" height="20" rx="2"/><rect x="5" y="5" width="6" height="6" rx="1"/><rect x="13" y="7" width="6" height="5" rx="1"/><rect x="7" y="14" width="7" height="5" rx="1"/>',
+  // Time axis with milestones
+  // Page list: rows with number and title
+  'page-list': '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h1.5M11 8h6M7 12h1.5M11 12h6M7 16h1.5M11 16h6"/>',
+  timeline: '<path d="M2 12h20"/><circle cx="6" cy="12" r="2"/><circle cx="13" cy="12" r="2"/><path d="M19 9v6M6 6v4M13 14v4"/>',
+  // Events (event storming): notes, offset
+  eventstorming: '<rect x="3" y="3" width="9" height="9" rx="1"/><rect x="12" y="12" width="9" height="9" rx="1"/><path d="M12 7.5h3.5V12"/>',
+  // Domain story: person → document, with step number
+  'domain-story': '<circle cx="5" cy="6" r="2.5"/><path d="M1.5 14a3.5 3.5 0 0 1 7 0"/><path d="M15 4h4l2 2v8h-6z"/><path d="M9 9.5h5"/><circle cx="11.5" cy="18.5" r="2.5"/>',
+  // Key figure with trend
+  kpi: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 15l4-4 3 2 5-5M15 8h3v3"/>',
+};

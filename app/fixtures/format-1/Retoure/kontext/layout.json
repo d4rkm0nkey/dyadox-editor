@@ -1,0 +1,7 @@
+{
+  "kontext": {
+    "Retourenportal": { "x": 0, "y": 0 },
+    "Retouren-API": { "x": 260, "y": 0 },
+    "Datenbank": { "x": 260, "y": 160, "w": 180 }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "superdoc",
+  "version": "0.1.0",
+  "description": "SuperDoc-Doku richtig schreiben: Anleitung, Prüfung nach jeder Änderung und Befehle für Einrichten, neue Diagrammtypen und Doku aus Code",
+  "author": {
+    "name": "SuperDoc"
+  },
+  "keywords": [
+    "documentation",
+    "markdown",
+    "diagrams",
+    "c4",
+    "docs-as-code"
+  ],
+  "license": "Apache-2.0"
+}

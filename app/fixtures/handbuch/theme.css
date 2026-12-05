@@ -1,0 +1,6 @@
+/* Theme des Handbuchs. Nur Werte, die vom Standard abweichen. Siehe Seite „Anpassen“. */
+:root {
+  --doc-primary: #0f766e;
+  --doc-system: #1e5aa8;
+  --doc-radius: 10px;
+}

@@ -1,0 +1,66 @@
+<classes id="spaces" direction="lr">
+  Spaces:
+    +Id: guid v7
+    +Slug: string, eindeutig
+    +Name: string
+    +ParentId: guid?
+    +Kind: SpaceKind
+    +Visibility: Visibility
+    +InheritRoles: bool
+    +BaseSpaceId: guid?, für Vorschau und Entwurf
+    +SourceRef: string?, z. B. mr-42
+    +ExpiresAt / ArchivedAt: datetime?
+    +xmin: Concurrency-Token
+  SpacePolicies:
+    +SpaceId: guid
+    +NeverInternal: bool
+    +AllowedParentSlug: string?
+    +AcceptRepoProposals: bool
+  RoleAssignments:
+    +Id: guid v7
+    +SpaceId: guid
+    +PrincipalType: PrincipalType
+    +PrincipalId: guid?
+    +Role: Role
+    +Source: Admin oder Repo
+    +CreatedBy / CreatedAt
+  Publications:
+    +Id: guid v7
+    +SpaceId: guid
+    +SourceCommit: string
+    +SourceBranch: string
+    +SourceRepoUrl / EditUrl / DocsPath
+    +ChangeSetId: guid?
+    +Status: PublicationStatus
+    +Files / Bytes: int / long
+    +Error: string?
+    +ReceivedAt / FinishedAt
+  PublishTokens:
+    +Id: guid v7
+    +SpaceId: guid
+    +Name / Prefix / Hash
+    +ExpiresAt / RevokedAt / LastUsedAt
+  SpaceKind [enum]:
+    Server
+    Repo
+    Preview
+    Draft
+  Visibility [enum]:
+    Inherit
+    Internal
+    Restricted
+  Role [enum]:
+    Read
+    Comment
+    Edit
+    Manage
+
+  Spaces o-- Spaces: Parent 0..*
+  Spaces *-- SpacePolicies: 0..1
+  Spaces *-- RoleAssignments: 0..*
+  Spaces *-- Publications: 0..*
+  Spaces *-- PublishTokens: 0..*
+  Spaces ..> SpaceKind
+  Spaces ..> Visibility
+  RoleAssignments ..> Role
+</classes>

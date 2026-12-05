@@ -1,0 +1,127 @@
+# Anpassen
+
+Dir gefällt ein Diagramm nicht, oder dir fehlt eine Darstellung? Dann änderst du sie. Kein Diagrammtyp ist fest eingebaut: Jeder Typ, den du in diesem Handbuch siehst, ist eine Datei in deinem Doku-Ordner. Du kannst jeden ändern, löschen oder neue dazulegen.
+
+Zwei Stellen legen fest, wie die ganze Doku aussieht. Beide sind normale Dateien im Doku-Ordner und erscheinen im Baum unter „Diagrammtypen“, nicht zwischen den Seiten.
+
+| Datei | Inhalt |
+|---|---|
+| `theme.css` | Farben, Schriften, Abstände als CSS-Variablen |
+| `components/**/*.plugin.yaml` | eigene Diagrammtypen und angepasste eingebaute Typen; Unterordner wie `components/architektur/` sind Kategorien |
+
+## Das Theme
+
+Dieses Handbuch hat ein eigenes `theme.css`. Darin stehen nur die Werte, die vom Standard abweichen:
+
+```css
+:root {
+  --doc-primary: #0f766e;   /* Hauptfarbe: Links, Hervorhebungen */
+  --doc-system: #1e5aa8;    /* eigene Systeme in Diagrammen */
+  --doc-radius: 10px;       /* Ecken */
+}
+```
+
+Wichtige Variablen: `--doc-primary`, `--doc-system`, `--doc-person`, `--doc-external`, `--doc-success`, `--doc-warning`, `--doc-danger`, `--doc-bg`, `--doc-surface`, `--doc-text`, `--doc-muted`, `--doc-border`, `--doc-font`, `--doc-font-mono`, `--doc-radius`, `--doc-node-radius`, `--doc-series-1` … `--doc-series-4`.
+
+<card title="Probier's aus" tone="erfolg">
+Öffne <code>theme.css</code> im Doku-Ordner mit einem Texteditor und setz <code>--doc-primary</code> auf <code>#c2410c</code>. SuperDoc übernimmt die Farbe sofort, ohne Neuladen.
+</card>
+
+## Einen vorhandenen Typ ändern
+
+So öffnest du die Datei eines Typs:
+
+- Im Auswahl-Dialog (**＋ Diagramm**) den Typ wählen und **✎ Typ anpassen** klicken, oder
+- im Baum unter „Diagrammtypen“ die Datei anklicken, z. B. `prozesse/flow.plugin.yaml` für `<flow>`.
+
+Es öffnet sich die **Werkstatt** mit Live-Vorschau. Jede Änderung wirkt sofort auf alle Seiten, die den Typ benutzen. Enthält die Datei einen Fehler, zeigt die Werkstatt die Zeile an, und bis zur Korrektur gilt die letzte funktionierende Fassung.
+
+### Wo wird der Typ benutzt?
+
+Im Baum steht neben jedem Diagrammtyp, wie oft er in der Doku vorkommt. Eine blasse 0 heißt: nirgends verwendet. In der Werkstatt steht ganz unten **Verwendungen in der Doku** mit allen Stellen (Datei, Zeile, Überschrift), zehn pro Seite. Ein Klick auf „N Verwendungen“ oben springt dorthin. Klappst du eine Stelle auf, zeichnet sie sich bei jeder Änderung an der Beschreibung live neu. Mit **Alle anzeigen** (bei mehreren Seiten: **Diese Seite anzeigen**) siehst du so vor dem Speichern, ob irgendwo etwas kaputtgeht. Meldet die Prüfung des Typs an einer Stelle ein Problem, steht dort ein rotes Warnzeichen. **Öffnen** springt zur Stelle in der Seite.
+
+Die **Vorschau** zeigt sonst das Beispiel aus `template`. Über die Auswahl daneben kannst du stattdessen eine Stelle aus der Doku nehmen, etwa ein großes echtes Diagramm. Code-Blöcke und Inline-Code wie `<flow>` in einer Anleitung zählen nicht als Verwendung.
+
+Typische Änderungen am Ablauf `<flow>`:
+
+```yaml
+tags:
+  start: { label: Start, color: success, shape: pill }
+  frage: { label: Entscheidung, color: system, shape: box }   # andere Farbe
+  extern: { label: Fremdsystem, color: external }              # neue Art [extern]
+arrows:
+  "->": { label: Übergang }
+  "-->": { label: optional / später, dashed: true }
+  "..>": { label: Datenübergabe, dashed: true }                # neuer Pfeil
+```
+
+Danach kannst du in jedem Ablauf `Paketdienst [extern]` und `A ..> B` schreiben. Autovervollständigung und Spickzettel kennen die neuen Arten und Pfeile sofort.
+
+<card title="Etwas kaputt gemacht?" tone="info">
+Löschst du die Datei, verschwindet der Typ aus der Doku. Zurück holst du ihn mit <b>+ Diagrammtyp</b> → <b>Beispiel übernehmen</b>. Dort stehen alle mitgelieferten Typen, die gerade nicht in der Doku liegen, im Originalzustand.
+</card>
+
+## Ein eigener Baustein
+
+Im Ordner `components/` liegt `status.plugin.yaml`. Es definiert den Tag `<status>` aus HTML und CSS, ganz ohne Programmcode:
+
+<status stand="fertig">Handbuch gelesen</status>
+<status stand="läuft">Erste eigene Seite</status>
+<status stand="offen">Eigenen Diagrammtyp bauen</status>
+
+## Ein eigener Diagrammtyp
+
+Diagrammtypen mit Kästen und Pfeilen sind ebenfalls nur Beschreibungsdateien. Sie legen fest, welche Arten (`[tag]`) es gibt, wie sie aussehen und welche Pfeile erlaubt sind. Ein neuer Typ bekommt Graph-Editor, Autovervollständigung, Spickzettel und Auswahl-Dialog automatisch.
+
+So geht's:
+
+1. Im Baum unten **+ Diagrammtyp** (oder im Auswahl-Dialog **Neuer Typ …**).
+2. **Diagramm** (Kästen und Pfeile) oder **Baustein** (Attribute und HTML wie `<status>`) wählen und einen Namen vergeben.
+3. Es öffnet sich die **Werkstatt** mit einer kommentierten Vorlage und einer Live-Vorschau.
+4. Die **Felder-Hilfe** in der Werkstatt erklärt jedes Feld.
+
+Ein kleines Beispiel:
+
+```yaml
+name: netz
+title: Netzplan
+icon: network
+description: Rechner und Verbindungen
+direction: lr
+node: { color: surface, shape: box }
+tags:
+  server: { label: Server, color: system }
+  firewall: { label: Firewall, color: danger, shape: pill }
+arrows:
+  "->": { label: Verbindung }
+  "-->": { label: VPN, dashed: true }
+template: |
+  Internet [firewall] -> Web [server]: 443
+  Web --> Backup [server]
+```
+
+Als `icon` passt der Name eines App-Icons, etwa `network`, `chart` oder `workflow`, oder eines der Diagramm-Icons wie `flow`, `erd` oder `swimlane`. Die **Felder-Hilfe** listet alle. Emojis gehen auch, passen aber optisch nicht zu den anderen Icons.
+
+Zwei Felder ändern die Anordnung: `layout` wählt zwischen `layered` (Schichten, Standard), `tree` (kompakter Baum) und `radial` (um die Mitte, wie die [Mindmap](Darstellungen/Diagramme.md#mindmap)). Mit `lanes: true` werden die Gruppen der obersten Ebene zu Bahnen, wie bei der [Swimlane](Darstellungen/Diagramme.md#swimlane). Mit `numbered:` wird eine Zahl am Anfang einer Pfeil-Beschriftung zum Schritt im Kreis, und der Editor schlägt beim Verbinden die nächste Nummer vor, wie bei der [Domain Story](Darstellungen/Fachlichkeit.md#domain-storytelling).
+
+## Eine Variante mit eigenem Namen
+
+Einige Darstellungen haben eingebautes Verhalten, das sich nicht beschreiben lässt: Zeitachse, Sequenzdiagramm, Matrix, Board, Spalten und ein paar mehr. Von ihnen leitest du mit `extends` eine Variante ab. Das Verhalten bleibt gleich, Titel, Beispiel und Aussehen sind deine.
+
+Die [Risikomatrix](Darstellungen/Planung.md) in diesem Handbuch ist so entstanden, aus `components/architektur/risk-matrix.plugin.yaml`:
+
+```yaml
+extends: matrix          # das Verhalten der 2×2-Matrix
+name: risk-matrix        # neuer Tag <risk-matrix>; ohne name wird <matrix> selbst angepasst
+title: Risikomatrix
+icon: ⚠️
+description: Risiken nach Eintrittswahrscheinlichkeit und Schaden
+css: |
+  .q1 { fill: color-mix(in srgb, var(--doc-danger) 14%, var(--doc-bg)); }
+template: |
+  <risk-matrix x="Wahrscheinlichkeit" y="Schaden" quadrants="beobachten, sofort handeln, hinnehmen, vorbeugen">
+    Datenbank voll: 2, 9
+  </risk-matrix>
+```
+
+Erlaubt sind hier nur `extends`, `name`, `title`, `icon`, `description`, `useWhen`, `css` und `template`. Eigenes CSS wird nach dem eingebauten angehängt und überschreibt es. Welche Klassen es gibt, steht als Kommentar am Ende der Datei, die **✎ Typ anpassen** öffnet.

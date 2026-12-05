@@ -1,0 +1,15 @@
+<flow id="pruefungen" direction="tb">
+  Anfrage [start] -> Token gültig?
+  Token gültig? [frage] -> 401 [fehler]: nein, widerrufen, abgelaufen
+  Token gültig? -> Space passt?: ja
+  Space passt? [frage] -> 403 [fehler]: manifest.space anders
+  Space passt? -> Space archiviert?: ja
+  Space archiviert? [frage] -> 409 [fehler]: ja
+  Space archiviert? -> Paket prüfen: nein
+  Paket prüfen [frage] -> 400 Rejected [fehler]: Prüfsumme, Größe, Pfad, Endung, Link
+  Paket prüfen -> superdoc.yml prüfen: ok
+  superdoc.yml prüfen [frage] -> 400 Rejected: space anders, Syntax
+  superdoc.yml prüfen -> Stand gleich?: ok
+  Stand gleich? [frage] -> 200 Unchanged [ende]: alle Hashes gleich
+  Stand gleich? -> 200 Published [ende]: sonst
+</flow>

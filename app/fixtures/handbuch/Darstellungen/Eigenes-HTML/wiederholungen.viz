@@ -1,0 +1,118 @@
+<div class="retry">
+  <div class="fields">
+    <label>Zeitlimit pro Versuch <span><input type="number" name="timeout" value="5" min="0.1" step="0.5"> s</span></label>
+    <label>Wiederholungen <span><input type="number" name="retries" value="4" min="0" max="20" step="1"></span></label>
+    <label>Erste Pause <span><input type="number" name="delay" value="1" min="0" step="0.5"> s</span></label>
+    <label>Faktor je Wiederholung <span><input type="number" name="factor" value="2" min="1" step="0.5"></span></label>
+    <label>Längste Pause <span><input type="number" name="maxDelay" value="10" min="0" step="1"> s</span></label>
+    <label>Gateway bricht ab nach <span><input type="number" name="budget" value="30" min="1" step="1"> s</span></label>
+  </div>
+
+  <div class="track" aria-hidden="true"></div>
+  <div class="legend"><i class="sw try"></i> Versuch <i class="sw wait"></i> Pause <i class="sw late"></i> nach dem Abbruch</div>
+
+  <p class="summary" role="status">Im schlimmsten Fall dauert ein Aufruf 40 s, das Gateway bricht aber nach 30 s ab.</p>
+
+  <table>
+    <thead><tr><th>Versuch</th><th>Beginnt nach</th><th>Pause davor</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<style>
+.retry { display: grid; gap: 14px; padding: 16px 18px; background: var(--doc-surface); border-radius: var(--doc-radius); }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; }
+.fields label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .9em; color: var(--doc-muted); }
+.fields span { white-space: nowrap; color: var(--doc-text); }
+.fields input { width: 4.5em; font: inherit; padding: 3px 6px; text-align: right; color: var(--doc-text);
+  background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: 6px; }
+.track { position: relative; height: 30px; background: var(--doc-bg); border-radius: 6px; overflow: hidden; }
+.seg { position: absolute; top: 4px; bottom: 4px; border-radius: 3px; }
+.seg.try { background: var(--doc-primary); }
+.seg.wait { background: var(--doc-surface-2); }
+.seg.late { opacity: .35; }
+.cut { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--doc-danger); }
+.legend { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; font-size: .85em; color: var(--doc-muted); }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: -8px; }
+.sw.try { background: var(--doc-primary); }
+.sw.wait { background: var(--doc-surface-2); border: 1px solid var(--doc-border); }
+.sw.late { background: var(--doc-primary); opacity: .35; }
+.summary { margin: 0; padding: 8px 12px; border-radius: 6px; border-left: 4px solid var(--doc-success); background: var(--doc-bg); }
+.summary.bad { border-left-color: var(--doc-danger); }
+table { border-collapse: collapse; font-size: .9em; font-variant-numeric: tabular-nums; }
+th, td { padding: 3px 14px 3px 0; text-align: left; }
+th { color: var(--doc-muted); font-weight: 600; }
+td.note { color: var(--doc-danger); }
+</style>
+
+<script>
+  // Worst case: every attempt runs into its timeout, then waits before the next one.
+  // Pause n = min(first pause * factor^(n-1), longest pause).
+  const lang = root.ownerDocument?.documentElement.lang || undefined;
+  const fmt = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
+  const sec = (v) => fmt.format(v) + ' s';
+  const num = (name) => Math.max(0, Number(document.querySelector(`[name="${name}"]`).value) || 0);
+  const track = document.querySelector('.track');
+  const summary = document.querySelector('.summary');
+  const tbody = document.querySelector('tbody');
+
+  function update() {
+    const timeout = num('timeout'), retries = Math.min(20, Math.round(num('retries')));
+    const delay = num('delay'), factor = Math.max(1, num('factor')), maxDelay = num('maxDelay'), budget = num('budget');
+
+    const attempts = [];
+    let t = 0;
+    for (let i = 0; i <= retries; i++) {
+      const pause = i === 0 ? 0 : Math.min(delay * factor ** (i - 1), maxDelay);
+      t += pause;
+      attempts.push({ start: t, pause });
+      t += timeout;
+    }
+    const total = t;
+    const scale = Math.max(total, budget) || 1;
+    const pct = (v) => (v / scale * 100) + '%';
+
+    track.replaceChildren();
+    const seg = (cls, from, len) => {
+      const el = document.createElement('div');
+      el.className = 'seg ' + cls + (from >= budget ? ' late' : '');
+      el.style.left = pct(from);
+      el.style.width = `calc(${pct(len)} - 1px)`;
+      track.appendChild(el);
+    };
+    for (const a of attempts) {
+      if (a.pause) seg('wait', a.start - a.pause, a.pause);
+      seg('try', a.start, timeout);
+    }
+    const cut = document.createElement('div');
+    cut.className = 'cut';
+    cut.style.left = pct(budget);
+    track.appendChild(cut);
+
+    tbody.replaceChildren();
+    attempts.forEach((a, i) => {
+      const tr = document.createElement('tr');
+      const cells = [i + 1, sec(a.start), i === 0 ? '–' : sec(a.pause), a.start >= budget ? 'läuft ins Leere' : ''];
+      cells.forEach((c, j) => {
+        const td = document.createElement('td');
+        td.textContent = c;
+        if (j === 3) td.className = 'note';
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+
+    const wasted = attempts.filter((a) => a.start >= budget).length;
+    const fits = total <= budget;
+    summary.classList.toggle('bad', !fits);
+    summary.textContent = fits
+      ? `Im schlimmsten Fall dauert ein Aufruf ${sec(total)}. Das passt in die ${sec(budget)} des Gateways.`
+      : `Im schlimmsten Fall dauert ein Aufruf ${sec(total)}, das Gateway bricht aber nach ${sec(budget)} ab.`
+        + (wasted === 0 ? ' Der letzte Versuch wird mittendrin abgebrochen.'
+          : wasted === 1 ? ' Der letzte Versuch beginnt erst danach und belastet den Zahlungsanbieter umsonst.'
+          : ` Die letzten ${wasted} Versuche beginnen erst danach und belasten den Zahlungsanbieter umsonst.`);
+  }
+
+  for (const input of document.querySelectorAll('input')) input.addEventListener('input', update);
+  update();
+</script>

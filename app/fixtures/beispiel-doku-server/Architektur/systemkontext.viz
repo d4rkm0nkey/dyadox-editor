@@ -1,0 +1,21 @@
+<c4-context id="kontext" direction="tb">
+  Leserin [person]: liest und sucht Doku im Browser
+  Autorin [person]: pflegt Server-Spaces im Browser
+  Admin [person]: verwaltet Spaces, Rechte, Lizenz
+
+  CI-Pipeline [extern]: GitLab CI, GitHub Actions … ruft superdoc publish
+  Identity-Provider [extern]: Keycloak, Entra ID, Okta · OIDC und SCIM
+  Git-Plattform [extern]: GitLab, GitHub · nur für MR aus dem Browser (M9)
+  Automatisierung [extern]: Skripte, Terraform · Verwaltungs-API
+
+  SuperDoc Server: Portal über alle Doku einer Firma · .NET 11
+
+  Leserin -> SuperDoc Server: liest, sucht
+  Autorin -> SuperDoc Server: bearbeitet Server-Spaces
+  Admin -> SuperDoc Server: verwaltet
+  CI-Pipeline -> SuperDoc Server: veröffentlicht Quelldateien
+  SuperDoc Server -> Identity-Provider: Anmeldung per OIDC
+  Identity-Provider -> SuperDoc Server: Nutzer und Gruppen per SCIM
+  Automatisierung -> SuperDoc Server: Spaces, Rollen, Tokens
+  SuperDoc Server --> Git-Plattform: legt Branch und MR an
+</c4-context>

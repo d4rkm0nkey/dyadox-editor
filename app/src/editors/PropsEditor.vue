@@ -1,0 +1,80 @@
+<script setup lang="ts">
+import Icon from '../ui/Icon.vue';
+// Properties editor for simple plugins (metric, card, columns).
+import { onMounted, ref, watch } from 'vue';
+import { usePluginEntry } from './usePluginEntry';
+import { mount, docSheet, applyFileCss } from '../core/render';
+import { getCached } from '../core/store';
+import { pushFragment, type Entry } from '../ui/nav';
+import SourcePane from './SourcePane.vue';
+import { t } from '../core/i18n';
+
+const props = defineProps<{ entry: Entry }>();
+const p = usePluginEntry(props.entry);
+const preview = ref<HTMLElement | null>(null);
+let sr: ShadowRoot | null = null;
+
+function render() {
+  const e = p.el.value;
+  if (!sr || !e) return;
+  const text = (getCached(p.ref.file) ?? '').slice(e.outerStart, e.outerEnd);
+  const box = document.createElement('div');
+  sr.replaceChildren(box);
+  applyFileCss(sr, getCached(p.ref.file) ?? '');
+  mount(box, text, { file: p.ref.file, base: e.outerStart, depth: 1, editable: false });
+}
+
+function editContent() {
+  const e = p.el.value;
+  if (!e) return;
+  pushFragment(p.ref.file, e.innerStart, e.innerEnd, t('diagramEditor.propsContentTitle', { title: p.def.value.title }));
+}
+
+watch(() => p.version.value, render);
+onMounted(() => {
+  const host = document.createElement('div');
+  preview.value!.appendChild(host);
+  sr = host.attachShadow({ mode: 'open' });
+  sr.adoptedStyleSheets = [docSheet];
+  render();
+});
+</script>
+
+<template>
+  <div class="pe">
+    <div class="body">
+      <aside class="panel" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
+        <div class="panel-title">{{ p.def.value.title }}</div>
+        <template v-for="(spec, name) in p.def.value.attributes" :key="name">
+          <label class="field">
+            <span>{{ spec.label }}</span>
+            <select v-if="spec.type === 'enum'" :value="p.attrMap.value[name] ?? spec.default ?? ''" @change="p.setAttr(name as string, ($event.target as HTMLSelectElement).value)">
+              <option v-for="v in spec.values" :key="v" :value="v">{{ v }}</option>
+            </select>
+            <input v-else :type="spec.type === 'number' ? 'number' : 'text'" :value="p.attrMap.value[name] ?? ''" :placeholder="spec.default"
+              @change="p.setAttr(name as string, ($event.target as HTMLInputElement).value)" />
+            <span v-if="spec.help" class="hint">{{ spec.help }}</span>
+          </label>
+        </template>
+        <label class="field"><span>{{ t('diagramEditor.propsId') }}</span>
+          <input :value="p.attrMap.value.id ?? ''" @change="p.setAttr('id', ($event.target as HTMLInputElement).value)" />
+        </label>
+        <div v-if="p.def.value.htmlContent" class="field">
+          <button class="btn primary" @click="editContent"><Icon name="pencil" :size="15" />{{ t('diagramEditor.propsEditContent') }}</button>
+          <div class="hint">{{ t('diagramEditor.propsEditContentHint') }}</div>
+        </div>
+      </aside>
+      <div class="pv" :class="{ wide: p.def.value.textContent }"><div ref="preview" /></div>
+    </div>
+    <SourcePane v-if="p.def.value.htmlContent || p.def.value.textContent" :value="p.raw.value" :lang="p.def.value.htmlContent ? 'html' : 'text'" @change="p.setRaw" />
+  </div>
+</template>
+
+<style scoped>
+.pe { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.body { flex: 1; display: grid; grid-template-columns: 320px 1fr; min-height: 0; }
+.panel { border-right: 1px solid var(--ui-border); padding: 14px; overflow: auto; background: var(--ui-side); }
+.pv { padding: 32px; overflow: auto; background: var(--doc-bg); }
+.pv > div { max-width: 520px; }
+.pv.wide > div { max-width: none; }
+</style>

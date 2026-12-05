@@ -1,0 +1,179 @@
+// Simple orthogonal edge routes around boxes: straight, L-shaped or Z-shaped.
+// Used when ELK delivers no route (one end was moved by hand) or ELK's route makes
+// needless detours (edges leaving groups run along the group border there).
+// Pure computation, so it can be tested.
+
+export interface Rect { x: number; y: number; w: number; h: number }
+export interface P { x: number; y: number }
+
+/** Distance that lines keep from other boxes. */
+const M = 10;
+/** Distance of the connection points from the corners of a box. */
+const INSET = 12;
+const BEND = 200;
+const OFF_AXIS = 40;
+
+const T = (r: Rect): Rect => ({ x: r.y, y: r.x, w: r.h, h: r.w });
+const TP = (p: P): P => ({ x: p.y, y: p.x });
+
+/** Does the axis-parallel segment p–q cross the inside of r (enlarged by M)? */
+export function segmentHits(p: P, q: P, r: Rect, m = M): boolean {
+  const x1 = Math.min(p.x, q.x), x2 = Math.max(p.x, q.x), y1 = Math.min(p.y, q.y), y2 = Math.max(p.y, q.y);
+  return x2 > r.x - m && x1 < r.x + r.w + m && y2 > r.y - m && y1 < r.y + r.h + m;
+}
+
+function clear(pts: P[], obstacles: Rect[]): boolean {
+  for (let i = 0; i < pts.length - 1; i++) for (const o of obstacles) if (segmentHits(pts[i], pts[i + 1], o)) return false;
+  return true;
+}
+
+function length(pts: P[]): number {
+  let l = 0;
+  for (let i = 0; i < pts.length - 1; i++) l += Math.abs(pts[i + 1].x - pts[i].x) + Math.abs(pts[i + 1].y - pts[i].y);
+  return l;
+}
+
+/** Candidates on [lo, hi]: desired value, middle and just next to each obstacle. */
+function candidates(lo: number, hi: number, want: number, obstacles: Rect[], axis: 'x' | 'y'): number[] {
+  if (hi < lo) return [];
+  const out = new Set<number>([Math.min(hi, Math.max(lo, want)), (lo + hi) / 2, lo, hi]);
+  for (const o of obstacles) {
+    const a = axis === 'x' ? o.x : o.y, s = axis === 'x' ? o.w : o.h;
+    for (const v of [a - M - 2, a + s + M + 2]) if (v >= lo && v <= hi) out.add(v);
+  }
+  // Only the closest ones: keeps the search fast even while dragging (recomputed every frame)
+  return [...out].sort((p, q) => Math.abs(p - want) - Math.abs(q - want)).slice(0, 8);
+}
+
+interface Cand { pts: P[]; cost: number }
+
+/**
+ * Routes leaving a vertically (top/bottom): straight, Z (vertical–horizontal–vertical)
+ * and L (vertical, then horizontal into the side of b).
+ */
+function verticalFamily(a: Rect, b: Rect, obstacles: Rect[], off: number): Cand[] {
+  const out: Cand[] = [];
+  const acx = a.x + a.w / 2 + off, bcx = b.x + b.w / 2 + off;
+  const down = b.y >= a.y + a.h;
+  const up = b.y + b.h <= a.y;
+  const xa = candidates(a.x + INSET, a.x + a.w - INSET, acx, obstacles, 'x');
+  const add = (pts: P[], bends: number) => {
+    if (!clear(pts, obstacles)) return;
+    out.push({ pts, cost: bends * BEND + length(pts) + 0.3 * (Math.abs(pts[0].x - acx) + Math.abs(pts[pts.length - 1].x - bcx)) });
+  };
+  if (down || up) {
+    const ya = down ? a.y + a.h : a.y, yb = down ? b.y : b.y + b.h;
+    // straight
+    const lo = Math.max(a.x, b.x) + INSET, hi = Math.min(a.x + a.w, b.x + b.w) - INSET;
+    for (const x of candidates(lo, hi, (acx + bcx) / 2, obstacles, 'x')) add([{ x, y: ya }, { x, y: yb }], 0);
+    // Z
+    const y1 = Math.min(ya, yb) + 14, y2 = Math.max(ya, yb) - 14;
+    const ym = candidates(y1, y2, (ya + yb) / 2, obstacles, 'y');
+    const xb = candidates(b.x + INSET, b.x + b.w - INSET, bcx, obstacles, 'x');
+    for (const x1 of xa) for (const x2 of xb) for (const y of ym) {
+      if (Math.abs(x1 - x2) < 1) continue;
+      add([{ x: x1, y: ya }, { x: x1, y }, { x: x2, y }, { x: x2, y: yb }], 2);
+    }
+  }
+  // L: vertically out of a, horizontally into the side of b
+  const yc = candidates(b.y + INSET, b.y + b.h - INSET, b.y + b.h / 2, obstacles, 'y');
+  for (const x of xa) {
+    const left = x < b.x - M, right = x > b.x + b.w + M;
+    if (!left && !right) continue;
+    for (const y of yc) {
+      const ya = y > a.y + a.h ? a.y + a.h : y < a.y ? a.y : NaN;
+      if (Number.isNaN(ya)) continue;
+      add([{ x, y: ya }, { x, y }, { x: left ? b.x : b.x + b.w, y }], 1);
+    }
+  }
+  return out;
+}
+
+/**
+ * Best orthogonal route from a to b that crosses none of the `obstacles`; null if there is none.
+ * `direction` is the main direction of the diagram: routes leaving in this direction are preferred.
+ * `off` shifts the connection points (several edges between the same boxes).
+ */
+export function orthoRoute(a: Rect, b: Rect, obstacles: Rect[], direction: 'DOWN' | 'RIGHT' = 'DOWN', off = 0): P[] | null {
+  const vert = verticalFamily(a, b, obstacles, off);
+  const horiz = verticalFamily(T(a), T(b), obstacles.map(T), off).map((c) => ({ pts: c.pts.map(TP), cost: c.cost }));
+  const all = [
+    ...vert.map((c) => ({ ...c, cost: c.cost + (direction === 'DOWN' ? 0 : OFF_AXIS) })),
+    ...horiz.map((c) => ({ ...c, cost: c.cost + (direction === 'RIGHT' ? 0 : OFF_AXIS) })),
+  ];
+  if (!all.length) return null;
+  all.sort((p, q) => p.cost - q.cost);
+  return all[0].pts;
+}
+
+/** Number of bends of a route. */
+export function bends(pts: P[]): number {
+  return Math.max(0, pts.length - 2);
+}
+
+/**
+ * Center for a label (width w, height h) on the route: first the middle of the longest
+ * segment on which the label covers no box.
+ */
+export function labelPoint(pts: P[], w: number, h: number, obstacles: Rect[]): P {
+  const segs = pts.slice(0, -1).map((p, i) => ({ p, q: pts[i + 1], len: Math.abs(pts[i + 1].x - p.x) + Math.abs(pts[i + 1].y - p.y) }));
+  segs.sort((s, t) => t.len - s.len);
+  const spots: P[] = [];
+  for (const s of segs) for (const f of [0.5, 0.3, 0.7]) spots.push({ x: s.p.x + (s.q.x - s.p.x) * f, y: s.p.y + (s.q.y - s.p.y) * f });
+  const free = spots.find((c) => !obstacles.some((o) => c.x + w / 2 > o.x && c.x - w / 2 < o.x + o.w && c.y + h / 2 > o.y && c.y - h / 2 < o.y + o.h));
+  return free ?? spots[0] ?? pts[0];
+}
+
+/** Approximate size of an edge label (11.5 px, at most 170 px wide, then wraps). */
+export function labelSize(text: string): { w: number; h: number } {
+  const raw = text.length * 6.2 + 12;
+  const lines = Math.max(1, Math.ceil(raw / 170));
+  return { w: Math.min(170, raw), h: lines * 15 + 4 };
+}
+
+export interface LabelItem { pts: P[]; w: number; h: number; preferred?: P }
+
+const overlapArea = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+/**
+ * Places all labels of a diagram together: each lies on its own line, if possible
+ * not on a box and not on a label placed already. Candidates: the desired spot
+ * (e.g. from ELK), then points along the longest segments, finally just next to the line.
+ * If no free spot is found, the one with the smallest overlap wins.
+ */
+export function placeLabels(items: LabelItem[], obstacles: Rect[]): P[] {
+  const GAP = 3;
+  const placed: Rect[] = [];
+  const out: P[] = new Array(items.length);
+  // Long labels first: they have the fewest free spots
+  const order = items.map((_, i) => i).sort((a, b) => items[b].w * items[b].h - items[a].w * items[a].h);
+  for (const i of order) {
+    const { pts, w, h, preferred } = items[i];
+    const cands: P[] = [];
+    if (preferred) cands.push(preferred);
+    const segs = pts.slice(0, -1).map((p, j) => ({ p, q: pts[j + 1], len: Math.abs(pts[j + 1].x - p.x) + Math.abs(pts[j + 1].y - p.y) }))
+      .filter((s) => s.len > 0).sort((s, t) => t.len - s.len);
+    for (const s of segs) for (const f of [0.5, 0.35, 0.65, 0.2, 0.8]) cands.push({ x: s.p.x + (s.q.x - s.p.x) * f, y: s.p.y + (s.q.y - s.p.y) * f });
+    // Next to the line: above/below horizontal, left/right of vertical segments
+    for (const s of segs) for (const f of [0.5, 0.3, 0.7]) {
+      const m = { x: s.p.x + (s.q.x - s.p.x) * f, y: s.p.y + (s.q.y - s.p.y) * f };
+      const horizontal = Math.abs(s.q.y - s.p.y) < Math.abs(s.q.x - s.p.x);
+      for (const d of [1, -1]) cands.push(horizontal ? { x: m.x, y: m.y + d * (h / 2 + 4) } : { x: m.x + d * (w / 2 + 4), y: m.y });
+    }
+    if (!cands.length) cands.push(pts[0]);
+    let best = cands[0], bestCost = Infinity;
+    for (const c of cands) {
+      const box = { x: c.x - w / 2 - GAP, y: c.y - h / 2 - GAP, w: w + 2 * GAP, h: h + 2 * GAP };
+      let cost = 0;
+      for (const o of obstacles) cost += overlapArea(box, o) * 2;
+      for (const o of placed) cost += overlapArea(box, o) * 3;
+      // The canvas ends at the left and top: anything cut off there counts as covered
+      cost += (Math.max(0, -box.x) * box.h + Math.max(0, -box.y) * box.w) * 4;
+      if (cost < bestCost) { best = c; bestCost = cost; }
+      if (cost === 0) break;
+    }
+    out[i] = best;
+    placed.push({ x: best.x - w / 2, y: best.y - h / 2, w, h });
+  }
+  return out;
+}

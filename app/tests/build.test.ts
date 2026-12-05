@@ -1,0 +1,114 @@
+// superdoc build (server/build.ts): navigation, llms files, output folder; HTML only if a Chromium is available.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { navTree, flatPages, summaryOf, inlineViz, llmsTxt, relHref, htmlName, runBuild } from '../server/build';
+import { openRenderer } from '../server/render';
+import { findRenderBrowser } from '../server/browser';
+import { setLocale } from '../src/core/i18n/index';
+import { setDocLang } from '../src/core/i18n/docLang';
+
+// The expected texts below are German: UI language and document language German
+setLocale('de');
+setDocLang('de');
+
+const docs: Record<string, string> = {
+  'README.md': '---\norder: [Prozesse, Betrieb]\n---\n# Lumora\n\nDoku des Shops.\n<div>\n</div>\n\nNoch mehr.\n',
+  'Betrieb.md': '# Betrieb\n\n<div class="x">1</div>\n\nLagebild mit [Kennzahlen](Prozesse.md#start).\n',
+  'Prozesse.md': '# Prozesse\n\n![Ablauf](Prozesse/ablauf.viz)\n\nSiehe [Betrieb](Betrieb.md) und ![Bild](Prozesse/bild.png).\n',
+  'Prozesse/Retoure.md': '# Retoure & Gutschrift\n\nText.\n',
+  'Prozesse/ablauf.viz': '<flow>\n  A -> B\n</flow>\n',
+  'Prozesse/bild.png': '',
+  'Lose/Notiz.md': '# Notiz\n',
+  'components/flow.plugin.yaml': fs.readFileSync('fixtures/handbuch/components/prozesse/flow.plugin.yaml', 'utf8'),
+};
+const paths = [...new Set(Object.keys(docs).flatMap((p) => p.split('/').map((_, i, a) => a.slice(0, i + 1).join('/'))))];
+const read = (p: string) => docs[p] ?? '';
+
+// Navigation as in the app: start page first, order: in the front matter, folder X/ under X.md, plain folders with pages
+const nav = navTree(paths, read);
+assert.deepEqual(nav.map((n) => n.title), ['Start', 'Prozesse', 'Betrieb', 'Lose']);
+assert.deepEqual(nav[1].children.map((n) => n.file), ['Prozesse/Retoure.md']);
+assert.equal(nav[3].file, undefined);
+assert.deepEqual(flatPages(nav), ['README.md', 'Prozesse.md', 'Prozesse/Retoure.md', 'Betrieb.md', 'Lose/Notiz.md']);
+
+// Short description: first text paragraph, without tags and links
+assert.equal(summaryOf(docs['README.md']), 'Doku des Shops.');
+assert.equal(summaryOf(docs['Betrieb.md']), 'Lagebild mit Kennzahlen.');
+assert.equal(summaryOf('# X\n\n' + 'Wort '.repeat(80)).length <= 200, true);
+
+// llms-full.txt: .viz in its place as shorthand
+assert.match(inlineViz('Prozesse.md', docs['Prozesse.md'], (p) => docs[p] ?? null), /<!-- eingebettet aus Prozesse\/ablauf\.viz -->\n<flow>\n {2}A -> B\n<\/flow>/);
+const llms = llmsTxt(nav, read);
+assert.match(llms, /^# Lumora\n\n> Doku des Shops\.\n/);
+assert.match(llms, /- \[Retoure & Gutschrift\]\(Prozesse\/Retoure\.md\): Text\./);
+assert.match(llms, /^- Lose$/m);
+assert.match(llms, /^## Seiten$/m);
+// English document language: texts of the site in English
+setDocLang('en');
+assert.match(inlineViz('Prozesse.md', docs['Prozesse.md'], (p) => docs[p] ?? null), /<!-- embedded from Prozesse\/ablauf\.viz -->/);
+assert.match(llmsTxt(nav, read), /^## Pages$/m);
+setDocLang('de');
+
+// Paths in the output folder
+assert.equal(htmlName('README.md'), 'index.html');
+assert.equal(htmlName('A/B.viz'), 'A/B.html');
+assert.equal(relHref('A/B.html', 'index.html'), '../index.html');
+assert.equal(relHref('index.html', 'A/Ü x.html'), 'A/%C3%9C%20x.html');
+assert.equal(relHref('A/B.html', 'A/B.html'), 'B.html');
+
+// Whole run
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sd-build-'));
+const root = path.join(tmp, 'docs');
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+for (const [p, t] of Object.entries(docs)) { fs.mkdirSync(path.dirname(path.join(root, p)), { recursive: true }); fs.writeFileSync(path.join(root, p), p.endsWith('.png') ? PNG : t); }
+{
+  // a foreign, non-empty folder stays untouched
+  const foreign = path.join(tmp, 'fremd');
+  fs.mkdirSync(foreign); fs.writeFileSync(path.join(foreign, 'wichtig.txt'), 'x');
+  await assert.rejects(runBuild(root, 'dist', { out: foreign, noHtml: true }), /nicht leer/);
+  assert.ok(fs.existsSync(path.join(foreign, 'wichtig.txt')));
+  await assert.rejects(runBuild(root, 'dist', { out: tmp, noHtml: true }), /enthält die Doku/);
+}
+{
+  // without HTML: no browser needed; an earlier build is replaced
+  const out = path.join(root, '.superdoc', 'build');
+  await runBuild(root, 'dist', { out, noHtml: true });
+  fs.writeFileSync(path.join(out, 'alt.html'), 'alt');
+  const r = await runBuild(root, 'dist', { out, noHtml: true });
+  assert.ok(!fs.existsSync(path.join(out, 'alt.html')));
+  assert.deepEqual(r.pages, []);
+  assert.ok(fs.existsSync(path.join(out, 'Prozesse/Retoure.md')));
+  assert.match(fs.readFileSync(path.join(out, 'llms-full.txt'), 'utf8'), /<!-- Seite: Betrieb\.md -->/);
+}
+{
+  // The site follows the document language from superdoc.yaml; the German UI messages stay German
+  fs.writeFileSync(path.join(root, 'superdoc.yaml'), 'lang: en\n');
+  const out = path.join(root, '.superdoc', 'build');
+  await runBuild(root, 'dist', { out, noHtml: true });
+  assert.match(fs.readFileSync(path.join(out, 'llms-full.txt'), 'utf8'), /<!-- Page: Betrieb\.md -->/);
+  fs.rmSync(path.join(root, 'superdoc.yaml'));
+  setDocLang('de');
+}
+const exe = findRenderBrowser();
+if (exe && fs.existsSync('dist/index.html')) {
+  const out = path.join(tmp, 'public');
+  const r = await runBuild(root, path.resolve('dist'), { out, renderer: () => openRenderer(path.resolve('dist')) });
+  assert.deepEqual(r.problems, []);
+  assert.deepEqual(r.pages.sort(), ['Betrieb.html', 'Lose/Notiz.html', 'Prozesse.html', 'Prozesse/Retoure.html', 'Prozesse/ablauf.html', 'index.html']);
+  const p = fs.readFileSync(path.join(out, 'Prozesse.html'), 'utf8');
+  assert.ok(!p.includes('{{'), 'placeholders replaced');
+  assert.match(p, /<html lang="de"/);
+  assert.match(p, /<template shadowrootmode="open"><link rel="stylesheet" href="assets\/c-[0-9a-f]{10}\.css">/);
+  assert.match(p, /href="Betrieb\.html"/);
+  assert.match(p, /src="Prozesse\/bild\.png"/);
+  assert.match(p, /aria-current="page">Prozesse</);
+  assert.ok(!/data-sd-start|<script/.test(p), 'no editor data, no scripts');
+  assert.ok(fs.existsSync(path.join(out, 'Prozesse/bild.png')));
+  assert.match(fs.readFileSync(path.join(out, 'Betrieb.html'), 'utf8'), /href="Prozesse\.html#start"/);
+  assert.match(fs.readFileSync(path.join(out, 'Prozesse/Retoure.html'), 'utf8'), /href="\.\.\/assets\/doc-/);
+} else console.log('build: HTML skipped (no Chromium or frontend not built)');
+fs.rmSync(tmp, { recursive: true, force: true });
+
+console.log('build: ok');

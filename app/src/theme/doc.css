@@ -1,0 +1,152 @@
+/* Base typography for rendered content (pages, visualizations, parts). Theme variables only. */
+:host { white-space: normal; color: var(--doc-text); font-family: var(--doc-font); font-size: var(--doc-font-size); line-height: 1.65;
+  font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4 { line-height: 1.2; margin: 1.6em 0 .5em; letter-spacing: -.015em; font-weight: 650; }
+h1 { font-size: 2.1em; letter-spacing: -.025em; font-weight: 700; margin-top: .4em; }
+h2 { font-size: 1.45em; } h3 { font-size: 1.15em; }
+p { margin: .7em 0; }
+a { color: var(--doc-primary); text-decoration-thickness: 1px; text-underline-offset: 2px;
+  text-decoration-color: color-mix(in srgb, var(--doc-primary) 40%, transparent); }
+a:hover { text-decoration-color: currentColor; }
+code { font-family: var(--doc-font-mono); font-size: .86em; background: var(--doc-surface); padding: .12em .38em; border-radius: 5px; }
+pre { background: var(--doc-surface); padding: var(--doc-space-m) 16px; border-radius: var(--doc-radius); overflow: auto; font-size: .9em; line-height: 1.55; }
+pre code { background: none; padding: 0; }
+/* Code blocks with highlighting (core/codeHighlight.ts): one line per .sd-cl, numbers via CSS (never in the copied text) */
+pre.sd-code { padding: 10px 0; }
+.sd-cl { display: block; padding: 0 16px; min-height: 1.55em; }
+.sd-code-ln .sd-cl { position: relative; padding-left: calc(30px + var(--sd-ln-w, 2ch)); }
+.sd-code-ln .sd-cl::before { content: attr(data-ln); position: absolute; left: 14px; width: var(--sd-ln-w, 2ch); text-align: right;
+  color: var(--doc-muted); opacity: .7; user-select: none; }
+.sd-cl-mark { background: color-mix(in srgb, var(--doc-primary) 13%, var(--doc-surface)); box-shadow: inset 3px 0 0 var(--doc-primary); }
+.sd-cl-add { background: color-mix(in srgb, var(--ui-success, var(--doc-success)) 14%, var(--doc-surface)); }
+.sd-cl-del { background: color-mix(in srgb, var(--ui-danger, var(--doc-danger)) 14%, var(--doc-surface)); }
+.sd-code-title { font: 600 12.5px/1.4 var(--doc-font); color: var(--doc-muted); margin: 1em 0 -.4em; padding: 0 4px; }
+.tok-keyword, .tok-operator.tok-keyword { color: var(--code-tag, #6d3fd8); }
+.tok-typeName, .tok-className, .tok-namespace, .tok-macroName, .tok-propertyName { color: var(--code-attr, #b45309); }
+.tok-string, .tok-string2 { color: var(--code-string, #0f766e); }
+.tok-number, .tok-bool, .tok-atom, .tok-literal { color: var(--code-number, #be185d); }
+.tok-variableName.tok-definition { color: var(--doc-primary); }
+.tok-comment, .tok-meta { color: var(--doc-muted); font-style: italic; }
+.tok-inserted { color: var(--ui-success, var(--doc-success)); }
+.tok-deleted, .tok-invalid { color: var(--ui-danger, var(--doc-danger)); }
+.tok-heading, .tok-strong { font-weight: 650; }
+.tok-emphasis { font-style: italic; }
+table { border-collapse: collapse; margin: 1em 0; font-size: .95em; }
+th, td { border-bottom: 1px solid var(--doc-border); padding: 8px 12px; text-align: left; }
+th { font-weight: 600; border-bottom-color: color-mix(in srgb, var(--doc-text) 25%, var(--doc-border)); }
+blockquote { margin: 1em 0; padding: .1em 1em; border-left: 2px solid var(--doc-border); color: var(--doc-muted); }
+img { max-width: 100%; }
+hr { border: 0; border-top: 1px solid var(--doc-border); margin: 2em 0; }
+.sd-error { color: var(--doc-danger); font: 12.5px/1.5 var(--doc-font-mono); white-space: pre-wrap;
+  background: color-mix(in srgb, var(--doc-danger) 6%, var(--doc-bg)); border-radius: var(--doc-radius); padding: 10px 12px; margin: 4px 0; }
+.sd-unknown { background: var(--doc-warning-bg); color: var(--doc-text);
+  border-radius: var(--doc-radius); padding: 10px 14px; font: 12.5px/1.45 var(--doc-font); margin: 4px 0; }
+/* Mermaid block shown as a SuperDoc diagram (core/mermaid.ts) */
+.sd-mermaid-note { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--doc-muted);
+  font: 12.5px/1.45 var(--doc-font); margin: 2px 0 8px; }
+.sd-mermaid-note span { flex: 1 1 280px; }
+.sd-mermaid-note button { font: inherit; font-weight: 600; color: var(--doc-text); background: var(--doc-bg); border: 1px solid var(--doc-border);
+  border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+.sd-mermaid-note button:hover { border-color: var(--doc-primary); }
+/* Script not executed, folder not trusted (core/trust.ts) */
+.sd-trust { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--doc-surface); color: var(--doc-text);
+  border: 1px dashed var(--doc-border); border-radius: var(--doc-radius); padding: 10px 14px; font: 12.5px/1.45 var(--doc-font); margin: 4px 0; }
+.sd-trust span { flex: 1 1 280px; color: var(--doc-muted); }
+.sd-trust button { font: inherit; font-weight: 600; color: var(--doc-text); background: var(--doc-bg); border: 1px solid var(--doc-border);
+  border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.sd-trust button:hover { border-color: var(--doc-primary); }
+/* Images and attachments (core/media.ts): image with width from the title, small inline, PDF embedded, card */
+.sd-img { max-width: 100%; height: auto; cursor: zoom-in; border-radius: 4px; }
+.sd-img-inline { max-height: 2.4em; max-width: 12em; vertical-align: middle; }
+.sd-pdf { border: 1px solid var(--doc-border); border-radius: var(--doc-radius); overflow: hidden; margin: .5em 0; max-width: 100%; }
+.sd-pdf-bar, .sd-file-card { display: flex; align-items: center; gap: 10px; font: 13px var(--doc-font); }
+.sd-pdf-bar { padding: 6px 10px; background: var(--doc-surface); border-bottom: 1px solid var(--doc-border); }
+.sd-pdf-name { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-pdf iframe { display: block; width: 100%; height: 70vh; min-height: 360px; border: 0; background: var(--doc-surface); }
+.sd-pdf-bar button, .sd-file-card button, .sd-pdf-bar a, .sd-file-card a { font: inherit; color: var(--doc-primary); background: none; border: 0; padding: 2px 6px;
+  border-radius: 5px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.sd-pdf-bar button:hover, .sd-file-card button:hover, .sd-pdf-bar a:hover, .sd-file-card a:hover { background: color-mix(in srgb, var(--doc-primary) 10%, transparent); }
+.sd-file-card { border: 1px solid var(--doc-border); border-radius: var(--doc-radius); padding: 10px 12px; margin: .5em 0; max-width: 560px; background: var(--doc-bg); }
+.sd-file-ext { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; font: 700 11px var(--doc-font);
+  background: color-mix(in srgb, var(--doc-primary) 12%, var(--doc-bg)); color: var(--doc-primary); }
+.sd-file-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sd-file-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-file-meta { color: var(--doc-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-media-missing { display: inline-block; color: var(--doc-danger); font: 12.5px var(--doc-font-mono); border: 1px dashed var(--doc-danger);
+  border-radius: var(--doc-radius); padding: 4px 8px; }
+@media print { .sd-pdf-bar button, .sd-file-card button { display: none; } }
+/* Search hits in views (also in their shadow root; editors/searchMarks.ts) */
+::highlight(sd-search) { background-color: #ffe58a; color: #1f2937; }
+
+/* Todo lists (core/tasks.ts) */
+li.sd-task-item { list-style: none; }
+ul.sd-task-list, ol.sd-task-list { padding-left: 1.4em; }
+li.sd-task-item > input.sd-task, li.sd-task-item > p > input.sd-task { margin: 0 .45em 0 -1.4em; vertical-align: -2px; accent-color: var(--doc-primary); }
+li.sd-task-done { color: var(--doc-muted); }
+
+/* Keys (<kbd>), as in the editor (.cm-lp-kbd) */
+kbd { font: .82em var(--doc-font); padding: 1px 6px; margin: 0 1px; border: 1px solid var(--doc-border); border-bottom-width: 2px; border-radius: 5px; background: var(--doc-surface); white-space: nowrap; }
+
+/* Collapsible sections (<details>, core/scan.ts): arrow and summary, content with a line on the left as in the editor */
+details { margin: .8em 0; }
+details > summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: baseline; gap: .45em; padding: .15em 0; border-radius: 6px; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: ""; flex: none; width: .45em; height: .45em; border: solid var(--doc-muted); border-width: 0 2px 2px 0;
+  transform: translateY(-.12em) rotate(-45deg); transition: transform .12s; margin: 0 .2em 0 .1em; }
+details[open] > summary::before { transform: translateY(-.25em) rotate(45deg); }
+details > summary:hover::before { border-color: var(--doc-text); }
+details > summary:focus-visible { outline: 2px solid var(--doc-primary); outline-offset: 2px; }
+/* Continuous line over the whole content (::details-content); older browsers get it per element */
+details::details-content { margin-left: .4em; padding-left: 1.05em; border-left: 2px solid var(--doc-border); }
+details > summary + * { margin-top: .3em; }
+@media print { details > summary::before { display: none; } }
+@supports not selector(::details-content) {
+  details[open] > :not(summary) { margin-left: .4em; padding-left: 1.05em; border-left: 2px solid var(--doc-border); }
+}
+
+/* Video and audio from the page folder (core/media.ts): browser player */
+.sd-video { display: block; max-width: 100%; border-radius: var(--doc-radius); background: #000; margin: .5em 0; }
+.sd-audio { display: flex; flex-direction: column; gap: 6px; max-width: 560px; margin: .5em 0; padding: 10px 12px;
+  border: 1px solid var(--doc-border); border-radius: var(--doc-radius); background: var(--doc-surface); }
+.sd-audio-name { font: 600 13px var(--doc-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-audio audio { width: 100%; }
+/* Video on YouTube/Vimeo (core/videoEmbed.ts): card in 16:9 format, loads only on click */
+.sd-embed { position: relative; display: block; width: 640px; max-width: 100%; aspect-ratio: 16 / 9; margin: .5em 0; border-radius: var(--doc-radius);
+  overflow: hidden; background: linear-gradient(135deg, #1f2430, #0d0f14); color: #fff; text-decoration: none; }
+a.sd-embed { cursor: pointer; }
+.sd-embed-play { position: absolute; left: 50%; top: 50%; width: 68px; height: 48px; transform: translate(-50%, -50%); border-radius: 14px;
+  background: rgba(255, 255, 255, .14); transition: background .15s, transform .15s; }
+.sd-embed-play::after { content: ""; position: absolute; left: 28px; top: 14px; border-style: solid; border-width: 10px 0 10px 17px; border-color: transparent transparent transparent #fff; }
+a.sd-embed:hover .sd-embed-play, a.sd-embed:focus-visible .sd-embed-play { background: #e5322d; transform: translate(-50%, -50%) scale(1.06); }
+a.sd-embed:focus-visible { outline: 3px solid var(--doc-primary); outline-offset: 2px; }
+.sd-embed-text { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 16px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .55)); font-family: var(--doc-font); }
+.sd-embed-title { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-embed-meta { font-size: 12px; opacity: .75; }
+.sd-embed-url { display: none; }
+.sd-embed-live { background: #000; }
+.sd-embed-live iframe { display: block; width: 100%; height: 100%; border: 0; }
+.sd-media-inline-link { white-space: nowrap; }
+@media print {
+  .sd-embed { aspect-ratio: auto; width: auto; max-width: 560px; background: none; color: var(--doc-text); border: 1px solid var(--doc-border); }
+  .sd-embed-play { display: none; }
+  .sd-embed-text { position: static; background: none; padding: 10px 12px; }
+  .sd-embed-meta { display: none; }
+  .sd-embed-url { display: block; font-size: 12px; color: var(--doc-muted); word-break: break-all; }
+}
+/* Status (core/status.ts): badge in the properties bar and <page-list>. Custom status: .s-<word> in theme.css */
+.sd-status { display: inline-block; font: 600 .78em/1.6 var(--doc-font); padding: 0 .6em; border-radius: 99px; white-space: nowrap;
+  border: 1px solid var(--doc-border); background: var(--doc-surface); color: var(--doc-text); vertical-align: .08em; }
+.sd-status.s-open { border-style: dashed; color: var(--doc-muted); background: transparent; }
+.sd-status.s-active { background: color-mix(in srgb, var(--doc-success) 16%, var(--doc-bg)); border-color: color-mix(in srgb, var(--doc-success) 45%, var(--doc-border)); color: color-mix(in srgb, var(--doc-success) 70%, var(--doc-text)); }
+.sd-status.s-rejected { background: color-mix(in srgb, var(--doc-danger) 10%, var(--doc-bg)); border-color: color-mix(in srgb, var(--doc-danger) 35%, var(--doc-border)); color: color-mix(in srgb, var(--doc-danger) 70%, var(--doc-text)); opacity: .85; }
+.sd-status.s-closed { color: var(--doc-muted); text-decoration: line-through; background: transparent; }
+/* Properties bar (core/properties.ts): the page header as a line above the content */
+.sd-props { display: flex; flex-wrap: wrap; align-items: center; gap: .35em 1.1em; font: .86em/1.5 var(--doc-font); color: var(--doc-muted);
+  padding: .45em 0 .55em; margin: 0 0 .6em; border-bottom: 1px solid var(--doc-border); }
+.sd-prop-k { font-weight: 600; margin-right: .15em; }
+.sd-prop-k::after { content: ":"; }
+.sd-prop code { font-size: .95em; }
+.sd-prop-fix { font: 600 .95em var(--doc-font); color: var(--doc-warning); background: transparent; border: 1px dashed var(--doc-warning); border-radius: 99px; padding: 0 .7em; cursor: pointer; }
+/* Backlinks at the end of the page (static build) */
+.sd-backlinks { margin-top: 2.5em; font-size: .92em; color: var(--doc-muted); }

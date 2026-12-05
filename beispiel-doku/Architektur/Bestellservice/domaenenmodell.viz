@@ -1,0 +1,27 @@
+<classes id="modell">
+  Bestellung:
+    +nummer: string
+    +status: Bestellstatus
+    +summe(): Geld
+    +stornieren()
+  Position:
+    +artikel: Artikelnummer
+    +menge: int
+    +preis: Geld
+  Kunde:
+    +kundennummer: string
+    +email: string
+  Rechnung:
+    +nummer: string
+    +betrag: Geld
+  Bestellstatus [enum]:
+    NEU
+    BEZAHLT
+    VERSENDET
+    STORNIERT
+
+  Bestellung *-- Position: 1..*
+  Kunde -> Bestellung: 0..*
+  Bestellung -> Rechnung: 0..1
+  Bestellung ..> Bestellstatus
+</classes>

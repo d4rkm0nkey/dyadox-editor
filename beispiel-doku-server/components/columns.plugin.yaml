@@ -1,0 +1,17 @@
+# Spalten: Inhalte nebeneinander, jedes Element ist eine Spalte. Das Verhalten ist eingebaut;
+# hier lassen sich Texte, Beispiel und Aussehen ändern.
+extends: columns
+title: Spalten
+icon: ▥
+description: Inhalte nebeneinander; jedes Element ist eine Spalte
+useWhen: Mehrere Karten, Kennzahlen oder Diagramme nebeneinander stellen.
+
+# Wird nach dem eingebauten CSS angehängt. Klasse: .cols (Raster)
+css: |
+  /* z. B. .cols { align-items: stretch; } */
+
+template: |
+  <columns>
+    <card title="Links">Inhalt</card>
+    <card title="Rechts">Inhalt</card>
+  </columns>

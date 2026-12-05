@@ -1,0 +1,258 @@
+// `superdoc drift`: which doc pages refer to code that changed in the MR without the page being
+// adjusted? (docs/22-ki-entwickler.md, section 2). Basis for "the AI changes the docs in the same MR":
+// an agent gets the list and works through it.
+//
+// Mapping code → page:
+//   <code-file src="…" lines="…">   embedded code; with lines exact to the line (unchanged, shifted, changed)
+//   [Text](../src/X.cs)              links to files outside the docs
+//   covers: src/Returns/**           front matter, pattern relative to the Git root (also as a list)
+//
+// Result in the same format as `superdoc check`, so that Code Quality, SARIF and JUnit work the same.
+import { readFrontmatter, asText } from '../src/core/frontmatter';
+import { isClosedStatus } from '../src/core/status';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { parse as parseYaml } from 'yaml';
+import { walk, type CheckIssue, type CheckResult } from './check';
+import { gitRoot } from './changed';
+import { linksIn, lineCol, isLinkSource } from '../src/core/linkCheck';
+import { parseLineRange } from '../src/core/codeInfo';
+import { resolveLink } from '../src/core/paths';
+import { maskCode } from './checkComponents';
+import { t } from '../src/core/i18n/index';
+
+export interface DriftRef {
+  page: string;                 // relative to the docs folder
+  pos: number;                  // position in the text (for line/column)
+  kind: 'code-file' | 'link' | 'covers';
+  code?: string;                // file relative to the Git root (code-file, link)
+  pattern?: string;             // covers pattern
+  lines?: { from: number; to: number; raw: string; at: number };   // lines="…" and position of the value
+}
+
+export interface Hunk { oldStart: number; oldLines: number; newStart: number; newLines: number }
+
+export interface DriftResult extends CheckResult {
+  base: string; commit: string;
+  /** Pages that were adjusted in the MR as well (for information only) */
+  adjusted: { page: string; code: string }[];
+  /** Pages changed with --fix */
+  fixed: string[];
+}
+
+const FRONTMATTER = /^---\n([\s\S]*?)\n---[ \t]*(?:\n|$)/;
+
+/** Glob pattern (**, *, ?) as a regular expression; paths with "/". */
+export function globRe(pattern: string): RegExp {
+  let re = '';
+  const p = pattern.replace(/^\.?\//, '');
+  for (let i = 0; i < p.length; i++) {
+    const c = p[i];
+    if (c === '*' && p[i + 1] === '*') { re += p[i + 2] === '/' ? '(?:.*/)?' : '.*'; i += p[i + 2] === '/' ? 2 : 1; }
+    else if (c === '*') re += '[^/]*';
+    else if (c === '?') re += '[^/]';
+    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  }
+  // A folder without a pattern means everything below it
+  if (!/[*?]/.test(p)) re += p.endsWith('/') ? '.*' : '(?:/.*)?';
+  return new RegExp(`^${re}$`);
+}
+
+/** All references of a page to code. `toTop` converts paths relative to the docs folder into paths relative to the Git root. */
+export function driftRefs(page: string, text: string, toTop: (p: string) => string, isDoc: (p: string) => boolean): DriftRef[] {
+  text = text.replace(/\r\n/g, '\n');
+  const out: DriftRef[] = [];
+  for (const l of linksIn(page, text)) {
+    if (l.kind === 'code-file') {
+      const r: DriftRef = { page, pos: l.start, kind: 'code-file', code: toTop(l.target) };
+      if (l.lines) {
+        const range = parseLineRange(l.lines);
+        // Find the position of the lines value in the tag (for --fix)
+        const tagStart = text.lastIndexOf('<code-file', l.start);
+        const tagEnd = text.indexOf('>', l.start);
+        const m = /\blines\s*=\s*"([^"]*)"/.exec(text.slice(tagStart, tagEnd));
+        if (range && m) r.lines = { from: range.from, to: range.to, raw: l.lines, at: tagStart + m.index + m[0].indexOf('"') + 1 };
+      }
+      out.push(r);
+    }
+  }
+  // Markdown links to files that are not pages – also out of the docs ("../../src/X.cs")
+  const masked = maskCode(text);
+  for (const m of masked.matchAll(/(!?)\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?/g)) {
+    if (m[1]) continue;
+    const target = resolveLink(page, m[2], true);
+    if (!target || isDoc(target)) continue;
+    out.push({ page, pos: m.index! + m[0].indexOf(m[2]), kind: 'link', code: toTop(target) });
+  }
+  const fm = FRONTMATTER.exec(text);
+  if (fm) {
+    let covers: unknown;
+    try { covers = (parseYaml(fm[1]) ?? {}).covers; } catch { covers = undefined; }
+    const list = typeof covers === 'string' ? [covers] : Array.isArray(covers) ? covers.filter((c) => typeof c === 'string') : [];
+    for (const pattern of list) out.push({ page, pos: Math.max(0, text.indexOf('covers')), kind: 'covers', pattern });
+  }
+  return out;
+}
+
+/** Hunks from `git diff -U0` per file. */
+export function parseHunks(diff: string): Map<string, Hunk[]> {
+  const out = new Map<string, Hunk[]>();
+  let file: string | null = null, oldFile: string | null = null;
+  for (const line of diff.split('\n')) {
+    if (line.startsWith('--- ')) { oldFile = line === '--- /dev/null' ? null : line.slice(6); continue; }
+    if (line.startsWith('+++ ')) {
+      file = line === '+++ /dev/null' ? oldFile : line.slice(6);
+      if (file && !out.has(file)) out.set(file, []);
+      continue;
+    }
+    const m = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
+    if (m && file) out.get(file)!.push({ oldStart: +m[1], oldLines: m[2] === undefined ? 1 : +m[2], newStart: +m[3], newLines: m[4] === undefined ? 1 : +m[4] });
+  }
+  return out;
+}
+
+/**
+ * What a line range (old numbers) looks like after the changes: unchanged, only shifted
+ * (lines before it were added or removed) or changed in content.
+ */
+export function mapRange(r: { from: number; to: number }, hunks: Hunk[]): { status: 'same' | 'shifted' | 'changed'; from: number; to: number } {
+  let delta = 0;
+  for (const h of hunks) {
+    // An insertion (oldLines 0) comes after line oldStart
+    const first = h.oldLines === 0 ? h.oldStart + 0.5 : h.oldStart;
+    const last = h.oldLines === 0 ? h.oldStart + 0.5 : h.oldStart + h.oldLines - 1;
+    if (last < r.from) delta += h.newLines - h.oldLines;
+    else if (first <= r.to) return { status: 'changed', from: r.from, to: r.to };
+  }
+  return delta ? { status: 'shifted', from: r.from + delta, to: r.to === Infinity ? Infinity : r.to + delta } : { status: 'same', from: r.from, to: r.to };
+}
+
+const git = (cwd: string, args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+
+/** Text of a file (relative to the Git root) at `commit`, or null. */
+function showAt(top: string, commit: string, file: string): string | null {
+  try { return git(top, ['show', `${commit}:${file}`]); } catch { return null; }
+}
+
+export interface DriftOptions { commit: string; base: string; fix?: boolean }
+
+export function runDrift(root: string, o: DriftOptions): DriftResult {
+  const top = gitRoot(root);
+  if (!top) throw new Error(t('cli.driftNeedsGit'));
+  const docRel = path.relative(top, root).split(path.sep).join('/');
+  const toTop = (p: string) => path.posix.normalize(docRel ? `${docRel}/${p}` : p);
+
+  // Changed files in the whole repo (code usually lies outside the docs)
+  const status = new Map<string, 'changed' | 'added' | 'deleted'>();
+  for (const line of git(top, ['diff', '--name-status', '--no-renames', o.commit]).split('\n').filter(Boolean)) {
+    const [s, f] = line.split('\t');
+    status.set(f, s === 'A' ? 'added' : s === 'D' ? 'deleted' : 'changed');
+  }
+  for (const f of git(top, ['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean)) status.set(f, 'added');
+  const hunks = parseHunks(git(top, ['diff', '-U0', '--no-renames', '--no-color', o.commit]));
+  // New, not yet committed files have no hunks: treat them as entirely new
+  const inDocs = (f: string) => !docRel || f.startsWith(docRel + '/');
+  const pageChanged = (page: string) => status.has(toTop(page));
+
+  const paths = walk(root);
+  const isDoc = (p: string) => isLinkSource(p) && !p.startsWith('..');
+  const issues: CheckIssue[] = [];
+  const adjusted: DriftResult['adjusted'] = [];
+  const fixes = new Map<string, { at: number; len: number; text: string }[]>();
+  const texts = new Map<string, string>();
+
+  for (const page of paths.filter(isLinkSource)) {
+    const text = fs.readFileSync(path.join(root, page), 'utf8').replace(/\r\n/g, '\n');
+    texts.set(page, text);
+    // Closed pages (superseded or rejected decisions) no longer describe current code
+    const pageStatus = page.endsWith('.md') ? asText(readFrontmatter(text).data.status) : '';
+    if (isClosedStatus(pageStatus)) continue;
+    const refs = driftRefs(page, text, toTop, (p) => paths.includes(p) && isDoc(p));
+    if (!refs.length) continue;
+    const at = (pos: number) => lineCol(text, pos);
+    const push = (r: DriftRef, severity: CheckIssue['severity'], code: string, message: string, suggestion?: string) =>
+      issues.push({ file: page, ...at(r.pos), severity, code, message, suggestion });
+    const changedPage = pageChanged(page);
+    // State of the page before the MR: was lines already adjusted at this reference?
+    let before: DriftRef[] | null = null;
+    const beforeRefs = () => {
+      if (before) return before;
+      const t = showAt(top, o.commit, toTop(page));
+      return (before = t ? driftRefs(page, t, toTop, () => false) : []);
+    };
+
+    for (const r of refs) {
+      const files = r.kind === 'covers'
+        ? [...status.keys()].filter((f) => globRe(r.pattern!).test(f) && !inDocs(f))
+        : r.code && status.has(r.code) ? [r.code] : [];
+      for (const f of files) {
+        const st = status.get(f)!;
+        const shown = path.posix.relative(path.posix.dirname(toTop(page)), f);
+        if (st === 'deleted' && r.kind !== 'covers') {
+          push(r, 'error', 'drift-deleted', t('cli.driftDeleted', { file: f, page }));
+          continue;
+        }
+        if (r.kind === 'code-file' && r.lines && st === 'changed') {
+          const m = mapRange(r.lines, hunks.get(f) ?? []);
+          if (m.status === 'same') continue;
+          const touched = beforeRefs().some((b) => b.kind === 'code-file' && b.code === r.code && b.lines?.raw !== r.lines!.raw);
+          if (m.status === 'shifted' && !touched) {
+            const raw = `${m.from}${r.lines.to === r.lines.from ? '' : m.to === Infinity ? '-' : `-${m.to}`}`;
+            push(r, 'warning', 'drift-lines-shifted', t('cli.driftLinesShifted', { lines: r.lines.raw, file: shown, now: raw }), `lines="${raw}"`);
+            if (o.fix) {
+              const list = fixes.get(page) ?? [];
+              list.push({ at: r.lines.at, len: r.lines.raw.length, text: raw });
+              fixes.set(page, list);
+            }
+            continue;
+          }
+          if (m.status === 'changed') {
+            if (changedPage) { adjusted.push({ page, code: f }); continue; }
+            push(r, 'warning', 'drift-code-changed', t('cli.driftCodeChanged', { file: shown, lines: r.lines.raw }));
+          }
+          continue;
+        }
+        if (changedPage) { adjusted.push({ page, code: f }); continue; }
+        const what = st === 'added' ? t('cli.driftIsNew') : t('cli.driftHasChanged');
+        const why = r.kind === 'covers' ? t('cli.driftCovered', { pattern: r.pattern! }) : r.kind === 'link' ? t('cli.driftLinked') : t('cli.driftEmbedded');
+        // Pages with a status (e.g. decisions) are not adjusted; one checks whether they still apply
+        const todo = pageStatus ? t('cli.driftStillValid', { status: pageStatus }) : t('cli.driftNotAdjusted');
+        push(r, 'warning', st === 'added' ? 'drift-new-file' : 'drift-file-changed', t('cli.driftFile', { file: f, what, why, todo }));
+      }
+    }
+  }
+
+  // --fix: write shifted line ranges (from the back, so that the positions stay right)
+  const fixed: string[] = [];
+  for (const [page, list] of fixes) {
+    let t = texts.get(page)!;
+    for (const f of list.sort((a, b) => b.at - a.at)) t = t.slice(0, f.at) + f.text + t.slice(f.at + f.len);
+    fs.writeFileSync(path.join(root, page), t);
+    fixed.push(page);
+  }
+  if (o.fix) for (let i = issues.length - 1; i >= 0; i--) if (issues[i].code === 'drift-lines-shifted' && fixed.includes(issues[i].file)) issues.splice(i, 1);
+
+  issues.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+  return { root, files: texts.size, issues, base: o.base, commit: o.commit, adjusted, fixed };
+}
+
+/** Text output: per page, what to check. */
+export function formatDrift(r: DriftResult): string {
+  const lines: string[] = [];
+  let page = '';
+  const width = Math.max(t('cli.driftLabelError').length, t('cli.driftLabelCheck').length) + 1;
+  for (const i of r.issues) {
+    if (i.file !== page) { page = i.file; lines.push(page); }
+    lines.push(`  ${String(i.line).padStart(4)}  ${(i.severity === 'error' ? t('cli.driftLabelError') : t('cli.driftLabelCheck')).padEnd(width)}  ${i.message}${i.suggestion ? ` → ${i.suggestion}` : ''}`);
+  }
+  if (r.fixed.length) lines.push('', t('cli.driftFixed', { pages: r.fixed.join(', ') }));
+  if (r.adjusted.length) {
+    const pages = [...new Set(r.adjusted.map((a) => a.page))];
+    lines.push('', t('cli.driftAdjusted', { pages: pages.join(', ') }));
+  }
+  lines.push('', r.issues.length
+    ? t('cli.driftSummary', { n: r.issues.length, base: r.base })
+    : t('cli.driftAllGood', { base: r.base }));
+  return lines.join('\n').replace(/^\n/, '') + '\n';
+}

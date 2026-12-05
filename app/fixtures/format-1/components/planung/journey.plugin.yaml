@@ -1,0 +1,11 @@
+# Customer Journey: Phasen als Spalten, Zeilen wie Tun, Schmerz, Chance und eine Stimmungskurve.
+# Das Verhalten ist eingebaut; hier lassen sich Texte, Beispiel und Aussehen ändern.
+extends: journey
+title: Customer Journey
+icon: journey
+description: Phasen einer Kundenreise mit Aktionen, Schmerzpunkten, Chancen und Stimmungskurve
+useWhen: Das Erlebnis einer Person über alle Schritte zeigen und sehen, wo es hakt und wo es Chancen gibt.
+
+# Klassen: .ph (Phase), .rh (Zeilenname), .c (Zelle; .schlecht / .gut), .curve (Stimmungskurve), .dot (Gesicht)
+css: |
+  /* z. B. .ph { background: var(--doc-system); } */

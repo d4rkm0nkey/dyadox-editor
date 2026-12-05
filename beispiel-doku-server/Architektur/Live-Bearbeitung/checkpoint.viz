@@ -1,0 +1,9 @@
+<flow id="checkpoint" direction="lr">
+  Schritt angenommen [start] -> Zeit für Checkpoint? [frage]: NOTIFY an den CheckpointWorker
+  Zeit für Checkpoint? -> Weiter sammeln: nein
+  Weiter sammeln -> Zeit für Checkpoint?: nächster Schritt
+  Zeit für Checkpoint? -> Text berechnen: 3 s Pause, 30 s um oder Datei geschlossen
+  Text berechnen -> Blob und Files: Checkpoint + Schritte danach
+  Blob und Files -> Revision im Änderungssatz: offener Änderungssatz des Space, Autoren ergänzen
+  Revision im Änderungssatz -> Outbox ContentChanged [ende]: Index, Backlinks, SSE, Lizenz
+</flow>

@@ -1,0 +1,12 @@
+# Balkendiagramm: Werte als Balken oder Säulen, auch gestapelt, mit Tooltip und Tabellenansicht.
+# Das Verhalten ist eingebaut; hier lassen sich Texte, Beispiel und Aussehen ändern.
+# Farben der Reihen: --doc-series-1 … --doc-series-4 im Theme.
+extends: bars
+title: Balkendiagramm
+icon: chart
+description: Werte als Balken oder Säulen, auch gestapelt
+useWhen: Mengen vergleichen (Balken) oder eine Entwicklung über die Zeit zeigen (Säulen).
+
+# Wird nach dem eingebauten CSS angehängt. Klassen: .hb (Balken), .vb (Säulen), .seg (Segment), .s0 … .s3 (Reihe)
+css: |
+  /* z. B. .hb .track { height: 20px; } */

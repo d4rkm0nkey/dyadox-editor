@@ -1,0 +1,92 @@
+  # Darstellungen
+
+Eine Darstellung ist ein Tag wie `<flow>` oder `<kpi>` mitten in der Seite. Zwischen die Tags schreibst du eine kurze Beschreibung, SuperDoc zeichnet daraus das Bild.
+
+<flow>
+  Ich schreibe Text [start] -> SuperDoc zeichnet
+  SuperDoc zeichnet -> Ich verschiebe mit der Maus: optional
+  Ich verschiebe mit der Maus -> Text bleibt die Quelle [ende]
+  SuperDoc zeichnet -> Text bleibt die Quelle
+</flow>
+
+## Einfügen
+
+- **＋ Diagramm** in der Werkzeugleiste (oder <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd>) zeigt alle Typen mit Beschreibung, Vorschau und Spickzettel.
+- Dort wählst du **In den Text** (die Darstellung steht direkt in der Seite) oder **Als eigene Datei** (sie landet als `.viz` im Ordner der Seite, siehe unten).
+- Oder du tippst einfach `<` bzw. `/` und wählst aus den Vorschlägen.
+
+## Alle Typen
+
+| Typ | Tag | Wofür | Seite |
+|---|---|---|---|
+| C4-Kontext | `<c4-context>` | System und seine Umgebung | [Diagramme](Darstellungen/Diagramme.md) |
+| C4-Container | `<c4-container>` | Dienste, Datenbanken, Topics eines Systems | [Diagramme](Darstellungen/Diagramme.md) |
+| C4-Komponente | `<c4-component>` | Aufbau eines einzelnen Dienstes | [Diagramme](Darstellungen/Diagramme.md) |
+| Deployment | `<deployment>` | wo was läuft: Umgebungen, Cluster, Server | [Diagramme](Darstellungen/Diagramme.md) |
+| Messaging | `<messaging>` | Events, Topics, wer veröffentlicht und abonniert | [Diagramme](Darstellungen/Diagramme.md) |
+| Context Map | `<context-map>` | Bounded Contexts und ihre Beziehungen | [Diagramme](Darstellungen/Diagramme.md) |
+| Klassendiagramm | `<classes>` | Datenmodell | [Diagramme](Darstellungen/Diagramme.md) |
+| ER-Diagramm | `<erd>` | Tabellen, Spalten und Kardinalitäten | [Diagramme](Darstellungen/Diagramme.md) |
+| Zustandsautomat | `<states>` | Statusmodelle mit Bedingungen und Aktionen | [Diagramme](Darstellungen/Diagramme.md) |
+| Domain Story | `<domain-story>` | wer macht was womit, als nummerierte Sätze (Domain Storytelling) | [Fachlichkeit erkunden](Darstellungen/Fachlichkeit.md) |
+| Eventstorming | `<eventstorming>` | Ereignisse, Befehle und Regeln einer Domäne | [Fachlichkeit erkunden](Darstellungen/Fachlichkeit.md) |
+| Swimlane | `<swimlane>` | Ablauf über Rollen, Teams oder Systeme, je Beteiligtem eine Bahn | [Diagramme](Darstellungen/Diagramme.md) |
+| Impact Map | `<impact-map>` | Ziel → Akteur → Wirkung → Lieferung | [Diagramme](Darstellungen/Diagramme.md) |
+| Mindmap | `<mindmap>` | Thema in der Mitte, Gedanken darum | [Diagramme](Darstellungen/Diagramme.md) |
+| Organigramm | `<org-chart>` | wer an wen berichtet, offene Stellen | [Diagramme](Darstellungen/Diagramme.md) |
+| User Story Map | `<story-map>` | Stories nach Schritt und Release | [Planung und Regeln](Darstellungen/Planung.md) |
+| Customer Journey | `<journey>` | Phasen, Schmerzpunkte, Stimmungskurve | [Planung und Regeln](Darstellungen/Planung.md) |
+| 2×2-Matrix | `<matrix>` | Nutzen und Aufwand, vier Quadranten | [Planung und Regeln](Darstellungen/Planung.md) |
+| Risikomatrix | `<risk-matrix>` | Wahrscheinlichkeit und Schaden | [Planung und Regeln](Darstellungen/Planung.md) |
+| Entscheidungstabelle | `<decisions>` | Regeln, geprüft auf Lücken und Widersprüche | [Planung und Regeln](Darstellungen/Planung.md) |
+| Ablauf | `<flow>` | Prozesse und Zustände | [Diagramme](Darstellungen/Diagramme.md) |
+| Sequenzdiagramm | `<sequence>` | wer ruft wen in welcher Reihenfolge | [Sequenz](Darstellungen/Sequenz.md) |
+| Zeitachse | `<timeline>` | Roadmaps und Meilensteine | [Zeitachse](Darstellungen/Zeitachse.md) |
+| Balkendiagramm | `<bars>` | Mengen vergleichen | [Zahlen](Darstellungen/Zahlen.md) |
+| Pipeline | `<pipeline>` | Verarbeitungsketten mit Messwerten | [Zahlen](Darstellungen/Zahlen.md) |
+| Kennzahl | `<kpi>` | eine wichtige Zahl | [Bausteine](Darstellungen/Bausteine.md) |
+| Karte | `<card>` | Hinweise, Warnungen | [Bausteine](Darstellungen/Bausteine.md) |
+| Spalten | `<columns>` | Dinge nebeneinander | [Bausteine](Darstellungen/Bausteine.md) |
+| Board | `<board>` | frei positionierte Kacheln | [Bausteine](Darstellungen/Bausteine.md) |
+| Seitenliste | `<page-list>` | Seiten eines Ordners mit Status, Datum …, pflegt sich selbst | [Entscheidungen](Entscheidungen.md#seitenliste) |
+| eigenes HTML | `<div>`, `<style>`, `<script>` | alles andere | [Eigenes HTML](Darstellungen/Eigenes-HTML.md) |
+
+Dazu kommen die Typen, die eine Doku selbst mitbringt, in diesem Handbuch zum Beispiel `<status>`.
+
+<card title="Gefällt dir ein Typ nicht?" tone="info">
+Alle Typen in dieser Tabelle sind Dateien in deinem Doku-Ordner, keiner ist fest eingebaut. Du kannst Farben, Arten und Pfeile ändern, Varianten ableiten und eigene Typen anlegen: im Auswahl-Dialog mit <b>✎ Typ anpassen</b> oder <b>Neuer Typ …</b>. Wie das geht, steht unter <a href="Anpassen.md">Anpassen</a>.
+</card>
+
+## Die gemeinsame Kurzschreibweise
+
+Alle Diagramme mit Kästen und Pfeilen verstehen dieselbe Schreibweise:
+
+| Schreibweise | Bedeutung |
+|---|---|
+| `A -> B` | Verbindung |
+| `A -> B: Text` | Verbindung mit Beschriftung |
+| `A --> B` | asynchron oder optional (gestrichelt) |
+| `Name [tag]` | Art des Elements, z. B. `[person]`, `[extern]`, `[db]` |
+| `Name: Text` | Beschreibung |
+| `Gruppe:` + eingerückte Zeilen | Gruppe, z. B. eine Systemgrenze |
+| `k1 = Name [tag]` und `$k1` | zwei Elemente mit gleichem Namen unterscheiden |
+| `# Text` | Kommentar |
+
+Beim Tippen helfen Vorschläge: nach `<` die Typen, im Tag die Attribute, im Diagramm die schon vorhandenen Namen, Pfeile und Arten in `[…]`. <kbd>Strg</kbd>+<kbd>Leertaste</kbd> öffnet sie jederzeit.
+
+## Im Text oder als eigene Datei
+
+Kleine Darstellungen stehen direkt im Text. Große, oder solche mit viel eigenem HTML, lagerst du in eine `.viz`-Datei im Ordner der Seite aus und bindest sie wie ein Bild ein:
+
+```markdown
+![Lagebild](Darstellungen/Bausteine/lagebild.viz)
+```
+
+So bleibt die Seite auch in GitLab oder im Terminal lesbar: Dort erscheint ein Link auf die Datei. Ein Beispiel dafür findest du auf [Bausteine](Darstellungen/Bausteine.md).
+
+## Ansehen und exportieren
+
+Wähl eine Darstellung an (Klick oder Cursor davor) und
+
+- <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>Enter</kbd> öffnet sie im **Vollbild** (<kbd>0</kbd> einpassen, <kbd>1</kbd> Originalgröße),
+- <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>S</kbd> **exportiert** sie als SVG, PNG oder JPG.

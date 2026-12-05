@@ -1,0 +1,6 @@
+# Eingebautes Verhalten unter eigenem Namen, mit eigenem Aussehen
+extends: board
+name: lage-board
+title: Lage-Board
+css: |
+  .board { background: var(--doc-surface); }

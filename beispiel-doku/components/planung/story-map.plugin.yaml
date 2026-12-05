@@ -1,0 +1,12 @@
+# User Story Map: Aktivitäten und Schritte als Rückgrat, darunter Stories nach Release.
+# Das Verhalten ist eingebaut; hier lassen sich Texte, Beispiel und Aussehen ändern.
+extends: story-map
+title: User Story Map
+icon: story-map
+description: Aktivitäten und Schritte als Rückgrat, darunter die Stories nach Release geschnitten
+useWhen: Ein Produkt aus Sicht der Nutzer planen – was gehört ins erste Release, was kommt später, und fehlt ein Schritt?
+
+# Wird nach dem eingebauten CSS angehängt. Klassen: .act (Aktivität), .stp (Schritt), .st (Story),
+# .rl (Release-Beschriftung), .t-fertig / .t-risiko / .t-in-arbeit (Status)
+css: |
+  /* z. B. .st { background: #fff; } */

@@ -1,0 +1,154 @@
+// Graph base: shorthand parser (plugins/graph/model.ts) and minimal text edits (edit.ts).
+import assert from 'node:assert/strict';
+import { parseGraph } from '../src/plugins/graph/model';
+import * as G from '../src/plugins/graph/edit';
+import { segment, findParts } from '../src/core/scan';
+import { setLocale } from '../src/core/i18n/index';
+import { setDocLang } from '../src/core/i18n/docLang';
+
+// error texts below are checked in German
+setLocale('de');
+
+const c4 = { arrows: ['->', '-->'] };
+const cls = { arrows: ['<|--', '*--', 'o--', '..>', '-->', '->'], members: true };
+
+const raw = `
+  Kundin [person]: kauft
+  Lumora:
+    Web-Shop: Katalog
+    Web-Shop -> Bestellservice: legt an
+  Kundin -> Web-Shop: bestellt
+  Web-Shop -> Zahlung [extern]: autorisieren
+
+  <part for="Zahlung">
+    <b>PayFlux</b>
+  </part>
+`;
+const m = parseGraph(raw, c4);
+assert.deepEqual([...m.nodes.keys()].sort(), ['Bestellservice', 'Kundin', 'Web-Shop', 'Zahlung']);
+assert.equal(m.nodes.get('Web-Shop')!.group, 'Lumora');
+assert.deepEqual(m.nodes.get('Zahlung')!.tags, ['extern']);
+assert.equal(m.edges.length, 3);
+assert.equal(m.parts.length, 1);
+
+// round trip: no change → identical text
+assert.equal(G.setNode(raw, c4, 'Kundin', {}), raw);
+
+// add a connection: exactly one more line, before the part
+const r2 = G.addEdge(raw, c4, 'Kundin', 'Zahlung');
+assert.equal(r2.split('\n').length, raw.split('\n').length + 1);
+assert.ok(r2.indexOf('Kundin -> Zahlung') < r2.indexOf('<part'));
+
+// rename including the part
+const r3 = G.renameNode(raw, c4, 'Zahlung', 'PayFlux');
+assert.ok(r3.includes('Web-Shop -> PayFlux [extern]: autorisieren'));
+assert.ok(r3.includes('<part for="PayFlux">'));
+assert.ok(!r3.includes('Zahlung'));
+
+// description for an implicit element → new declaration line
+const r4 = G.setNode(raw, c4, 'Bestellservice', { desc: 'Bestellungen' });
+assert.ok(r4.includes('    Bestellservice: Bestellungen'), r4);
+assert.equal(parseGraph(r4, c4).nodes.get('Bestellservice')!.group, 'Lumora');
+
+// deleting removes connections, declaration and part
+const r5 = G.deleteNode(raw, c4, 'Zahlung');
+assert.ok(!r5.includes('Zahlung') && !r5.includes('<part'), r5);
+
+// new element in a group
+const r6 = G.addNode(raw, c4, 'Lager', 'Lumora');
+assert.equal(parseGraph(r6, c4).nodes.get('Lager')!.group, 'Lumora');
+
+// change a connection
+const e = m.edges.find((x) => x.to === 'Web-Shop')!;
+const r7 = G.setEdge(raw, c4, e.line, { label: 'buys now', arrow: '-->' });
+assert.ok(r7.includes('  Kundin --> Web-Shop: buys now'), r7);
+
+// classes including an enum without +/-
+const craw = `
+  Bestellung:
+    +nummer: string
+  Status [enum]:
+    NEU
+    BEZAHLT
+  Bestellung ..> Status
+`;
+const cm = parseGraph(craw, cls);
+assert.deepEqual(cm.nodes.get('Status')!.members, ['NEU', 'BEZAHLT']);
+assert.equal(cm.groups.size, 0);
+const c2 = G.setMembers(craw, cls, 'Bestellung', ['+nummer: string', '+summe(): Geld']);
+assert.deepEqual(parseGraph(c2, cls).nodes.get('Bestellung')!.members, ['+nummer: string', '+summe(): Geld']);
+
+// create a new part
+const p1 = G.setPart(raw, { forName: 'Kundin' }, '<i>x</i>');
+assert.equal(findParts(p1).length, 2);
+assert.equal(parseGraph(p1, c4).edges.length, 3);
+
+// segmentation
+const doc = `# Titel\n\nText\n\n<c4-context>\n  A -> B\n\n  C -> D\n</c4-context>\n\n<div>\n  <kpi value="1"></kpi>\n\n  more div\n</div>\n\n\`\`\`\n<flow>do not detect</flow>\n\`\`\`\n<style>\n.x{}\n</style>\n`;
+const segs = segment(doc, (n) => ['c4-context', 'kpi', 'flow'].includes(n));
+assert.deepEqual(segs.map((s) => s.kind), ['md', 'plugin', 'md', 'html', 'md', 'style']);
+// keys: the same name as separate elements
+const kraw = `
+  k1 = Kundin [actor]
+  k2 = Kundin [actor]: Zweite
+  $k1 -> Retoure anmelden [command]
+  $k2 --> Retourenstatus
+  Kundin -> Shop
+  Kundin -> Lager
+`;
+const km = parseGraph(kraw, c4);
+assert.equal(km.errors.length, 0);
+assert.equal(km.nodes.get('$k1')!.label, 'Kundin');
+assert.deepEqual(km.nodes.get('$k1')!.tags, ['actor']);
+assert.equal(km.nodes.get('$k2')!.desc, 'Zweite');
+assert.equal(km.nodes.get('Kundin')!.label, 'Kundin');      // without a key: same name = one element
+assert.equal([...km.nodes.values()].filter((n) => n.label === 'Kundin').length, 3);
+assert.equal(km.edges.filter((e) => e.from === 'Kundin').length, 2);
+// renaming only changes the displayed name
+const k2 = G.renameNode(kraw, c4, '$k1', 'Kunde');
+assert.match(k2, /k1 = Kunde \[actor\]/);
+assert.match(k2, /\$k1 -> Retoure anmelden/);
+// tags/description at elements with a key
+const k3 = G.setNode(kraw, c4, '$k2', { desc: 'neu' });
+assert.match(k3, /k2 = Kundin \[actor\]: neu/);
+// duplicate
+const d1 = G.duplicateNode(kraw, c4, 'Kundin');
+assert.equal(d1.id, '$kundin');
+assert.equal(parseGraph(d1.raw, c4).nodes.get('$kundin')!.label, 'Kundin');
+const d2 = G.duplicateNode(d1.raw, c4, '$k1');
+assert.equal(d2.id, '$kundin2');
+// errors: reference without definition, duplicate definition
+assert.match(parseGraph('$x -> A', c4).errors[0].message, /\$x ist nicht definiert/); // i18n-ok: German message
+assert.match(parseGraph('a = A\na = B', c4).errors[0].message, /schon in Zeile 1/); // i18n-ok: German message
+// deleting removes definition and connections
+const k4 = G.deleteNode(kraw, c4, '$k1');
+assert.ok(!k4.includes('k1'));
+
+// the same errors in English
+setLocale('en');
+assert.match(parseGraph('$x -> A', c4).errors[0].message, /\$x is not defined/);
+assert.match(parseGraph('a = A\na = B', c4).errors[0].message, /already defined in line 1/);
+setLocale('de');
+
+// kinds with aliases: every form (any case) is read as the canonical kind; edits keep the written form
+const ext = { arrows: ['->'], tagAliases: { external: 'external', extern: 'external', db: 'db' }, spellTag: (k: string) => (k === 'external' ? 'extern' : k) };
+const araw = `
+  Shop -> Payment [Extern]
+  Store [db]
+  Mail [external]
+`;
+const am = parseGraph(araw, ext);
+assert.deepEqual(am.nodes.get('Payment')!.tags, ['external']);
+assert.deepEqual(am.nodes.get('Mail')!.tags, ['external']);
+assert.equal(am.tagForms!.get('external'), 'Extern');
+// the element keeps its own form, a new kind takes the form used in the diagram
+assert.match(G.setNode(araw, ext, 'Payment', { desc: 'cards' }), /Payment \[Extern\]: cards/);
+assert.match(G.setNode(araw, ext, 'Mail', { desc: 'x' }), /Mail \[external\]: x/);
+assert.match(G.setNode(araw, ext, 'Store', { tags: ['db', 'external'] }), /Store \[db, Extern\]/);
+// a kind the diagram does not use yet: the dialect's form (document language)
+assert.match(G.setNode('  A -> B\n', ext, 'A', { tags: ['external'] }), /A \[extern\]/);
+// without aliases in the dialect, tags stay as written
+assert.deepEqual(parseGraph('X [Extern]', c4).nodes.get('X')!.tags, ['Extern']);
+void setDocLang;
+
+console.log('graph tests passed');

@@ -1,0 +1,32 @@
+<timeline year="2027">
+  ◆ E3-Tor, Design-Partner: 2027-11
+  ◆ Beta beim Partner: 2028-01
+  ◆ Server 1.0: 2028-06
+
+  == M7 Portal ==
+  S1 Gerüst [geplant]: 2027-09
+    Host, PostgreSQL, Migrationen, Health, Docker, SPA ausliefern
+  S2 Anmeldung [geplant]: 2027-09 .. 2027-10
+    OIDC, Cookie, Personen, Gruppen aus dem Login
+  S3 Spaces und Inhalte [geplant]: 2027-10
+    Oberfläche läuft gegen den .NET-Server
+  S4 Rechte [geplant]: 2027-10 .. 2027-11
+    AccessResolver, Filter an allen Endpunkten, Rechte-Tests
+  S5 Veröffentlichen [geplant]: 2027-11
+    Tokens, Paket, superdoc.yml, CI-Vorlage
+  S6 Index und Suche [geplant]: 2027-11 .. 2027-12
+    tsvector deutsch, pg_trgm, Backlinks, space:-Links
+  S7 Verwaltungs-API und Audit [geplant]: 2027-12 .. 2028-01
+  S8 Lizenz und Auslieferung [geplant]: 2028-01
+  Upgrade auf .NET 12 LTS [geplant]: 2027-12
+
+  == M8 Server-Spaces ==
+  S9 Live-Bearbeitung [geplant]: 2028-02 .. 2028-03
+    WebSocket, Schritte, Checkpoints, Live-Client und Undo in der Oberfläche
+  S10 Versionen, Vorschau, SCIM [geplant]: 2028-03 .. 2028-04
+    Verlauf, Export als Git, Vorschau-Spaces, Vergleich, SCIM
+
+  == M9 Repo-Doku bearbeiten ==
+  S11 Entwürfe und MR [geplant]: 2028-05 .. 2028-06
+    GitLab zuerst, danach GitHub
+</timeline>

@@ -1,0 +1,21 @@
+<flow id="algorithmus" direction="tb">
+  Anfrage auf Space S [start] -> Systemadmin?
+  Systemadmin? [frage] -> Verwalten [ende]: ja
+  Systemadmin? -> Vorschau oder Entwurf?: nein
+  Vorschau oder Entwurf? [frage] -> S = BaseSpace: ja
+  Vorschau oder Entwurf? -> Rolle sammeln: nein
+  S = BaseSpace -> Rolle sammeln
+  Rolle sammeln: Max aus Zuweisungen an Person und ihre Gruppen
+  Rolle sammeln -> InheritRoles?
+  InheritRoles? [frage] -> Eltern-Space: ja und Eltern vorhanden
+  Eltern-Space -> Rolle sammeln
+  InheritRoles? -> Sichtbarkeit bestimmen: nein oder Wurzel
+  Sichtbarkeit bestimmen: erster Wert ungleich Inherit von S aufwärts, Wurzel = Internal
+  Sichtbarkeit bestimmen [frage] -> mindestens Lesen: Internal
+  Sichtbarkeit bestimmen -> Rolle bleibt: Restricted
+  mindestens Lesen -> Archiviert?
+  Rolle bleibt -> Archiviert?
+  Archiviert? [frage] -> nur Verwalten sieht ihn: ja
+  Archiviert? -> Rolle [ende]: nein
+  nur Verwalten sieht ihn -> Rolle
+</flow>

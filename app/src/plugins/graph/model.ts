@@ -1,0 +1,224 @@
+// Graph base: shared shorthand for all graph diagrams (C4, classes, flow).
+//
+//   # comment
+//   Name [tag, tag]: description          → element
+//   A -> B: label [tag]                   → connection (arrows per dialect)
+//   A [external] -> B                     → tags right at the name apply to the element
+//   Group:                                → group, if indented lines follow below
+//     A -> B
+//   Class:                                → (classes) members, if indented lines start with + - ~
+//     +total(): decimal
+//   key = Name [tags]: description        → element with a key; reference with $key.
+//                                            This way the same name can appear several times as separate elements.
+//
+// Tags that are kinds of the diagram type are stored in their canonical form (the key in the description
+// file), whatever alias or case was written: [extern] and [External] both become 'external' if the
+// dialect lists them (Dialect.tagAliases). The written forms are kept, so that editing keeps them.
+import { findParts, blankParts, type PartMatch } from '../../core/scan';
+import { t as tr } from '../../core/i18n';
+
+export interface GNode {
+  id: string;                 // name, or "$key" for elements with a key
+  label: string;              // displayed name
+  tags: string[];             // canonical kinds (see top of file) and other tags as written
+  desc: string;
+  members: string[];
+  group?: string;
+  declLine?: number;          // line of the declaration (if any)
+  memberLines: number[];
+  /** Kinds as written at this element: canonical → written form (only for dialects with tagAliases). */
+  tagForms?: Record<string, string>;
+}
+
+export interface GEdge {
+  from: string;
+  to: string;
+  arrow: string;
+  label: string;
+  tags: string[];
+  line: number;
+  fromText: string;           // e.g. "Sage [extern]" as written
+  toText: string;
+}
+
+export interface GGroup {
+  id: string;
+  line: number;
+  parent?: string;
+  indent: number;
+  tags: string[];
+  desc: string;
+}
+
+export interface GraphModel {
+  nodes: Map<string, GNode>;
+  edges: GEdge[];
+  groups: Map<string, GGroup>;
+  lines: string[];
+  parts: PartMatch[];
+  errors: { line: number; message: string }[];
+  /** First written form of each canonical kind in the whole diagram (canonical → written form). */
+  tagForms?: Map<string, string>;
+}
+
+export interface Dialect {
+  arrows: string[];           // longest first is sorted automatically
+  members?: boolean;          // classes: indented +/-/~ lines are members
+  /** Kinds of the type: every written form in lower case (key and aliases) → canonical kind. */
+  tagAliases?: Record<string, string>;
+  /** Form to write for a canonical kind the diagram does not use yet (e.g. in the document language). */
+  spellTag?: (kind: string) => string;
+}
+
+const TAGS_RE = /\s*\[([^\]]*)\]\s*$/;
+
+function splitTags(s: string): { text: string; tags: string[] } {
+  const m = TAGS_RE.exec(s);
+  if (!m) return { text: s.trim(), tags: [] };
+  return { text: s.slice(0, m.index).trim(), tags: m[1].split(',').map((t) => t.trim()).filter(Boolean) };
+}
+
+/** Key definition "key = Name …" */
+export const DEF_RE = /^([A-Za-z_][\w-]*)\s*=\s*(.*)$/;
+export const isRef = (id: string) => id.startsWith('$');
+/** Head of a declaration line: "Name" or "key = Name". */
+export function declHead(n: Pick<GNode, 'id' | 'label'>): string {
+  return isRef(n.id) ? `${n.id.slice(1)} = ${n.label}` : n.id;
+}
+
+function escRe(s: string) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function parseGraph(raw: string, dialect: Dialect): GraphModel {
+  const parts = findParts(raw);
+  const text = blankParts(raw, parts);
+  const lines = text.split('\n');
+  const nodes = new Map<string, GNode>();
+  const groups = new Map<string, GGroup>();
+  const edges: GEdge[] = [];
+  const errors: GraphModel['errors'] = [];
+  const defined = new Map<string, number>(); // $key → line
+  const arrows = [...dialect.arrows].sort((a, b) => b.length - a.length);
+  const edgeRe = new RegExp(`^(.+?)\\s+(${arrows.map(escRe).join('|')})\\s+([^:]+?)\\s*(?::\\s*(.*))?$`);
+
+  const tagForms = new Map<string, string>();
+  /** Canonical form of a tag; remembers the written form on the node (if given) and in the diagram. */
+  const canon = (tags: string[], n?: GNode): string[] => tags.map((tag) => {
+    const c = dialect.tagAliases?.[tag.toLowerCase()];
+    if (c === undefined) return tag;
+    if (!tagForms.has(c)) tagForms.set(c, tag);
+    if (n) (n.tagForms ??= {})[c] = tag;
+    return c;
+  });
+
+  const ensure = (id: string, group?: string): GNode => {
+    let n = nodes.get(id);
+    if (!n) {
+      n = { id, label: (isRef(id) && id.slice(1)) || id, tags: [], desc: '', members: [], group, memberLines: [] };
+      nodes.set(id, n);
+    }
+    return n;
+  };
+
+  // stack of open blocks (group or class with members), by indentation
+  const stack: { indent: number; kind: 'group' | 'class'; id: string }[] = [];
+
+  const indentOf = (l: string) => /^\s*/.exec(l)![0].replace(/\t/g, '  ').length;
+  const nextIndented = (i: number, ind: number) => {
+    for (let j = i + 1; j < lines.length; j++) {
+      const t = lines[j].trim();
+      if (!t || t.startsWith('#')) continue;
+      return indentOf(lines[j]) > ind ? j : -1;
+    }
+    return -1;
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const t = line.trim();
+    if (!t || t.startsWith('#') || t.startsWith('//')) continue;
+    const ind = indentOf(line);
+    while (stack.length && stack[stack.length - 1].indent >= ind) stack.pop();
+    const top = stack[stack.length - 1];
+
+    if (top?.kind === 'class') {
+      const n = nodes.get(top.id)!;
+      n.members.push(t);
+      n.memberLines.push(i);
+      continue;
+    }
+    const group = [...stack].reverse().find((s) => s.kind === 'group')?.id;
+
+    const em = edgeRe.exec(t);
+    if (em) {
+      const f = splitTags(em[1]);
+      const to = splitTags(em[3]);
+      const lab = splitTags(em[4] ?? '');
+      const fn = ensure(f.text, group);
+      const tn = ensure(to.text, group);
+      for (const tg of canon(f.tags, fn)) if (!fn.tags.includes(tg)) fn.tags.push(tg);
+      for (const tg of canon(to.tags, tn)) if (!tn.tags.includes(tg)) tn.tags.push(tg);
+      edges.push({ from: f.text, to: to.text, arrow: em[2], label: lab.text, tags: lab.tags, line: i, fromText: em[1].trim(), toText: em[3].trim() });
+      continue;
+    }
+
+    // declaration: Name [tags]: description
+    const ci = t.indexOf(':');
+    const head = ci >= 0 ? t.slice(0, ci) : t;
+    const desc = ci >= 0 ? t.slice(ci + 1).trim() : '';
+    const h = splitTags(head);
+    // key = Name
+    const def = DEF_RE.exec(h.text);
+    let label: string | undefined;
+    if (def) {
+      h.text = '$' + def[1];
+      label = def[2].trim();
+      if (!label) { errors.push({ line: i, message: tr('graph.modelRefNameMissing', { ref: h.text, key: def[1] }) }); continue; }
+      if (defined.has(h.text)) errors.push({ line: i, message: tr('graph.modelRefDuplicate', { ref: h.text, line: defined.get(h.text)! + 1 }) });
+      defined.set(h.text, i);
+    }
+    if (!h.text) { errors.push({ line: i, message: tr('graph.modelNameMissing') }); continue; }
+    const child = ci >= 0 && !desc ? nextIndented(i, ind) : -1;
+    if (child >= 0) {
+      const childLine = lines[child].trim();
+      if (dialect.members && !edgeRe.test(childLine)) {
+        const n = ensure(h.text, group);
+        if (n.declLine === undefined) n.group = group;
+        n.declLine = i;
+        if (label) n.label = label;
+        n.tags = canon(h.tags, n);
+        stack.push({ indent: ind, kind: 'class', id: h.text });
+      } else {
+        groups.set(h.text, { id: h.text, line: i, parent: group, indent: ind, tags: canon(h.tags), desc: '' });
+        stack.push({ indent: ind, kind: 'group', id: h.text });
+      }
+      continue;
+    }
+    const n = ensure(h.text, group);
+    // The declaration determines the group, even if a connection has named the element before
+    if (n.declLine === undefined) n.group = group;
+    n.declLine = i;
+    if (label) n.label = label;
+    n.tags = [...new Set([...n.tags, ...canon(h.tags, n)])];
+    n.desc = desc;
+  }
+
+  // report references without a definition
+  const reported = new Set<string>();
+  for (const e of edges) for (const id of [e.from, e.to]) {
+    if (isRef(id) && !defined.has(id) && !reported.has(id)) {
+      errors.push({ line: e.line, message: tr('graph.modelRefUndefined', { ref: id, key: id.slice(1) }) });
+      reported.add(id);
+    }
+  }
+
+  // elements that only exist as a group are not listed again as nodes
+  for (const g of groups.keys()) if (nodes.has(g) && nodes.get(g)!.declLine === undefined) nodes.delete(g);
+
+  return { nodes, edges, groups, lines: raw.split('\n'), parts, errors, tagForms };
+}
+
+export function nodePart(model: GraphModel, id: string): PartMatch | undefined {
+  return model.parts.find((p) => p.forName === id);
+}

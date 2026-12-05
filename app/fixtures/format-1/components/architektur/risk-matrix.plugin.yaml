@@ -1,0 +1,22 @@
+# Risikomatrix: Variante der 2×2-Matrix mit eigenem Namen, Achsen und Farben.
+# Zeigt, wie ein eingebautes Verhalten mit „extends“ und „name“ zu einem neuen Typ wird.
+extends: matrix
+name: risk-matrix
+title: Risikomatrix
+icon: risk-matrix
+description: Risiken nach Eintrittswahrscheinlichkeit und Schaden
+useWhen: Technische Risiken und Schulden einschätzen (arc42 Kapitel 11) – was ist wahrscheinlich und teuer?
+
+css: |
+  .q0 { fill: color-mix(in srgb, var(--doc-warning) 12%, var(--doc-bg)); }
+  .q1 { fill: color-mix(in srgb, var(--doc-danger) 14%, var(--doc-bg)); }
+  .q2 { fill: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); }
+  .q3 { fill: color-mix(in srgb, var(--doc-warning) 12%, var(--doc-bg)); }
+
+template: |
+  <risk-matrix x="Wahrscheinlichkeit" y="Schaden" quadrants="beobachten, sofort handeln, hinnehmen, vorbeugen">
+    Paketdienst-API fällt aus: 6, 8 – kein zweiter Anbieter
+    Datenbank voll: 2, 9
+    Zertifikat wird ungültig: 8, 3 – Erinnerung fehlt
+    Alte Bibliothek: 7, 6
+  </risk-matrix>

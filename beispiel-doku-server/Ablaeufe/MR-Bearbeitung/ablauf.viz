@@ -1,0 +1,23 @@
+<sequence numbered="ja">
+  Person [person]: ohne Git-Wissen
+  Server: Platform-Modul
+  Entwurf [db]: retoure-api~edit-k3x9
+  GitLab [extern]: REST-API
+
+  Person -> Server: Bearbeiten in retoure-api
+  Server -> Entwurf: Stand kopieren, BaseCommit merken
+  Server -> Person: Editor auf dem Entwurf
+  Person -> Entwurf: speichert wie in einem Server-Space
+  Person -> Server: Einreichen mit Titel
+  Server -> Server: Entwurf gegen Basis vergleichen, BlobHash
+  Server -> GitLab: POST commits, branch superdoc/k3x9, start_sha = Quell-Commit
+  note GitLab: Pfade mit docsPath davor, Autor = Person
+  Server -> GitLab: POST merge_requests
+  GitLab -> Server: MR !128
+  Server -> Person: Link zum MR
+
+  == später ==
+  Server -> GitLab: DraftStateJob fragt Status
+  note Server: gemergt → Entwurf schließen
+  GitLab --> Server: Pipeline veröffentlicht main wie immer
+</sequence>

@@ -1,0 +1,59 @@
+/* Default theme of SuperDoc. A documentation overrides these variables in its theme.css. */
+:root {
+  --doc-primary: #3346d3;
+  --doc-on-primary: #ffffff;
+  --doc-text: #16181d;
+  --doc-muted: #6b7080;
+  --doc-bg: #ffffff;
+  --doc-surface: #f6f6f8;
+  --doc-surface-2: #ececf0;
+  --doc-border: #e2e3e8;
+  --doc-external: #9a9fab;
+  --doc-person: #3346d3;
+  --doc-system: #0e7c86;
+  --doc-warning-bg: #fff4e0;
+  --doc-warning: #b45309;
+  --doc-danger: #c62828;
+  --doc-success: #2e7d32;
+  /* Order of the colors for data series (diagrams); checked for color vision deficiency */
+  --doc-series-1: #257de0;
+  --doc-series-2: #f47230;
+  --doc-series-3: #00b894;
+  --doc-series-4: #f2a600;
+
+  --doc-font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --doc-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --doc-font-size: 15px;
+
+  --doc-radius: 12px;
+  --doc-node-radius: 10px;
+  --doc-line-width: 1.4px;
+
+  --doc-space-s: 4px;
+  --doc-space-m: 12px;
+  --doc-space-l: 24px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --doc-primary: #8b98ff;
+    --doc-text: #e8e9ec;
+    --doc-muted: #8d93a0;
+    --doc-bg: #0e0f12;
+    --doc-surface: #16181c;
+    --doc-surface-2: #1f2228;
+    --doc-border: #2a2d34;
+    --doc-external: #5f6572;
+    --doc-person: #8b98ff;
+    --doc-system: #4fd1c5;
+    --doc-warning-bg: #3a2a10;
+    --doc-warning: #f5b453;
+    /* Red and green lighter, otherwise below 4.5 : 1 on a dark background */
+    --doc-danger: #f47171;
+    --doc-success: #5cc466;
+    --doc-series-1: #338ced;
+    --doc-series-2: #e76624;
+    --doc-series-3: #00a888;
+    --doc-series-4: #d28e05;
+  }
+}

@@ -1,0 +1,374 @@
+# Diagramme
+
+Kästen und Pfeile in der [gemeinsamen Kurzschreibweise](../Darstellungen.md). Das Layout rechnet SuperDoc selbst aus. Wenn dir eine Position nicht gefällt, zieh das Element einfach woanders hin (siehe [Bearbeiten](../Bearbeiten.md)).
+
+## C4-Kontext
+
+Das System in seiner Umgebung: Wer benutzt es, mit welchen anderen Systemen spricht es?
+
+<c4-context direction="tb">
+  Kundin [person]: bestellt im Shop
+  Service-Team [person]: beantwortet Anfragen
+
+  Shop:
+    Web-Shop: Katalog und Kasse
+    Bestellservice: Bestellungen und Status
+    Web-Shop -> Bestellservice: legt Bestellung an
+
+  Kundin -> Web-Shop: bestellt
+  Service-Team -> Bestellservice: prüft
+  Web-Shop -> Zahlungsanbieter [extern]: Zahlung autorisieren
+  Bestellservice --> Paketdienst [extern]: Sendung anmelden
+</c4-context>
+
+`direction="tb"` zeichnet von oben nach unten, `direction="lr"` von links nach rechts.
+
+## C4-Container
+
+Die Ebene darunter: Aus welchen laufenden Teilen besteht das System? Die Technik steht vorn in der Beschreibung.
+
+<c4-container>
+  Kundin [person]
+  Shop:
+    Web-Shop [web]: Vue.js · Katalog und Kasse
+    Bestell-API: .NET · Bestellungen
+    Bestell-DB [db]: PostgreSQL
+    Versand-Job [job]: nachts · meldet Sendungen
+    Web-Shop -> Bestell-API: REST
+    Bestell-API -> Bestell-DB: liest und schreibt
+    Versand-Job -> Bestell-DB: liest
+  Kundin -> Web-Shop: bestellt
+  Bestell-API --> order.created [topic]: veröffentlicht
+  Versand-Job -> Paketdienst [extern]: Sendungen
+</c4-container>
+
+Arten: `[person]`, `[web]`, `[db]`, `[topic]`, `[job]`, `[extern]`, `[ki]`.
+
+## Klassendiagramm
+
+Eigenschaften und Methoden stehen eingerückt unter der Klasse.
+
+<classes direction="lr">
+  Bestellung:
+    +nummer: string
+    +status: Status
+    +summe(): Geld
+  Position:
+    +menge: int
+    +preis: Geld
+  Artikel:
+    +name: string
+  Bestellung *-- Position: 1..*
+  Position o-- Artikel
+</classes>
+
+## Ablauf
+
+Prozesse, Statusmodelle und Entscheidungswege.
+
+<flow>
+  Eingang [start] -> Prüfung
+  Prüfung [frage] -> Versand: ok
+  Prüfung -> Klärung [fehler]: unklar
+  Klärung --> Prüfung: nach Rückfrage
+  Versand -> Fertig [ende]
+</flow>
+
+Arten: `[start]`, `[ende]`, `[frage]`, `[fehler]`.
+
+## C4-Komponente
+
+Die dritte Ebene: Wie ist ein einzelner Dienst innen aufgebaut? Die Gruppe ist die Containergrenze.
+
+<c4-component>
+  Web-Shop [container]
+  Bestell-API:
+    Bestell-Controller [api]: ASP.NET · REST-Endpunkte
+    Bestell-Dienst: Regeln und Preise
+    Bestell-Repository [repo]: EF Core
+    Bestell-Controller -> Bestell-Dienst
+    Bestell-Dienst -> Bestell-Repository
+  Bestell-DB [db]: PostgreSQL
+  Web-Shop -> Bestell-Controller: REST
+  Bestell-Repository -> Bestell-DB: SQL
+  Bestell-Dienst --> order.created [topic]: veröffentlicht
+</c4-component>
+
+Arten: `[api]`, `[repo]`, `[db]`, `[topic]`, `[container]`, `[extern]`.
+
+## Deployment
+
+Wo läuft was? Gruppen lassen sich beliebig tief verschachteln: Umgebung, Cluster, Namespace. Instanzen, Technik und Ports stehen in der Beschreibung.
+
+<deployment>
+  Kundin [person]
+  Produktion:
+    Cluster prod-1:
+      shop:
+        Ingress [lb]: nginx · :443
+        Web-Shop: 2× · Vue.js
+        Bestell-API: 3× · .NET 8
+        Ingress -> Web-Shop
+        Ingress -> Bestell-API: /api
+    Datenbank-Server:
+      Bestell-DB [db]: PostgreSQL 16 · primär
+      Bestell-DB-Replik [db]: PostgreSQL 16 · lesend
+      Bestell-DB --> Bestell-DB-Replik: Streaming-Replikation
+  Kundin -> Ingress: HTTPS
+  Bestell-API -> Bestell-DB: :5432
+</deployment>
+
+Arten: `[lb]`, `[db]`, `[queue]`, `[job]`, `[speicher]`, `[person]`, `[extern]`.
+
+## Messaging
+
+Ein Pfeil in ein Topic heißt veröffentlichen, ein Pfeil aus einem Topic heißt abonnieren.
+
+<messaging>
+  Bestell-API -> order.created [topic]: OrderCreated
+  order.created -> Versand-Dienst: sub versand
+  order.created -> Rechnungs-Dienst: sub rechnung
+  Rechnungs-Dienst ..> order.created.dlq [dlq]: nach 3 Versuchen
+</messaging>
+
+Arten: `[topic]`, `[dlq]`, `[db]`, `[extern]`. `..>` steht für den Weg bei Fehlern.
+
+## ER-Diagramm
+
+Spalten stehen eingerückt unter der Tabelle. Der Krähenfuß zeigt auf die „viele“-Seite.
+
+<erd>
+  Kunde:
+    id: uuid PK
+    email: text
+  Bestellung:
+    id: uuid PK
+    kunde_id: uuid FK
+  Position:
+    bestellung_id: uuid FK
+    menge: int
+  Kunde --< Bestellung: gibt auf
+  Bestellung --< Position [schwach]: enthält
+</erd>
+
+| Pfeil | Bedeutung |
+|---|---|
+| `A -- B` | eins zu eins |
+| `A --< B` | eins zu viele |
+| `A >--< B` | viele zu viele |
+| `A ..< B` | eins zu viele, optional |
+
+Arten: `[schwach]` (hängt von einer anderen Tabelle ab), `[view]`, `[extern]`.
+
+## Context Map
+
+Bounded Contexts aus Domain-Driven Design. Der Pfeil zeigt von Upstream zu Downstream, das Muster steht in der Beschriftung.
+
+<context-map>
+  Bestellung [kern]: Warenkorb, Kasse, Status
+  Versand [unterstuetzend]
+  Katalog [generisch]
+  Zahlung [extern]
+  Bestellung -> Versand: OHS / ACL
+  Katalog -> Bestellung: PL
+  Zahlung -> Bestellung: CF
+</context-map>
+
+`<->` Partnerschaft, `--` Shared Kernel, `..` getrennte Wege. Arten: `[kern]`, `[unterstuetzend]`, `[generisch]`, `[extern]`, `[legacy]`.
+
+## Zustandsautomat
+
+Ein Übergang hat die Form `Von -> Nach: Ereignis [Bedingung] / Aktion`, jeder Teil ist freiwillig.
+`[start]` und `[ende]` zeichnen Start- und Endpunkt, Unterzustände schreibst du als Gruppe.
+
+<states>
+  Start [start] -> Neu
+  Neu -> Bezahlt: Zahlung da / Lager informieren
+  Neu --> Storniert: nach 14 Tagen
+  Bezahlt -> Versendet: [verpackt] / Mail an Kunde
+  Versendet -> Klärung [fehler]: Adresse falsch
+  Versendet -> Zugestellt
+  Klärung --> Storniert: nicht erreichbar
+  Zugestellt -> Ende [ende]
+  Storniert -> Ende
+</states>
+
+Arten: `[start]`, `[ende]`, `[fehler]`, `[warten]`. `-->` steht für automatische oder zeitgesteuerte Übergänge.
+
+## Swimlane
+
+Ein Ablauf über mehrere Beteiligte: Jede Gruppe auf oberster Ebene wird zu einer Bahn, etwa für eine Rolle, ein Team oder ein System. Schreib die Schritte eingerückt unter ihre Bahn und die Verbindungen darunter auf oberster Ebene. Welche Bahn ein Schritt hat, bestimmt die Zeile, in der er steht, nicht die Verbindung.
+
+<swimlane>
+  Mitarbeiterin:
+    Urlaub beantragt [start]
+    Abgelehnt [ende]
+    Urlaub eingetragen [ende]
+  Teamleitung:
+    Vertretung geklärt [frage]
+    Freigeben
+  Personal:
+    Resturlaub buchen [system]
+  Urlaub beantragt -> Vertretung geklärt
+  Vertretung geklärt -> Abgelehnt: nein
+  Vertretung geklärt -> Freigeben: ja
+  Freigeben --> Resturlaub buchen
+  Freigeben --> Urlaub eingetragen
+</swimlane>
+
+Arten: `[start]`, `[ende]`, `[frage]`, `[system]`. `-->` steht für eine Übergabe oder Nachricht an eine andere Bahn. In der Vorschau ziehst du einen Schritt in eine andere Bahn, dann wandert seine Zeile im Text mit. Die Lage innerhalb der Bahn ergibt sich aus dem Ablauf, festhalten lässt sie sich nicht. Mit `<swimlane direction="tb">` stehen die Bahnen nebeneinander und der Ablauf geht nach unten.
+
+## Impact Map
+
+Warum bauen wir etwas? Von links nach rechts: Ziel, wessen Verhalten sich ändern soll, welche Wirkung, und welche Lieferung das bewirkt. Gestrichelt ist eine Annahme, die noch zu prüfen ist.
+
+<impact-map>
+  Warenkorbabbrüche -15 % [ziel]
+  Warenkorbabbrüche -15 % -> Kundin [akteur]
+  Warenkorbabbrüche -15 % -> Service-Team [akteur]
+  Kundin -> kennt Versandkosten früh [wirkung]
+  Kundin -> bezahlt ohne Umwege [wirkung]
+  Service-Team -> beantwortet Fragen sofort [wirkung]
+  kennt Versandkosten früh -> Versandrechner am Artikel [lieferung]
+  kennt Versandkosten früh --> Hinweis auf Gratisversand [lieferung]
+  bezahlt ohne Umwege -> Express-Checkout [lieferung]
+  beantwortet Fragen sofort -> Chat im Warenkorb [lieferung]
+</impact-map>
+
+Arten: `[ziel]`, `[akteur]`, `[wirkung]`, `[lieferung]`.
+
+## Mindmap
+
+Die Mitte ist das erste Element ohne eingehende Verbindung, `A -- B` hängt B als Ast an A.
+
+<mindmap>
+  Kundenportal [mitte]
+  Kundenportal -- Bestellungen [ast]
+  Kundenportal -- Rücksendung [ast]
+  Kundenportal -- Konto [ast]
+  Bestellungen -- Status verfolgen
+  Bestellungen -- Rechnung laden
+  Rücksendung -- Label drucken
+  Rücksendung -- Foto hochladen
+  Rücksendung -- Abholung? [offen]
+  Konto -- Adressen
+  Konto -- Newsletter
+</mindmap>
+
+Arten: `[mitte]`, `[ast]`, `[offen]`. `..` verbindet zwei Gedanken lose quer.
+
+## Organigramm
+
+Die Spitze ist das erste Element ohne eingehende Verbindung. `A -- B` heißt: B berichtet an A. `Name: Text` schreibt die Person unter die Stelle.
+
+<org-chart>
+  Geschäftsführung [leitung]: Maria Berg
+  Geschäftsführung -- Assistenz [stab]
+  Geschäftsführung -- Vertrieb [leitung]
+  Geschäftsführung -- Technik [leitung]
+  Vertrieb: Jonas Weber
+  Technik: Lea Krüger
+  Vertrieb -- Innendienst
+  Vertrieb -- Key Account
+  Technik -- Team Shop
+  Technik -- Team Logistik
+  Technik -- Data Engineer [vakant]
+  Team Shop .. Key Account
+</org-chart>
+
+Arten: `[leitung]`, `[stab]`, `[vakant]`, `[extern]`. `..` zeigt eine fachliche Zuordnung quer zur Linie, gestrichelt.
+
+Wie weit das Organigramm hinunterreicht, entscheidet man selbst. Die folgenden drei Wege zeigen jeweils die Mitglieder der Teams.
+
+### Jede Person als eigenes Kästchen
+
+Jede Person hängt als eigenes Element an ihrem Team. Die Rollen `[tl]` (Teamlead), `[po]` (Product Owner), `[fe]` (Frontend) und `[be]` (Backend) stehen als Kürzel über dem Namen, mehrere mit Komma wie `[tl, be]`. Teamlead und Product Owner sind zusätzlich farbig hervorgehoben. Viele Personen nebeneinander werden schnell zu breit, deshalb ordnet `direction="lr"` sie untereinander an.
+
+<org-chart direction="lr">
+  Technik [leitung]: Lea Krüger
+  Technik -- Team Shop
+  Technik -- Team Logistik
+  Team Shop -- Anna Schmidt [tl, be]
+  Team Shop -- Tom Meyer [po]
+  Team Shop -- Ali Yilmaz [fe]
+  Team Shop -- Sara Klein [be]
+  Team Logistik -- Ben Wolf [tl]
+  Team Logistik -- Eva Roth [be]
+  Team Logistik -- Frontend-Stelle [vakant]
+</org-chart>
+
+Gut, wenn einzelne Personen eigene Linien brauchen, etwa eine fachliche Zuordnung mit `..` in ein anderes Team.
+
+### Team als Kästchen, Mitglieder als Liste
+
+Das Team bleibt das letzte Kästchen, die Mitglieder stehen als Liste darin. `<part for="Team Shop">` füllt das Kästchen mit gewöhnlichem Markdown, der Name muss genau dem Team in der Kurzschreibweise entsprechen.
+
+<org-chart>
+  Technik [leitung]: Lea Krüger
+  Technik -- Team Shop
+  Technik -- Team Logistik
+
+  <part for="Team Shop">
+  - **Anna Schmidt** · TL
+  - **Tom Meyer** · PO
+  - Ali Yilmaz · FE
+  - Sara Klein · BE
+  </part>
+
+  <part for="Team Logistik">
+  - **Ben Wolf** · TL
+  - Eva Roth · BE
+  - *offen* · FE
+  </part>
+</org-chart>
+
+Das Organigramm bleibt so kompakt, auch bei großen Teams. Hervorgehoben wird mit den Mitteln von Markdown, hier fett für Teamlead und Product Owner.
+
+### Mitglieder als Liste mit Rollen-Kürzeln
+
+Statt Markdown darf im `<part>` auch HTML stehen. Das Organigramm bringt dafür die Klasse `rolle` mit: `<span class="rolle">FE</span>` setzt ein Kürzel rechts in die Zeile, `rolle tl` und `rolle po` sind farbig.
+
+<org-chart>
+  Technik [leitung]: Lea Krüger
+  Technik -- Team Shop
+  Technik -- Team Logistik
+
+  <part for="Team Shop">
+  <ul>
+    <li>Anna Schmidt <span class="rolle tl">TL</span></li>
+    <li>Tom Meyer <span class="rolle po">PO</span></li>
+    <li>Ali Yilmaz <span class="rolle">FE</span></li>
+    <li>Sara Klein <span class="rolle">BE</span></li>
+  </ul>
+  </part>
+
+  <part for="Team Logistik">
+  <ul>
+    <li>Ben Wolf <span class="rolle tl">TL</span></li>
+    <li>Eva Roth <span class="rolle">BE</span></li>
+    <li><em>offen</em> <span class="rolle">FE</span></li>
+  </ul>
+  </part>
+</org-chart>
+
+Weitere Rollen wie QA oder UX ergänzt man in `components/organisation/org-chart.plugin.yaml`: als Art unter `tags:` mit einem `badge:` für die Kästchen, als CSS-Regel wie `.rolle.qa { … }` unter `css:` für die Liste. Siehe [Anpassen](../Anpassen.md).
+
+## Anordnung
+
+Jedes Diagramm mit Kästen und Pfeilen kennt das Attribut `layout`: `layered` (Schichten, Standard), `tree` (kompakter Baum) und `radial` (um die Mitte, wie bei der Mindmap). Zum Beispiel `<flow layout="tree">`. Ein Diagrammtyp legt seinen Standard mit `layout:` in der Beschreibung fest.
+
+## Gleicher Name, zwei Elemente
+
+Gleicher Name heißt sonst gleiches Element. Brauchst du einen Namen zweimal, gib ihm eine Kennung:
+
+<flow>
+  p1 = Prüfung [frage]
+  p2 = Prüfung [frage]
+  Eingang [start] -> $p1: erste Runde
+  $p1 -> $p2: zweite Runde
+  $p2 -> Fertig [ende]
+</flow>
+
+<card title="Probier's aus" tone="erfolg">
+Klick unten im Ablauf-Diagramm auf <b>&lt;/&gt; Quelltext</b> und füg die Zeile <code>Versand -> Retoure: kommt zurück</code> hinzu. Die Vorschau daneben aktualisiert sich beim Tippen.
+</card>

@@ -1,0 +1,59 @@
+<classes id="inhalte" direction="lr">
+  Blobs:
+    +Hash: bytea, SHA-256, PK
+    +Content: bytea
+    +Size: int
+    +CreatedAt: timestamptz
+  Files:
+    +Id: uuid v7, bleibt beim Umbenennen
+    +SpaceId: uuid
+    +Path: text
+    +BlobHash: bytea, Text beim Checkpoint
+    +CheckpointVersion: int
+    +HeadVersion: int
+    +UpdatedAt: timestamptz
+    +UpdatedBy: uuid?
+    +RevisionId: uuid
+  DocSteps:
+    +FileId: uuid
+    +Version: int
+    +ClientId: text
+    +UserId: uuid?
+    +Changes: jsonb, ChangeSet von CodeMirror
+    +At: timestamptz
+  FileRevisions:
+    +Id: uuid v7
+    +ChangeSetId: uuid
+    +SpaceId: uuid
+    +Path: text
+    +BlobHash: bytea?, null = gelöscht
+    +PreviousPath: text?, bei Umbenennen
+    +At: timestamptz
+  ChangeSets:
+    +Id: uuid v7
+    +SpaceId: uuid
+    +Kind: ChangeSetKind
+    +Authors: uuid[]
+    +Message: text
+    +SourceCommit: text?
+    +OpenedAt / LastActivityAt: timestamptz
+    +ClosedAt: timestamptz?
+  OutboxEvents:
+    +Id: bigint identity
+    +Type: text
+    +Payload: jsonb
+    +CreatedAt: timestamptz
+    +ProcessedAt: timestamptz?
+  ChangeSetKind [enum]:
+    Edit
+    Publish
+    Restore
+    Rename
+
+  Files *-- DocSteps: Schritte nach dem Checkpoint
+  ChangeSets *-- FileRevisions: 1..*
+  Files -> FileRevisions: letzte Revision
+  Files ..> Blobs
+  FileRevisions ..> Blobs
+  ChangeSets ..> ChangeSetKind
+</classes>

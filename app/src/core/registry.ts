@@ -1,0 +1,132 @@
+// Plugin registry: each plugin = parser + renderer + editor + serializer for one diagram type.
+import type { Positions } from './store';
+import { translate, UI_LANGUAGES } from './i18n';
+
+export interface AttrSpec {
+  label: string;
+  type: 'text' | 'number' | 'enum' | 'color' | 'textarea';
+  values?: string[];
+  default?: string;
+  help?: string;
+}
+
+export interface PluginCtx {
+  el: HTMLElement;
+  root: ShadowRoot;
+  raw: string;                    // content between opening and closing tag
+  attrs: Record<string, string>;
+  file: string;                   // file the plugin stands in ('' = unknown)
+  outerStart: number;             // absolute position of "<" in the file (-1 = unknown)
+  innerStart: number;             // absolute position of the content
+  layoutKey: string;
+  layoutFile: string | null;      // viz file whose layout.json applies (null = inline in .md)
+  positions: Positions | undefined;
+  editable: boolean;              // in an editor context (shows edit buttons)
+  depth: number;
+  /**
+   * Only in an editor context with its own .viz file: store positions moved by hand in layout.json
+   * (e.g. dragging in the preview of the HTML editor). Creates an id if needed.
+   */
+  savePositions?(moves: Positions, remove?: string[]): void;
+  /**
+   * Also only in an editor context: change the content between the tags (create element, connect).
+   * `update` gets the current content of the file, not the one from the last draw.
+   */
+  editRaw?(update: (raw: string) => string): void;
+  /** Renders embedded HTML/Markdown (e.g. <part> content) with correct positions. */
+  renderFragment(container: HTMLElement, text: string, offsetInRaw: number): void;
+}
+
+export type EditorKind = 'graph' | 'board' | 'properties' | 'timeline';
+
+export interface PluginDef {
+  name: string;               // custom element name, e.g. "sd-c4-context"
+  alias: string;              // short name in the document, e.g. "c4-context"
+  title: string;
+  icon: string;               // a character/emoji for palette and tree
+  description: string;
+  attributes?: Record<string, AttrSpec>;
+  editor: EditorKind;
+  parts?: { node?: boolean; named?: string[] };
+  /** Fixed part of the format (e.g. <code-file>): always available, not only via components/ of the documentation. */
+  core?: boolean;
+  /** Content is HTML/Markdown (card, board, columns) instead of shorthand. */
+  htmlContent?: boolean;
+  /** Content is a shorthand of its own (sequence, pipeline, bars): show the source in the properties editor. */
+  textContent?: boolean;
+  css?: string;
+  template: string;           // example to insert
+  /** Cheat sheet: notation → meaning (picker dialog, autocompletion) */
+  syntax?: { code: string; text: string }[];
+  /** What is the type good for? (one sentence for the picker dialog) */
+  useWhen?: string;
+  render(ctx: PluginCtx): void | Promise<void>;
+  /**
+   * Checks the shorthand without drawing (also in Node, for `superdoc check`).
+   * `line` counts from 0 in `raw` (line 0 = rest of the line with the opening tag).
+   */
+  validate?(raw: string, attrs: Record<string, string>): { line: number; message: string }[];
+}
+
+/** Converts error texts "Line 3: …" (counting from 1, in any UI language) into { line, message }. */
+export function lineErrors(errors: string[]): { line: number; message: string }[] {
+  const words = UI_LANGUAGES.map((l) => translate(l, 'common.line').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const re = new RegExp(`^(?:${words.join('|')}) (\\d+):\\s*`);
+  return errors.map((e) => {
+    const m = re.exec(e);
+    return m ? { line: Number(m[1]) - 1, message: e.slice(m[0].length) } : { line: 0, message: e };
+  });
+}
+
+const byName = new Map<string, PluginDef>();
+const byAlias = new Map<string, PluginDef>();
+const registerListeners = new Set<(def: PluginDef) => void>();
+
+/** Registers or replaces a plugin (also at runtime, e.g. from components/). */
+export function registerPlugin(def: PluginDef) {
+  const old = byName.get(def.name);
+  if (old && old.alias !== def.alias) byAlias.delete(old.alias);
+  byName.set(def.name, def);
+  byAlias.set(def.alias, def);
+  registerListeners.forEach((fn) => fn(def));
+  announceChange();
+}
+
+export function unregisterPlugin(name: string) {
+  const old = byName.get(name);
+  if (!old) return;
+  byName.delete(name);
+  byAlias.delete(old.alias);
+  announceChange();
+}
+
+/** Called on every registration (e.g. to define the custom element). */
+export function onPluginRegistered(fn: (def: PluginDef) => void) {
+  registerListeners.add(fn);
+  for (const d of byName.values()) fn(d);
+}
+
+let changeTimer = 0;
+/** Reports changed plugins to the UI in one batch (re-render). */
+function announceChange() {
+  if (typeof window === 'undefined') return;
+  clearTimeout(changeTimer);
+  changeTimer = window.setTimeout(() => window.dispatchEvent(new CustomEvent('sd-plugins-changed')), 30);
+}
+
+export function pluginFor(tag: string): PluginDef | undefined {
+  const t = tag.toLowerCase();
+  return byName.get(t) ?? byAlias.get(t);
+}
+
+export function isPluginTag(tag: string): boolean {
+  return !!pluginFor(tag);
+}
+
+export function allPlugins(): PluginDef[] {
+  return [...byName.values()];
+}
+
+// Module with state (registrations, custom elements): reload the whole page on changes,
+// otherwise an open tab shows types as "unknown".
+if (import.meta.hot) import.meta.hot.accept(() => location.reload());
