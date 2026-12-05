@@ -1,5 +1,5 @@
 // Copy a link to a heading and paste it elsewhere.
-//   - Copy: command "Copy link to section" (section at the cursor) or click on "#" next to a heading.
+//   - Copy: command "Copy link to section" (section at the cursor) or click on the link icon next to a heading.
 //     The clipboard gets a Markdown link with the path from the docs root, so it is readable outside too (chat, ticket).
 //   - Paste into a page: if the text is exactly the last copied link, the path is written relative to the target page
 //     (on the same page only "#anchor"). So the link is right at once, no matter in which folder it is pasted.
@@ -8,8 +8,9 @@ import { Facet, Prec, type Extension } from '@codemirror/state';
 import { headingAt, headingLink, type Heading } from '../core/linkCheck';
 import { showNotice } from '../core/commands';
 import { t } from '../core/i18n';
+import { iconEl } from '../ui/iconDom';
 
-/** Page the editor shows (for the "#" button that is created in the shared live preview plugin). */
+/** Page the editor shows (for the link button that is created in the shared live preview plugin). */
 export const pageFile = Facet.define<string, string>({ combine: (v) => v[0] ?? '' });
 
 let last: { clip: string; target: string; heading: Heading } | null = null;
@@ -32,13 +33,13 @@ export function copyHeadingLink(view: EditorView, file: string, pos = view.state
 
 export const hasHeadingAt = (view: EditorView, pos = view.state.selection.main.head) => !!headingAt(view.state.doc.toString(), pos);
 
-/** Small "#" button at the end of a heading, visible on hover. */
+/** Small link button at the end of a heading, visible on hover. */
 export class HeadingLinkWidget extends WidgetType {
   eq() { return true; }
   toDOM(view: EditorView) {
     const b = document.createElement('button');
     b.className = 'cm-lp-hlink';
-    b.textContent = '#';
+    b.append(iconEl('link', 16));
     b.title = t('editor.headingLinkCopy');
     b.tabIndex = -1;
     // Mouse shortcut; the keyboard has the command md.copyHeadingLink. Hidden, so it does not become part of the heading's name
@@ -56,9 +57,11 @@ export class HeadingLinkWidget extends WidgetType {
 
 export const headingLinkTheme = EditorView.theme({
   '.cm-lp-hlink': {
-    marginLeft: '.4em', padding: '0 .25em', border: '0', borderRadius: '4px', background: 'none', cursor: 'pointer',
-    color: 'var(--doc-muted)', font: 'inherit', fontWeight: '400', opacity: '0', transition: 'opacity .12s',
+    display: 'inline-flex', alignItems: 'center', verticalAlign: 'middle', marginLeft: '.4em', padding: '.15em', border: '0', borderRadius: '4px',
+    background: 'none', cursor: 'pointer', color: 'var(--doc-muted)', lineHeight: '1', opacity: '0', transition: 'opacity .12s',
   },
+  // Scales with the heading level, but stays small next to the text
+  '.cm-lp-hlink svg': { width: '.6em', height: '.6em', minWidth: '14px', minHeight: '14px' },
   '.cm-line:hover .cm-lp-hlink, .cm-lp-hlink:focus-visible': { opacity: '1' },
   '.cm-lp-hlink:hover': { color: 'var(--doc-primary)', background: 'var(--ui-hover)' },
 });

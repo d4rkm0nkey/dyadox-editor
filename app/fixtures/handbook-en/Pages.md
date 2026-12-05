@@ -55,7 +55,7 @@ The anchor is made from the heading as in GitLab: everything lowercase, punctuat
 
 You don't have to build the anchor yourself:
 
-- **Copy:** Move the mouse over a heading and click the **#** after it. Or put the cursor into the section and choose **Copy link to section** in the command palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>). If you paste the link into another page with <kbd>Ctrl</kbd>+<kbd>V</kbd>, Dyadox adjusts the path to match.
+- **Copy:** Move the mouse over a heading and click the link icon after it. Or put the cursor into the section and choose **Copy link to section** in the command palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>). If you paste the link into another page with <kbd>Ctrl</kbd>+<kbd>V</kbd>, Dyadox adjusts the path to match.
 - **Type:** After `](Page.md#` or `](#`, Dyadox suggests the headings of the target page.
 
 <card title="Try it" tone="success">

@@ -55,7 +55,7 @@ Der Anker entsteht aus der Überschrift wie in GitLab: alles klein, Satzzeichen 
 
 Den Anker musst du nicht selbst bilden:
 
-- **Kopieren:** Fahr mit der Maus über eine Überschrift und klick auf das **#** dahinter. Oder setz den Cursor in den Abschnitt und wähl in der Befehlspalette (<kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>P</kbd>) **Link auf Abschnitt kopieren**. Fügst du den Link mit <kbd>Strg</kbd>+<kbd>V</kbd> in eine andere Seite ein, rechnet Dyadox den Pfad passend um.
+- **Kopieren:** Fahr mit der Maus über eine Überschrift und klick auf das Link-Symbol dahinter. Oder setz den Cursor in den Abschnitt und wähl in der Befehlspalette (<kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>P</kbd>) **Link auf Abschnitt kopieren**. Fügst du den Link mit <kbd>Strg</kbd>+<kbd>V</kbd> in eine andere Seite ein, rechnet Dyadox den Pfad passend um.
 - **Tippen:** Nach `](Seite.md#` oder `](#` schlägt Dyadox die Überschriften der Zielseite vor.
 
 <card title="Probier's aus" tone="erfolg">
