@@ -11,3 +11,6 @@
 # npm pack output
 /app/superdoc-*.tgz
 /app/superdoc-*/
+
+# Generated output (render, diff, build)
+.superdoc/
