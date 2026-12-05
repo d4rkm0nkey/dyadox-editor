@@ -6,7 +6,7 @@
 //
 // Resolution, first match wins:
 //   1. `lang:` in the front matter of the page
-//   2. `lang:` in superdoc.yaml in the documentation folder (project setting, committed with the docs)
+//   2. `lang:` in dyadox.yaml in the documentation folder (project setting, committed with the docs)
 //   3. detected from the text (stop word counts)
 //   4. English
 //
@@ -64,7 +64,7 @@ export function detectLang(text: string): string | null {
 export interface DocLangSources {
   /** `lang` from the page's front matter */
   page?: unknown;
-  /** `lang` from superdoc.yaml */
+  /** `lang` from dyadox.yaml */
   project?: unknown;
   /** page text for detection */
   text?: string;
@@ -78,15 +78,15 @@ export function resolveDocLang(src: DocLangSources): string {
     ?? DEFAULT_DOC_LANG;
 }
 
-/** Project settings from superdoc.yaml in the documentation folder. */
+/** Project settings from dyadox.yaml in the documentation folder. */
 export interface ProjectConfig {
   lang?: string;
 }
 
-export const PROJECT_CONFIG_FILE = 'superdoc.yaml';
+export const PROJECT_CONFIG_FILE = 'dyadox.yaml';
 
 /**
- * Reads superdoc.yaml. Only simple top-level `key: value` lines are needed so far, so no YAML parser
+ * Reads dyadox.yaml. Only simple top-level `key: value` lines are needed so far, so no YAML parser
  * is pulled into the start bundle. Unknown keys are ignored.
  */
 export function parseProjectConfig(text: string): ProjectConfig {

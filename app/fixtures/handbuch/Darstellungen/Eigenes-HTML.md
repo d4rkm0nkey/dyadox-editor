@@ -1,6 +1,6 @@
 # Eigenes HTML
 
-SuperDoc ist nach oben offen: Wo die eingebauten Typen nicht reichen, schreibst du HTML, CSS und JavaScript. Am besten mit den Theme-Variablen (`var(--doc-…)`), dann passt es zum Rest der Doku.
+Dyadox ist nach oben offen: Wo die eingebauten Typen nicht reichen, schreibst du HTML, CSS und JavaScript. Am besten mit den Theme-Variablen (`var(--doc-…)`), dann passt es zum Rest der Doku.
 
 ## Direkt in der Seite
 
@@ -18,7 +18,7 @@ Für mehr als ein paar Zeilen nimmst du eine eigene `.viz`-Datei. Darin dürfen 
 
 Jede Darstellung läuft für sich: Ihr CSS wirkt nicht auf den Rest der Seite, und `document` im Skript meint nur die eigene Darstellung.
 
-Skripte laufen erst, wenn du sie für den Ordner erlaubst. Bis dahin steht über der Darstellung ein Hinweis, und der Knopf reagiert nicht. Klick dort auf **Skripte in diesem Ordner erlauben** oder wähle in der Befehlspalette **Diesem Ordner vertrauen**. Der Grund: Ein Skript kann deine Dateien lesen und ändern. Erlaube es deshalb nur für Doku, die du selbst geschrieben oder aus sicherer Quelle hast. SuperDoc merkt sich die Erlaubnis in deinen eigenen Einstellungen, nicht in der Doku.
+Skripte laufen erst, wenn du sie für den Ordner erlaubst. Bis dahin steht über der Darstellung ein Hinweis, und der Knopf reagiert nicht. Klick dort auf **Skripte in diesem Ordner erlauben** oder wähle in der Befehlspalette **Diesem Ordner vertrauen**. Der Grund: Ein Skript kann deine Dateien lesen und ändern. Erlaube es deshalb nur für Doku, die du selbst geschrieben oder aus sicherer Quelle hast. Dyadox merkt sich die Erlaubnis in deinen eigenen Einstellungen, nicht in der Doku.
 
 ## Ein Beispiel aus der Praxis: Rechner für Wiederholungen
 
@@ -26,7 +26,7 @@ Eigenes HTML lohnt sich vor allem dort, wo der Leser etwas ausprobieren soll. Ei
 
 ![Rechner für Wiederholungen](Eigenes-HTML/wiederholungen.viz)
 
-Ändere zum Beispiel die Wiederholungen von 4 auf 3: Dann passt alles in die 30 Sekunden. Die Datei `wiederholungen.viz` besteht aus Eingabefeldern, etwas CSS mit den Theme-Variablen und einem kurzen Skript, das rechnet und die Zeitleiste zeichnet. In der gebauten Seite (`superdoc build`) laufen keine Skripte. Deshalb steht der Satz zum Standardfall schon fest im HTML.
+Ändere zum Beispiel die Wiederholungen von 4 auf 3: Dann passt alles in die 30 Sekunden. Die Datei `wiederholungen.viz` besteht aus Eingabefeldern, etwas CSS mit den Theme-Variablen und einem kurzen Skript, das rechnet und die Zeitleiste zeichnet. In der gebauten Seite (`dyadox build`) laufen keine Skripte. Deshalb steht der Satz zum Standardfall schon fest im HTML.
 
 ## Klickbares Mockup im Vollbild
 

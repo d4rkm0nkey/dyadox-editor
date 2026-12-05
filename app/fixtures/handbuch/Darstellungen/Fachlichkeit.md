@@ -1,6 +1,6 @@
 # Fachlichkeit erkunden
 
-Bevor jemand Dienste schneidet oder Tabellen entwirft, muss klar sein, wie das Geschäft eigentlich funktioniert. Zwei Workshop-Methoden haben sich dafür bewährt: **Event Storming** und **Domain Storytelling**. Beide kommen aus dem Domain-Driven Design und werden mit Fachleuten zusammen gemacht, an der Wand oder am Whiteboard. SuperDoc ist der Ort, an dem das Ergebnis danach festgehalten und weiter gepflegt wird.
+Bevor jemand Dienste schneidet oder Tabellen entwirft, muss klar sein, wie das Geschäft eigentlich funktioniert. Zwei Workshop-Methoden haben sich dafür bewährt: **Event Storming** und **Domain Storytelling**. Beide kommen aus dem Domain-Driven Design und werden mit Fachleuten zusammen gemacht, an der Wand oder am Whiteboard. Dyadox ist der Ort, an dem das Ergebnis danach festgehalten und weiter gepflegt wird.
 
 Beide Beispiele unten erzählen denselben Fall aus einer Stadtbücherei: Eine Leserin merkt ein ausgeliehenes Buch vor, wird benachrichtigt, sobald es zurück ist, und holt es ab. So siehst du, was jede Methode zeigt und was nicht.
 
@@ -56,8 +56,8 @@ Domain Stories entstehen am besten im Gespräch. Deshalb geht alles auch ohne Ti
 
 1. Mit **＋ Diagramm** eine *Domain Story* einfügen, dann mit **✎ Bearbeiten** den Graph-Editor öffnen. Die Beispielgeschichte kannst du löschen oder als Anfang nehmen.
 2. **＋ Element** oder ein Doppelklick auf eine freie Stelle legt ein Element an. Rechts im Bereich des Elements wählst du die Art per Klick, zum Beispiel *Person* oder *Dokument*.
-3. Akteur anklicken und den **blauen Punkt** auf das Arbeitsobjekt ziehen. SuperDoc schreibt die **nächste freie Nummer** in die Beschriftung, der Cursor steht dahinter. Du tippst nur noch das Verb, etwa „schickt“.
-4. Vom Arbeitsobjekt weiter zum nächsten Akteur ziehen. Hier schlägt SuperDoc keine Nummer vor, weil der Satz weitergeht. Du tippst die Präposition, etwa „an das“.
+3. Akteur anklicken und den **blauen Punkt** auf das Arbeitsobjekt ziehen. Dyadox schreibt die **nächste freie Nummer** in die Beschriftung, der Cursor steht dahinter. Du tippst nur noch das Verb, etwa „schickt“.
+4. Vom Arbeitsobjekt weiter zum nächsten Akteur ziehen. Hier schlägt Dyadox keine Nummer vor, weil der Satz weitergeht. Du tippst die Präposition, etwa „an das“.
 5. Ist ein Element markiert, legt **＋ Element** das neue gleich verbunden an, ebenfalls mit Nummer.
 
 Wie Elemente verschoben, umbenannt und gelöscht werden, steht unter [Bearbeiten](../Bearbeiten.md).
@@ -94,7 +94,7 @@ Beim Event Storming klebt das Team Zettel an eine lange Wand: zuerst alle **Erei
 | `[hotspot]` | rot | offene Frage, Streitpunkt, Risiko |
 
 <card title="Ehrlich gesagt" tone="info">
-Event Storming lebt vom Workshop: viele Leute, viele Zettel, viel Durcheinander. Das macht man nicht am Bildschirm nach. In SuperDoc hält man das <b>Ergebnis</b> fest, wenn sich der Ablauf gesetzt hat, und pflegt es weiter, wenn sich der Prozess ändert.
+Event Storming lebt vom Workshop: viele Leute, viele Zettel, viel Durcheinander. Das macht man nicht am Bildschirm nach. In Dyadox hält man das <b>Ergebnis</b> fest, wenn sich der Ablauf gesetzt hat, und pflegt es weiter, wenn sich der Prozess ändert.
 </card>
 
 ## Aussehen anpassen

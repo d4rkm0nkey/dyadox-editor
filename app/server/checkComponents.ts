@@ -1,4 +1,4 @@
-// `superdoc check`, components part: read spec files in components/ and check every component tag in
+// `dyadox check`, components part: read spec files in components/ and check every component tag in
 // .md and .viz (known type, attributes, values, shorthand). Uses the same parsers as the app:
 // spec.ts / block.ts for the specs, the plugins' `validate` for the shorthand.
 // Concept: docs/17-ki-werkzeuge.md, section 1.
@@ -18,13 +18,13 @@ import { KEYWORDS, canonicalKeyword, type KeywordGroupName } from '../src/core/i
 /** What the check needs to know about a type. */
 export type TypeInfo = Pick<PluginDef, 'alias' | 'attributes' | 'validate' | 'htmlContent'>
   & Partial<Pick<PluginDef, 'title' | 'description' | 'useWhen' | 'syntax' | 'template'>>
-  & { file?: string; /** Graph types only: shorthand → elements and connections (for superdoc diff) */ graph?: (raw: string) => GraphModel };
+  & { file?: string; /** Graph types only: shorthand → elements and connections (for dyadox diff) */ graph?: (raw: string) => GraphModel };
 
 export interface TypeTable { types: Map<string, TypeInfo>; issues: CheckIssue[] }
 
 /**
  * Fixed part of the format, always available (attributes as in src/plugins/codeFile.ts).
- * Texts in the document language: they end up in AGENTS.md (superdoc docs).
+ * Texts in the document language: they end up in AGENTS.md (dyadox docs).
  */
 function coreTypes(): TypeInfo[] {
   const lang = docLang();

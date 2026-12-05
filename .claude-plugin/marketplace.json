@@ -1,16 +1,16 @@
 {
-  "name": "superdoc",
+  "name": "dyadox",
   "owner": {
-    "name": "SuperDoc"
+    "name": "Dyadox"
   },
   "metadata": {
-    "description": "Claude-Code-Plugin für SuperDoc: Doku mit Diagrammen nah am Code, von KI geschrieben und automatisch geprüft"
+    "description": "Claude-Code-Plugin für Dyadox: Doku mit Diagrammen nah am Code, von KI geschrieben und automatisch geprüft"
   },
   "plugins": [
     {
-      "name": "superdoc",
+      "name": "dyadox",
       "source": "./plugin",
-      "description": "SuperDoc-Doku richtig schreiben: Anleitung, Prüfung nach jeder Änderung und Befehle für Einrichten, neue Diagrammtypen und Doku aus Code"
+      "description": "Dyadox-Doku richtig schreiben: Anleitung, Prüfung nach jeder Änderung und Befehle für Einrichten, neue Diagrammtypen und Doku aus Code"
     }
   ]
 }

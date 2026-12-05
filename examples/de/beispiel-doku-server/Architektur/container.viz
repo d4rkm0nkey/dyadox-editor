@@ -1,11 +1,11 @@
 <c4-container id="container" direction="tb">
   Browser [person]: Leserin, Autorin, Admin
-  CI-Pipeline [extern]: superdoc publish
+  CI-Pipeline [extern]: dyadox publish
   Identity-Provider [extern]: OIDC · SCIM
   Git-Plattform [extern]: GitLab-/GitHub-API
 
-  SuperDoc Server:
-    Oberfläche [web]: Vue 3 · @superdoc/core · als statische Dateien ausgeliefert
+  Dyadox Server:
+    Oberfläche [web]: Vue 3 · @dyadox/core · als statische Dateien ausgeliefert
     Server-Prozess: ASP.NET Core 11 · Minimal APIs · 11 Module · ohne Zustand
     Outbox-Worker [job]: Index, SSE, Checkpoints, Aufräumen · im selben Prozess
     PostgreSQL [db]: Metadaten, Rechte, Inhalte mit Versionen, Volltext

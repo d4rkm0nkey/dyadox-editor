@@ -1,6 +1,6 @@
 // Smallest necessary client for the Chrome DevTools Protocol over a pipe (--remote-debugging-pipe):
 // messages are JSON, separated by a null byte, on file descriptors 3 (to Chrome) and 4 (from Chrome).
-// So `superdoc render` needs neither WebSocket nor Playwright or Puppeteer.
+// So `dyadox render` needs neither WebSocket nor Playwright or Puppeteer.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
@@ -53,7 +53,7 @@ export class Cdp {
    */
   static async launch(executable: string): Promise<Cdp> {
     const root = typeof process.getuid === 'function' && process.getuid() === 0;
-    if (root || process.env.SUPERDOC_RENDER_NO_SANDBOX === '1') return Cdp.start(executable, true);
+    if (root || process.env.DYADOX_RENDER_NO_SANDBOX === '1') return Cdp.start(executable, true);
     try {
       return await Cdp.start(executable, false);
     } catch {
@@ -62,7 +62,7 @@ export class Cdp {
   }
 
   private static async start(executable: string, noSandbox: boolean): Promise<Cdp> {
-    const profile = mkdtempSync(path.join(os.tmpdir(), 'superdoc-render-'));
+    const profile = mkdtempSync(path.join(os.tmpdir(), 'dyadox-render-'));
     const args = [
       '--headless=new', '--remote-debugging-pipe', `--user-data-dir=${profile}`,
       '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-background-networking',

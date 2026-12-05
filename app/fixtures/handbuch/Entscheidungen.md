@@ -1,6 +1,6 @@
 # Entscheidungen und Vorlagen
 
-Viele Teams halten Architekturentscheidungen als **ADRs** fest (Architecture Decision Records): eine kurze Seite je Entscheidung mit Kontext, Optionen, Entscheidung und Folgen. In SuperDoc ist ein ADR eine ganz normale Seite. Vier allgemeine Bausteine machen die Arbeit damit bequem, und sie taugen genauso für Besprechungsnotizen, Runbooks oder Steckbriefe:
+Viele Teams halten Architekturentscheidungen als **ADRs** fest (Architecture Decision Records): eine kurze Seite je Entscheidung mit Kontext, Optionen, Entscheidung und Folgen. In Dyadox ist ein ADR eine ganz normale Seite. Vier allgemeine Bausteine machen die Arbeit damit bequem, und sie taugen genauso für Besprechungsnotizen, Runbooks oder Steckbriefe:
 
 | Baustein | Wofür | Abschnitt |
 |---|---|---|
@@ -25,7 +25,7 @@ Eine Vorlage ist eine Seite im Ordner `templates/` mit dem Schlüssel `template:
 
 - im Baum **⋯** an einer Seite oder einem Ordner → *Neue Seite aus Vorlage …*
 - oder Befehlspalette (<kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>P</kbd>) → „Neue Seite aus Vorlage“
-- oder im Terminal: `superdoc new entscheidung "Pulsar statt Kafka"`
+- oder im Terminal: `dyadox new entscheidung "Pulsar statt Kafka"`
 
 Im Dialog wählst du Vorlage, Titel und Ordner. Darunter steht schon der Dateiname, z. B. `Entscheidungen/0006-pulsar-statt-kafka.md`. Bei Vorlagen mit Status kannst du gleich angeben, welche Entscheidung die neue **ablöst**. Deren Status wird dann auf „abgelöst“ gesetzt, im selben Rückgängig-Schritt.
 
@@ -104,7 +104,7 @@ Bearbeiten geht auch per Maus: **✎ Bearbeiten** an der Liste öffnet die Attri
 Oben auf jeder Seite mit Seitenkopf steht eine schmale Leiste: Status als farbiges Abzeichen, Datum, Beteiligte, und Pfade auf andere Seiten als Links. Öffne [Entscheidung 4](Entscheidungen/0004-pulsar-statt-kafka.md) und [Entscheidung 2](Entscheidungen/0002-kafka-fuer-alle-ereignisse.md) und vergleiche:
 
 - Entscheidung 4 hat `supersedes: [0002-kafka-fuer-alle-ereignisse.md]` im Seitenkopf. Die Leiste zeigt „Löst ab: 2. Kafka für alle Ereignisse“.
-- Entscheidung 2 zeigt „Abgelöst durch: 4. Pulsar statt Kafka“. Das steht nicht in ihrer Datei, SuperDoc findet es über den Rückverweis.
+- Entscheidung 2 zeigt „Abgelöst durch: 4. Pulsar statt Kafka“. Das steht nicht in ihrer Datei, Dyadox findet es über den Rückverweis.
 - Ein Klick auf das Abzeichen öffnet ein Menü zum Ändern des Status. Ein Klick daneben zeigt den Seitenkopf als Text.
 
 **Status** sind freie Wörter. Diese haben ein eingebautes Aussehen:
@@ -118,7 +118,7 @@ Oben auf jeder Seite mit Seitenkopf steht eine schmale Leiste: Status als farbig
 
 Eigene Status bekommen ihr Aussehen in `theme.css` über die Klasse `.s-<wort>`, z. B. `.sd-status.s-wartet { background: var(--doc-warning-bg); }`. Mit `properties: false` im Seitenkopf blendest du die Leiste für eine Seite aus.
 
-**Pfade im Seitenkopf sind Links.** Ein Wert, der auf `.md` endet, wird wie ein Link im Text behandelt: `superdoc check` meldet ihn, wenn die Seite fehlt, und beim Umbenennen oder Verschieben passt SuperDoc ihn an.
+**Pfade im Seitenkopf sind Links.** Ein Wert, der auf `.md` endet, wird wie ein Link im Text behandelt: `dyadox check` meldet ihn, wenn die Seite fehlt, und beim Umbenennen oder Verschieben passt Dyadox ihn an.
 
 ## Rückverweise
 
@@ -128,22 +128,22 @@ Dieselbe Liste gibt es in der Befehlspalette unter „Verlinkt von …“, mit S
 
 ## Prüfen und Pipeline
 
-`superdoc check` kennt dazu diese Befunde:
+`dyadox check` kennt dazu diese Befunde:
 
 | Code | Stufe | Befund |
 |---|---|---|
-| `supersedes-status` | Warnung | Seite wird abgelöst, ihr Status sagt das nicht. `superdoc check --fix` setzt ihn. |
+| `supersedes-status` | Warnung | Seite wird abgelöst, ihr Status sagt das nicht. `dyadox check --fix` setzt ihn. |
 | `number-duplicate` | Fehler | Zwei Seiten mit derselben Nummer in einem Ordner mit nummerierter Vorlage, z. B. aus zwei Branches |
 | `template-placeholder` | Fehler | `{{titel}}` o. Ä. steht noch in einer Seite |
 | `frontmatter-link` | Fehler | Pfad im Seitenkopf zeigt ins Leere |
 | `page-list-from` | Fehler | `<page-list from="…">` zeigt auf einen Ordner, den es nicht gibt |
 | `page-list-column` | Warnung | Spalte, die keine der Seiten hat, mit Vorschlag bei Tippfehlern |
 
-**Entscheidungen melden sich, wenn der Code abweicht.** Steht im Seitenkopf `covers: src/Messaging/**`, meldet `superdoc drift` im MR: „src/Messaging/Client.cs hat sich geändert … gilt die Entscheidung noch?“ Für abgelöste und abgelehnte Entscheidungen meldet es nichts mehr.
+**Entscheidungen melden sich, wenn der Code abweicht.** Steht im Seitenkopf `covers: src/Messaging/**`, meldet `dyadox drift` im MR: „src/Messaging/Client.cs hat sich geändert … gilt die Entscheidung noch?“ Für abgelöste und abgelehnte Entscheidungen meldet es nichts mehr.
 
 ## KI-Agenten
 
-`superdoc docs` schreibt einen Abschnitt „Vorlagen“ in `AGENTS.md`. Darin steht, wie ein Agent neue Seiten mit `superdoc new` anlegt. Bei Vorlagen mit Status stehen dort auch die Regeln für Entscheidungen: bestehende lesen, angenommene nicht umschreiben, sondern ablösen, neue mit Status „vorgeschlagen“ anlegen. Im Claude-Code-Plugin legt `/superdoc:entscheidung <Thema>` eine Entscheidung mit Kontext aus Gespräch und Code an.
+`dyadox docs` schreibt einen Abschnitt „Vorlagen“ in `AGENTS.md`. Darin steht, wie ein Agent neue Seiten mit `dyadox new` anlegt. Bei Vorlagen mit Status stehen dort auch die Regeln für Entscheidungen: bestehende lesen, angenommene nicht umschreiben, sondern ablösen, neue mit Status „vorgeschlagen“ anlegen. Im Claude-Code-Plugin legt `/dyadox:entscheidung <Thema>` eine Entscheidung mit Kontext aus Gespräch und Code an.
 
 ## ADRs aus adr-tools übernehmen
 
@@ -152,8 +152,8 @@ Repos mit ADRs von adr-tools haben keinen Seitenkopf, der Status steht im Text u
 Wer den Seitenkopf trotzdem ergänzen will:
 
 ```text
-superdoc adr import doc/adr            zeigt, was sich ändern würde
-superdoc adr import doc/adr --write    schreibt Status, Datum und supersedes in den Seitenkopf
+dyadox adr import doc/adr            zeigt, was sich ändern würde
+dyadox adr import doc/adr --write    schreibt Status, Datum und supersedes in den Seitenkopf
 ```
 
-Der Text der ADRs bleibt dabei unverändert. Für neue ADRs im selben Stil gibt es die Vorlage „ADR (Nygard, English)“ (`superdoc init --templates adr-nygard`).
+Der Text der ADRs bleibt dabei unverändert. Für neue ADRs im selben Stil gibt es die Vorlage „ADR (Nygard, English)“ (`dyadox init --templates adr-nygard`).

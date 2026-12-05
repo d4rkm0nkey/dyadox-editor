@@ -49,7 +49,7 @@ export interface RenderCtx {
 // Code blocks with highlighting per language, {3-5}, lines, diff (as in Live Preview, core/codeHighlight.ts)
 const md = new MarkdownIt({ html: true, linkify: true, breaks: false, highlight: (code, lang, attrs) => fenceHtml(code, `${lang} ${attrs}`) });
 
-// ```mermaid: shown as the SuperDoc diagram it converts to (core/mermaid.ts), read-only, with a hint and,
+// ```mermaid: shown as the Dyadox diagram it converts to (core/mermaid.ts), read-only, with a hint and,
 // in the editor, a button that writes the converted diagram into the file. Not convertible: normal code block.
 const defaultFence = md.renderer.rules.fence!;
 md.renderer.rules.fence = (tokens, idx, opts, env: { file: string; depth: number; editable: boolean }, self) => {
@@ -65,7 +65,7 @@ md.renderer.rules.fence = (tokens, idx, opts, env: { file: string; depth: number
   return `<div class="sd-mermaid">${el}<div class="sd-mermaid-note"><span>${esc(note)}</span>${button}</div></div>\n`;
 };
 
-/** Button "convert": replaces the Mermaid block with the same code in the file by the SuperDoc diagram. */
+/** Button "convert": replaces the Mermaid block with the same code in the file by the Dyadox diagram. */
 const mermaidWatched = new WeakSet<ShadowRoot | HTMLElement>();
 function convertOnClick(container: ShadowRoot | HTMLElement) {
   if (mermaidWatched.has(container)) return;

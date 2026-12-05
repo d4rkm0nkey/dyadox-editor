@@ -41,7 +41,7 @@ export async function startHarness(distDir: string, fixture: string): Promise<Ha
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sd-a11y-'));
   fs.cpSync(fixture, root, { recursive: true });
   // Settings and state into the temporary folder: the tests switch views and must not touch the user's
-  // ~/.config/superdoc/settings.json or ~/.local/state/superdoc (server/prefs.ts reads these variables on every call)
+  // ~/.config/dyadox/settings.json or ~/.local/state/dyadox (server/prefs.ts reads these variables on every call)
   const env = { XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME, XDG_STATE_HOME: process.env.XDG_STATE_HOME };
   // (outside the docs folder, which would otherwise show them in the page tree)
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sd-a11y-home-'));

@@ -1,6 +1,6 @@
 # Roadmap 2026
 
-What the Lumora shop plans for 2026, and how far along we are. This page is an example of what a roadmap looks like in SuperDoc: **timeline, goals and open questions on a normal page**, no separate tool. Hover over a bar for details, or click **✎ Edit** and drag the bars.
+What the Lumora shop plans for 2026, and how far along we are. This page is an example of what a roadmap looks like in Dyadox: **timeline, goals and open questions on a normal page**, no separate tool. Hover over a bar for details, or click **✎ Edit** and drag the bars.
 
 ## Goals
 

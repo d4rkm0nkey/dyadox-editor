@@ -19,7 +19,7 @@ Eine Person ohne Git-Wissen ändert eine Seite aus einem Repo im Browser. Daraus
 ```csharp
 public sealed record SubmitRequest(
     string BaseCommit,                 // Drafts.BaseCommit = Quell-Commit der Veröffentlichung
-    string BranchName,                 // "superdoc/k3x9-architektur"
+    string BranchName,                 // "dyadox/k3x9-architektur"
     string Title, string Description,
     Author Author,
     IReadOnlyList<FileChange> Changes);

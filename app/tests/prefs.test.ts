@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
 
-const home = await fs.mkdtemp(path.join(os.tmpdir(), 'superdoc-prefs-'));
+const home = await fs.mkdtemp(path.join(os.tmpdir(), 'dyadox-prefs-'));
 process.env.XDG_CONFIG_HOME = path.join(home, 'config');
 process.env.XDG_STATE_HOME = path.join(home, 'state');
 const { PrefsError, patchPrefs, prefsFile, projectFile, readPrefs } = await import('../server/prefs');
@@ -16,8 +16,8 @@ setLocale('de');
 
 try {
   // Paths follow XDG
-  assert.equal(prefsFile('settings', '/x'), path.join(home, 'config', 'superdoc', 'settings.json'));
-  assert.equal(prefsFile('state', '/x'), path.join(home, 'state', 'superdoc', 'state.json'));
+  assert.equal(prefsFile('settings', '/x'), path.join(home, 'config', 'dyadox', 'settings.json'));
+  assert.equal(prefsFile('state', '/x'), path.join(home, 'state', 'dyadox', 'state.json'));
   // one file per project; the same folder name in another place gives another one
   assert.match(projectFile('/a/docs'), /projects\/docs-[0-9a-f]{12}\.json$/);
   assert.notEqual(projectFile('/a/docs'), projectFile('/b/docs'));

@@ -9,7 +9,7 @@
 // working. The trust is stored in the project settings in the user folder (server/prefs.ts, projectFile), never
 // in the documentation itself – a repo cannot trust itself.
 //
-// Render mode (superdoc render, diff, build) counts as trusted: it runs against a server for read access
+// Render mode (dyadox render, diff, build) counts as trusted: it runs against a server for read access
 // only, in a separate short-lived browser, and build does not copy scripts into the page.
 //
 // This module deliberately has no dependencies: blocks and node templates use setHtml, and through the

@@ -6,13 +6,13 @@ Konkreter Start für **S1 Gerüst**. Danach geht es mit den Schritten aus [Umset
 
 ```bash
 mkdir server && cd server
-dotnet new sln -n SuperDoc.Server --format slnx
-dotnet new web    -n SuperDoc.Server       -o src/SuperDoc.Server
-dotnet new xunit3 -n SuperDoc.Server.Tests -o tests/SuperDoc.Server.Tests
-dotnet sln add src/SuperDoc.Server tests/SuperDoc.Server.Tests
-dotnet add tests/SuperDoc.Server.Tests reference src/SuperDoc.Server
+dotnet new sln -n Dyadox.Server --format slnx
+dotnet new web    -n Dyadox.Server       -o src/Dyadox.Server
+dotnet new xunit3 -n Dyadox.Server.Tests -o tests/Dyadox.Server.Tests
+dotnet sln add src/Dyadox.Server tests/Dyadox.Server.Tests
+dotnet add tests/Dyadox.Server.Tests reference src/Dyadox.Server
 
-cd src/SuperDoc.Server
+cd src/Dyadox.Server
 dotnet add package Npgsql.EntityFrameworkCore.PostgreSQL
 dotnet add package Microsoft.EntityFrameworkCore.Design
 dotnet add package Microsoft.AspNetCore.OpenApi
@@ -27,7 +27,7 @@ dotnet add package OpenTelemetry.Extensions.Hosting
 dotnet add package OpenTelemetry.Instrumentation.AspNetCore
 dotnet add package OpenTelemetry.Exporter.Prometheus.AspNetCore
 
-cd ../../tests/SuperDoc.Server.Tests
+cd ../../tests/Dyadox.Server.Tests
 dotnet add package Microsoft.AspNetCore.Mvc.Testing
 dotnet add package Testcontainers.PostgreSql
 ```
@@ -52,7 +52,7 @@ dotnet add package Testcontainers.PostgreSql
 |---|---|---|
 | 1 | Ordner `Common/` und `Modules/<Name>/` mit je `Add…`/`Map…` als leere Methoden | baut |
 | 2 | `SpacePath` als `readonly record struct` mit `Parse` und `TryParse`, Unit-Tests aus der Tabelle in [Speicher](../Architektur/Speicher.md#pfade-prüfen) | Tests grün |
-| 3 | Optionen-Klassen (`SuperDocOptions`, `OidcOptions`, …) mit `ValidateDataAnnotations().ValidateOnStart()` | Start ohne `PublicUrl` bricht mit klarer Meldung ab |
+| 3 | Optionen-Klassen (`DyadoxOptions`, `OidcOptions`, …) mit `ValidateDataAnnotations().ValidateOnStart()` | Start ohne `PublicUrl` bricht mit klarer Meldung ab |
 | 4 | `compose.dev.yml` mit `postgres:17` und Keycloak für die Entwicklung | `docker compose -f compose.dev.yml up` |
 | 5 | `AppDbContext` mit Npgsql (`UseSnakeCaseNamingConvention` nicht nötig, Namen wie im Code), erste Migration mit `Users`, `Spaces`, `DataProtectionKeys`, Erweiterung `pg_trgm` | `dotnet ef database update` legt die Tabellen an |
 | 6 | `MigrateAndRunAsync`: Migrationen beim Start unter `pg_advisory_lock`, Abbruch wenn die DB neuer ist als der Server | zwei gleichzeitig gestartete Server migrieren nur einmal |

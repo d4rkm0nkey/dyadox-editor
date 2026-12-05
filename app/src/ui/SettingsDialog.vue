@@ -103,7 +103,7 @@ onMounted(() => {
         </section>
       </div>
       <footer>
-        {{ t('settings.footer', { path: prefsInfo.paths.settings || '~/.config/superdoc/settings.json' }) }}
+        {{ t('settings.footer', { path: prefsInfo.paths.settings || '~/.config/dyadox/settings.json' }) }}
       </footer>
     </div>
   </div>

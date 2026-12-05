@@ -14,7 +14,7 @@ Wie man Schritt S1 konkret beginnt: [Erste Schritte](Umsetzung/Erste-Schritte.md
 | **S2 Anmeldung** | OIDC + Cookie, `ICurrentUser`, Personen und Gruppen aus Claims, Admin-Gruppe, Development-Modus, Tastenkürzel | Oberfläche 1–5, Verwaltung 17–21 | Anmeldung mit Keycloak (docker-compose für Entwicklung), `/api/me` zeigt Gruppen, Abmelden beendet auch die IdP-Sitzung |
 | **S3 Spaces und Inhalte** | `Spaces`, Baum, Server-Spaces anlegen, `DbContentStore` (Blobs, Files, Revisionen, Bearbeitungssitzungen, ETag, If-Match), Outbox mit `LISTEN/NOTIFY`, SSE-Hub, Oberfläche auf `/api/spaces/{space}` umstellen | Oberfläche 6, 8–14, 19; Verwaltung 1–4, 6–8 | Die Oberfläche bearbeitet einen Server-Space wie heute lokal (noch mit `PUT`), zwei Browser sehen die Änderungen des anderen im Baum, Konflikt ergibt 409 |
 | **S4 Rechte** | `RoleAssignments`, `AccessSnapshot`, `AccessResolver`, `RequireSpaceRole`, 404-Regel, Sichtbarkeit im Baum und in SSE, Umhängen mit Vorschau | Verwaltung 5, 13–16, 20 | Alle Zeilen der [Rechte-Tests](Architektur/Rechte.md#rechte-tests-pflicht-vor-jedem-release) außer Suche sind grün, Architekturtest „jeder Endpunkt hat Rechte“ ist grün |
-| **S5 Veröffentlichen** | Repo-Spaces, Veröffentlichungs-Token, `PackageReader` (im Speicher), `ReplaceAllAsync` in einer Transaktion, `superdoc.yml`, Policies, CI-Vorlage, CLI-Befehl `superdoc publish` (Node) | Verwaltung 9, 10, 12, 28–30; Veröffentlichen 42, 43, 45, 46 | Drei Repos veröffentlichen aus GitLab CI, „Im Repo bearbeiten“ führt zur richtigen Datei, Zip-Slip- und Symlink-Pakete werden abgelehnt |
+| **S5 Veröffentlichen** | Repo-Spaces, Veröffentlichungs-Token, `PackageReader` (im Speicher), `ReplaceAllAsync` in einer Transaktion, `dyadox.yml`, Policies, CI-Vorlage, CLI-Befehl `dyadox publish` (Node) | Verwaltung 9, 10, 12, 28–30; Veröffentlichen 42, 43, 45, 46 | Drei Repos veröffentlichen aus GitLab CI, „Im Repo bearbeiten“ führt zur richtigen Datei, Zip-Slip- und Symlink-Pakete werden abgelehnt |
 | **S6 Index und Suche** | `IndexWorker`, `MarkdownExtractor` (Markdig), `Pages` mit generierter `tsvector`-Spalte, `pg_trgm`, Suche mit Rechtefilter, Vorschläge beim Tippen, Backlinks, `space:`-Links, Reindex | Oberfläche 7, 16, 18; Verwaltung 38 | **Abnahme M7 (Suche):** Die Suche findet Inhalte aus allen drei Repos; eine Person ohne Rechte an `Technik` sieht dort weder Seiten noch Treffer |
 | **S7 Verwaltungs-API und Audit** | Gruppen per API, API-Tokens, Audit-Log mit Abfrage, System-Info, OpenAPI vollständig beschrieben, Admin-Seiten in der Oberfläche | Verwaltung 22–27, 31–34, 37 | Ein Skript legt Space, Gruppe, Rolle und Token nur über die API an; jede Änderung steht im Audit |
 | **S8 Lizenz und Auslieferung** | `LicenseVerifier`, Bearbeiter zählen, Zustände, Signier-Werkzeug (eigenes kleines Konsolenprogramm, nicht im Image), Image signieren, Installationsanleitung offline, Backup-Befehl | Verwaltung 35, 36 | Installation nach Anleitung ohne Internet auf einer frischen VM, abgelaufene Lizenz sperrt Schreiben, nicht Lesen. **M7 fertig.** |
@@ -38,7 +38,7 @@ Für jede Funktion dieselbe Reihenfolge, damit nichts vergessen wird:
 
 | Art | Werkzeug | Was | Anteil |
 |---|---|---|---|
-| Unit | xUnit v3 | `SpacePath`, `AccessSnapshot`, FTS-Übersetzer, `MarkdownExtractor`, `LinkResolver`, `LicenseVerifier`, `superdoc.yml` | viele, schnell |
+| Unit | xUnit v3 | `SpacePath`, `AccessSnapshot`, FTS-Übersetzer, `MarkdownExtractor`, `LinkResolver`, `LicenseVerifier`, `dyadox.yml` | viele, schnell |
 | API | `WebApplicationFactory`, ein PostgreSQL-Container je Testlauf (Testcontainers), je Testklasse eine Datenbank aus einer migrierten Vorlage (`CREATE DATABASE … TEMPLATE`), Test-Anmeldung per Kopf | jeder Endpunkt: Erfolg, 401, 403/404, Validierung | Hauptteil |
 | Sicherheit | eigene Klasse `Security/` | Rechte-Matrix, Pfad-Ausbrüche, Zip-Slip, Symlinks, SVG-Header, CSRF-Kopf, Token-Widerruf | Pflicht vor Release |
 | Konvergenz | Node-Skript mit `@codemirror/collab` simuliert drei Browser mit zufälligen Änderungen, Verzögerungen und Abbrüchen gegen den echten Server. Am Ende haben alle denselben Text, und er gleicht dem Checkpoint. | Live-Bearbeitung darf nie Text verlieren | vor jedem Release |
@@ -54,14 +54,14 @@ Test-Anmeldung: Ein `TestAuthHandler` liest `X-Test-User: ben; groups=customer-s
 - Abnahmetest grün, alle bisherigen Tests grün.
 - OpenAPI beschreibt neue Endpunkte mit Beispiel und Fehlern.
 - Rechte-Matrix um neue Endpunkte ergänzt.
-- Diese Doku angepasst: Endpunkt-Tabelle, Datenmodell, Ablauf. Die Doku wird mit dem Server per `superdoc publish` veröffentlicht. Der Server dokumentiert sich selbst.
+- Diese Doku angepasst: Endpunkt-Tabelle, Datenmodell, Ablauf. Die Doku wird mit dem Server per `dyadox publish` veröffentlicht. Der Server dokumentiert sich selbst.
 - Docker-Image baut und startet mit leerer Datenbank und mit der Datenbank des vorigen Schritts (Migration).
 
 ## Risiken
 
 | Risiko | Wirkung | Gegenmaßnahme |
 |---|---|---|
-| Datenbank wächst durch Revisionen und Blobs | Platz, langsamere Sicherung | Deduplizierung über Hash, Revisionen je Sitzung statt je Speicherung, Blob-Aufräumen, Metrik `superdoc_blobs_bytes`. Später optional: alte Revisionen ausdünnen. |
+| Datenbank wächst durch Revisionen und Blobs | Platz, langsamere Sicherung | Deduplizierung über Hash, Revisionen je Sitzung statt je Speicherung, Blob-Aufräumen, Metrik `dyadox_blobs_bytes`. Später optional: alte Revisionen ausdünnen. |
 | Live-Abgleich läuft auseinander (Browser haben verschiedene Texte) | Text geht verloren, Vertrauen weg | Server transformiert nie, die Logik kommt aus `@codemirror/state`. Konvergenztest, Testfälle für `TextChanges` aus CodeMirror, `opened` liefert bei jedem Neuladen den Stand des Servers. |
 | Umbau von Undo und `setText` in der Oberfläche größer als gedacht | S9 dauert länger | zuerst nur der Markdown-Editor live, visuelle Editoren solange mit Hinweis „wird gerade von Ana bearbeitet“ |
 | Rechtefehler macht Vertrauliches sichtbar | Vertrauen weg, Kunde weg | eine Stelle (`AccessResolver`), 404-Regel, Architekturtest, Rechte-Matrix, Sicherheitsprüfung vor 1.0 |

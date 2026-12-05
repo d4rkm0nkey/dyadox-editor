@@ -7,9 +7,9 @@
   Space archived? [decision] -> 409 [error]: yes
   Space archived? -> Check package: no
   Check package [decision] -> 400 Rejected [error]: checksum, size, path, extension, link
-  Check package -> Check superdoc.yml: ok
-  Check superdoc.yml [decision] -> 400 Rejected: space differs, syntax
-  Check superdoc.yml -> Same version?: ok
+  Check package -> Check dyadox.yml: ok
+  Check dyadox.yml [decision] -> 400 Rejected: space differs, syntax
+  Check dyadox.yml -> Same version?: ok
   Same version? [decision] -> 200 Unchanged [end]: all hashes equal
   Same version? -> 200 Published [end]: otherwise
 </flow>

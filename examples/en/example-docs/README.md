@@ -1,6 +1,6 @@
 # Lumora online shop
 
-Technical documentation of the Lumora shop for lamps and lights. These docs are an example of **SuperDoc**: text, diagrams and custom HTML in one format.
+Technical documentation of the Lumora shop for lamps and lights. These docs are an example of **Dyadox**: text, diagrams and custom HTML in one format.
 <columns>
   <kpi label="Systems in operation" value="7" note="2 of them external"></kpi>
   <kpi label="Orders per day" value="1,284" trend="+6%" status="good"></kpi>

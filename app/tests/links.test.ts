@@ -11,8 +11,8 @@ setLocale('de');
 // --- Anchors like GitLab ---------------------------------------------------------------------
 assert.equal(headingSlug('Gutschrift'), 'gutschrift');
 assert.equal(headingSlug('Größe & Gewicht'), 'größe-gewicht');
-assert.equal(headingSlug('1. `superdoc check`'), '1-superdoc-check');
-assert.equal(headingSlug('Was ist [SuperDoc](README.md)?'), 'was-ist-superdoc');
+assert.equal(headingSlug('1. `dyadox check`'), '1-dyadox-check');
+assert.equal(headingSlug('Was ist [Dyadox](README.md)?'), 'was-ist-dyadox');
 assert.equal(headingSlug('**Fett** und _snake_case_'), 'fett-und-_snake_case_');
 assert.equal(headingSlug('a  -  b'), 'a-b');
 

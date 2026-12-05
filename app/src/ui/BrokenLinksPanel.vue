@@ -77,7 +77,7 @@ onMounted(focusFirst);
         </div>
       </section>
       <p v-if="!total" class="none"><Icon name="check" :size="15" /> {{ t('ui.brokenLinksNone') }}</p>
-      <p v-else class="none small">{{ t('ui.brokenLinksCi') }} <code>superdoc check</code></p>
+      <p v-else class="none small">{{ t('ui.brokenLinksCi') }} <code>dyadox check</code></p>
     </div>
   </aside>
 </template>

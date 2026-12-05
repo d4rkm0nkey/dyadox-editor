@@ -1,4 +1,4 @@
-// `superdoc drift`: which doc pages refer to code that changed in the MR without the page being
+// `dyadox drift`: which doc pages refer to code that changed in the MR without the page being
 // adjusted? (docs/22-ki-entwickler.md, section 2). Basis for "the AI changes the docs in the same MR":
 // an agent gets the list and works through it.
 //
@@ -7,7 +7,7 @@
 //   [Text](../src/X.cs)              links to files outside the docs
 //   covers: src/Returns/**           front matter, pattern relative to the Git root (also as a list)
 //
-// Result in the same format as `superdoc check`, so that Code Quality, SARIF and JUnit work the same.
+// Result in the same format as `dyadox check`, so that Code Quality, SARIF and JUnit work the same.
 import { readFrontmatter, asText } from '../src/core/frontmatter';
 import { isClosedStatus } from '../src/core/status';
 import fs from 'node:fs';

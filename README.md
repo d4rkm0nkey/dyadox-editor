@@ -1,10 +1,10 @@
-# SuperDoc
+# Dyadox
 
 **Technische Doku im Git-Repo, die stimmt und einheitlich aussieht, egal ob du sie selbst schreibst oder dein KI-Agent.**
 
-SuperDoc ist ein Format und ein Werkzeug für technische Doku neben dem Code: Markdown mit Diagrammen als kurzer Text, einheitlich gestaltet durch ein gemeinsames Theme. Die Doku besteht aus normalen Dateien, wird im selben MR wie der Code geändert und bleibt auch als Rohtext in GitLab, GitHub oder im Terminal lesbar.
+Dyadox ist ein Format und ein Werkzeug für technische Doku neben dem Code: Markdown mit Diagrammen als kurzer Text, einheitlich gestaltet durch ein gemeinsames Theme. Die Doku besteht aus normalen Dateien, wird im selben MR wie der Code geändert und bleibt auch als Rohtext in GitLab, GitHub oder im Terminal lesbar.
 
-SuperDoc braucht keine KI. Alles, was ein Agent tun kann, kannst du auch selbst tun, im Editor oder in der Kommandozeile. Wer mit Agenten arbeitet, bekommt dieselben Werkzeuge in einer Form, die Agenten verstehen.
+Dyadox braucht keine KI. Alles, was ein Agent tun kann, kannst du auch selbst tun, im Editor oder in der Kommandozeile. Wer mit Agenten arbeitet, bekommt dieselben Werkzeuge in einer Form, die Agenten verstehen.
 
 ```markdown
 <!-- Ausleihe.md -->
@@ -17,32 +17,32 @@ Die Mahnung läuft asynchron, siehe [Mahnwesen](Ausleihe/Mahnwesen.md).
 
 Die Datei `Ausleihe/kontext.viz` enthält zum Beispiel ein C4-Diagramm in Kurzschreibweise und, wenn gewünscht, frei gestaltetes HTML daneben. Der Ordner `Ausleihe/` gehört zur Seite `Ausleihe.md`. In der App erscheinen beide als **ein** Eintrag, der Seite und Ordner zugleich ist.
 
-## Was SuperDoc für dich prüft
+## Was Dyadox für dich prüft
 
 Diese Befehle sind für Menschen, Pipelines und Agenten gleich:
 
 | Befehl | Was er tut |
 |---|---|
-| `superdoc check` | findet kaputte Links, unbekannte Komponenten, falsche Attribute und Fehler in der Kurzschreibweise, mit Zeile und Vorschlag |
-| `superdoc render` | zeigt Seite oder Diagramm als Bild und meldet Überlappungen, abgeschnittene Teile und zu schwachen Kontrast |
-| `superdoc diff` | zeigt Diagramme vorher und nachher, als Liste und Bilder für den MR |
-| `superdoc drift` | meldet Seiten, deren Code sich geändert hat, ohne dass die Seite angepasst wurde |
-| `superdoc build` | baut eine statische Seite mit Navigation |
+| `dyadox check` | findet kaputte Links, unbekannte Komponenten, falsche Attribute und Fehler in der Kurzschreibweise, mit Zeile und Vorschlag |
+| `dyadox render` | zeigt Seite oder Diagramm als Bild und meldet Überlappungen, abgeschnittene Teile und zu schwachen Kontrast |
+| `dyadox diff` | zeigt Diagramme vorher und nachher, als Liste und Bilder für den MR |
+| `dyadox drift` | meldet Seiten, deren Code sich geändert hat, ohne dass die Seite angepasst wurde |
+| `dyadox build` | baut eine statische Seite mit Navigation |
 
 ## Ohne KI
 
 - **Editor:** Seiten und Diagramme im Text oder per Oberfläche bearbeiten. Die Oberfläche schreibt nur minimale Änderungen in den Text, der Diff im MR bleibt klein.
 - **Tastatur:** Jede Aktion ist ein Befehl in der Palette, die App lässt sich komplett ohne Maus bedienen, auf Wunsch mit Vim-Modus.
-- **Pipeline:** `superdoc check` läuft in GitLab CI oder GitHub Actions und liefert Berichte als Code Quality, SARIF oder JUnit.
+- **Pipeline:** `dyadox check` läuft in GitLab CI oder GitHub Actions und liefert Berichte als Code Quality, SARIF oder JUnit.
 - **Kein Datenabfluss:** Die lokale Version hat keine eingebaute KI und schickt nichts an fremde Dienste.
 
 ## Mit KI
 
 | Weg | Für wen |
 |---|---|
-| `AGENTS.md` aus `superdoc init` | jeden Agenten mit Dateizugriff (Codex, Cursor, Copilot, Claude) |
-| Claude-Code-Plugin | Claude Code: Anleitung, Prüfung nach jeder Änderung, Befehle wie `/superdoc:aktualisieren` |
-| MCP-Server `superdoc mcp` | jeden MCP-Client, auch ohne Dateizugriff (Claude Desktop): suchen, lesen, ändern mit Prüfung, Diagramme als Bild |
+| `AGENTS.md` aus `dyadox init` | jeden Agenten mit Dateizugriff (Codex, Cursor, Copilot, Claude) |
+| Claude-Code-Plugin | Claude Code: Anleitung, Prüfung nach jeder Änderung, Befehle wie `/dyadox:aktualisieren` |
+| MCP-Server `dyadox mcp` | jeden MCP-Client, auch ohne Dateizugriff (Claude Desktop): suchen, lesen, ändern mit Prüfung, Diagramme als Bild |
 
 Der Agent schreibt die Doku im selben MR wie den Code und bekommt nach jeder Änderung die Befunde von `check` zurück. Menschen lesen, prüfen und korrigieren im Editor oder im MR-Review.
 
@@ -50,7 +50,7 @@ Der Agent schreibt die Doku im selben MR wie den Code und bekommt nach jeder Än
 
 Installieren, einrichten und alle Befehle: [app/README.md](app/README.md). Bauen und Mitarbeiten: [app/CONTRIBUTING.md](app/CONTRIBUTING.md). Claude-Code-Plugin: [plugin/README.md](plugin/README.md).
 
-Beispiel-Dokus zum Ausprobieren liegen auf Deutsch in [examples/de](examples/de) und auf Englisch in [examples/en](examples/en). `superdoc handbuch` legt außerdem ein Handbuch an, das jede Darstellungsart mit Beispiel zeigt.
+Beispiel-Dokus zum Ausprobieren liegen auf Deutsch in [examples/de](examples/de) und auf Englisch in [examples/en](examples/en). `dyadox handbuch` legt außerdem ein Handbuch an, das jede Darstellungsart mit Beispiel zeigt.
 
 ## Leitsätze
 

@@ -1,8 +1,8 @@
 # Format 1
 
-Diese Seite legt fest, wie eine SuperDoc-Doku auf der Platte aussieht. Was hier steht, liest jede künftige Version von SuperDoc unverändert und mit derselben Bedeutung. Die Musterdoku `fixtures/format-1/` enthält jede Regel mindestens einmal. Der Test `tests/format.test.ts` prüft bei jeder Änderung am Code, dass sie fehlerfrei und gleich gelesen wird.
+Diese Seite legt fest, wie eine Dyadox-Doku auf der Platte aussieht. Was hier steht, liest jede künftige Version von Dyadox unverändert und mit derselben Bedeutung. Die Musterdoku `fixtures/format-1/` enthält jede Regel mindestens einmal. Der Test `tests/format.test.ts` prüft bei jeder Änderung am Code, dass sie fehlerfrei und gleich gelesen wird.
 
-Nicht zum Format gehören Einstellungen und App-Zustand (`~/.config/superdoc`, `~/.local/state/superdoc`) sowie der Ordner `.superdoc/` mit Erzeugtem wie Bildern von `diff` oder dem Ergebnis von `build`.
+Nicht zum Format gehören Einstellungen und App-Zustand (`~/.config/dyadox`, `~/.local/state/dyadox`) sowie der Ordner `.dyadox/` mit Erzeugtem wie Bildern von `diff` oder dem Ergebnis von `build`.
 
 ## Versprechen
 
@@ -18,11 +18,11 @@ Nicht zum Format gehören Einstellungen und App-Zustand (`~/.config/superdoc`, `
 - die Bedeutung einer vorhandenen Schreibweise ändern
 - etwas zur Pflicht machen, das bisher freiwillig war
 
-Kommt es dazu, kennzeichnen sich neue Dateien mit `format: 2`. SuperDoc liest Format 1 dann weiter oder bringt eine Umstellung mit.
+Kommt es dazu, kennzeichnen sich neue Dateien mit `format: 2`. Dyadox liest Format 1 dann weiter oder bringt eine Umstellung mit.
 
-**Formatversion.** Alles ohne Angabe ist Format 1. Die Angabe steht im Seitenkopf einer Seite oder oben in einer Beschreibungsdatei: `format: 1`. Verlangt eine Datei eine neuere Version, als die installierte kennt, meldet `superdoc check` den Fehler `format-newer`, statt die Datei still falsch zu lesen.
+**Formatversion.** Alles ohne Angabe ist Format 1. Die Angabe steht im Seitenkopf einer Seite oder oben in einer Beschreibungsdatei: `format: 1`. Verlangt eine Datei eine neuere Version, als die installierte kennt, meldet `dyadox check` den Fehler `format-newer`, statt die Datei still falsch zu lesen.
 
-**Mitgelieferte Typen.** Die Diagrammtypen, die `superdoc init` nach `components/` kopiert, sind Dateien der Doku, kein fester Teil des Programms. Eine Doku behält ihre Kopie, auch wenn spätere Versionen andere Vorlagen mitbringen. Fest eingebaut sind nur `<code-file>` und die Verhalten, auf die `extends:` verweist (siehe unten).
+**Mitgelieferte Typen.** Die Diagrammtypen, die `dyadox init` nach `components/` kopiert, sind Dateien der Doku, kein fester Teil des Programms. Eine Doku behält ihre Kopie, auch wenn spätere Versionen andere Vorlagen mitbringen. Fest eingebaut sind nur `<code-file>` und die Verhalten, auf die `extends:` verweist (siehe unten).
 
 ## Ordner
 
@@ -36,16 +36,16 @@ Kommt es dazu, kennzeichnen sich neue Dateien mit `format: 2`. SuperDoc liest Fo
 | `components/**/*.plugin.yaml` | Diagrammtypen. Unterordner sind frei wählbar, Namen gelten über alle Ordner hinweg. |
 | `templates/*.md` | Seitenvorlagen: Seiten mit dem Schlüssel `template:` im Seitenkopf, siehe unten. Sie erscheinen nicht in Navigation und statischem Build. |
 | `theme.css` | eigenes Aussehen über Theme-Variablen |
-| `superdoc.yaml` | Einstellungen der Doku. Bisher nur `lang:`, die Doku-Sprache, siehe [Sprache](#sprache-und-schlüsselwörter). |
-| `AGENTS.md` | von `superdoc docs` erzeugt, Abschnitt zwischen `<!-- superdoc:begin -->` und `<!-- superdoc:end -->` |
+| `dyadox.yaml` | Einstellungen der Doku. Bisher nur `lang:`, die Doku-Sprache, siehe [Sprache](#sprache-und-schlüsselwörter). |
+| `AGENTS.md` | von `dyadox docs` erzeugt, Abschnitt zwischen `<!-- dyadox:begin -->` und `<!-- dyadox:end -->` |
 
-Übergangen werden `.git`, `node_modules`, `.obsidian`, `.trash`, `.superdoc`, `AGENTS.md` und `CLAUDE.md`.
+Übergangen werden `.git`, `node_modules`, `.obsidian`, `.trash`, `.dyadox`, `AGENTS.md` und `CLAUDE.md`.
 
 **Reihenfolge.** Die Reihenfolge der Einträge steht im Seitenkopf der Seite, der sie gehören: `order: [Retoure, Betrieb, "Name, mit Komma"]`. Bei Einträgen im Doku-Ordner selbst ist das `README.md`. Einträge ohne Angabe folgen danach: Seiten und Ordner, dann Darstellungen, dann Dateien, jeweils alphabetisch.
 
 ## Seiten
 
-Eine Seite ist CommonMark mit Tabellen und HTML. Ein Absatz steht in einer Zeile. `superdoc check` warnt bei Zeilenumbrüchen mitten im Satz.
+Eine Seite ist CommonMark mit Tabellen und HTML. Ein Absatz steht in einer Zeile. `dyadox check` warnt bei Zeilenumbrüchen mitten im Satz.
 
 **Seitenkopf.** Der Seitenkopf ist YAML zwischen zwei Zeilen `---` ganz am Anfang. Bekannt sind:
 
@@ -54,17 +54,17 @@ Eine Seite ist CommonMark mit Tabellen und HTML. Ein Absatz steht in einer Zeile
 | `format` | Formatversion, siehe oben |
 | `lang` | Sprache der Seite, z. B. `de` oder `en`, wenn sie von der Doku abweicht, siehe [Sprache](#sprache-und-schlüsselwörter) |
 | `order` | Reihenfolge der Unterseiten |
-| `covers` | Code, den die Seite beschreibt: ein Muster oder eine Liste, relativ zum Git-Root, z. B. `src/Retoure/**`. Gilt für `superdoc drift`. |
-| `status` | freies Wort, z. B. `proposed`, `accepted`, `superseded` (deutsch `vorgeschlagen`, `angenommen`, `abgelöst`). Abgelöste, veraltete und abgelehnte Seiten meldet `superdoc drift` nicht mehr. |
+| `covers` | Code, den die Seite beschreibt: ein Muster oder eine Liste, relativ zum Git-Root, z. B. `src/Retoure/**`. Gilt für `dyadox drift`. |
+| `status` | freies Wort, z. B. `proposed`, `accepted`, `superseded` (deutsch `vorgeschlagen`, `angenommen`, `abgelöst`). Abgelöste, veraltete und abgelehnte Seiten meldet `dyadox drift` nicht mehr. |
 | `supersedes` | Seite oder Liste von Seiten, die diese ablöst, relativ zur Seite: `supersedes: [0002-kafka.md]` |
 | `properties` | `false` blendet die Eigenschaften-Leiste über der Seite aus |
 | `template` | nur in `templates/`: macht die Seite zur Vorlage, siehe unten |
 
 Andere Schlüssel sind erlaubt. Sie erscheinen in der Eigenschaften-Leiste über der Seite und als Spalten in `<page-list>`.
 
-**Pfade im Seitenkopf.** Ein Wert, der auf `.md` endet (allein oder in einer Liste), ist ein Link auf eine Seite, relativ zur Seite und ohne Prozent-Kodierung. `superdoc check` meldet ihn, wenn die Seite fehlt (`frontmatter-link`), und beim Umbenennen passt SuperDoc ihn an. Ausgenommen sind `covers` und `order`.
+**Pfade im Seitenkopf.** Ein Wert, der auf `.md` endet (allein oder in einer Liste), ist ein Link auf eine Seite, relativ zur Seite und ohne Prozent-Kodierung. `dyadox check` meldet ihn, wenn die Seite fehlt (`frontmatter-link`), und beim Umbenennen passt Dyadox ihn an. Ausgenommen sind `covers` und `order`.
 
-**Seitenvorlagen.** Eine Seite in `templates/` mit dem Schlüssel `template:` ist eine Vorlage. Der Dateiname ohne `.md` ist ihr Name für `superdoc new <name>`.
+**Seitenvorlagen.** Eine Seite in `templates/` mit dem Schlüssel `template:` ist eine Vorlage. Der Dateiname ohne `.md` ist ihr Name für `dyadox new <name>`.
 
 ```yaml
 template:
@@ -109,7 +109,7 @@ Ab 16 Zeilen sind Blöcke ohne Angabe eingeklappt und nummeriert. Unbekannte Ang
 ```
 
 - Der Abschnitt ist eingeklappt. Mit `<details open>` ist er anfangs aufgeklappt.
-- `</details>` steht allein in einer Zeile. Nach der Kopfzeile kommt eine Leerzeile, sonst zeigen GitLab und GitHub den Inhalt als Rohtext. `superdoc check` meldet beides, ebenso einen Abschnitt ohne `<summary>`.
+- `</details>` steht allein in einer Zeile. Nach der Kopfzeile kommt eine Leerzeile, sonst zeigen GitLab und GitHub den Inhalt als Rohtext. `dyadox check` meldet beides, ebenso einen Abschnitt ohne `<summary>`.
 - `<summary>` ist reiner Text, kein Markdown.
 - Steht alles in einer Zeile (`<details><summary>A</summary>kurz</details>`), ist es ein gewöhnlicher HTML-Block.
 - Beim Drucken und als PDF sind alle Abschnitte aufgeklappt. Die Suche findet auch eingeklappten Text und klappt den Abschnitt beim Sprung auf.
@@ -125,11 +125,11 @@ Eine Komponente ist ein HTML-Tag, dessen Name ein Diagrammtyp ist: `<flow>`, `<c
 - `id`, `class`, `style`, `title`, `hidden`, `lang`, `dir`, `slot`, `tabindex`, `role`
 - `data-*` und `aria-*`
 
-**`id`** benennt eine Komponente. Positionen in `layout.json` hängen an ihr. Verschiebt man in der App ein Element, legt SuperDoc die `id` selbst an (`flow-1`, …).
+**`id`** benennt eine Komponente. Positionen in `layout.json` hängen an ihr. Verschiebt man in der App ein Element, legt Dyadox die `id` selbst an (`flow-1`, …).
 
 **Wo eine Komponente steht, ist eine Komponente.** Ausnahme: Code-Blöcke, Inline-Code und der Seitenkopf. Soll ein Tag als Text erscheinen, gehört es in Backticks.
 
-**Mermaid** ist kein Teil des Formats. Ein Codeblock mit der Sprache `mermaid` bleibt in der Datei ein Codeblock. Die App zeigt ihn als SuperDoc-Diagramm an, wenn er sich übersetzen lässt (bisher `flowchart` → `flow`), und `superdoc check` warnt. `superdoc convert --write` ersetzt ihn durch die Komponente.
+**Mermaid** ist kein Teil des Formats. Ein Codeblock mit der Sprache `mermaid` bleibt in der Datei ein Codeblock. Die App zeigt ihn als Dyadox-Diagramm an, wenn er sich übersetzen lässt (bisher `flowchart` → `flow`), und `dyadox check` warnt. `dyadox convert --write` ersetzt ihn durch die Komponente.
 
 ### Kurzschreibweise der Graph-Diagramme
 
@@ -183,7 +183,7 @@ Eine `.viz`-Datei hat dieselbe Schreibweise wie eine Seite, ist aber zum Einbett
 - Erste Ebene: die `id` der Komponente.
 - Zweite Ebene: das Element. Das ist der Name, `$kennung` oder bei `<board>` die `id` des Kinds.
 - Werte: Pixel, `w` und `h` sind optional.
-- Elemente ohne Eintrag ordnet SuperDoc selbst an.
+- Elemente ohne Eintrag ordnet Dyadox selbst an.
 - Schlüssel der Form `typ#n` (die n-te Komponente dieses Typs in der Datei, ab 0) stammen aus der Zeit vor den automatischen `id`s. Sie werden weiter gelesen, aber nicht mehr geschrieben.
 
 ## Eigenes HTML, CSS und JavaScript
@@ -194,7 +194,7 @@ HTML ist überall erlaubt. Text zwischen HTML-Blöcken ist wieder Markdown (Rege
 
 **JavaScript.** `<script>` läuft erst, wenn der Nutzer dem Ordner vertraut. Im Skript zeigt `root` auf den gerenderten Inhalt der Seite oder Darstellung. `document.querySelector`, `querySelectorAll` und `getElementById` suchen nur darin.
 
-`<script type="text/x-sd">` ist für SuperDoc selbst reserviert.
+`<script type="text/x-sd">` ist für Dyadox selbst reserviert.
 
 ## Diagrammtypen (components/*.plugin.yaml)
 
@@ -247,20 +247,20 @@ In der Vorlage gilt:
 - `story-map`, `journey`, `matrix`, `decisions`
 - `page-list`: Übersicht über die Seiten eines Ordners mit Werten aus ihrem Seitenkopf (Attribute `from`, `columns`, `sort`, `where`, `group`, `view`, `depth`, `empty`). Der Typ `<page-list>` wird mitgeliefert.
 
-**Was ein einzelner Typ kann**, also Attribute, Werte und Beispiel, steht in seiner Beschreibungsdatei. `superdoc docs` erzeugt daraus die Übersicht in `AGENTS.md`.
+**Was ein einzelner Typ kann**, also Attribute, Werte und Beispiel, steht in seiner Beschreibungsdatei. `dyadox docs` erzeugt daraus die Übersicht in `AGENTS.md`.
 
 ## Sprache und Schlüsselwörter
 
 **Doku-Sprache.** Jede Seite hat eine Sprache. Sie gilt für Rechtschreibprüfung, Silbentrennung, Zahlen und Daten in Diagrammen, Sortierung, Suche, den statischen Build und erzeugte Dateien wie `AGENTS.md`. Es gilt die erste Angabe aus dieser Liste:
 
 1. `lang:` im Seitenkopf der Seite
-2. `lang:` in `superdoc.yaml`
+2. `lang:` in `dyadox.yaml`
 3. erkannt aus dem Text
 4. Englisch
 
-Die Sprache der Oberfläche ist davon unabhängig und eine Einstellung der Person, die SuperDoc nutzt.
+Die Sprache der Oberfläche ist davon unabhängig und eine Einstellung der Person, die Dyadox nutzt.
 
-**Schlüsselwörter.** Wörter mit fester Bedeutung in Diagrammen und Vorlagen haben eine englische Hauptform und deutsche Gleichwerte. Beide Formen gelten immer, egal welche Sprache eingestellt ist, und Groß- und Kleinschreibung spielt keine Rolle. Beim Bearbeiten schreibt SuperDoc die Form, die der Block schon benutzt, in einem neuen Block die Form der Doku-Sprache. Die englischen Formen sind neue Werte im Sinne der [Versprechen](#versprechen): Jede deutsche Doku bleibt unverändert gültig.
+**Schlüsselwörter.** Wörter mit fester Bedeutung in Diagrammen und Vorlagen haben eine englische Hauptform und deutsche Gleichwerte. Beide Formen gelten immer, egal welche Sprache eingestellt ist, und Groß- und Kleinschreibung spielt keine Rolle. Beim Bearbeiten schreibt Dyadox die Form, die der Block schon benutzt, in einem neuen Block die Form der Doku-Sprache. Die englischen Formen sind neue Werte im Sinne der [Versprechen](#versprechen): Jede deutsche Doku bleibt unverändert gültig.
 
 | Wo | Englisch | Deutsch |
 |---|---|---|
@@ -280,7 +280,7 @@ Die Sprache der Oberfläche ist davon unabhängig und eine Einstellung der Perso
 | Werte in `kpi`, `card`, `board` | `good`, `warning`, `bad`, `danger`, `success` | `gut`, `warnung`, `schlecht`, `gefahr`, `erfolg` |
 | Bausteine, Vorlagen | siehe oben (`kind: block`, `{{content}}`, Filter, Platzhalter) | |
 
-In den mitgelieferten Diagrammtypen haben Arten englische Namen mit deutschem Alias, z. B. `[external]`/`[extern]`, `[ai]`/`[ki]`, `[end]`/`[ende]`, `[decision]`/`[frage]`, `[goal]`/`[ziel]`. Wo ein Schlüsselwort eine CSS-Klasse erzeugt, setzt SuperDoc beide Klassen (`.t-fertig` und `.t-done`), damit eigenes CSS weiter greift.
+In den mitgelieferten Diagrammtypen haben Arten englische Namen mit deutschem Alias, z. B. `[external]`/`[extern]`, `[ai]`/`[ki]`, `[end]`/`[ende]`, `[decision]`/`[frage]`, `[goal]`/`[ziel]`. Wo ein Schlüsselwort eine CSS-Klasse erzeugt, setzt Dyadox beide Klassen (`.t-fertig` und `.t-done`), damit eigenes CSS weiter greift.
 
 ## Theme (theme.css)
 
@@ -294,4 +294,4 @@ In den mitgelieferten Diagrammtypen haben Arten englische Namen mit deutschem Al
 | Schrift | `--doc-font`, `--doc-font-mono`, `--doc-font-size`, `--doc-line-width` |
 | Abstände und Ecken | `--doc-space-s`, `--doc-space-m`, `--doc-space-l`, `--doc-radius`, `--doc-node-radius` |
 
-Eigenes CSS in Seiten und Diagrammtypen soll diese Variablen nutzen statt fester Farben. `superdoc check` warnt bei festen Farben in Beschreibungsdateien.
+Eigenes CSS in Seiten und Diagrammtypen soll diese Variablen nutzen statt fester Farben. `dyadox check` warnt bei festen Farben in Beschreibungsdateien.

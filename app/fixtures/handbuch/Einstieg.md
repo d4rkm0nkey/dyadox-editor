@@ -25,7 +25,7 @@ Die Seitenbreite (Lesbar, Breit, Voll) stellst du über die Befehlspalette ein: 
 
 ## Speichern
 
-Du musst nichts tun. SuperDoc speichert nach einer kurzen Pause selbst. <kbd>Strg</kbd>+<kbd>S</kbd> speichert sofort. Ändert jemand die Datei außerhalb (Git, VS Code), lädt SuperDoc sie neu.
+Du musst nichts tun. Dyadox speichert nach einer kurzen Pause selbst. <kbd>Strg</kbd>+<kbd>S</kbd> speichert sofort. Ändert jemand die Datei außerhalb (Git, VS Code), lädt Dyadox sie neu.
 
 ## Rückgängig
 

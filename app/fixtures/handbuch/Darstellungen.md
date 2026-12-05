@@ -1,12 +1,12 @@
   # Darstellungen
 
-Eine Darstellung ist ein Tag wie `<flow>` oder `<kpi>` mitten in der Seite. Zwischen die Tags schreibst du eine kurze Beschreibung, SuperDoc zeichnet daraus das Bild.
+Eine Darstellung ist ein Tag wie `<flow>` oder `<kpi>` mitten in der Seite. Zwischen die Tags schreibst du eine kurze Beschreibung, Dyadox zeichnet daraus das Bild.
 
 <flow>
-  Ich schreibe Text [start] -> SuperDoc zeichnet
-  SuperDoc zeichnet -> Ich verschiebe mit der Maus: optional
+  Ich schreibe Text [start] -> Dyadox zeichnet
+  Dyadox zeichnet -> Ich verschiebe mit der Maus: optional
   Ich verschiebe mit der Maus -> Text bleibt die Quelle [ende]
-  SuperDoc zeichnet -> Text bleibt die Quelle
+  Dyadox zeichnet -> Text bleibt die Quelle
 </flow>
 
 ## Einfügen

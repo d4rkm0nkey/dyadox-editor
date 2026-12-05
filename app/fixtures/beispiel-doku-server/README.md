@@ -1,6 +1,6 @@
-# SuperDoc Server in .NET
+# Dyadox Server in .NET
 
-Architektur- und Umsetzungsentwurf für das Backend von **SuperDoc Server** (Phase 2, Meilensteine M7–M9), von Hand geschrieben in **.NET 11**. Die Doku ist zugleich ein Beispiel für SuperDoc: Sie beschreibt den Server so, wie später jede Firma ihre Services beschreiben soll.
+Architektur- und Umsetzungsentwurf für das Backend von **Dyadox Server** (Phase 2, Meilensteine M7–M9), von Hand geschrieben in **.NET 11**. Die Doku ist zugleich ein Beispiel für Dyadox: Sie beschreibt den Server so, wie später jede Firma ihre Services beschreiben soll.
 
 Ziel dieser Doku: Wer sie von oben nach unten liest, kann den Dienst **Schritt für Schritt herunterprogrammieren**. Sie legt Module, Datenmodell, Endpunkte, Abläufe, Betrieb und die Reihenfolge der Umsetzung fest. Den Code schreibt der Mensch, das Design steht hier.
 
@@ -22,7 +22,7 @@ Ziel dieser Doku: Wer sie von oben nach unten liest, kann den Dienst **Schritt f
 | 1 | **Modularer Monolith** in einem Prozess | on-prem: ein Docker-Image ohne Zustand. Keine verteilten Fehler. |
 | 2 | **PostgreSQL** als einzige Datenbank | betreiben Kunden ohnehin, deutsche Volltextsuche, Weg zu gehosteter Version und Hochverfügbarkeit |
 | 3 | **Inhalte in der Datenbank** nach dem Git-Prinzip (Blobs, Revisionen, Änderungssätze), Git nur als Exportformat | Schreiben, Versionen und Index in einer Transaktion, Sicherung = Datenbanksicherung |
-| 4 | **Push statt Pull**: Repos veröffentlichen per `superdoc publish` | Server braucht keinen Zugang zur Git-Plattform |
+| 4 | **Push statt Pull**: Repos veröffentlichen per `dyadox publish` | Server braucht keinen Zugang zur Git-Plattform |
 | 5 | **Rechte nur pro Space**, im Speicher berechnet | eine Stelle prüft alles: Oberfläche, API, Suche, SSE, Backlinks |
 | 6 | **BFF mit Cookie** für den Browser, Tokens für Skripte | keine Tokens im Browser, CSRF klein halten |
 | 7 | **Minimal APIs** und Module als Ordner, keine Mediator-Bibliothek | wenig Zeremonie für eine Person |
@@ -47,5 +47,5 @@ Begründungen und verworfene Alternativen: [Architektur → Entscheidungen](Arch
 | [Umsetzung](Umsetzung.md) | Schritte S1–S11, Tests, Definition of Done, Risiken |
 
 <card title="Woher die Anforderungen stammen" tone="info">
-Planungsdokumente im SuperDoc-Projekt: `docs/16-server.md` (Konzept Server), `docs/13-produktrichtung.md`, Meilensteine M7–M9 in `docs/06-roadmap.md` und Etappen E3–E5 in `docs/15-roadmap-phase-1-2.md`. Die REST-Schnittstelle der Oberfläche folgt der heutigen POC-API in `app/server/docsApi.ts`.
+Planungsdokumente im Dyadox-Projekt: `docs/16-server.md` (Konzept Server), `docs/13-produktrichtung.md`, Meilensteine M7–M9 in `docs/06-roadmap.md` und Etappen E3–E5 in `docs/15-roadmap-phase-1-2.md`. Die REST-Schnittstelle der Oberfläche folgt der heutigen POC-API in `app/server/docsApi.ts`.
 </card>

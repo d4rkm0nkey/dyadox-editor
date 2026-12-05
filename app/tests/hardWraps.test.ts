@@ -47,7 +47,7 @@ assert.deepEqual(lines('Is it "ready?"\nYes.'), []);
 assert.deepEqual(lines('The so-called "fix"\nbroke it.'), [1]);
 assert.deepEqual(lines("It's the user's\nchoice."), [1]);
 
-// Message for `superdoc check` in both UI languages
+// Message for `dyadox check` in both UI languages
 setLocale('de');
 assert.match(t('content.hardWrap'), /^Zeilenumbruch mitten im Satz/); // i18n-ok
 setLocale('en');

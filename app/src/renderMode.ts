@@ -1,20 +1,20 @@
-// Render mode for `superdoc render` (docs/17-ki-werkzeuge.md, section 2): shows exactly one page or
+// Render mode for `dyadox render` (docs/17-ki-werkzeuge.md, section 2): shows exactly one page or
 // .viz file without editor, with the same mount() as the app, waits until everything is drawn (whenRendered)
 // and measures layout findings that an agent easily overlooks in an image.
 //
 //   ?render=<file>&width=<px>&block=<n>
 //   &at=<pos>     instead of block: the diagram whose tag starts at this position of the file (characters, after
-//                 converting CRLF to LF). This way superdoc diff finds the same diagram before and after.
-//   &export=1     additionally static HTML of the page (superdoc build): diagrams as declarative shadow DOM,
+//                 converting CRLF to LF). This way dyadox diff finds the same diagram before and after.
+//   &export=1     additionally static HTML of the page (dyadox build): diagrams as declarative shadow DOM,
 //                 CSS as shared files, links and files as placeholders {{page:…}} {{file:…}} {{css:n}}
-//   &mark=<json>  highlight elements and connections in color (superdoc diff): { added, changed, removed:
+//   &mark=<json>  highlight elements and connections in color (dyadox diff): { added, changed, removed:
 //                 ids; edgesAdded, edgesChanged, edgesRemoved: [from, to] }
 //
 // Result: window.__sdRender (Promise) with the clip for the screenshot, findings and errors.
 // The command line (server/render.ts) reads it via the DevTools protocol.
 //
 // Languages: findings and errors follow the UI language (t()). Before drawing, the document language of the page
-// is set (front matter `lang`, then superdoc.yaml, then detected from the text), so that number and date
+// is set (front matter `lang`, then dyadox.yaml, then detected from the text), so that number and date
 // formats, sorting and the `lang` attribute match the page.
 import './plugins';
 import { setupElements, mount, docSheet, openAllDetails } from './core/render';
@@ -161,7 +161,7 @@ function measure(blocks: HTMLElement[], contentWidth: number): Finding[] {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Marks for superdoc diff: added green, changed yellow, removed red (fixed colors, only in the image)
+// Marks for dyadox diff: added green, changed yellow, removed red (fixed colors, only in the image)
 
 const MARK_COLOR = { added: '#16a34a', changed: '#d97706', removed: '#dc2626' };
 
@@ -186,7 +186,7 @@ function applyMark(root: Element, m: Mark) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Static export (superdoc build)
+// Static export (dyadox build)
 
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 const escText = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -290,8 +290,8 @@ async function run(): Promise<RenderOutcome> {
   // base = length of the front matter: data-sd-start of the components is then the position in the whole file
   const full = (await getText(file)).replace(/\r\n/g, '\n');
   const text = stripFrontmatter(full);
-  // Document language of the page before drawing: `lang` from the caller (superdoc build resolves it per page),
-  // otherwise front matter `lang`, then superdoc.yaml, then the text
+  // Document language of the page before drawing: `lang` from the caller (dyadox build resolves it per page),
+  // otherwise front matter `lang`, then dyadox.yaml, then the text
   const project = hasFile(PROJECT_CONFIG_FILE) ? parseProjectConfig(await getText(PROJECT_CONFIG_FILE)).lang : undefined;
   setDocLang(params.get('lang') || resolveDocLang({ page: readFrontmatter(full).data.lang, project, text }));
   host.lang = docLang();

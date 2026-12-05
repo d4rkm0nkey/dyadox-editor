@@ -85,7 +85,7 @@ export const en = {
   printDocMediaNote: 'playable in the document, not printed here',
   printDocSpace: 'Docs',
 
-  // render mode for `superdoc render` (src/renderMode.ts)
+  // render mode for `dyadox render` (src/renderMode.ts)
   renderQuoted: '“{label}”',
   renderEdgeLabel: 'label “{label}”',
   renderOverlap: '{a} and {b} overlap by {px} px',

@@ -1,6 +1,6 @@
-// `superdoc docs`: concise reference of all components for AI agents, generated from components/ (never
+// `dyadox docs`: concise reference of all components for AI agents, generated from components/ (never
 // maintained by hand, so it does not go stale). Lands between markers in AGENTS.md; text outside belongs to the team.
-// Written in the document language of the project (superdoc.yaml, otherwise detected from the pages, otherwise English),
+// Written in the document language of the project (dyadox.yaml, otherwise detected from the pages, otherwise English),
 // because AGENTS.md lives next to the docs and is read by the team as well.
 // Concept: docs/17-ki-werkzeuge.md, section 3.
 import fs from 'node:fs';
@@ -13,18 +13,18 @@ import { translate, withLocale, type MessageKey, type Params } from '../src/core
 import { DEFAULT_DOC_LANG, PROJECT_CONFIG_FILE, detectLang, docLang, parseProjectConfig, withDocLang } from '../src/core/i18n/docLang';
 import { IGNORED } from './storage/fsStorage';
 
-/** Start marker of the generated part, in the document language. Any `<!-- superdoc:begin … -->` is recognized. */
+/** Start marker of the generated part, in the document language. Any `<!-- dyadox:begin … -->` is recognized. */
 export function beginMarker(lang = docLang()): string {
   return translate(lang, 'cli.agentsBegin');
 }
-export const END = '<!-- superdoc:end -->';
-const BEGIN_RE = /<!-- superdoc:begin[^>]*-->/;
+export const END = '<!-- dyadox:end -->';
+const BEGIN_RE = /<!-- dyadox:begin[^>]*-->/;
 
 /** Pages read at most to detect the document language. */
 const DETECT_PAGES = 200;
 
 /**
- * Document language of a docs folder: `lang` in superdoc.yaml, otherwise detected from the text of the pages,
+ * Document language of a docs folder: `lang` in dyadox.yaml, otherwise detected from the text of the pages,
  * otherwise English.
  */
 export function projectDocLang(root: string): string {

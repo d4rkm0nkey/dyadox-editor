@@ -1,8 +1,8 @@
-# SuperDoc
+# Dyadox
 
 **Doku, die dein KI-Agent schreibt, prüft und aktuell hält.**
 
-Technische Doku als Markdown, mit Diagrammen, die als kurzer Text im selben Dokument stehen. Im Text steht, *was* gilt. *Wie* es aussieht, legen Diagrammtypen und ein gemeinsames Theme fest. Alles sind normale Dateien im Repo, neben dem Code. Agenten schreiben die Doku im selben MR wie den Code, und SuperDoc sagt ihnen, ob sie stimmt: Fehler mit Zeile und Vorschlag, Diagramme als Bild mit Layout-Befunden, Seiten, deren Code sich geändert hat. Menschen lesen und korrigieren im Editor.
+Technische Doku als Markdown, mit Diagrammen, die als kurzer Text im selben Dokument stehen. Im Text steht, *was* gilt. *Wie* es aussieht, legen Diagrammtypen und ein gemeinsames Theme fest. Alles sind normale Dateien im Repo, neben dem Code. Agenten schreiben die Doku im selben MR wie den Code, und Dyadox sagt ihnen, ob sie stimmt: Fehler mit Zeile und Vorschlag, Diagramme als Bild mit Layout-Befunden, Seiten, deren Code sich geändert hat. Menschen lesen und korrigieren im Editor.
 
 ```markdown
 ## Ausleih-Kontext
@@ -18,54 +18,54 @@ Technische Doku als Markdown, mit Diagrammen, die als kurzer Text im selben Doku
 Die Mahnung läuft asynchron, siehe [Mahnwesen](Ausleihe/Mahnwesen.md).
 ```
 
-In GitLab oder im Terminal bleibt das lesbar. In SuperDoc wird daraus ein gezeichnetes, bearbeitbares Diagramm.
+In GitLab oder im Terminal bleibt das lesbar. In Dyadox wird daraus ein gezeichnetes, bearbeitbares Diagramm.
 
 ## In 5 Minuten
 
 Voraussetzung: Node.js ab 20 und ein Chrome, Edge oder Chromium. Der Browser dient als App-Fenster und zum Zeichnen von Bildern.
 
 ```bash
-npm install -g superdoc
+npm install -g dyadox
 
 cd mein-service
-superdoc init          # legt docs/ an: Startseite, Diagrammtypen, theme.css, AGENTS.md
-superdoc               # öffnet docs/ in einem eigenen Fenster
+dyadox init          # legt docs/ an: Startseite, Diagrammtypen, theme.css, AGENTS.md
+dyadox               # öffnet docs/ in einem eigenen Fenster
 ```
 
-**Zum Kennenlernen:** `superdoc handbuch` legt das Handbuch unter `~/SuperDoc-Handbuch` an und öffnet es. Es zeigt jede Darstellungsart mit Beispiel und erklärt das Anpassen.
+**Zum Kennenlernen:** `dyadox handbuch` legt das Handbuch unter `~/Dyadox-Handbuch` an und öffnet es. Es zeigt jede Darstellungsart mit Beispiel und erklärt das Anpassen.
 
 **Erstes Diagramm:** In der App **＋ Diagramm** wählen, einen Typ aussuchen, **In den Text**. Dann die Kurzschreibweise ändern oder in der Vorschau Elemente ziehen, verbinden und beschriften. Gespeichert wird automatisch, in die Markdown-Datei.
 
-**Prüfen:** `superdoc check` findet kaputte Links, unbekannte Komponenten, falsche Attribute und Fehler in der Kurzschreibweise, mit Zeile und Vorschlag.
+**Prüfen:** `dyadox check` findet kaputte Links, unbekannte Komponenten, falsche Attribute und Fehler in der Kurzschreibweise, mit Zeile und Vorschlag.
 
-**Mermaid:** Vorhandene ` ```mermaid `-Blöcke zeigt SuperDoc im eigenen Stil an, `superdoc check` meldet sie, und `superdoc convert --write` oder der Knopf unter dem Diagramm wandelt sie um. Bisher für `flowchart`, andere Typen bleiben Codeblöcke.
+**Mermaid:** Vorhandene ` ```mermaid `-Blöcke zeigt Dyadox im eigenen Stil an, `dyadox check` meldet sie, und `dyadox convert --write` oder der Knopf unter dem Diagramm wandelt sie um. Bisher für `flowchart`, andere Typen bleiben Codeblöcke.
 
 ## Befehle
 
 ```bash
-superdoc [ordner]                    # Doku öffnen (Standard: docs/ im Git-Root, sonst der aktuelle Ordner)
-superdoc handbuch                    # Handbuch anlegen und öffnen
-superdoc init [ordner]               # Doku einrichten; --templates entscheidung,besprechung oder keine
-superdoc status | superdoc stop      # Hintergrundprozess anzeigen / beenden
+dyadox [ordner]                    # Doku öffnen (Standard: docs/ im Git-Root, sonst der aktuelle Ordner)
+dyadox handbuch                    # Handbuch anlegen und öffnen
+dyadox init [ordner]               # Doku einrichten; --templates entscheidung,besprechung oder keine
+dyadox status | dyadox stop      # Hintergrundprozess anzeigen / beenden
 
-superdoc check [ordner|datei]        # prüfen; --json für Agenten, --changed nur Geändertes seit dem Ziel-Branch
-superdoc check --format gitlab --output gl-code-quality-report.json   # auch: sarif, junit
-superdoc check --fix                 # Status abgelöster Entscheidungen auf „abgelöst“ setzen
-superdoc docs [--check]              # AGENTS.md aus den Diagrammtypen erzeugen bzw. prüfen
+dyadox check [ordner|datei]        # prüfen; --json für Agenten, --changed nur Geändertes seit dem Ziel-Branch
+dyadox check --format gitlab --output gl-code-quality-report.json   # auch: sarif, junit
+dyadox check --fix                 # Status abgelöster Entscheidungen auf „abgelöst“ setzen
+dyadox docs [--check]              # AGENTS.md aus den Diagrammtypen erzeugen bzw. prüfen
 
-superdoc new <vorlage> "Titel"       # Seite aus templates/<vorlage>.md, z. B. superdoc new entscheidung "Pulsar statt Kafka"
-superdoc new … --supersedes <seite>  # neue Entscheidung löst eine alte ab, deren Status wird gesetzt
-superdoc adr import <ordner> [--write]  # ADRs von adr-tools: Status und Datum in den Seitenkopf übernehmen
+dyadox new <vorlage> "Titel"       # Seite aus templates/<vorlage>.md, z. B. dyadox new entscheidung "Pulsar statt Kafka"
+dyadox new … --supersedes <seite>  # neue Entscheidung löst eine alte ab, deren Status wird gesetzt
+dyadox adr import <ordner> [--write]  # ADRs von adr-tools: Status und Datum in den Seitenkopf übernehmen
 
-superdoc render <datei> [--block n]  # Seite oder Diagramm als PNG, mit Befunden: Überlappung, abgeschnitten, zu breit, Kontrast
-superdoc diff [ordner] [--base ref]  # Diagramme vorher/nachher seit dem Ziel-Branch, Liste und Bilder für den MR
-superdoc drift [ordner] [--fix]      # Seiten, deren Code sich geändert hat, ohne dass die Seite angepasst wurde
-superdoc build [ordner] --out public # statische Seite mit Navigation, dazu llms.txt und llms-full.txt
-superdoc mcp [ordner] [--read-only] # MCP-Server für KI-Clients (stdio)
-superdoc convert [ordner|datei] [--write]  # Mermaid-Blöcke in SuperDoc-Diagramme umwandeln (flowchart → flow)
+dyadox render <datei> [--block n]  # Seite oder Diagramm als PNG, mit Befunden: Überlappung, abgeschnitten, zu breit, Kontrast
+dyadox diff [ordner] [--base ref]  # Diagramme vorher/nachher seit dem Ziel-Branch, Liste und Bilder für den MR
+dyadox drift [ordner] [--fix]      # Seiten, deren Code sich geändert hat, ohne dass die Seite angepasst wurde
+dyadox build [ordner] --out public # statische Seite mit Navigation, dazu llms.txt und llms-full.txt
+dyadox mcp [ordner] [--read-only] # MCP-Server für KI-Clients (stdio)
+dyadox convert [ordner|datei] [--write]  # Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow)
 ```
 
-`superdoc --help` zeigt alle Optionen. `render`, die Bilder von `diff` und das HTML von `build` brauchen einen Chromium-Browser. Findet SuperDoc keinen, hilft `SUPERDOC_RENDER_BROWSER=/pfad/zum/browser` oder `npx playwright install chromium-headless-shell`.
+`dyadox --help` zeigt alle Optionen. `render`, die Bilder von `diff` und das HTML von `build` brauchen einen Chromium-Browser. Findet Dyadox keinen, hilft `DYADOX_RENDER_BROWSER=/pfad/zum/browser` oder `npx playwright install chromium-headless-shell`.
 
 ## In der Pipeline
 
@@ -73,26 +73,26 @@ Vorlagen liegen im Paket unter `ci/` (`npm root -g` zeigt, wo):
 
 | Vorlage | Was sie tut |
 |---|---|
-| `superdoc.gitlab-ci.yml` | per `include:` einbinden. Im MR: Befunde von `check` und `drift` als Code-Quality-Hinweise im Diff, Diagramm-Änderungen vorher/nachher als Artefakt oder Kommentar. Auf dem Standard-Branch: alles prüfen. |
-| `superdoc.github-workflow.yml` | dasselbe für GitHub Actions, Befunde als SARIF |
-| `superdoc-pages.gitlab-ci.yml`, `superdoc-pages.github-workflow.yml` | Doku als statische Seite auf GitLab oder GitHub Pages |
+| `dyadox.gitlab-ci.yml` | per `include:` einbinden. Im MR: Befunde von `check` und `drift` als Code-Quality-Hinweise im Diff, Diagramm-Änderungen vorher/nachher als Artefakt oder Kommentar. Auf dem Standard-Branch: alles prüfen. |
+| `dyadox.github-workflow.yml` | dasselbe für GitHub Actions, Befunde als SARIF |
+| `dyadox-pages.gitlab-ci.yml`, `dyadox-pages.github-workflow.yml` | Doku als statische Seite auf GitLab oder GitHub Pages |
 | `pre-commit` | Git-Hook: prüft vor jedem Commit, was sich geändert hat |
 
 ## Mit KI-Agenten
 
-- `superdoc init` legt eine `AGENTS.md` an: Regeln und alle Diagrammtypen mit Attributen und Beispiel. Codex, Cursor, Copilot und Claude lesen sie.
-- Für Claude Code gibt es ein Plugin mit Anleitung, Prüfung nach jeder Änderung und Befehlen wie `/superdoc:aktualisieren` (Doku an Code-Änderungen anpassen). Installation siehe `plugin/README.md` im Repo.
-- Entscheidungen (ADRs): Vorlagen in `templates/`, `superdoc new` zum Anlegen, `<page-list>` als Übersicht, Status und „abgelöst durch“ oben auf der Seite. Das Handbuch zeigt es auf der Seite „Entscheidungen und Vorlagen“.
+- `dyadox init` legt eine `AGENTS.md` an: Regeln und alle Diagrammtypen mit Attributen und Beispiel. Codex, Cursor, Copilot und Claude lesen sie.
+- Für Claude Code gibt es ein Plugin mit Anleitung, Prüfung nach jeder Änderung und Befehlen wie `/dyadox:aktualisieren` (Doku an Code-Änderungen anpassen). Installation siehe `plugin/README.md` im Repo.
+- Entscheidungen (ADRs): Vorlagen in `templates/`, `dyadox new` zum Anlegen, `<page-list>` als Übersicht, Status und „abgelöst durch“ oben auf der Seite. Das Handbuch zeigt es auf der Seite „Entscheidungen und Vorlagen“.
 - Agenten prüfen ihre Arbeit selbst: `check --json` für Fehler, `render` für das Bild, `diff` für die Zusammenfassung, `drift` für Seiten, die zum geänderten Code gehören.
 
 ### MCP-Server
 
-`superdoc mcp <ordner>` macht die Doku für jeden MCP-Client zugänglich, auch für solche ohne Dateizugriff wie Claude Desktop. Der Agent sucht und liest gezielt (`search_pages`, `get_outline`, `read_section`), ändert einzelne Stellen (`replace_text`, `replace_section`, `insert_text`, `create_page`) und bekommt nach jeder Änderung die Befunde von `check` zurück. `render` liefert Seite oder Diagramm als Bild mit Layout-Befunden, `get_component_docs` die Diagrammtypen der Doku. Mit `--read-only` nur lesen, prüfen und rendern. Änderungen landen direkt in den Dateien, eine offene App zeigt sie sofort.
+`dyadox mcp <ordner>` macht die Doku für jeden MCP-Client zugänglich, auch für solche ohne Dateizugriff wie Claude Desktop. Der Agent sucht und liest gezielt (`search_pages`, `get_outline`, `read_section`), ändert einzelne Stellen (`replace_text`, `replace_section`, `insert_text`, `create_page`) und bekommt nach jeder Änderung die Befunde von `check` zurück. `render` liefert Seite oder Diagramm als Bild mit Layout-Befunden, `get_component_docs` die Diagrammtypen der Doku. Mit `--read-only` nur lesen, prüfen und rendern. Änderungen landen direkt in den Dateien, eine offene App zeigt sie sofort.
 
 Claude Code:
 
 ```bash
-claude mcp add superdoc -- superdoc mcp /pfad/zur/doku
+claude mcp add dyadox -- dyadox mcp /pfad/zur/doku
 ```
 
 Claude Desktop und andere Clients (`claude_desktop_config.json` oder die Datei des Clients):
@@ -100,7 +100,7 @@ Claude Desktop und andere Clients (`claude_desktop_config.json` oder die Datei d
 ```json
 {
   "mcpServers": {
-    "superdoc": { "command": "superdoc", "args": ["mcp", "/pfad/zur/doku"] }
+    "dyadox": { "command": "dyadox", "args": ["mcp", "/pfad/zur/doku"] }
   }
 }
 ```
@@ -109,7 +109,7 @@ Ohne Ordner nimmt der Server die Doku über dem Startordner. Clients starten Ser
 
 ## Skripte und Vertrauen
 
-Eine Doku darf eigenes HTML, CSS und JavaScript enthalten. JavaScript läuft aber erst, wenn du dem Ordner vertraust: Ein Skript in der App könnte Dateien lesen und ändern, und ein fremdes, frisch geklontes Repo soll das nicht unbemerkt tun. Ohne Freigabe zeigt SuperDoc die Darstellung ohne Skript und einen Knopf **Diesem Ordner vertrauen**. Die Freigabe steht in deinen Einstellungen, nicht in der Doku. Entziehen über die Befehlspalette (<kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>P</kbd>, „Ordner nicht mehr vertrauen“).
+Eine Doku darf eigenes HTML, CSS und JavaScript enthalten. JavaScript läuft aber erst, wenn du dem Ordner vertraust: Ein Skript in der App könnte Dateien lesen und ändern, und ein fremdes, frisch geklontes Repo soll das nicht unbemerkt tun. Ohne Freigabe zeigt Dyadox die Darstellung ohne Skript und einen Knopf **Diesem Ordner vertrauen**. Die Freigabe steht in deinen Einstellungen, nicht in der Doku. Entziehen über die Befehlspalette (<kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>P</kbd>, „Ordner nicht mehr vertrauen“).
 
 ## Bedienung in 2 Minuten
 
@@ -139,15 +139,15 @@ Eine Doku darf eigenes HTML, CSS und JavaScript enthalten. JavaScript läuft abe
 
 ## Hintergrundprozess und Einstellungen
 
-Der erste Aufruf von `superdoc` startet einen Hintergrundprozess auf `127.0.0.1:5180` (`SUPERDOC_PORT`), jeder weitere meldet nur das Projekt an. Er nimmt nur Anfragen von diesem Rechner an und verlangt eine Anmeldung, die nur der Befehl `superdoc` vergibt. Das Fenster ist Chrome, Edge oder Chromium im App-Modus (`SUPERDOC_BROWSER`), sonst der Standardbrowser. Ohne offenes Fenster beendet sich der Prozess nach einer Minute. Protokoll: `~/.local/state/superdoc/daemon.log`.
+Der erste Aufruf von `dyadox` startet einen Hintergrundprozess auf `127.0.0.1:5180` (`DYADOX_PORT`), jeder weitere meldet nur das Projekt an. Er nimmt nur Anfragen von diesem Rechner an und verlangt eine Anmeldung, die nur der Befehl `dyadox` vergibt. Das Fenster ist Chrome, Edge oder Chromium im App-Modus (`DYADOX_BROWSER`), sonst der Standardbrowser. Ohne offenes Fenster beendet sich der Prozess nach einer Minute. Protokoll: `~/.local/state/dyadox/daemon.log`.
 
 | Datei | Inhalt |
 |---|---|
-| `~/.config/superdoc/settings.json` | Einstellungen (Vim, Tastaturlayout, Ansicht, KI-Modus …), auch von Hand bearbeitbar |
-| `~/.config/superdoc/keybindings.json` | eigene Tastenkürzel |
-| `~/.config/superdoc/ai.json` | Verbindung zur eigenen KI (mit Schlüssel, nur für den Nutzer lesbar) |
-| `~/.local/state/superdoc/state.json` | was sich die App projektübergreifend merkt |
-| `~/.local/state/superdoc/projects/*.json` | was sich die App je Doku-Ordner merkt (aufgeklappte Ordner, zuletzt geöffnet, Vertrauen) |
+| `~/.config/dyadox/settings.json` | Einstellungen (Vim, Tastaturlayout, Ansicht, KI-Modus …), auch von Hand bearbeitbar |
+| `~/.config/dyadox/keybindings.json` | eigene Tastenkürzel |
+| `~/.config/dyadox/ai.json` | Verbindung zur eigenen KI (mit Schlüssel, nur für den Nutzer lesbar) |
+| `~/.local/state/dyadox/state.json` | was sich die App projektübergreifend merkt |
+| `~/.local/state/dyadox/projects/*.json` | was sich die App je Doku-Ordner merkt (aufgeklappte Ordner, zuletzt geöffnet, Vertrauen) |
 
 ## Mitarbeiten und Lizenz
 

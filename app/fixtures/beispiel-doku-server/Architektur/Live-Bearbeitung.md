@@ -24,7 +24,7 @@ Das Verfahren stammt aus `@codemirror/collab` (Operational Transformation mit ze
 | CRDT mit Yjs | stark offline und ohne zentrale Reihenfolge. In .NET aber nur über `YDotNet` (native Rust-Bibliothek `yrs` per FFI) oder einen zweiten Dienst in Node (Hocuspocus). Ohne eines davon sähe der Server nur binäre Updates und nicht den Text, den Suche, Versionen und Export brauchen. Dokumente wachsen durch Grabsteine. |
 | **Zentrale Reihenfolge (gewählt)** | Der Server hat ohnehin das letzte Wort (Rechte, Versionen). Reines .NET, Text bleibt Text, Schritte sind lesbares JSON. Nachteil: Ohne Verbindung gibt es keine Bestätigung. Für einen Server im Firmennetz ist das kein Problem, kurze Unterbrechungen holt der Browser nach. |
 
-Für SuperDoc Cloud bleibt Yjs die Planung, weil dort Offline und Mobil-Apps zählen. Beide Wege bearbeiten nur den Markdown-Text, deshalb passt das zusammen.
+Für Dyadox Cloud bleibt Yjs die Planung, weil dort Offline und Mobil-Apps zählen. Beide Wege bearbeiten nur den Markdown-Text, deshalb passt das zusammen.
 
 ## Bausteine
 
@@ -33,7 +33,7 @@ Für SuperDoc Cloud bleibt Yjs die Planung, weil dort Offline und Mobil-Apps zä
 | `DocSteps` | PostgreSQL | Schritte, Schlüssel `(FileId, Version)` |
 | `Files.HeadVersion` | PostgreSQL | neueste Version. `UPDATE … WHERE HeadVersion = @v` ist die ganze Logik für die Reihenfolge. |
 | `Files.BlobHash`, `Files.CheckpointVersion` | PostgreSQL | ganzer Text als Blob, gültig für diese Version |
-| `LiveEndpoint`, `LiveHub` | Modul Content | WebSocket-Verbindungen, Abos je Datei, Anwesenheit, `LISTEN superdoc_live` |
+| `LiveEndpoint`, `LiveHub` | Modul Content | WebSocket-Verbindungen, Abos je Datei, Anwesenheit, `LISTEN dyadox_live` |
 | `LiveDocCache` | Modul Content, im Speicher | aktueller Text und Version je offener Datei. Prüfen und Lesen müssen so keine Schritte nachrechnen. Ein Cache, keine Quelle. |
 | `TextChanges` | Modul Content | Schritt auf Text anwenden, Schritt aus zwei Texten berechnen |
 | `CheckpointWorker` | Modul Content, Hintergrund | schreibt nach einer Pause den Text als Blob und die Revision |
@@ -56,7 +56,7 @@ SELECT @file, @v + s.ord, @client, @user, s.changes, now()
 FROM unnest(@changes::jsonb[]) WITH ORDINALITY AS s(changes, ord);
 
 -- 3. alle Instanzen wecken. NOTIFY geht erst beim COMMIT raus.
-SELECT pg_notify('superdoc_live', @file::text || ':' || (@v + @n));
+SELECT pg_notify('dyadox_live', @file::text || ':' || (@v + @n));
 COMMIT;
 ```
 

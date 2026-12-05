@@ -14,7 +14,7 @@
   note DbContentStore: Hash des aktuellen Textes = A? Sonst 409
   DbContentStore -> DbContentStore: TextChanges.Diff(alt, neu) = Schritt
   DbContentStore -> PostgreSQL: UPDATE Files SET HeadVersion = n+1 WHERE HeadVersion = n
-  DbContentStore -> PostgreSQL: INSERT DocSteps (clientId api), NOTIFY superdoc_live, COMMIT
+  DbContentStore -> PostgreSQL: INSERT DocSteps (clientId api), NOTIFY dyadox_live, COMMIT
   ContentEndpoints -> Skript: 200, ETag: "sha256-B"
   PostgreSQL --> LiveHub: NOTIFY
   LiveHub -> LiveHub: Schritt an alle Abos der Datei

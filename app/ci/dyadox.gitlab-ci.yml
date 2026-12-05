@@ -1,0 +1,108 @@
+# Dyadox check for GitLab CI. Include with:
+#
+#   include:
+#     - remote: https://<where-this-file-lives>/dyadox.gitlab-ci.yml
+#   variables:
+#     DYADOX_DOCS: docs            # docs folder in the repo (default: docs)
+#
+# Jobs:
+#   dyadox:check   in the MR only what changed and what refers to it, on the default branch everything.
+#                    Findings appear as Code Quality annotations directly in the MR diff.
+#   dyadox:agents  AGENTS.md matches the diagram types in components/ (only if there is an AGENTS.md).
+#   dyadox:diff    in an MR with docs changes: every changed diagram before and after as an image, plus
+#                    new, removed and changed elements. In the MR under "Diagram changes". With the
+#                    variable DYADOX_NOTE_TOKEN (project token, role Reporter, scope api) additionally
+#                    as a comment in the MR, with images.
+#   dyadox:drift   in the MR: pages whose code (<code-file>, links, covers:) changed without the
+#                    page being adjusted. As Code Quality annotations in the MR; does not fail.
+#
+# Publishing as GitLab Pages: include dyadox-pages.gitlab-ci.yml in addition.
+
+variables:
+  DYADOX_DOCS: docs
+  # npm package or path/URL to a package (dyadox-x.y.z.tgz)
+  DYADOX_PACKAGE: dyadox
+  DYADOX_IMAGE: node:20-alpine
+
+.dyadox:
+  image: $DYADOX_IMAGE
+  stage: test
+  before_script:
+    - apk add --no-cache git >/dev/null 2>&1 || true
+    - npm install -g --silent "$DYADOX_PACKAGE"
+  rules:
+    # On every MR, not only on docs changes: changed code can break <code-file> references
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+dyadox:check:
+  extends: .dyadox
+  variables:
+    GIT_DEPTH: 0    # --changed needs the common ancestor with the target branch
+  script:
+    - |
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        git fetch -q origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+        dyadox check "$DYADOX_DOCS" --changed --format gitlab --output gl-code-quality-report.json
+      else
+        dyadox check "$DYADOX_DOCS" --format gitlab --output gl-code-quality-report.json
+      fi
+  artifacts:
+    when: always
+    reports:
+      codequality: gl-code-quality-report.json
+
+dyadox:agents:
+  extends: .dyadox
+  script:
+    - '[ -f "$DYADOX_DOCS/AGENTS.md" ] || { echo "No AGENTS.md – skipped (create with: dyadox docs)"; exit 0; }'
+    - dyadox docs "$DYADOX_DOCS" --check
+
+dyadox:diff:
+  extends: .dyadox
+  variables:
+    GIT_DEPTH: 0
+    DYADOX_RENDER_BROWSER: /usr/bin/chromium-browser
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - $DYADOX_DOCS/**/*
+  before_script:
+    - apk add --no-cache git chromium font-noto curl jq >/dev/null
+    - npm install -g --silent "$DYADOX_PACKAGE"
+  script:
+    - git fetch -q origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - dyadox diff "$DYADOX_DOCS" --out dyadox-diff
+    - |
+      # Optionally as an MR comment: upload images, replace references in the report
+      if [ -n "$DYADOX_NOTE_TOKEN" ] && grep -q '^## ' dyadox-diff/report.md; then
+        api="$CI_API_V4_URL/projects/$CI_PROJECT_ID"
+        body=$(cat dyadox-diff/report.md)
+        for png in dyadox-diff/*.png; do
+          [ -f "$png" ] || continue
+          url=$(curl -sf -H "PRIVATE-TOKEN: $DYADOX_NOTE_TOKEN" -F "file=@$png" "$api/uploads" | jq -r .full_path)
+          body=$(printf '%s' "$body" | sed "s|]($(basename "$png"))|](${CI_SERVER_URL}${url})|")
+        done
+        jq -n --arg b "$body" '{body: $b}' \
+          | curl -sf -H "PRIVATE-TOKEN: $DYADOX_NOTE_TOKEN" -H "Content-Type: application/json" -d @- "$api/merge_requests/$CI_MERGE_REQUEST_IID/notes" >/dev/null
+      fi
+  artifacts:
+    when: always
+    expose_as: Diagram changes
+    paths:
+      - dyadox-diff/
+
+dyadox:drift:
+  extends: .dyadox
+  variables:
+    GIT_DEPTH: 0
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  allow_failure: true   # exit code 1 only for references to deleted files
+  script:
+    - git fetch -q origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - dyadox drift "$DYADOX_DOCS" --format gitlab --output gl-drift-report.json
+  artifacts:
+    when: always
+    reports:
+      codequality: gl-drift-report.json

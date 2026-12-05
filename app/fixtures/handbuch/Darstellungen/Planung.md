@@ -78,7 +78,7 @@ Dieselbe Darstellung mit anderen Achsen und Farben. Sie zeigt, wie aus einem ein
 
 ## Entscheidungstabelle
 
-Eine Tabelle wie in Markdown, auch im Rohtext gut lesbar. Spalten mit `→` sind Ergebnisse, alle davor Bedingungen. SuperDoc prüft die Regeln und meldet unter der Tabelle:
+Eine Tabelle wie in Markdown, auch im Rohtext gut lesbar. Spalten mit `→` sind Ergebnisse, alle davor Bedingungen. Dyadox prüft die Regeln und meldet unter der Tabelle:
 
 - **Widersprüche:** zwei Regeln passen auf denselben Fall, aber mit anderem Ergebnis,
 - **Doppelte:** zwei Regeln passen auf denselben Fall mit gleichem Ergebnis,

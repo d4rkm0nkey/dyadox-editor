@@ -21,7 +21,7 @@ Alle Jobs laufen im selben Prozess als `BackgroundService`. Es gibt keinen Sched
 | Job | Modul | Takt | Aufgabe |
 |---|---|---|---|
 | `OutboxWorker` | Common | sofort per `LISTEN`, sonst alle 5 s | offene `OutboxEvents` holen (`FOR UPDATE SKIP LOCKED`), an die Handler verteilen: Index (`Pages`, `Links`), SSE, Lizenzzählung |
-| `CheckpointWorker` | Content | per `NOTIFY superdoc_live`, 3 s nach dem letzten Schritt einer Datei, spätestens nach 30 s, beim Start | Schritte zu Blob, Revision und `ContentChanged` |
+| `CheckpointWorker` | Content | per `NOTIFY dyadox_live`, 3 s nach dem letzten Schritt einer Datei, spätestens nach 30 s, beim Start | Schritte zu Blob, Revision und `ContentChanged` |
 | `PreviewCleanupJob` | Publishing | stündlich | Vorschauen ohne Veröffentlichung seit 14 Tagen löschen |
 | `StaleSpaceJob` | Publishing | täglich | Repo-Spaces markieren, die seit 90 Tagen nicht veröffentlicht wurden (Hinweis im Baum) |
 | `DraftStateJob` | Platform | alle 10 min | Status offener MRs abfragen, gemergte und geschlossene Entwürfe abschließen |
@@ -29,4 +29,4 @@ Alle Jobs laufen im selben Prozess als `BackgroundService`. Es gibt keinen Sched
 | `LicenseCheckJob` | Licensing | täglich | Ablauf prüfen, aktive Bearbeiter zählen, Warnung an Admins |
 | `BlobCleanupJob` | Content | täglich | Blobs ohne Verweis löschen, erledigte Outbox-Einträge älter als 7 Tage und Schritte älter als 24 h nach dem Checkpoint löschen |
 
-Jeder Job fängt seine Fehler selbst, schreibt sie ins Log und eine Metrik (`superdoc_job_failures_total{job}`) und macht beim nächsten Takt weiter. Ein Job darf den Prozess nie beenden.
+Jeder Job fängt seine Fehler selbst, schreibt sie ins Log und eine Metrik (`dyadox_job_failures_total{job}`) und macht beim nächsten Takt weiter. Ein Job darf den Prozess nie beenden.

@@ -1,6 +1,6 @@
 # Tastatur
 
-Jede Aktion in SuperDoc ist ein Befehl. Jeden Befehl erreichst du über die Tastatur, die Maus ist nie nötig. Nach einem Mausklick zeigt SuperDoc unten kurz, welches Kürzel es dafür gegeben hätte.
+Jede Aktion in Dyadox ist ein Befehl. Jeden Befehl erreichst du über die Tastatur, die Maus ist nie nötig. Nach einem Mausklick zeigt Dyadox unten kurz, welches Kürzel es dafür gegeben hätte.
 
 <card title="Auf dem Mac" tone="info">
 Dieses Handbuch schreibt die Kürzel für Windows und Linux. Auf dem Mac gilt: <kbd>Strg</kbd> → <kbd>⌘</kbd>, <kbd>Alt</kbd> → <kbd>⌥</kbd>, <kbd>Umschalt</kbd> → <kbd>⇧</kbd>. Die Kürzel-Übersicht in der App (<kbd>?</kbd>) zeigt sie immer passend zu deinem Rechner.
@@ -52,4 +52,4 @@ Nur den Vim-Modus im Text schaltest du mit „Vim-Modus im Text ein/aus“ um.
 
 ## Eigene Kürzel
 
-Eigene Tastenkürzel stehen in `~/.config/superdoc/keybindings.json`. Das Tastaturlayout (Deutsch oder US) erkennt SuperDoc selbst; in der Befehlspalette kannst du es unter „Tastaturlayout“ festlegen.
+Eigene Tastenkürzel stehen in `~/.config/dyadox/keybindings.json`. Das Tastaturlayout (Deutsch oder US) erkennt Dyadox selbst; in der Befehlspalette kannst du es unter „Tastaturlayout“ festlegen.

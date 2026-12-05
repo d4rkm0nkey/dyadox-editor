@@ -1,4 +1,4 @@
-// Grid views: reading the shorthand without DOM (testable, also for `superdoc check`).
+// Grid views: reading the shorthand without DOM (testable, also for `dyadox check`).
 //   <story-map>  activity → step → story, releases as rows
 //   <journey>    phases as columns, any rows, number rows as mood curve
 //   <matrix>     items with two values on two axes with four quadrants

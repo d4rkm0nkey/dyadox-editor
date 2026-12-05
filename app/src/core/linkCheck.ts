@@ -1,4 +1,4 @@
-// Link checker: pure functions without browser and store, so that the app and `superdoc check` use the same code.
+// Link checker: pure functions without browser and store, so that the app and `dyadox check` use the same code.
 //
 //   linksIn          links of a file (Markdown, src/href, <code-file>) with their position in the text
 //   headingsOf       headings with anchor (slug like GitLab, render.ts renders the same way)
@@ -328,7 +328,7 @@ export function suggestAnchor(anchor: string, targetText: string): string | null
 }
 
 // ---------------------------------------------------------------------------------------------
-// Check the whole documentation (for `superdoc check` and tests)
+// Check the whole documentation (for `dyadox check` and tests)
 
 export interface LinkIssue {
   file: string;

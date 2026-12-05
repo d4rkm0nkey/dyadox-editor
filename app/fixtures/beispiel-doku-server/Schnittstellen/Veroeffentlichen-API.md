@@ -49,7 +49,7 @@ Das Veröffentlichen läuft **synchron**: Die Pipeline wartet, bis der neue Stan
 - **Verboten** und mit 400 abgelehnt: Symlinks, Hardlinks, Geräte, absolute Pfade, `..`, Dateien über dem Limit, mehr als 5.000 Einträge, entpackt mehr als 200 MB.
 - Gelesen wird mit `System.Formats.Tar.TarReader` **Eintrag für Eintrag im Speicher**, jeder Pfad geht durch `SpacePath`, jeder Inhalt bekommt seinen SHA-256. Nichts wird auf die Platte entpackt. Die Grenze von 200 MB entpackt hält den Speicher klein.
 
-## `superdoc.yml` im Doku-Ordner
+## `dyadox.yml` im Doku-Ordner
 
 ```yaml
 space: retoure-api            # muss zum Token passen
@@ -80,54 +80,54 @@ Unbekannte Gruppen in `access` legt der Server **nicht** an. Er meldet sie als W
   "status": "Published",
   "changeSet": "0193a301-…",
   "changed": { "added": 2, "changed": 5, "removed": 0 },
-  "warnings": ["Gruppe 'team-simz' aus superdoc.yml gibt es nicht."],
-  "url": "https://superdoc.firma.de/s/retoure-api"
+  "warnings": ["Gruppe 'team-simz' aus dyadox.yml gibt es nicht."],
+  "url": "https://dyadox.firma.de/s/retoure-api"
 }
 ```
 
 `status`: `Published`, `Unchanged` (gleicher Stand), `Rejected` (mit `errors[]`, HTTP 400).
 
-## CLI: `superdoc publish`
+## CLI: `dyadox publish`
 
 Die CLI gehört zum Node-Paket von Phase 1 und ist nicht Teil des .NET-Servers. Sie macht vor dem Hochladen alle Prüfungen, die ohne Server gehen, damit Fehler die Pipeline abbrechen:
 
-1. `superdoc.yml` lesen und prüfen.
-2. Alle Seiten mit `@superdoc/core` parsen: Syntaxfehler in Komponenten, kaputte Links und Einbettungen innerhalb des Space.
+1. `dyadox.yml` lesen und prüfen.
+2. Alle Seiten mit `@dyadox/core` parsen: Syntaxfehler in Komponenten, kaputte Links und Einbettungen innerhalb des Space.
 3. Paket bauen (nur erlaubte Endungen, `.gitignore` beachten), Prüfsumme bilden.
 4. Hochladen, Antwort ausgeben, bei `Rejected` mit Code 1 enden.
 
 ```bash
-superdoc publish docs/ \
-  --server https://superdoc.firma.de \
-  --token "$SUPERDOC_TOKEN" \
+dyadox publish docs/ \
+  --server https://dyadox.firma.de \
+  --token "$DYADOX_TOKEN" \
   [--preview "mr-$CI_MERGE_REQUEST_IID"]
 ```
 
 ## CI-Vorlagen
 
 ```yaml
-# GET /ci/gitlab.yml  →  im Projekt: include: - remote: https://superdoc.firma.de/ci/gitlab.yml
-superdoc:publish:
+# GET /ci/gitlab.yml  →  im Projekt: include: - remote: https://dyadox.firma.de/ci/gitlab.yml
+dyadox:publish:
   image: node:24-alpine
   stage: deploy
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
-    - npx --yes superdoc@1 publish "${SUPERDOC_DOCS:-docs}"
-        --server https://superdoc.firma.de
-        --token "$SUPERDOC_TOKEN"
+    - npx --yes dyadox@1 publish "${DYADOX_DOCS:-docs}"
+        --server https://dyadox.firma.de
+        --token "$DYADOX_TOKEN"
         ${CI_MERGE_REQUEST_IID:+--preview "mr-$CI_MERGE_REQUEST_IID"}
 
-superdoc:preview-cleanup:
+dyadox:preview-cleanup:
   image: curlimages/curl
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       when: manual
-  environment: { name: "superdoc/mr-$CI_MERGE_REQUEST_IID", action: stop }
+  environment: { name: "dyadox/mr-$CI_MERGE_REQUEST_IID", action: stop }
   script:
-    - curl -fsS -X DELETE -H "Authorization: Bearer $SUPERDOC_TOKEN"
-        "https://superdoc.firma.de/api/v1/previews/mr-$CI_MERGE_REQUEST_IID"
+    - curl -fsS -X DELETE -H "Authorization: Bearer $DYADOX_TOKEN"
+        "https://dyadox.firma.de/api/v1/previews/mr-$CI_MERGE_REQUEST_IID"
 ```
 
-Für Kunden **ohne Internet** im CI liefert der Server die CLI auch selbst aus (`/ci/superdoc-cli.tgz`, statische Datei, zählt nicht als Endpunkt).
+Für Kunden **ohne Internet** im CI liefert der Server die CLI auch selbst aus (`/ci/dyadox-cli.tgz`, statische Datei, zählt nicht als Endpunkt).

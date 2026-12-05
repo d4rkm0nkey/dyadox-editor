@@ -14,7 +14,7 @@ assert.equal(normalizePath(''), '');
 assert.throws(() => normalizePath('../x'), code('invalid-path'));
 assert.throws(() => normalizePath('a/../../x'), code('invalid-path'));
 
-const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'superdoc-storage-'));
+const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dyadox-storage-'));
 try {
   const s = fsStorage(dir);
   assert.equal(s.name, path.basename(dir));
@@ -74,7 +74,7 @@ try {
 }
 
 // Embedding code: reading out of the space, but only up to the Git root (never into .git/)
-const repo = await fs.mkdtemp(path.join(os.tmpdir(), 'superdoc-repo-'));
+const repo = await fs.mkdtemp(path.join(os.tmpdir(), 'dyadox-repo-'));
 try {
   await fs.mkdir(path.join(repo, '.git'));
   await fs.writeFile(path.join(repo, '.git', 'config'), 'geheim');
@@ -91,7 +91,7 @@ try {
   await assert.rejects(s.readRepoFile!('../../ausserhalb.txt'), code('invalid-path'));
   await assert.rejects(s.readRepoFile!('/etc/passwd'), code('invalid-path'));
   // A symbolic link out of the repo counts as outside
-  const draussen = await fs.mkdtemp(path.join(os.tmpdir(), 'superdoc-draussen-'));
+  const draussen = await fs.mkdtemp(path.join(os.tmpdir(), 'dyadox-draussen-'));
   await fs.writeFile(path.join(draussen, 'x.txt'), 'x');
   await fs.symlink(draussen, path.join(repo, 'src', 'raus'));
   await assert.rejects(s.readRepoFile!('../src/raus/x.txt'), code('invalid-path'));
@@ -101,7 +101,7 @@ try {
 } finally {
   await fs.rm(repo, { recursive: true, force: true });
 }
-const plain = await fs.mkdtemp(path.join(os.tmpdir(), 'superdoc-plain-'));
+const plain = await fs.mkdtemp(path.join(os.tmpdir(), 'dyadox-plain-'));
 try {
   await fs.mkdir(path.join(plain, 'docs'));
   await fs.writeFile(path.join(plain, 'code.txt'), 'x');
@@ -117,7 +117,7 @@ try {
 {
   const http = await import('node:http');
   const { docsHandler, MAX_RAW } = await import('../server/docsApi');
-  const d = await fs.mkdtemp(path.join(os.tmpdir(), 'superdoc-raw-'));
+  const d = await fs.mkdtemp(path.join(os.tmpdir(), 'dyadox-raw-'));
   const h = docsHandler(fsStorage(d));
   const server = http.createServer((req, res) => h.handle(req, res, () => { res.statusCode = 404; res.end(); }));
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));

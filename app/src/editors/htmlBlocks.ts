@@ -2,7 +2,7 @@
 //
 // According to CommonMark an HTML block like <c4-context> … </c4-context> runs until the next blank line.
 // If text followed the closing tag directly, it belonged to the block, and **bold** or `code`
-// in it was no longer recognized. SuperDoc, in contrast, ends the block at the closing tag (segment(),
+// in it was no longer recognized. Dyadox, in contrast, ends the block at the closing tag (segment(),
 // read mode, export, check). This parser makes sure the editor sees the same: the block ends
 // with the line of the closing tag, and a line with an opening tag ends a paragraph.
 // Without a closing tag (e.g. while typing) the normal behavior stays.
@@ -42,7 +42,7 @@ function elementEnd(cx: BlockContext, line: Line): number {
 
 export const htmlBlocks: MarkdownConfig = {
   parseBlock: [{
-    name: 'SuperDocHTMLBlock',
+    name: 'DyadoxHTMLBlock',
     before: 'HTMLBlock',
     parse(cx, line) {
       const end = elementEnd(cx, line);

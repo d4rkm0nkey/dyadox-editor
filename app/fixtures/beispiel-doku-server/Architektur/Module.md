@@ -22,7 +22,7 @@ Der Server ist ein **modularer Monolith**: ein Projekt, ein Prozess, aber klar g
 | **Spaces** | Space-Baum, anlegen, verschachteln, umhängen, archivieren, Vorschau- und Entwurfs-Spaces | `Spaces`, `SpacePolicies` | `ISpaceDirectory` | `/api/nav`, `/api/v1/spaces*` | S3 |
 | **Access** | Rollen vergeben, effektive Rolle berechnen, sichtbare Spaces liefern, Umhängen vorab prüfen | `RoleAssignments`, `AccessVersion` | `IAccessResolver` | `/api/v1/spaces/{id}/roles*`, `/api/v1/spaces/{id}/access`, `/api/v1/users/{id}/access` | S4 |
 | **Content** | Dateien lesen und schreiben, Live-Bearbeitung (WebSocket, Schritte, Checkpoints), Bearbeitungssitzungen, Versionen, Export, Outbox | `Blobs`, `Files`, `DocSteps`, `FileRevisions`, `ChangeSets`, `OutboxEvents` | `IContentStore`, `IOutbox` | `/api/spaces/{space}/*` (Dateien), `/api/live` | S3, S9, S10 |
-| **Publishing** | Pakete annehmen und prüfen, `superdoc.yml` auswerten, Veröffentlichungs-Token, Vorschauen | `Publications`, `PublishTokens` | – | `/api/v1/publish*`, `/api/v1/spaces/{id}/publish-tokens*`, `/ci/*` | S5, S10 |
+| **Publishing** | Pakete annehmen und prüfen, `dyadox.yml` auswerten, Veröffentlichungs-Token, Vorschauen | `Publications`, `PublishTokens` | – | `/api/v1/publish*`, `/api/v1/spaces/{id}/publish-tokens*`, `/ci/*` | S5, S10 |
 | **Indexing** | Titel, Überschriften, Text und Links aus `.md`/`.viz` ziehen, Backlinks, kaputte Links | `Pages` (mit `Search`-Spalte), `Links` | `ILinkIndex` | `/api/spaces/{space}/backlinks`, `/api/resolve`, `/api/v1/system/reindex` | S6 |
 | **Search** | Volltextsuche mit Rechtefilter, Treffer mit Ausschnitt, Vorschläge beim Tippen | – (liest `Pages`) | `ISearchIndex` | `/api/search` | S6 |
 | **Events** | SSE-Verbindungen, Ereignisse je Person nach Rechten filtern, `LISTEN` auf PostgreSQL | – | – | `/api/events` | S3 |
@@ -33,8 +33,8 @@ Der Server ist ein **modularer Monolith**: ein Projekt, ein Prozess, aber klar g
 ## Projektstruktur
 
 ```text
-SuperDoc.Server.slnx
-├─ src/SuperDoc.Server/
+Dyadox.Server.slnx
+├─ src/Dyadox.Server/
 │  ├─ Program.cs                     nur Add…/Map… der Module, Middleware-Reihenfolge
 │  ├─ appsettings.json
 │  ├─ Common/
@@ -49,7 +49,7 @@ SuperDoc.Server.slnx
 │  │  ├─ Access/                     AccessModule.cs, Role.cs, AccessResolver.cs, AccessSnapshot.cs
 │  │  ├─ Content/                    ContentModule.cs, DbContentStore.cs, EditSessions.cs, FastImportExporter.cs, BlobCleanupJob.cs
 │  │  │  └─ Live/                    LiveEndpoint.cs, LiveHub.cs, LiveDocCache.cs, TextChanges.cs, CheckpointWorker.cs, Messages.cs
-│  │  ├─ Publishing/                 PublishingModule.cs, PackageReader.cs, SuperdocYml.cs, PreviewCleanupJob.cs
+│  │  ├─ Publishing/                 PublishingModule.cs, PackageReader.cs, DyadoxYml.cs, PreviewCleanupJob.cs
 │  │  ├─ Indexing/                   IndexingModule.cs, MarkdownExtractor.cs, LinkResolver.cs, IndexWorker.cs
 │  │  ├─ Search/                     SearchModule.cs, PostgresSearch.cs
 │  │  ├─ Events/                     EventsModule.cs, SseHub.cs
@@ -58,7 +58,7 @@ SuperDoc.Server.slnx
 │  │  └─ Platform/                   PlatformModule.cs, GitLabPlatform.cs, GitHubPlatform.cs, DraftService.cs
 │  ├─ Migrations/
 │  └─ wwwroot/                       gebaute Oberfläche (vite build), im Docker-Build kopiert
-├─ tests/SuperDoc.Server.Tests/
+├─ tests/Dyadox.Server.Tests/
 │  ├─ Unit/                          SpacePath, AccessResolver, MarkdownExtractor, LicenseVerifier, TextChanges (Testfälle aus @codemirror/state)
 │  ├─ Api/                           Endpunkte über WebApplicationFactory, PostgreSQL per Testcontainers
 │  ├─ Live/                          Konvergenz: simulierte Browser gegen den echten Server
@@ -157,9 +157,9 @@ app.UseSecurityHeaders();       // CSP, nosniff, Referrer-Policy
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
-var publicUrl = app.Services.GetRequiredService<IOptions<SuperDocOptions>>().Value.PublicUrl;
+var publicUrl = app.Services.GetRequiredService<IOptions<DyadoxOptions>>().Value.PublicUrl;
 app.UseWebSockets(new() { KeepAliveInterval = TimeSpan.FromSeconds(25), AllowedOrigins = { publicUrl } }); // für /api/live
-app.UseAntiforgeryHeaderCheck(); // Cookie-Anfragen, die schreiben, brauchen X-SuperDoc: 1
+app.UseAntiforgeryHeaderCheck(); // Cookie-Anfragen, die schreiben, brauchen X-Dyadox: 1
 
 app.MapIdentity().MapSpaces().MapAccess().MapContent().MapPublishing()
    .MapIndexing().MapSearch().MapEvents().MapAudit().MapLicensing().MapPlatform();

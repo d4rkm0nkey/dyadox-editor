@@ -7,7 +7,7 @@ Implementation of the rules from the concept: **permissions are attached to spac
 | Role | Code | May | Applies in |
 |---|---|---|---|
 | Read | `Role.Read` | see pages, search, backlinks, versions | all spaces |
-| Comment | `Role.Comment` | like read; comments only with SuperDoc Cloud | (prepared) |
+| Comment | `Role.Comment` | like read; comments only with Dyadox Cloud | (prepared) |
 | Edit | `Role.Edit` | write files in server spaces, create drafts for repo spaces | server and draft spaces |
 | Manage | `Role.Manage` | assign roles, create subspaces, tokens, move, archive | all spaces |
 | System admin | `Users.IsSystemAdmin` | everything, license, audit, global API tokens | server |
@@ -54,7 +54,7 @@ From the concept: domain "Retoure" (returns) with areas for service and engineer
 | `retoure` | Server | Internal | – | `retoure-po`: manage |
 | └ `retoure-service` | Server | Inherit | yes | `customer-service`: edit |
 | └ `retoure-technik` | Server | **Restricted** | yes | `team-loans`: edit |
-| &nbsp;&nbsp;└ `retoure-api` | Repo | Inherit | yes | from `superdoc.yml`: `team-loans`: read |
+| &nbsp;&nbsp;└ `retoure-api` | Repo | Inherit | yes | from `dyadox.yml`: `team-loans`: read |
 | &nbsp;&nbsp;└ `retourenportal` | Repo | Inherit | yes | – |
 
 Result:
@@ -97,10 +97,10 @@ An **architecture test** counts all endpoints with `{space}` or `{id}` and fails
 | create groups, members (source API) | system admin |
 | license, audit, global API tokens, reindex | system admin |
 
-## Publish tokens and `superdoc.yml`
+## Publish tokens and `dyadox.yml`
 
 - A publish token belongs to **exactly one** repo space and may only call `POST /api/v1/publish` and `DELETE /api/v1/previews/{ref}`. It is not a person and has no role.
-- `access` in `superdoc.yml` becomes assignments with `Source = Repo`. Every publication replaces all repo assignments of this space. Admin assignments remain.
+- `access` in `dyadox.yml` becomes assignments with `Source = Repo`. Every publication replaces all repo assignments of this space. Admin assignments remain.
 - Limits from `SpacePolicies` are stronger: `NeverInternal` enforces `Restricted`, `AllowedParentSlug` rejects a different `parent`, `AcceptRepoProposals = false` ignores `access`.
 - A proposal may assign at most `Edit`, never `Manage`.
 
@@ -119,4 +119,4 @@ An **architecture test** counts all endpoints with `{space}` or `{id}` and fails
 | Ben writes in `retoure` | 403 (he sees the space but may not write) |
 | move `retoure-technik` under `retoure-service` with `dryRun` | list: who gains or loses which role |
 | token of `retoure-api` publishes with `space: retourenportal` | 403, nothing written |
-| `superdoc.yml` proposes `access.edit: [all]`, policy `AcceptRepoProposals = false` | no repo assignments |
+| `dyadox.yml` proposes `access.edit: [all]`, policy `AcceptRepoProposals = false` | no repo assignments |

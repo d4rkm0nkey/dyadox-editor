@@ -14,7 +14,7 @@ How to actually begin step S1: [Getting started](Implementation/Getting-started.
 | **S2 Sign-in** | OIDC + cookie, `ICurrentUser`, people and groups from claims, admin group, development mode, keyboard shortcuts | UI 1–5, admin 17–21 | sign-in with Keycloak (docker-compose for development), `/api/me` shows groups, signing out also ends the IdP session |
 | **S3 Spaces and content** | `Spaces`, tree, creating server spaces, `DbContentStore` (blobs, files, revisions, editing sessions, ETag, If-Match), outbox with `LISTEN/NOTIFY`, SSE hub, switch the UI to `/api/spaces/{space}` | UI 6, 8–14, 19; admin 1–4, 6–8 | the UI edits a server space just like it does locally today (still with `PUT`), two browsers see each other's changes in the tree, a conflict results in 409 |
 | **S4 Permissions** | `RoleAssignments`, `AccessSnapshot`, `AccessResolver`, `RequireSpaceRole`, 404 rule, visibility in the tree and in SSE, moving with preview | admin 5, 13–16, 20 | all rows of the [permission tests](Architecture/Permissions.md#permission-tests-mandatory-before-every-release) except search are green, architecture test "every endpoint has permissions" is green |
-| **S5 Publishing** | repo spaces, publishing token, `PackageReader` (in memory), `ReplaceAllAsync` in one transaction, `superdoc.yml`, policies, CI template, CLI command `superdoc publish` (Node) | admin 9, 10, 12, 28–30; publishing 42, 43, 45, 46 | three repos publish from GitLab CI, "Edit in repo" leads to the right file, zip slip and symlink packages are rejected |
+| **S5 Publishing** | repo spaces, publishing token, `PackageReader` (in memory), `ReplaceAllAsync` in one transaction, `dyadox.yml`, policies, CI template, CLI command `dyadox publish` (Node) | admin 9, 10, 12, 28–30; publishing 42, 43, 45, 46 | three repos publish from GitLab CI, "Edit in repo" leads to the right file, zip slip and symlink packages are rejected |
 | **S6 Index and search** | `IndexWorker`, `MarkdownExtractor` (Markdig), `Pages` with a generated `tsvector` column, `pg_trgm`, search with permission filter, suggestions while typing, backlinks, `space:` links, reindex | UI 7, 16, 18; admin 38 | **Acceptance M7 (search):** the search finds content from all three repos; a person without permissions on `Engineering` sees neither pages nor hits there |
 | **S7 Admin API and audit** | groups via API, API tokens, audit log with query, system info, OpenAPI fully described, admin pages in the UI | admin 22–27, 31–34, 37 | a script creates space, group, role and token using only the API; every change is in the audit |
 | **S8 License and delivery** | `LicenseVerifier`, counting editors, states, signing tool (its own small console program, not in the image), signing the image, offline installation guide, backup command | admin 35, 36 | installation following the guide without internet on a fresh VM, an expired license blocks writing, not reading. **M7 done.** |
@@ -38,7 +38,7 @@ The same order for every feature, so that nothing is forgotten:
 
 | Kind | Tool | What | Share |
 |---|---|---|---|
-| Unit | xUnit v3 | `SpacePath`, `AccessSnapshot`, FTS translator, `MarkdownExtractor`, `LinkResolver`, `LicenseVerifier`, `superdoc.yml` | many, fast |
+| Unit | xUnit v3 | `SpacePath`, `AccessSnapshot`, FTS translator, `MarkdownExtractor`, `LinkResolver`, `LicenseVerifier`, `dyadox.yml` | many, fast |
 | API | `WebApplicationFactory`, one PostgreSQL container per test run (Testcontainers), one database per test class from a migrated template (`CREATE DATABASE … TEMPLATE`), test sign-in via header | every endpoint: success, 401, 403/404, validation | main part |
 | Security | own class `Security/` | permission matrix, path escapes, zip slip, symlinks, SVG headers, CSRF header, token revocation | required before release |
 | Convergence | Node script with `@codemirror/collab` simulates three browsers with random changes, delays and disconnects against the real server. At the end all have the same text, and it equals the checkpoint. | live editing must never lose text | before every release |
@@ -54,14 +54,14 @@ Test sign-in: a `TestAuthHandler` reads `X-Test-User: ben; groups=customer-servi
 - Acceptance test green, all previous tests green.
 - OpenAPI describes new endpoints with an example and errors.
 - Permission matrix extended with the new endpoints.
-- These docs updated: endpoint table, data model, flow. The docs are published with the server via `superdoc publish`. The server documents itself.
+- These docs updated: endpoint table, data model, flow. The docs are published with the server via `dyadox publish`. The server documents itself.
 - Docker image builds and starts with an empty database and with the database of the previous step (migration).
 
 ## Risks
 
 | Risk | Impact | Countermeasure |
 |---|---|---|
-| Database grows through revisions and blobs | space, slower backup | deduplication via hash, revisions per session instead of per save, blob cleanup, metric `superdoc_blobs_bytes`. Later, optionally: thin out old revisions. |
+| Database grows through revisions and blobs | space, slower backup | deduplication via hash, revisions per session instead of per save, blob cleanup, metric `dyadox_blobs_bytes`. Later, optionally: thin out old revisions. |
 | Live sync diverges (browsers have different texts) | text is lost, trust is gone | the server never transforms, the logic comes from `@codemirror/state`. Convergence test, test cases for `TextChanges` from CodeMirror, `opened` delivers the server's version on every reload. |
 | Reworking undo and `setText` in the UI is bigger than expected | S9 takes longer | at first only the Markdown editor goes live, visual editors meanwhile show a notice "being edited by Ana right now" |
 | A permission bug exposes confidential content | trust gone, customer gone | one place (`AccessResolver`), 404 rule, architecture test, permission matrix, security review before 1.0 |

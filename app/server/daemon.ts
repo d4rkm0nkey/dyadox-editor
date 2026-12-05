@@ -1,8 +1,8 @@
 // Standalone server for all projects (started by cli.ts, see docs/06-roadmap.md, section on starting from the console).
 //
-//   GET  /_superdoc/ping                 → { app: 'superdoc', version, pid }       (without login)
-//   POST /_superdoc/open  { dir }        → { id, url, windows }                     (token from the CLI)
-//   POST /_superdoc/stop                 → stops the daemon                         (token from the CLI)
+//   GET  /_dyadox/ping                 → { app: 'dyadox', version, pid }       (without login)
+//   POST /_dyadox/open  { dir }        → { id, url, windows }                     (token from the CLI)
+//   POST /_dyadox/stop                 → stops the daemon                         (token from the CLI)
 //   GET  /p/<id>/?ticket=…               → sets the session cookie and redirects to /p/<id>/
 //   *    /p/<id>/api/…, /p/<id>/files/…  → docsHandler, prefsHandler, aiHandler     (cookie)
 //   GET  /p/<id>/…                       → built frontend (dist/)
@@ -27,7 +27,7 @@ export const VERSION = '0.1.0';
 export const DEFAULT_PORT = 5180;
 
 /** After this much time without an open window the daemon exits. */
-const IDLE_MS = Number(process.env.SUPERDOC_IDLE_MS) || 60_000;
+const IDLE_MS = Number(process.env.DYADOX_IDLE_MS) || 60_000;
 
 export const tokenFile = () => path.join(stateDir(), 'token');
 export const daemonFile = () => path.join(stateDir(), 'daemon.json');
@@ -72,7 +72,7 @@ export interface DaemonOptions { port: number; distDir: string }
 
 export async function startDaemon({ port, distDir }: DaemonOptions) {
   const token = await ensureToken();
-  const cookieName = `superdoc_${port}`;
+  const cookieName = `dyadox_${port}`;
   const tickets = new Map<string, { id: string; until: number }>();
   const projects = new Map<string, Project>();
   const ai = aiHandler();
@@ -153,10 +153,10 @@ export async function startDaemon({ port, distDir }: DaemonOptions) {
     createReadStream(file).pipe(res);
   }
 
-  const loginHint = () => `<!doctype html><html lang="${getLocale()}"><meta charset="utf-8"><title>SuperDoc</title>
+  const loginHint = () => `<!doctype html><html lang="${getLocale()}"><meta charset="utf-8"><title>Dyadox</title>
 <body style="font:16px system-ui;max-width:36em;margin:4em auto;line-height:1.5">
-<h1>SuperDoc</h1><p>${t('cli.loginHint')}</p>
-<pre style="background:#f3f3f3;padding:.8em">superdoc</pre></body>`;
+<h1>Dyadox</h1><p>${t('cli.loginHint')}</p>
+<pre style="background:#f3f3f3;padding:.8em">dyadox</pre></body>`;
 
   // ------------------------------------------------------------------------------------------
   // Requests
@@ -170,17 +170,17 @@ export async function startDaemon({ port, distDir }: DaemonOptions) {
 
     const url = new URL(req.url ?? '/', 'http://x');
 
-    if (url.pathname === '/_superdoc/ping') return send(res, 200, { app: 'superdoc', version: VERSION, pid: process.pid });
-    if (url.pathname.startsWith('/_superdoc/')) {
-      if (req.method !== 'POST' || !same(String(req.headers['x-superdoc-token'] ?? ''), token)) return send(res, 401, { error: t('cli.serverNotLoggedIn') });
-      if (url.pathname === '/_superdoc/open') {
+    if (url.pathname === '/_dyadox/ping') return send(res, 200, { app: 'dyadox', version: VERSION, pid: process.pid });
+    if (url.pathname.startsWith('/_dyadox/')) {
+      if (req.method !== 'POST' || !same(String(req.headers['x-dyadox-token'] ?? ''), token)) return send(res, 401, { error: t('cli.serverNotLoggedIn') });
+      if (url.pathname === '/_dyadox/open') {
         const { dir } = JSON.parse(await readBody(req)) as { dir: string };
         const p = await openProject(dir);
         const ticket = randomBytes(24).toString('hex');
         tickets.set(ticket, { id: p.id, until: Date.now() + 60_000 });
         return send(res, 200, { id: p.id, root: p.root, url: `http://127.0.0.1:${port}/p/${p.id}/?ticket=${ticket}`, windows: p.docs.clientCount() });
       }
-      if (url.pathname === '/_superdoc/stop') {
+      if (url.pathname === '/_dyadox/stop') {
         send(res, 200, { ok: true });
         return shutdown();
       }

@@ -26,7 +26,7 @@ export function ctrlOwner(e: KeyLike, mode: VimMode): KeyOwner {
 
 /**
  * What `p` pastes if the clipboard could be read (`clip`, otherwise `null`).
- * The clipboard is new if SuperDoc did not write it last itself.
+ * The clipboard is new if Dyadox did not write it last itself.
  */
 export function pickPaste(
   clip: string | null,

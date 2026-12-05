@@ -1,6 +1,6 @@
 # Diagramme
 
-Kästen und Pfeile in der [gemeinsamen Kurzschreibweise](../Darstellungen.md). Das Layout rechnet SuperDoc selbst aus. Wenn dir eine Position nicht gefällt, zieh das Element einfach woanders hin (siehe [Bearbeiten](../Bearbeiten.md)).
+Kästen und Pfeile in der [gemeinsamen Kurzschreibweise](../Darstellungen.md). Das Layout rechnet Dyadox selbst aus. Wenn dir eine Position nicht gefällt, zieh das Element einfach woanders hin (siehe [Bearbeiten](../Bearbeiten.md)).
 
 ## C4-Kontext
 

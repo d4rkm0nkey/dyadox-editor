@@ -163,7 +163,7 @@ onMounted(() => input.value?.focus());
       </div>
       <footer>
         {{ t('ui.shortcutsFooterBefore') }} <button class="link" @click="toPalette">{{ t('ui.paletteLabel') }}</button> (<Kbd cmd="app.commandPalette" />).
-        {{ t('ui.shortcutsFooterOwn') }} <code>{{ userKeys.path || '~/.config/superdoc/keybindings.json' }}</code>
+        {{ t('ui.shortcutsFooterOwn') }} <code>{{ userKeys.path || '~/.config/dyadox/keybindings.json' }}</code>
         {{ t('ui.shortcutsFooterEdit') }} <code>"G X"</code>).
       </footer>
     </div>

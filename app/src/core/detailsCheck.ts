@@ -1,5 +1,5 @@
-// Checks for collapsible sections (<details>, core/scan.ts readDetails) in `superdoc check`.
-// SuperDoc always reads the content as Markdown. GitLab and GitHub only do so if a blank line follows the header
+// Checks for collapsible sections (<details>, core/scan.ts readDetails) in `dyadox check`.
+// Dyadox always reads the content as Markdown. GitLab and GitHub only do so if a blank line follows the header
 // (otherwise, according to CommonMark, the text still belongs to the HTML block). So that the file looks the same
 // everywhere, this is reported, as is a missing </details> and a section without <summary>.
 import { segment } from './scan';

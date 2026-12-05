@@ -5,16 +5,16 @@
 
   Company network:
     Reverse proxy [external]: nginx, Traefik · TLS, own certificate
-    superdoc-server: Docker · aspnet:11.0 chiseled · port 8080 · stateless
+    dyadox-server: Docker · aspnet:11.0 chiseled · port 8080 · stateless
     PostgreSQL [db]: 16 or later · run by the customer or bundled
     Backup [job]: pg_dump or the DB team's backup
     Monitoring [external]: Prometheus, Grafana, Loki
-    Reverse proxy -> superdoc-server: HTTP, SSE, WebSocket, X-Forwarded-*
-    superdoc-server -> PostgreSQL: Npgsql, TLS
+    Reverse proxy -> dyadox-server: HTTP, SSE, WebSocket, X-Forwarded-*
+    dyadox-server -> PostgreSQL: Npgsql, TLS
     Backup -> PostgreSQL: nightly
-    Monitoring -> superdoc-server: /metrics, /health/ready
+    Monitoring -> dyadox-server: /metrics, /health/ready
 
   Browser -> Reverse proxy: HTTPS
   CI runner -> Reverse proxy: HTTPS, publish
-  superdoc-server -> Identity provider: OIDC
+  dyadox-server -> Identity provider: OIDC
 </c4-container>

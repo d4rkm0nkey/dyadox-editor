@@ -1,11 +1,11 @@
 <sequence numbered="yes">
-  CI pipeline [external]: superdoc publish
+  CI pipeline [external]: dyadox publish
   PublishEndpoint: POST /api/v1/publish
   PackageReader
   SpaceDirectory: Spaces, Policies
   DbContentStore
   PostgreSQL [db]
-  OutboxWorker: LISTEN superdoc_outbox
+  OutboxWorker: LISTEN dyadox_outbox
 
   CI pipeline -> PublishEndpoint: manifest + package, Bearer sdp_…
   PublishEndpoint -> PostgreSQL: look up token hash, space of the token
@@ -13,11 +13,11 @@
   PublishEndpoint -> PostgreSQL: same source commit already there? → Unchanged
   PublishEndpoint -> PackageReader: read package in memory
   PackageReader -> PackageReader: paths, extensions, sizes, checksum, hashes
-  PublishEndpoint -> SpaceDirectory: check superdoc.yml
+  PublishEndpoint -> SpaceDirectory: check dyadox.yml
   PublishEndpoint -> DbContentStore: ReplaceAllAsync(files)
   note DbContentStore: one transaction, space row FOR UPDATE
   DbContentStore -> PostgreSQL: Blobs, Files, ChangeSet, revisions
-  DbContentStore -> PostgreSQL: apply superdoc.yml, Publication, Audit, Outbox
+  DbContentStore -> PostgreSQL: apply dyadox.yml, Publication, Audit, Outbox
   DbContentStore -> PostgreSQL: COMMIT, NOTIFY
   PublishEndpoint -> CI pipeline: 200 Published, URL
 

@@ -21,7 +21,7 @@ All jobs run in the same process as a `BackgroundService`. There is no scheduler
 | Job | Module | Interval | Task |
 |---|---|---|---|
 | `OutboxWorker` | Common | immediately via `LISTEN`, otherwise every 5 s | fetch open `OutboxEvents` (`FOR UPDATE SKIP LOCKED`) and dispatch them to the handlers: index (`Pages`, `Links`), SSE, license counting |
-| `CheckpointWorker` | Content | via `NOTIFY superdoc_live`, 3 s after the last step of a file, after 30 s at the latest, at startup | turn steps into blob, revision and `ContentChanged` |
+| `CheckpointWorker` | Content | via `NOTIFY dyadox_live`, 3 s after the last step of a file, after 30 s at the latest, at startup | turn steps into blob, revision and `ContentChanged` |
 | `PreviewCleanupJob` | Publishing | hourly | delete previews not published for 14 days |
 | `StaleSpaceJob` | Publishing | daily | mark repo spaces not published for 90 days (hint in the tree) |
 | `DraftStateJob` | Platform | every 10 min | query the status of open MRs, close merged and closed drafts |
@@ -29,4 +29,4 @@ All jobs run in the same process as a `BackgroundService`. There is no scheduler
 | `LicenseCheckJob` | Licensing | daily | check expiry, count active editors, warn admins |
 | `BlobCleanupJob` | Content | daily | delete unreferenced blobs, completed outbox entries older than 7 days and steps older than 24 h after the checkpoint |
 
-Each job catches its own errors, writes them to the log and to a metric (`superdoc_job_failures_total{job}`) and carries on at the next interval. A job must never end the process.
+Each job catches its own errors, writes them to the log and to a metric (`dyadox_job_failures_total{job}`) and carries on at the next interval. A job must never end the process.

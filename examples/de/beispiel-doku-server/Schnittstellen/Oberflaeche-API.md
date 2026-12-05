@@ -80,7 +80,7 @@ data: {"reason":"access-changed"}
 ```
 
 - `event` für Dateien heißt wie im POC (`add`, `change`, `unlink`, `addDir`, `unlinkDir`).
-- `own` ist `true`, wenn die Änderung aus derselben Browser-Sitzung kam (Kopf `X-SuperDoc-Client` beim Schreiben). Der POC rät das heute über ein Zeitfenster.
+- `own` ist `true`, wenn die Änderung aus derselben Browser-Sitzung kam (Kopf `X-Dyadox-Client` beim Schreiben). Der POC rät das heute über ein Zeitfenster.
 - Quelle ist der Outbox-Worker (`ContentChanged` u. a.), nicht der Schreibweg selbst. So kommen auch Änderungen aus einer zweiten Instanz an.
 - Jede Verbindung filtert mit `GetVisibleSpacesAsync`. Ändert sich `AccessVersion`, rechnet der Hub die Sichtbarkeit neu und schickt `nav`.
 - Keine Wiederholung verpasster Ereignisse. Nach einem Abbruch lädt die Oberfläche die Dateiliste neu.

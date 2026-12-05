@@ -10,7 +10,7 @@
   Person -> Draft: saves as in a server space
   Person -> Server: submit with title
   Server -> Server: compare draft with base, BlobHash
-  Server -> GitLab: POST commits, branch superdoc/k3x9, start_sha = source commit
+  Server -> GitLab: POST commits, branch dyadox/k3x9, start_sha = source commit
   note GitLab: paths prefixed with docsPath, author = person
   Server -> GitLab: POST merge_requests
   GitLab -> Server: MR !128

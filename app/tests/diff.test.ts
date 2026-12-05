@@ -1,4 +1,4 @@
-// superdoc diff (server/diff.ts): comparison without a browser, run with Git; images only if a Chromium is available.
+// dyadox diff (server/diff.ts): comparison without a browser, run with Git; images only if a Chromium is available.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -88,7 +88,7 @@ assert.deepEqual(lineDiff('a\nb\nb', 'b\nc\nb'), { added: ['c'], removed: ['a'] 
   put('docs/A.md', '# A\n\n<flow>\n  Start -> Prüfen\n  Prüfen -> Ende\n</flow>\n');
   put('docs/Neu.md', '# Neu\n\n<flow>\n  X -> Y\n</flow>\n');
   put('src/x.cs', '// anders\n');
-  const out = path.join(repo, 'docs', '.superdoc', 'diff');
+  const out = path.join(repo, 'docs', '.dyadox', 'diff');
   const exe = findRenderBrowser();
   const images = !!exe && fs.existsSync('dist/index.html');
   const r = await runDiff(path.join(repo, 'docs'), { commit, base: 'main', out, images, renderer: () => openRenderer(path.resolve('dist')) });

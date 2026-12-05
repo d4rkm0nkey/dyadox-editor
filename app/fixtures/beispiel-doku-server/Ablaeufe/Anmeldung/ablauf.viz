@@ -18,7 +18,7 @@
   IdentityModule -> PostgreSQL: Gruppen aus Claim abgleichen, Quelle Login
   note IdentityModule: deaktiviert? dann Anmeldung ablehnen
   IdentityModule -> Server: Claims auf sub, uid, Admin-Flag reduzieren
-  Server -> Browser: Set-Cookie __Host-superdoc, 302 returnUrl
+  Server -> Browser: Set-Cookie __Host-dyadox, 302 returnUrl
   Browser -> Server: GET /api/me mit Cookie
   Server -> Browser: 200 Person, Gruppen, Lizenzhinweis
 </sequence>

@@ -1,6 +1,6 @@
 // <page-list>: pages of a folder as a table, list or cards, columns from the front matter
 // (docs/23-entscheidungen.md, section 2). Pure functions without DOM and store: the view
-// (pageList.ts) and `superdoc check` pass the pages in.
+// (pageList.ts) and `dyadox check` pass the pages in.
 // Fixed column names are keywords (`number`, German alias `nummer` …, see core/i18n/keywords.ts);
 // headings, dates and the empty text follow the document language.
 import { readFrontmatter, asList, asText, isPageValue } from '../../core/frontmatter';
@@ -30,7 +30,7 @@ export interface PageListInput {
   backlinks?: (path: string) => number;
 }
 
-/** All accepted names of the fixed columns (canonical and aliases), e.g. for `superdoc check`. */
+/** All accepted names of the fixed columns (canonical and aliases), e.g. for `dyadox check`. */
 export const FIXED_COLUMNS: string[] = allKeywordForms('pageListColumn');
 /** keys that are never suggested as a column */
 const HIDDEN_KEYS = new Set(['format', 'order', 'template', 'covers', 'properties']);
@@ -59,7 +59,7 @@ export interface PageList {
   view: 'table' | 'list' | 'cards';
   empty: string;
   problems: string[];
-  /** all keys from the front matter of the pages found (for suggestions in `superdoc check`) */
+  /** all keys from the front matter of the pages found (for suggestions in `dyadox check`) */
   keys: string[];
   count: number;
 }

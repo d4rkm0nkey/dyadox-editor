@@ -188,7 +188,7 @@ function useExample(q: string) { input.value = q; send(); }
       </div>
       <div v-if="test.ok" class="ok">{{ test.ok }}</div>
       <div v-if="test.error" class="warn">{{ test.error }}</div>
-      <p class="hint">{{ t('ui.chatSettingsIn') }} <code>{{ conn.path || '~/.config/superdoc/ai.json' }}</code>{{ t('ui.chatSettingsNotInDocs') }}</p>
+      <p class="hint">{{ t('ui.chatSettingsIn') }} <code>{{ conn.path || '~/.config/dyadox/ai.json' }}</code>{{ t('ui.chatSettingsNotInDocs') }}</p>
     </section>
     <div v-else-if="conn.loaded" class="status" :title="conn.baseUrl">
       <template v-if="connected()"><span class="dot" /> {{ conn.model }}</template>

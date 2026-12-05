@@ -3,7 +3,7 @@
 // loadPrefs() runs once before the app starts (main.ts). After that all modules read synchronously with
 // getPref(); setPref() collects changes briefly and sends them to the server as a patch.
 //
-//   settings  deliberate settings, editable by hand (~/.config/superdoc/settings.json)
+//   settings  deliberate settings, editable by hand (~/.config/dyadox/settings.json)
 //   state     what the app remembers across projects (recently used commands, shown tips)
 //   project   what the app remembers per documentation folder (expanded folders, recently opened files)
 import { api } from './base';
@@ -124,11 +124,11 @@ const OLD: [lsKey: string, kind: PrefKind, key: string, convert: (v: string) => 
   ['sd-raw', 'settings', 'editor.mode', (v) => (v === '1' ? 'raw' : undefined)],
   ['sd-toolbar', 'settings', 'editor.toolbar', bool('1')],
   ['sd-page-width', 'settings', 'editor.pageWidth', (v) => v || undefined],
-  ['superdoc.ai.mode', 'settings', 'ai.changeMode', (v) => v || undefined],
+  ['dyadox.ai.mode', 'settings', 'ai.changeMode', (v) => v || undefined],
   ['sd-cmd-recent', 'state', 'commands.recent', list],
   ['sd-tips-shown', 'state', 'tips.shown', list],
   ['sd-src-open', 'state', 'sourcePane.open', notZero],
-  ['superdoc.ai.chatOpen', 'state', 'chat.open', bool('1')],
+  ['dyadox.ai.chatOpen', 'state', 'chat.open', bool('1')],
   ['sd-expanded', 'project', 'tree.expanded', json],
   ['sd-file-recent', 'project', 'files.recent', json],
 ];

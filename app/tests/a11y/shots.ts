@@ -32,7 +32,7 @@ h2 span { font-weight: 400; color: #555; font-size: 14px; margin-left: 8px; }
 .lbl { width: 80px; font-weight: 600; padding-top: 6px; }
 </style>
 <h1>Kontrast: vorher / nachher</h1>
-<p>Links die Seitenleiste („SuperDoc“, Suchfeld, Strg+K), rechts die Kopfleiste („Gespeichert“, Ansichtsknöpfe Lesen / Text). Maßstab 1,5×.</p>
+<p>Links die Seitenleiste („Dyadox“, Suchfeld, Strg+K), rechts die Kopfleiste („Gespeichert“, Ansichtsknöpfe Lesen / Text). Maßstab 1,5×.</p>
 <h2>Hell <span>faint #9a9fab → #696c74 (2,5 → 4,9 : 1) · muted #6b7080 → #676c7b (4,3 → 4,6 : 1)</span></h2>
 ${row('light-before', 'Vorher')}${row('light-after', 'Nachher')}
 <h2>Dunkel <span>faint #5f6572 → #818590 (2,9 → 4,6 : 1)</span></h2>

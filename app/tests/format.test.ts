@@ -1,6 +1,6 @@
 // Format 1 fixed (FORMAT.md): every later version must read the sample docs fixtures/format-1 without errors and
 // in the same way. Checked are
-//   1. superdoc check: no findings, not even warnings
+//   1. dyadox check: no findings, not even warnings
 //   2. the "reading": which components with which attributes are where, what the shorthand yields (elements,
 //      connections, groups, parts), code blocks, images, front matter. Expected state: tests/format-1.lesart.json.
 //      If it differs, the meaning of existing files has changed – that is a format break.

@@ -1,4 +1,4 @@
-// `superdoc convert [folder|file] [--write] [--json]`: Mermaid blocks → SuperDoc diagrams (src/core/mermaid.ts).
+// `dyadox convert [folder|file] [--write] [--json]`: Mermaid blocks → Dyadox diagrams (src/core/mermaid.ts).
 // Without --write only shows what would change. Concept: docs/27-mermaid.md.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,7 @@ export interface ConvertItem {
   line: number;
   /** Mermaid type as written */
   type: string;
-  /** SuperDoc type, if there is one */
+  /** Dyadox type, if there is one */
   tag?: string;
   converted: boolean;
   /** Why not: no converter yet, type missing in the docs, unknown Mermaid type */

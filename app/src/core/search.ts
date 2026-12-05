@@ -1,5 +1,5 @@
 // Full-text search (core): splits pages into sections (per heading) and ranks them with BM25.
-// Used by the palette (Ctrl+K), the AI assistant and later by `superdoc check`.
+// Used by the palette (Ctrl+K), the AI assistant and later by `dyadox check`.
 // Purely functional (without store), so that it can be tested without a browser. The connection to the store
 // (updating the index, knowing diagram types) is in liveSearch.ts.
 //

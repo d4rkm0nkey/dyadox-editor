@@ -1,6 +1,6 @@
-// `superdoc new <template> "Title"`: new page from templates/<template>.md (docs/23-entscheidungen.md, section 1).
-// `superdoc adr import <folder>`: take over ADRs in the style of adr-tools (section 8).
-// `superdoc check --fix`: set the status of superseded pages (section 6).
+// `dyadox new <template> "Title"`: new page from templates/<template>.md (docs/23-entscheidungen.md, section 1).
+// `dyadox adr import <folder>`: take over ADRs in the style of adr-tools (section 8).
+// `dyadox check --fix`: set the status of superseded pages (section 6).
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';

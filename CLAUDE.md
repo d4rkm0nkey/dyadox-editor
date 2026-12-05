@@ -1,10 +1,10 @@
-# SuperDoc – Hinweise für Claude
+# Dyadox – Hinweise für Claude
 
 ## Markdown schreiben
 
 - **Keine harten Zeilenumbrüche im Fließtext.** Jeder Absatz, jeder Listenpunkt und jedes Zitat steht in genau einer Zeile, egal wie lang. Der Umbruch passiert durch die Seitenbreite im Editor, nicht durch ein Zeichen im Text. Nicht nach etwa 80 oder 100 Zeichen umbrechen, auch wenn ältere Dateien so aussehen.
 - Zeilenweise bleiben, was zeilenweise gemeint ist: Codeblöcke, Tabellen, Diagramm-Kurzschreibweise in Komponenten-Tags (`<flow>`, `<c4-context>` …), YAML und Listen.
-- Nach jeder Änderung an einer Doku `node app/dist-cli/superdoc.mjs check <ordner>` ausführen (oder `superdoc check`, wenn verlinkt). Die Warnung „Zeilenumbruch mitten im Satz“ zeigt vergessene Umbrüche.
+- Nach jeder Änderung an einer Doku `node app/dist-cli/dyadox.mjs check <ordner>` ausführen (oder `dyadox check`, wenn verlinkt). Die Warnung „Zeilenumbruch mitten im Satz“ zeigt vergessene Umbrüche.
 
 ## Code schreiben
 

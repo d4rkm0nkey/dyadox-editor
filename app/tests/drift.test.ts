@@ -1,4 +1,4 @@
-// superdoc drift (server/drift.ts): mapping code → page, line ranges, run with Git
+// dyadox drift (server/drift.ts): mapping code → page, line ranges, run with Git
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';

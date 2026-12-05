@@ -1,4 +1,4 @@
-// `superdoc check --changed`: only check what an MR touches. Changed .md/.viz files and all pages that refer to
+// `dyadox check --changed`: only check what an MR touches. Changed .md/.viz files and all pages that refer to
 // a changed, moved or deleted file (also embedded code outside the docs).
 // If a diagram type in components/ changes, everything is checked, because every page may use it.
 import { execFileSync } from 'node:child_process';

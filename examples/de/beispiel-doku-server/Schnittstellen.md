@@ -23,7 +23,7 @@ Der Server hat vier Gruppen von Endpunkten. Alle stehen in der OpenAPI-Beschreib
 | Idempotenz | `PUT` und `DELETE` sind idempotent. `POST /api/v1/publish` erkennt doppelte Uploads am Quell-Commit. |
 | Versionierung | `/api/v1/` für die öffentliche API. Die Oberflächen-API ist intern und ändert sich mit der Oberfläche. |
 | Rate Limits | Suche 10/s je Person, Veröffentlichen 30/min je Token, Anmeldung 10/min je IP. Antwort 429 mit `Retry-After`. |
-| CSRF | Cookie-Anfragen mit `POST/PUT/PATCH/DELETE` brauchen den Kopf `X-SuperDoc: 1`. Bearer-Anfragen nicht. |
+| CSRF | Cookie-Anfragen mit `POST/PUT/PATCH/DELETE` brauchen den Kopf `X-Dyadox: 1`. Bearer-Anfragen nicht. |
 
 ## Fehler
 
@@ -31,7 +31,7 @@ Alle Fehler sind **ProblemDetails** (RFC 9457) mit einem festen `type`, den die 
 
 ```json
 {
-  "type": "https://superdoc.dev/problems/edit-conflict",
+  "type": "https://dyadox.dev/problems/edit-conflict",
   "title": "Die Seite wurde inzwischen geändert.",
   "status": 409,
   "detail": "Cem Yılmaz hat Architektur.md um 10:42 gespeichert.",
@@ -59,7 +59,7 @@ Alle Fehler sind **ProblemDetails** (RFC 9457) mit einem festen `type`, den die 
 
 | Art | Kopf | Erkennt man an | Für |
 |---|---|---|---|
-| Cookie | `Cookie: __Host-superdoc=…` | Cookie vorhanden | Browser |
+| Cookie | `Cookie: __Host-dyadox=…` | Cookie vorhanden | Browser |
 | OIDC-Access-Token | `Authorization: Bearer eyJ…` | JWT, Aussteller = konfigurierter IdP | Skripte mit Firmen-Login, Terraform |
 | API-Token | `Authorization: Bearer sda_…` | Präfix `sda_` | Automatisierung im Namen einer Person |
 | Veröffentlichungs-Token | `Authorization: Bearer sdp_…` | Präfix `sdp_` | CI: nur Veröffentlichen für einen Space |

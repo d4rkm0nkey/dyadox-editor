@@ -42,7 +42,7 @@ Fahr mit der Maus über eine Darstellung:
 
 ## Positionen brauchen eine eigene Datei
 
-Positionen stehen in `layout.json` neben einer `.viz`-Datei. Verschiebst du zum ersten Mal etwas in einer Darstellung, die direkt im Text steht (wie das Diagramm oben), fragt SuperDoc: **In eigene Datei auslagern?** Mit **Auslagern** wandert die Darstellung in den Ordner der Seite, im Text bleibt nur `![Titel](Seite/name.viz)` stehen. Danach werden Positionen gespeichert.
+Positionen stehen in `layout.json` neben einer `.viz`-Datei. Verschiebst du zum ersten Mal etwas in einer Darstellung, die direkt im Text steht (wie das Diagramm oben), fragt Dyadox: **In eigene Datei auslagern?** Mit **Auslagern** wandert die Darstellung in den Ordner der Seite, im Text bleibt nur `![Titel](Seite/name.viz)` stehen. Danach werden Positionen gespeichert.
 
 <card title="Probier's aus" tone="erfolg">
 Zieh im Diagramm oben einen Kasten woanders hin und bestätige das Auslagern. Danach hat diese Seite im Baum einen Ordner mit der neuen Datei (<kbd>.</kbd> im Baum blendet sie ein).

@@ -1,6 +1,6 @@
 // <page-list>: draws the page list (computed in model.ts). Built-in behavior, available through
 // a description with `extends: page-list` in components/ (src/plugins/examples/layout/page-list.plugin.yaml).
-// No DOM and no store on import: `superdoc check` loads this file via plugins/behaviors.ts.
+// No DOM and no store on import: `dyadox check` loads this file via plugins/behaviors.ts.
 import { registerPlugin, type PluginCtx, type PluginDef } from '../../core/registry';
 import { t, translate } from '../../core/i18n';
 import { docLang } from '../../core/i18n/docLang';

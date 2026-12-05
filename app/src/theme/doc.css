@@ -41,7 +41,7 @@ hr { border: 0; border-top: 1px solid var(--doc-border); margin: 2em 0; }
   background: color-mix(in srgb, var(--doc-danger) 6%, var(--doc-bg)); border-radius: var(--doc-radius); padding: 10px 12px; margin: 4px 0; }
 .sd-unknown { background: var(--doc-warning-bg); color: var(--doc-text);
   border-radius: var(--doc-radius); padding: 10px 14px; font: 12.5px/1.45 var(--doc-font); margin: 4px 0; }
-/* Mermaid block shown as a SuperDoc diagram (core/mermaid.ts) */
+/* Mermaid block shown as a Dyadox diagram (core/mermaid.ts) */
 .sd-mermaid-note { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--doc-muted);
   font: 12.5px/1.45 var(--doc-font); margin: 2px 0 8px; }
 .sd-mermaid-note span { flex: 1 1 280px; }

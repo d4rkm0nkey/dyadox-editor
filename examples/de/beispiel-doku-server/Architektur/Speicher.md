@@ -39,7 +39,7 @@ Der erste Entwurf hatte drei Speicher: Ordner mit dem aktuellen Stand, ein Git-R
 | führendes `/` | `/x` | `x` |
 | Laufwerke, `:` | `C:/x` | 400 |
 | Steuerzeichen, `\0` | | 400 |
-| versteckte Teile (`.git`, `.superdoc`) | `.git/config` | 400 |
+| versteckte Teile (`.git`, `.dyadox`) | `.git/config` | 400 |
 | Länge | > 400 Zeichen oder > 32 Ebenen | 400 |
 | Unicode | wird nach NFC normalisiert | `Ü` als ein Zeichen, egal woher |
 
@@ -106,7 +106,7 @@ Ergebnis: Ana und Cem schreiben 40 Minuten gemeinsam an drei Seiten. Daraus ents
 
 | | Vorschau (M8) | Entwurf (M9) |
 |---|---|---|
-| entsteht durch | `superdoc publish` aus einer MR-Pipeline (`--preview mr-42`) | Person klickt „Bearbeiten“ in einem Repo-Space |
+| entsteht durch | `dyadox publish` aus einer MR-Pipeline (`--preview mr-42`) | Person klickt „Bearbeiten“ in einem Repo-Space |
 | Slug | `retoure-api~mr-42` | `retoure-api~edit-<kurz-id>` |
 | Anlegen | wie Veröffentlichen | `INSERT INTO Files SELECT … FROM Files WHERE SpaceId = @base`. Kopiert nur Zeilen, keine Inhalte. |
 | Rechte | wie der Basis-Space | wie der Basis-Space, schreiben nur der Besitzer |

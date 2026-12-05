@@ -18,7 +18,7 @@
   IdentityModule -> PostgreSQL: sync groups from claim, source Login
   note IdentityModule: deactivated? then reject sign-in
   IdentityModule -> Server: reduce claims to sub, uid, admin flag
-  Server -> Browser: Set-Cookie __Host-superdoc, 302 returnUrl
+  Server -> Browser: Set-Cookie __Host-dyadox, 302 returnUrl
   Browser -> Server: GET /api/me with cookie
   Server -> Browser: 200 person, groups, license notice
 </sequence>

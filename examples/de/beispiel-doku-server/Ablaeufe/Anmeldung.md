@@ -8,7 +8,7 @@ Anmeldung über den Firmen-Login per **OIDC Authorization Code Flow mit PKCE**. 
 
 | Einstellung | Wert | Warum |
 |---|---|---|
-| Cookie-Name | `__Host-superdoc` | `__Host-` erzwingt `Secure`, `Path=/`, keine Domain |
+| Cookie-Name | `__Host-dyadox` | `__Host-` erzwingt `Secure`, `Path=/`, keine Domain |
 | `SameSite` | `Lax` | Links aus Slack/Mail funktionieren, Schreib-Anfragen von fremden Seiten nicht |
 | Laufzeit | 8 h gleitend, höchstens 7 Tage | Arbeitstag ohne neue Anmeldung |
 | `SaveTokens` | `false` (M7), `true` erst wenn Tokens gebraucht werden | so wenig Geheimnisse im Cookie wie möglich |
@@ -23,7 +23,7 @@ Anmeldung über den Firmen-Login per **OIDC Authorization Code Flow mit PKCE**. 
 - `Oidc:GroupsClaim` (Voreinstellung `groups`) nennt den Claim. Entra ID liefert IDs statt Namen, daher gibt es `Oidc:GroupNameMap` oder die Empfehlung, den Claim im IdP auf Namen umzustellen.
 - Bei jeder Anmeldung: Gruppen im Claim, die es nicht gibt, werden angelegt (Quelle `Login`). Mitgliedschaften mit Quelle `Login`, die nicht mehr im Claim stehen, werden entfernt.
 - Gruppen aus SCIM und API fasst dieser Abgleich nicht an.
-- `Oidc:AdminGroup` (z. B. `superdoc-admins`) setzt `IsSystemAdmin` bei jeder Anmeldung. Der **erste** Systemadmin entsteht so oder über `SUPERDOC__Bootstrap__AdminEmail`.
+- `Oidc:AdminGroup` (z. B. `dyadox-admins`) setzt `IsSystemAdmin` bei jeder Anmeldung. Der **erste** Systemadmin entsteht so oder über `DYADOX__Bootstrap__AdminEmail`.
 
 ## Skripte und Automatisierung
 

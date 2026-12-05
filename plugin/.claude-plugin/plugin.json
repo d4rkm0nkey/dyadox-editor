@@ -1,9 +1,9 @@
 {
-  "name": "superdoc",
+  "name": "dyadox",
   "version": "0.1.0",
-  "description": "SuperDoc-Doku richtig schreiben: Anleitung, Prüfung nach jeder Änderung und Befehle für Einrichten, neue Diagrammtypen und Doku aus Code",
+  "description": "Dyadox-Doku richtig schreiben: Anleitung, Prüfung nach jeder Änderung und Befehle für Einrichten, neue Diagrammtypen und Doku aus Code",
   "author": {
-    "name": "SuperDoc"
+    "name": "Dyadox"
   },
   "keywords": [
     "documentation",

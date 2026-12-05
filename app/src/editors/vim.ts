@@ -44,7 +44,7 @@ export function vimIdleNormal(view: EditorView): boolean {
 
 // --- Clipboard -------------------------------------------------------------------------------
 
-/** What SuperDoc last wrote to the clipboard; by this `p` recognizes foreign content. */
+/** What Dyadox last wrote to the clipboard; by this `p` recognizes foreign content. */
 let lastWritten: string | null = null;
 
 function writeClipboard(text: string) {

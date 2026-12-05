@@ -62,7 +62,7 @@ export interface PluginDef {
   useWhen?: string;
   render(ctx: PluginCtx): void | Promise<void>;
   /**
-   * Checks the shorthand without drawing (also in Node, for `superdoc check`).
+   * Checks the shorthand without drawing (also in Node, for `dyadox check`).
    * `line` counts from 0 in `raw` (line 0 = rest of the line with the opening tag).
    */
   validate?(raw: string, attrs: Record<string, string>): { line: number; message: string }[];

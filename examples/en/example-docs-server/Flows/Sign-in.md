@@ -8,7 +8,7 @@ Sign-in via the company login using the **OIDC authorization code flow with PKCE
 
 | Setting | Value | Why |
 |---|---|---|
-| Cookie name | `__Host-superdoc` | `__Host-` enforces `Secure`, `Path=/`, no domain |
+| Cookie name | `__Host-dyadox` | `__Host-` enforces `Secure`, `Path=/`, no domain |
 | `SameSite` | `Lax` | links from Slack/mail work, write requests from other sites don't |
 | Lifetime | 8 h sliding, at most 7 days | a working day without signing in again |
 | `SaveTokens` | `false` (M7), `true` only once tokens are needed | as few secrets in the cookie as possible |
@@ -23,7 +23,7 @@ Sign-in via the company login using the **OIDC authorization code flow with PKCE
 - `Oidc:GroupsClaim` (default `groups`) names the claim. Entra ID delivers IDs instead of names, hence `Oidc:GroupNameMap`, or the recommendation to switch the claim to names in the IdP.
 - On every sign-in: groups in the claim that don't exist are created (source `Login`). Memberships with source `Login` that are no longer in the claim are removed.
 - This sync does not touch groups from SCIM and the API.
-- `Oidc:AdminGroup` (e.g. `superdoc-admins`) sets `IsSystemAdmin` on every sign-in. The **first** system admin comes into being this way or via `SUPERDOC__Bootstrap__AdminEmail`.
+- `Oidc:AdminGroup` (e.g. `dyadox-admins`) sets `IsSystemAdmin` on every sign-in. The **first** system admin comes into being this way or via `DYADOX__Bootstrap__AdminEmail`.
 
 ## Scripts and automation
 

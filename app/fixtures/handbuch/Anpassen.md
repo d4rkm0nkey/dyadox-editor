@@ -24,7 +24,7 @@ Dieses Handbuch hat ein eigenes `theme.css`. Darin stehen nur die Werte, die vom
 Wichtige Variablen: `--doc-primary`, `--doc-system`, `--doc-person`, `--doc-external`, `--doc-success`, `--doc-warning`, `--doc-danger`, `--doc-bg`, `--doc-surface`, `--doc-text`, `--doc-muted`, `--doc-border`, `--doc-font`, `--doc-font-mono`, `--doc-radius`, `--doc-node-radius`, `--doc-series-1` … `--doc-series-4`.
 
 <card title="Probier's aus" tone="erfolg">
-Öffne <code>theme.css</code> im Doku-Ordner mit einem Texteditor und setz <code>--doc-primary</code> auf <code>#c2410c</code>. SuperDoc übernimmt die Farbe sofort, ohne Neuladen.
+Öffne <code>theme.css</code> im Doku-Ordner mit einem Texteditor und setz <code>--doc-primary</code> auf <code>#c2410c</code>. Dyadox übernimmt die Farbe sofort, ohne Neuladen.
 </card>
 
 ## Einen vorhandenen Typ ändern

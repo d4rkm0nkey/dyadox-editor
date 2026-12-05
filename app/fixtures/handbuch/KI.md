@@ -1,6 +1,6 @@
 # KI
 
-SuperDoc bringt **keine eigene KI** mit. Du schließt deine eigene an, lokal oder beim Anbieter deiner Wahl. Die Doku verlässt deinen Rechner nur, wenn du das selbst so einstellst.
+Dyadox bringt **keine eigene KI** mit. Du schließt deine eigene an, lokal oder beim Anbieter deiner Wahl. Die Doku verlässt deinen Rechner nur, wenn du das selbst so einstellst.
 
 ## Anbinden
 
@@ -16,7 +16,7 @@ SuperDoc bringt **keine eigene KI** mit. Du schließt deine eigene an, lokal ode
 
 3. **Verbindung testen** prüft sie und listet die Modelle.
 
-Die Verbindung liegt in `~/.config/superdoc/ai.json`, also **nicht** im Doku-Ordner. So landet der Schlüssel nie mit Git im Repository. Der Browser bekommt den Schlüssel nie zu sehen.
+Die Verbindung liegt in `~/.config/dyadox/ai.json`, also **nicht** im Doku-Ordner. So landet der Schlüssel nie mit Git im Repository. Der Browser bekommt den Schlüssel nie zu sehen.
 
 ## Was die KI kann
 

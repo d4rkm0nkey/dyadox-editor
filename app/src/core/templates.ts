@@ -8,7 +8,7 @@
 //   Filters: |slug (for file names) |number (without leading zeros) |lower (lower case) |upper (upper case)
 // The German forms ({{titel}}, {{nummer}}, {{datum}}, {{autor}}, |zahl, |klein, |gross) work the same way.
 //
-// Pure functions without store: the app (ui/TemplateDialog.vue), `superdoc new` and `superdoc check` use them.
+// Pure functions without store: the app (ui/TemplateDialog.vue), `dyadox new` and `dyadox check` use them.
 import { readFrontmatter, removeFrontmatterKey, asText, frontmatterRange } from './frontmatter';
 import { headingSlug } from './linkCheck';
 import { basename, dirname, ext, join, normalize, stem } from './paths';
@@ -24,7 +24,7 @@ export function isTemplateFile(path: string): boolean {
 }
 
 export interface PageTemplate {
-  /** Name of the template = file name without .md (for `superdoc new <name>`) */
+  /** Name of the template = file name without .md (for `dyadox new <name>`) */
   name: string;
   file: string;
   title: string;
@@ -34,7 +34,7 @@ export interface PageTemplate {
   /** pattern for the file name without .md */
   pattern: string;
   digits: number;
-  /** Does the pattern contain {{number}}? Then numbers in the target folder are unique (superdoc check). */
+  /** Does the pattern contain {{number}}? Then numbers in the target folder are unique (dyadox check). */
   numbered: boolean;
   /** text of the new page before filling in (without `template:`) */
   body: string;
@@ -141,7 +141,7 @@ export function fillPlaceholders(text: string, v: TemplateVars): string {
   });
 }
 
-/** Placeholders still in the text (for superdoc check), with position and canonical name. */
+/** Placeholders still in the text (for dyadox check), with position and canonical name. */
 export function leftoverPlaceholders(text: string): { index: number; text: string; name: Placeholder }[] {
   const out: { index: number; text: string; name: Placeholder }[] = [];
   const re = placeholderRegExp();

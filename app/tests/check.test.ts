@@ -1,4 +1,4 @@
-// superdoc check, components part (server/checkComponents.ts)
+// dyadox check, components part (server/checkComponents.ts)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -132,7 +132,7 @@ const base = {
   assert.equal(gl[0].location.path, 'docs/A.md');
   assert.equal(gl[0].location.lines.begin, 1);
   assert.equal(gl[0].severity, 'major');
-  assert.equal(gl[0].check_name, 'superdoc/unknown-component');
+  assert.equal(gl[0].check_name, 'dyadox/unknown-component');
   assert.match(gl[0].description, /meintest du <flow>/);
   assert.notEqual(gl[0].fingerprint, gl[1].fingerprint);
   const sarif = JSON.parse(formatSarif(r, 'docs', '0.1.0'));
@@ -141,7 +141,7 @@ const base = {
   const junit = formatJunit(r, '');
   assert.match(junit, /failures="1"/);
   assert.match(junit, /&lt;flwo&gt;/);
-  assert.match(formatJunit(doc({ 'A.md': '# A\n' }), ''), /<testcase classname="superdoc.check" name="1 Dateien"\/>/);
+  assert.match(formatJunit(doc({ 'A.md': '# A\n' }), ''), /<testcase classname="dyadox.check" name="1 Dateien"\/>/);
   // English UI: messages and summary in English, codes unchanged
   setLocale('en');
   const en = doc({ ...base, 'A.md': '<flwo></flwo>\n\n<kpi status="x"></kpi>\n' });
@@ -198,27 +198,27 @@ const base = {
   assert.ok(!runCheck(root, ['A.md']).issues.some((i) => i.code === 'agents-stale'));
 }
 
-// AGENTS.md in the document language: superdoc.yaml, otherwise detected from the pages, otherwise English
+// AGENTS.md in the document language: dyadox.yaml, otherwise detected from the pages, otherwise English
 {
   const root = dir({ ...base });
   assert.equal(projectDocLang(root), 'en');
   fs.writeFileSync(path.join(root, 'A.md'), '# A\n\nDas ist eine Seite, die auf Deutsch geschrieben ist und die man als deutsch erkennen kann.\n'); // i18n-ok
   assert.equal(projectDocLang(root), 'de');
-  fs.writeFileSync(path.join(root, 'superdoc.yaml'), 'lang: en\n');
+  fs.writeFileSync(path.join(root, 'dyadox.yaml'), 'lang: en\n');
   assert.equal(projectDocLang(root), 'en');
   setDocLang('en');
   // types are read in the document language (typesInLang), independent of the UI language of the test
   const w = writeAgents(root, readTypes);
   assert.ok(w.created);
   const text = fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8');
-  assert.ok(text.startsWith('# Docs with SuperDoc\n'));
+  assert.ok(text.startsWith('# Docs with Dyadox\n'));
   assert.ok(text.includes(beginMarker('en')) && text.includes('## Rules') && text.includes('## Components'));
   // the shared graph syntax follows the document language, not the UI language (German here)
   assert.ok(text.includes('`Group: ⏎ A -> B` Group (indented)'), text);
   assert.ok(!text.includes('Gruppe (eingerückt)'));
   // the generated part of a German AGENTS.md is recognized and replaced
   const de = mergeAgents(null, generateSection(typesInLang(root, readTypes, 'de'), [], 'de'), 'de');
-  assert.ok(de.startsWith('# Doku mit SuperDoc\n')); // i18n-ok
+  assert.ok(de.startsWith('# Doku mit Dyadox\n')); // i18n-ok
   assert.ok(mergeAgents(de, generateSection(readTypes(root), [], 'en'), 'en').includes('## Rules'));
   setDocLang('de');
 }

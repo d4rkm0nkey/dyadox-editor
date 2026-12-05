@@ -23,7 +23,7 @@ The server has four groups of endpoints. All of them are in the OpenAPI descript
 | Idempotency | `PUT` and `DELETE` are idempotent. `POST /api/v1/publish` detects duplicate uploads by the source commit. |
 | Versioning | `/api/v1/` for the public API. The UI API is internal and changes with the UI. |
 | Rate limits | search 10/s per person, publishing 30/min per token, sign-in 10/min per IP. Response 429 with `Retry-After`. |
-| CSRF | cookie requests with `POST/PUT/PATCH/DELETE` need the header `X-SuperDoc: 1`. Bearer requests don't. |
+| CSRF | cookie requests with `POST/PUT/PATCH/DELETE` need the header `X-Dyadox: 1`. Bearer requests don't. |
 
 ## Errors
 
@@ -31,7 +31,7 @@ All errors are **ProblemDetails** (RFC 9457) with a fixed `type` that the UI eva
 
 ```json
 {
-  "type": "https://superdoc.dev/problems/edit-conflict",
+  "type": "https://dyadox.dev/problems/edit-conflict",
   "title": "The page has been changed in the meantime.",
   "status": 409,
   "detail": "Cem Yılmaz saved Architecture.md at 10:42.",
@@ -59,7 +59,7 @@ All errors are **ProblemDetails** (RFC 9457) with a fixed `type` that the UI eva
 
 | Method | Header | Recognized by | For |
 |---|---|---|---|
-| Cookie | `Cookie: __Host-superdoc=…` | cookie present | browser |
+| Cookie | `Cookie: __Host-dyadox=…` | cookie present | browser |
 | OIDC access token | `Authorization: Bearer eyJ…` | JWT, issuer = configured IdP | scripts with company login, Terraform |
 | API token | `Authorization: Bearer sda_…` | prefix `sda_` | automation on behalf of a person |
 | Publishing token | `Authorization: Bearer sdp_…` | prefix `sdp_` | CI: only publishing for one space |

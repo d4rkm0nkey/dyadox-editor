@@ -1,4 +1,4 @@
-// superdoc render (server/render.ts, src/renderMode.ts). The part without a browser always runs; the real
+// dyadox render (server/render.ts, src/renderMode.ts). The part without a browser always runs; the real
 // run only if a Chromium is found and the frontend is built (npm run build), otherwise skipped.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -12,12 +12,12 @@ import { setLocale } from '../src/core/i18n/index';
 setLocale('de');
 
 // Default path for the image
-assert.equal(defaultPng('/d', { file: 'A/b.viz' }), path.join('/d', '.superdoc', 'render', 'A/b.viz.png'));
-assert.equal(defaultPng('/d', { file: 'A.md', block: 2, theme: 'dark' }), path.join('/d', '.superdoc', 'render', 'A.md-block2-dark.png'));
+assert.equal(defaultPng('/d', { file: 'A/b.viz' }), path.join('/d', '.dyadox', 'render', 'A/b.viz.png'));
+assert.equal(defaultPng('/d', { file: 'A.md', block: 2, theme: 'dark' }), path.join('/d', '.dyadox', 'render', 'A.md-block2-dark.png'));
 
 // Text output
-const base: RenderResult = { file: 'A.md', png: '/d/.superdoc/render/A.md.png', width: 948, height: 400, blocks: 1, findings: [], errors: [], pending: [], broken: [] };
-assert.match(formatRender(base, '/d'), /^\.superdoc\/render\/A\.md\.png {2}\(948 × 400 px, 1 Darstellung\)\n {2}keine Befunde\n$/);
+const base: RenderResult = { file: 'A.md', png: '/d/.dyadox/render/A.md.png', width: 948, height: 400, blocks: 1, findings: [], errors: [], pending: [], broken: [] };
+assert.match(formatRender(base, '/d'), /^\.dyadox\/render\/A\.md\.png {2}\(948 × 400 px, 1 Darstellung\)\n {2}keine Befunde\n$/);
 const bad = formatRender({ ...base, blocks: 2, errors: ['Unbekannt'], findings: [{ kind: 'overlap', block: 1, message: '„A“ und „B“ überlappen sich um 20 px' }] }, '/d');
 assert.match(bad, /2 Darstellungen/);
 assert.match(bad, /Fehler {8}Unbekannt/);
@@ -27,7 +27,7 @@ assert.match(formatRender(base, '/d'), /\(948 × 400 px, 1 diagram\)\n {2}no fin
 assert.match(formatRender({ ...base, blocks: 2, errors: ['Unknown'] }, '/d'), /2 diagrams\)\n {2}Error {9}Unknown/);
 setLocale('de');
 // A far away path is shown absolute
-assert.ok(formatRender(base, '/x/y/z').startsWith('/d/.superdoc/render/A.md.png'));
+assert.ok(formatRender(base, '/x/y/z').startsWith('/d/.dyadox/render/A.md.png'));
 
 const dist = path.resolve('dist');
 const exe = findRenderBrowser();

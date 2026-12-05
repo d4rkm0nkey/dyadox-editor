@@ -1,5 +1,5 @@
 // When is rendered content completely drawn? Diagrams compute their layout asynchronously (ELK),
-// <sd-viz> and <code-file> load files, images load. Print, PDF and later `superdoc render`
+// <sd-viz> and <code-file> load files, images load. Print, PDF and later `dyadox render`
 // have to wait for that (docs/20-wiki-luecken.md, section 4).
 //
 // Elements register and unregister work with `beginRender(el)` / `endRender(el)` (counter: redrawing during

@@ -9,7 +9,7 @@ direction: lr
 # Die Zahl am Anfang einer Beschriftung ist die Nummer des Satzes und wird als Kreis gezeichnet.
 # Nur die Tätigkeit (der Pfeil, der von einem Akteur ausgeht) hat eine Nummer. Der Pfeil, der von
 # einem Arbeitsobjekt ausgeht, setzt denselben Satz fort. Das sagt `continue`: Verbindest du im Editor
-# von einem Arbeitsobjekt aus, schlägt SuperDoc keine neue Nummer vor.
+# von einem Arbeitsobjekt aus, schlägt Dyadox keine neue Nummer vor.
 # Jedes Arbeitsobjekt steht einmal je Satz. Ein zweites mit gleichem Namen bekommt einen Schlüssel:
 #   buch2 = Buch [ding]
 numbered:

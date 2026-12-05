@@ -1,17 +1,17 @@
-// Mermaid → SuperDoc (concept: docs/27-mermaid.md).
+// Mermaid → Dyadox (concept: docs/27-mermaid.md).
 //
-// SuperDoc does not ship Mermaid. Mermaid blocks are read with our own parser and turned into the shorthand
-// of a SuperDoc diagram type, so that they follow the theme and the checks. The same conversion serves
-// three places: the app shows a ```mermaid block as the converted diagram (read-only), `superdoc check`
-// warns about it, and `superdoc convert` / the MCP tool `convert_mermaid` write the converted diagram into
+// Dyadox does not ship Mermaid. Mermaid blocks are read with our own parser and turned into the shorthand
+// of a Dyadox diagram type, so that they follow the theme and the checks. The same conversion serves
+// three places: the app shows a ```mermaid block as the converted diagram (read-only), `dyadox check`
+// warns about it, and `dyadox convert` / the MCP tool `convert_mermaid` write the converted diagram into
 // the file.
 //
 // Supported so far: flowchart / graph → flow. Other Mermaid types are recognized (MERMAID_TYPES) so that the
-// check can name the matching SuperDoc type; they stay code blocks until a converter exists.
+// check can name the matching Dyadox type; they stay code blocks until a converter exists.
 //
 // Purely functional (no DOM, no store): runs in the app, in the CLI and in tests.
 
-/** Mermaid diagram type (first word) → matching SuperDoc type. */
+/** Mermaid diagram type (first word) → matching Dyadox type. */
 export const MERMAID_TYPES: Record<string, string> = {
   flowchart: 'flow',
   graph: 'flow',
@@ -35,10 +35,10 @@ export type Dropped =
 
 export interface Converted {
   ok: true;
-  /** SuperDoc type, e.g. "flow" */
+  /** Dyadox type, e.g. "flow" */
   tag: string;
   attrs: Record<string, string>;
-  /** Shorthand of the SuperDoc type */
+  /** Shorthand of the Dyadox type */
   body: string;
   /** Left out, with the line in the Mermaid code (1-based), each kind once per line */
   dropped: { kind: Dropped; line: number }[];
@@ -47,7 +47,7 @@ export interface NotConverted {
   ok: false;
   /** Mermaid type as written (first word), '' if empty */
   type: string;
-  /** Matching SuperDoc type, if there is one */
+  /** Matching Dyadox type, if there is one */
   target?: string;
   reason: 'empty' | 'unsupported' | 'unknown';
 }

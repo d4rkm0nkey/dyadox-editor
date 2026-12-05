@@ -1,5 +1,5 @@
 // Collapsible sections (<details>): transparent in the scanner (core/scan.ts readDetails), checks for
-// `superdoc check` (core/detailsCheck.ts) and line breaks in the content (core/hardWraps.ts).
+// `dyadox check` (core/detailsCheck.ts) and line breaks in the content (core/hardWraps.ts).
 import assert from 'node:assert/strict';
 import { segment, readDetails } from '../src/core/scan';
 import { detailsIssues } from '../src/core/detailsCheck';

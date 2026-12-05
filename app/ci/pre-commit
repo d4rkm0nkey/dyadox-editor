@@ -2,12 +2,12 @@
 # Git hook: checks the docs before every commit, only what changed compared to the last commit.
 # Set up:  cp ci/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
 # Skip:    git commit --no-verify
-DOCS="${SUPERDOC_DOCS:-docs}"
+DOCS="${DYADOX_DOCS:-docs}"
 [ -d "$DOCS" ] || exit 0
-command -v superdoc >/dev/null 2>&1 || { echo "superdoc not found – docs check skipped"; exit 0; }
-superdoc check "$DOCS" --changed --base HEAD || {
+command -v dyadox >/dev/null 2>&1 || { echo "dyadox not found – docs check skipped"; exit 0; }
+dyadox check "$DOCS" --changed --base HEAD || {
   echo
   echo "The docs have errors (see above). Fix them or skip with --no-verify."
   exit 1
 }
-if [ -f "$DOCS/AGENTS.md" ]; then superdoc docs "$DOCS" --check >/dev/null || echo "Note: $DOCS/AGENTS.md is outdated – run superdoc docs."; fi
+if [ -f "$DOCS/AGENTS.md" ]; then dyadox docs "$DOCS" --check >/dev/null || echo "Note: $DOCS/AGENTS.md is outdated – run dyadox docs."; fi

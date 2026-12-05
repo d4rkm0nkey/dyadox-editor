@@ -1,11 +1,11 @@
 <c4-container id="container" direction="tb">
   Browser [person]: reader, author, admin
-  CI pipeline [external]: superdoc publish
+  CI pipeline [external]: dyadox publish
   Identity provider [external]: OIDC · SCIM
   Git platform [external]: GitLab/GitHub API
 
-  SuperDoc Server:
-    UI [web]: Vue 3 · @superdoc/core · served as static files
+  Dyadox Server:
+    UI [web]: Vue 3 · @dyadox/core · served as static files
     Server process: ASP.NET Core 11 · Minimal APIs · 11 modules · stateless
     Outbox worker [job]: index, SSE, checkpoints, cleanup · in the same process
     PostgreSQL [db]: metadata, permissions, content with versions, full text

@@ -39,7 +39,7 @@ The first draft had three stores: folders with the current state, a Git repo per
 | leading `/` | `/x` | `x` |
 | drives, `:` | `C:/x` | 400 |
 | control characters, `\0` | | 400 |
-| hidden parts (`.git`, `.superdoc`) | `.git/config` | 400 |
+| hidden parts (`.git`, `.dyadox`) | `.git/config` | 400 |
 | length | > 400 characters or > 32 levels | 400 |
 | Unicode | normalized to NFC | `Ü` as one character, wherever it comes from |
 
@@ -106,7 +106,7 @@ Result: Ana and Cem write together on three pages for 40 minutes. This produces 
 
 | | Preview (M8) | Draft (M9) |
 |---|---|---|
-| created by | `superdoc publish` from an MR pipeline (`--preview mr-42`) | a person clicks "Edit" in a repo space |
+| created by | `dyadox publish` from an MR pipeline (`--preview mr-42`) | a person clicks "Edit" in a repo space |
 | slug | `retoure-api~mr-42` | `retoure-api~edit-<short-id>` |
 | creation | like publishing | `INSERT INTO Files SELECT … FROM Files WHERE SpaceId = @base`. Copies only rows, no content. |
 | permissions | like the base space | like the base space, only the owner writes |

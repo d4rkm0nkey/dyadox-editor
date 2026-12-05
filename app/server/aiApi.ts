@@ -1,7 +1,7 @@
 // Connection to the user's own AI (OpenAI-compatible API: Ollama, LM Studio, OpenAI,
 // company proxy …). The browser only talks to this server. So there are no CORS problems, and the
 // API key stays in the server.
-// The settings are stored per user in ~/.config/superdoc/ai.json, not in the docs folder (otherwise the
+// The settings are stored per user in ~/.config/dyadox/ai.json, not in the docs folder (otherwise the
 // key would end up in the repo with Git).
 //   GET  /api/ai/config   → { baseUrl, model, hasKey, path }   (the key itself never goes to the browser)
 //   PUT  /api/ai/config   { baseUrl, model, apiKey? }           omit apiKey = keep, "" = delete
@@ -135,7 +135,7 @@ export function aiHandler() {
 
 export function aiApi(): Plugin {
   return {
-    name: 'superdoc-ai-api',
+    name: 'dyadox-ai-api',
     configureServer(server) {
       server.middlewares.use(aiHandler());
     },

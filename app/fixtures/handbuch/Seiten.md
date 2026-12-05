@@ -40,7 +40,7 @@ Ein Link auf eine andere Seite ist ein normaler Markdown-Link mit dem Pfad zur D
 Mehr dazu unter [Darstellungen](Darstellungen.md).
 ```
 
-Pfade gehen wie überall in Markdown **von der Datei aus, in der der Link steht**. Aus `Seiten/Beispiel.md` heraus zeigt also `../Seiten.md` auf diese Seite. Beim Umbenennen und Verschieben passt SuperDoc alle betroffenen Links selbst an.
+Pfade gehen wie überall in Markdown **von der Datei aus, in der der Link steht**. Aus `Seiten/Beispiel.md` heraus zeigt also `../Seiten.md` auf diese Seite. Beim Umbenennen und Verschieben passt Dyadox alle betroffenen Links selbst an.
 
 ### Auf eine Überschrift verlinken
 
@@ -55,14 +55,14 @@ Der Anker entsteht aus der Überschrift wie in GitLab: alles klein, Satzzeichen 
 
 Den Anker musst du nicht selbst bilden:
 
-- **Kopieren:** Fahr mit der Maus über eine Überschrift und klick auf das **#** dahinter. Oder setz den Cursor in den Abschnitt und wähl in der Befehlspalette (<kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>P</kbd>) **Link auf Abschnitt kopieren**. Fügst du den Link mit <kbd>Strg</kbd>+<kbd>V</kbd> in eine andere Seite ein, rechnet SuperDoc den Pfad passend um.
-- **Tippen:** Nach `](Seite.md#` oder `](#` schlägt SuperDoc die Überschriften der Zielseite vor.
+- **Kopieren:** Fahr mit der Maus über eine Überschrift und klick auf das **#** dahinter. Oder setz den Cursor in den Abschnitt und wähl in der Befehlspalette (<kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>P</kbd>) **Link auf Abschnitt kopieren**. Fügst du den Link mit <kbd>Strg</kbd>+<kbd>V</kbd> in eine andere Seite ein, rechnet Dyadox den Pfad passend um.
+- **Tippen:** Nach `](Seite.md#` oder `](#` schlägt Dyadox die Überschriften der Zielseite vor.
 
 <card title="Probier's aus" tone="erfolg">
 Klick auf das <b>#</b> neben „Die Startseite“ unten, geh auf eine andere Seite und füg den Link mit <kbd>Strg</kbd>+<kbd>V</kbd> ein. <kbd>Strg</kbd>+Klick darauf springt genau zu diesem Abschnitt.
 </card>
 
-Benennst du eine Überschrift um, bietet SuperDoc an, alle Links auf den alten Anker mitzuändern. Zeigt ein Anker ins Leere, wird der Link als kaputt markiert, und <kbd>Strg</kbd>+<kbd>.</kbd> schlägt die passende Überschrift vor.
+Benennst du eine Überschrift um, bietet Dyadox an, alle Links auf den alten Anker mitzuändern. Zeigt ein Anker ins Leere, wird der Link als kaputt markiert, und <kbd>Strg</kbd>+<kbd>.</kbd> schlägt die passende Überschrift vor.
 
 ## Die Startseite
 

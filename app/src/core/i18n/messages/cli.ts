@@ -6,15 +6,15 @@
 import type { Messages, Translation } from '../types';
 
 export const en = {
-  help: `SuperDoc {version}
+  help: `Dyadox {version}
 
-  superdoc [folder]   Open docs. Without a folder: docs/ in the Git root, otherwise the current folder.
-  superdoc handbook [folder]
+  dyadox [folder]   Open docs. Without a folder: docs/ in the Git root, otherwise the current folder.
+  dyadox handbook [folder]
                       Create and open the handbook wiki with all features
-                      (default: ~/SuperDoc-Handbuch; an existing one is only opened)
-  superdoc stop       Stop the background process
-  superdoc status     Show whether the background process is running
-  superdoc check [folder|file] [options]
+                      (default: ~/Dyadox-Handbuch; an existing one is only opened)
+  dyadox stop       Stop the background process
+  dyadox status     Show whether the background process is running
+  dyadox check [folder|file] [options]
                       Checks without a browser (for CI and AI agents): links and anchors,
                       components and their attributes, diagram shorthand,
                       spec files in components/. Warns about fixed colors
@@ -26,30 +26,30 @@ export const en = {
       --base <ref>    base for --changed (default: target branch of the MR, otherwise origin/main)
       --output <file>
                       write the report to a file; a short summary is still printed
-      --if-doc        report nothing for a file outside SuperDoc docs (for hooks)
+      --if-doc        report nothing for a file outside Dyadox docs (for hooks)
       --fix           first fix what is unambiguous: set the status of superseded pages
                       ("supersedes" in another page) to "superseded"
-  superdoc render <file> [options]
+  dyadox render <file> [options]
                       Draws a page or .viz file as PNG (as in the app) and reports
                       overlaps, clipped text, too wide diagrams and low
-                      contrast. Stored in .superdoc/render/. Needs Chrome, Edge or Chromium.
+                      contrast. Stored in .dyadox/render/. Needs Chrome, Edge or Chromium.
       --block <n>     only the n-th diagram of the page
       --theme dark    in dark mode
       --width <px>    page width (default 900)
       --scale <n>     pixel density (default 1, 2 for sharp images)
       --out <file>    store the image elsewhere
       --json          result as JSON (path, size, findings, errors)
-  superdoc diff [folder] [options]
+  dyadox diff [folder] [options]
                       What changed in the diagrams since the target branch: new,
                       removed and changed elements and connections, each diagram
                       before and after as an image (new green, changed yellow, removed red).
                       Writes report.md with images, e.g. for an MR comment.
       --base <ref>    base (default: target branch of the MR, otherwise origin/main)
-      --out <folder>  location for report and images (default: .superdoc/diff/)
+      --out <folder>  location for report and images (default: .dyadox/diff/)
       --no-images     without images, so without a browser
       --theme dark    images in dark mode
       --json          result as JSON
-  superdoc drift [folder] [options]
+  dyadox drift [folder] [options]
                       Which pages refer to code that changed since the target branch
                       without the page being adjusted? References: <code-file>, links to
                       files outside the docs and "covers: src/X/**" in the front matter (patterns
@@ -62,52 +62,52 @@ export const en = {
       --format <f>    text (default), json, gitlab, sarif, junit
       --output <file>
                       write the report to a file
-  superdoc build [folder] [options]
+  dyadox build [folder] [options]
                       Static site of the docs (HTML with navigation, diagrams readable
                       without JavaScript), plus llms.txt and llms-full.txt for AI tools
                       and every page as Markdown. For publishing, e.g. GitLab Pages.
-      --out <folder>  location (default: .superdoc/build/); an earlier build there is replaced,
+      --out <folder>  location (default: .dyadox/build/); an earlier build there is replaced,
                       a foreign, non-empty folder is left untouched
       --theme dark    in dark mode
       --no-html       only llms.txt, llms-full.txt and Markdown, without a browser
       --json          result as JSON
-  superdoc init [folder]
+  dyadox init [folder]
                       Sets up docs (default: docs/ in the Git root): start page,
-                      diagram types, page templates, theme.css, .gitignore, superdoc.yaml,
+                      diagram types, page templates, theme.css, .gitignore, dyadox.yaml,
                       AGENTS.md and CLAUDE.md. Only creates what is missing.
       --templates <names>
                       page templates separated by commas (default: decision; also
                       adr-nygard, besprechung; "none" for none)
   -l, --lang <code>   language of the docs (default: en): start page, templates and AGENTS.md
-                      in this language, "lang" in superdoc.yaml
-  superdoc new <template> "Title" [options]
+                      in this language, "lang" in dyadox.yaml
+  dyadox new <template> "Title" [options]
                       New page from templates/<template>.md: fills in number, date, title
                       and author and prints the path. Example:
-                      superdoc new decision "Pulsar instead of Kafka"
+                      dyadox new decision "Pulsar instead of Kafka"
       --folder <folder>
                       target folder other than the template's (relative to the docs)
       --supersedes <page>
                       supersedes this page (path relative to the docs) and sets its status
       --root <folder> docs folder (default: as when opening)
       --json          result as JSON
-  superdoc adr import <folder> [--write]
+  dyadox adr import <folder> [--write]
                       Takes over ADRs from adr-tools: status (from "## Status") and date
                       ("Date: …") go into the front matter, "Superseded by …" becomes
                       "supersedes". The text stays. Without --write only shows the changes.
-  superdoc docs [folder] [--check | --stdout]
+  dyadox docs [folder] [--check | --stdout]
                       Writes the instructions for AI agents to AGENTS.md (rules and all
                       components from components/), in the language of the docs. Own text
                       outside the markers is kept. Creates CLAUDE.md with @AGENTS.md if missing.
       --check         write nothing; exit code 1 if AGENTS.md is outdated (for CI)
       --stdout        only print
-  superdoc mcp [folder] [--read-only]
+  dyadox mcp [folder] [--read-only]
                       MCP server over stdio for AI clients (Claude Desktop, Claude Code,
                       Cursor …): search and read pages, change them in place, check,
                       render diagrams as images, component reference. Writes are checked
                       at once and the findings go back to the AI.
       --read-only     only reading, checking and rendering
-  superdoc convert [folder|file] [--write] [--json]
-                      Mermaid blocks to SuperDoc diagrams (flowchart → flow). Without
+  dyadox convert [folder|file] [--write] [--json]
+                      Mermaid blocks to Dyadox diagrams (flowchart → flow). Without
                       --write only shows what would change and what is left out.
 
 Options
@@ -117,28 +117,28 @@ Options
   -v, --version       Version
 
 Environment
-  SUPERDOC_PORT       Port of the background process (default {port})
-  SUPERDOC_BROWSER    Browser for the app window (path or command)
+  DYADOX_PORT       Port of the background process (default {port})
+  DYADOX_BROWSER    Browser for the app window (path or command)
 `,
   // cli.ts
   notAFolder: 'Not a folder: {path}',
-  portTaken: 'Port {port} is used by another program. Choose another port: SUPERDOC_PORT=5181 superdoc',
+  portTaken: 'Port {port} is used by another program. Choose another port: DYADOX_PORT=5181 dyadox',
   portTakenShort: 'Port {port} is used by another program.',
   frontendMissing: 'Frontend missing in {dir}. Build it first: npm run build',
   daemonNoStart: 'The background process does not start. Log: {log}',
-  daemonStarted: 'SuperDoc {version} running on {url} (pid {pid})',
+  daemonStarted: 'Dyadox {version} running on {url} (pid {pid})',
   httpError: 'Error {status}',
   launchFailed: 'could not start {cmd}',
-  unknownOption: 'Unknown option {option}. Help: superdoc --help',
-  mcpStarted: 'SuperDoc MCP server for {path} (stdio)',
+  unknownOption: 'Unknown option {option}. Help: dyadox --help',
+  mcpStarted: 'Dyadox MCP server for {path} (stdio)',
   checkMermaidConvertible: 'Mermaid block – the docs have <{tag}> for this. Convert it with `{command}` (or the button in the app); then it follows the theme and the checks',
   checkMermaidUseType: 'Mermaid block ({type}) – the docs have <{tag}> for this. Write the diagram in its shorthand (see AGENTS.md)',
   convertNone: 'No Mermaid blocks found.',
   convertDone: '{type} → <{tag}> converted',
   convertWould: '{type} → <{tag}>',
-  convertMissingType: '{type} → <{tag}> not possible: the docs have no diagram type <{tag}> (superdoc init adds it)',
+  convertMissingType: '{type} → <{tag}> not possible: the docs have no diagram type <{tag}> (dyadox init adds it)',
   convertUnsupported: '{type}: no converter yet – write it as <{tag}>',
-  convertUnknown: '{type}: no matching SuperDoc type, stays a code block',
+  convertUnknown: '{type}: no matching Dyadox type, stays a code block',
   convertDroppedStyling: 'styling left out (line {lines})',
   convertDroppedClick: 'click actions left out (line {lines})',
   convertDroppedShape: 'shape shown as a box (line {lines})',
@@ -148,16 +148,16 @@ Environment
   convertSummaryWritten: { one: '1 block converted, files changed: {files}', other: '{n} blocks converted, files changed: {files}' },
   convertSummaryDry: { one: '1 block can be converted. Write with --write.', other: '{n} blocks can be converted. Write with --write.' },
   convertSummaryNothing: 'Nothing to convert.',
-  needsValue: '--{name} needs a value. Help: superdoc --help',
-  notRunning: 'SuperDoc is not running.',
-  stopped: 'SuperDoc stopped.',
-  statusRunning: 'SuperDoc {version} is running on {url} (pid {pid}).',
+  needsValue: '--{name} needs a value. Help: dyadox --help',
+  notRunning: 'Dyadox is not running.',
+  stopped: 'Dyadox stopped.',
+  statusRunning: 'Dyadox {version} is running on {url} (pid {pid}).',
   oneFolder: 'Please give only one folder.',
   oneFolderOrFile: 'Please give only one folder or file.',
   notFound: 'Not found: {path}',
   handbookMissing: 'Handbook missing in {dir}',
   handbookCreated: 'Handbook created: {path}',
-  alreadyOpen: '{path} is already open. New window: superdoc -n',
+  alreadyOpen: '{path} is already open. New window: dyadox -n',
   formatValues: '--format accepts {formats}.',
   themeValues: '--theme accepts light and dark.',
   numberRange: '--{name} must be a number between {min} and {max}.',
@@ -166,12 +166,12 @@ Environment
   fixedSuperseded: 'fixed: {file} – status set to “superseded”',
   changedSince: 'Changed since {ref} ({commit})',
   docsCheckOrStdout: 'Please use either --check or --stdout.',
-  docsNeedsFolder: 'superdoc docs expects a docs folder, not a file.',
+  docsNeedsFolder: 'dyadox docs expects a docs folder, not a file.',
   docsBrokenTypes: {
-    one: 'Note: 1 diagram type in components/ has errors and is missing from the reference. Details: superdoc check',
-    other: 'Note: {n} diagram types in components/ have errors and are missing from the reference. Details: superdoc check',
+    one: 'Note: 1 diagram type in components/ has errors and is missing from the reference. Details: dyadox check',
+    other: 'Note: {n} diagram types in components/ have errors and are missing from the reference. Details: dyadox check',
   },
-  docsStale: '{file} is outdated or missing – run “superdoc docs” and commit the result.',
+  docsStale: '{file} is outdated or missing – run “dyadox docs” and commit the result.',
   docsCurrent: '{file} is up to date.',
   docsCreated: { one: '{file} created (1 component).', other: '{file} created ({n} components).' },
   docsUpdated: { one: '{file} updated (1 component).', other: '{file} updated ({n} components).' },
@@ -180,22 +180,22 @@ Environment
   docsClaudeMissingRef: 'Note: {file} does not refer to AGENTS.md – add “@AGENTS.md” so that Claude Code loads the instructions.',
   initBadLang: 'Unknown language code: {lang}. Example: --lang de',
   initIsFile: '{path} is a file.',
-  initHeader: 'SuperDoc in {path}:',
+  initHeader: 'Dyadox in {path}:',
   initCreated: 'created',
   initKept: 'exists',
   initOpen: 'Open: {command}',
   initCheck: 'Check: {command}',
-  renderOneFile: 'Please give exactly one file, e.g. superdoc render Returns.md',
-  renderNeedsFile: 'superdoc render expects a file (.md or .viz), not a folder.',
-  renderFileTypes: 'superdoc render draws .md and .viz files.',
-  driftNeedsFolder: 'superdoc drift compares a whole docs folder, not a single file.',
-  driftNoGit: 'superdoc drift compares with a Git state, but {path} is not in a Git repo.',
-  diffNeedsFolder: 'superdoc diff compares a whole docs folder, not a single file.',
-  diffNoGit: 'superdoc diff compares with a Git state, but {path} is not in a Git repo.',
-  buildNeedsFolder: 'superdoc build builds a whole docs folder, not a single file.',
-  newUsage: 'Please give a template and a title, e.g. superdoc new decision "Pulsar instead of Kafka"',
+  renderOneFile: 'Please give exactly one file, e.g. dyadox render Returns.md',
+  renderNeedsFile: 'dyadox render expects a file (.md or .viz), not a folder.',
+  renderFileTypes: 'dyadox render draws .md and .viz files.',
+  driftNeedsFolder: 'dyadox drift compares a whole docs folder, not a single file.',
+  driftNoGit: 'dyadox drift compares with a Git state, but {path} is not in a Git repo.',
+  diffNeedsFolder: 'dyadox diff compares a whole docs folder, not a single file.',
+  diffNoGit: 'dyadox diff compares with a Git state, but {path} is not in a Git repo.',
+  buildNeedsFolder: 'dyadox build builds a whole docs folder, not a single file.',
+  newUsage: 'Please give a template and a title, e.g. dyadox new decision "Pulsar instead of Kafka"',
   newSuperseded: 'Status of {file} set to “superseded”.',
-  adrUsage: 'Usage: superdoc adr import <folder> [--write]',
+  adrUsage: 'Usage: dyadox adr import <folder> [--write]',
   adrOutside: '{path} is not inside the docs {root}.',
 
   // init.ts
@@ -211,7 +211,7 @@ Start page of the docs. Every page \`X.md\` may have a folder \`X/\` of the same
   {name} -> Neighbor system [extern]: queries data
 </c4-context>
 `,
-  initTheme: `/* Company look of these docs. Overrides the defaults of SuperDoc.
+  initTheme: `/* Company look of these docs. Overrides the defaults of Dyadox.
    All diagrams only use these variables, so a change takes effect everywhere. */
 :root {
   /* --doc-primary: #3346d3;      main color: links, highlights, own system */
@@ -229,38 +229,38 @@ Start page of the docs. Every page \`X.md\` may have a folder \`X/\` of the same
 `,
 
   // agentDocs.ts (written in the document language)
-  agentsBegin: '<!-- superdoc:begin – generated by `superdoc docs`, do not edit by hand -->',
-  agentsHeader: `# Docs with SuperDoc
+  agentsBegin: '<!-- dyadox:begin – generated by `dyadox docs`, do not edit by hand -->',
+  agentsHeader: `# Docs with Dyadox
 
-This folder is SuperDoc documentation: Markdown with embedded diagrams that follow a shared theme.
+This folder is Dyadox documentation: Markdown with embedded diagrams that follow a shared theme.
 `,
   agentsTeam: `
 ## The team's own notes
 
-(This part is kept on every \`superdoc docs\`.)
+(This part is kept on every \`dyadox docs\`.)
 `,
   agentsRules: `## Rules
 
 - Every page \`X.md\` may have a folder \`X/\`. Larger diagrams live there as \`.viz\` and are embedded with \`![Title](X/name.viz)\`. A \`.viz\` file has the same syntax as a page.
 - Components are HTML tags, their content is a shorthand (see below). Markdown, components and your own HTML can be mixed.
-- No Mermaid, PlantUML or other diagram languages: use the diagram types below. They follow the theme and are checked. Existing Mermaid blocks: \`superdoc convert <file> --write\`.
+- No Mermaid, PlantUML or other diagram languages: use the diagram types below. They follow the theme and are checked. Existing Mermaid blocks: \`dyadox convert <file> --write\`.
 - Content instead of presentation: no colors, no inline styles. The look comes from the theme and the components. In your own CSS only use theme variables like \`var(--doc-primary)\`.
 - Paragraphs and list items stay on exactly one line, without hard line breaks. The editor wraps at the edge.
 - Same name in a diagram = same element. If a name should appear several times as separate elements: \`id = Name [tags]: Description\` and connect with \`$id\`.
 - Do not copy code, embed it: \`<code-file src="../src/X.cs" lines="40-72"></code-file>\`.
-- After every change run \`superdoc check <file> --json\` and fix all errors. Errors name the file, the line and often a suggestion.
-- Look at diagrams as PNG with \`superdoc render <file>\` (or \`--block n\` for the n-th diagram of a page) and fix reported overlaps and clipped texts.
-- Create new diagram types as \`components/<name>.plugin.yaml\` (template: an existing type), then run \`superdoc docs\` so that this file stays up to date.`,
+- After every change run \`dyadox check <file> --json\` and fix all errors. Errors name the file, the line and often a suggestion.
+- Look at diagrams as PNG with \`dyadox render <file>\` (or \`--block n\` for the n-th diagram of a page) and fix reported overlaps and clipped texts.
+- Create new diagram types as \`components/<name>.plugin.yaml\` (template: an existing type), then run \`dyadox docs\` so that this file stays up to date.`,
   agentsAttributes: 'Attributes: {list}',
   agentsTemplatesHeading: '## Templates',
-  agentsTemplatesIntro: 'Create pages of these kinds with `superdoc new <template> "Title"`, do not copy them by hand: the command fills in number, date and skeleton and prints the path of the new page (`--folder` for another folder).',
+  agentsTemplatesIntro: 'Create pages of these kinds with `dyadox new <template> "Title"`, do not copy them by hand: the command fills in number, date and skeleton and prints the path of the new page (`--folder` for another folder).',
   agentsPagesFrom: 'pages from `{name}`',
   agentsDefaultStatus: 'proposed',
   agentsStatusHeading: '### Pages with a status (e.g. decisions)',
   agentsStatusRead: '- Before changing architecture or processes, read and follow the existing pages in {where}.',
-  agentsStatusSupersede: '- Do not change the content of an accepted decision. Instead create a new one that supersedes it with `supersedes: [0003-….md]` in the front matter; `superdoc check --fix` then sets the status of the old page.',
+  agentsStatusSupersede: '- Do not change the content of an accepted decision. Instead create a new one that supersedes it with `supersedes: [0003-….md]` in the front matter; `dyadox check --fix` then sets the status of the old page.',
   agentsStatusNew: '- Create new pages with `status: {status}`. Acceptance happens in the review, not by the agent.',
-  agentsStatusCovers: '- Set `covers:` in the front matter to the affected code (patterns relative to the Git root). Then `superdoc drift` reports when this code changes.',
+  agentsStatusCovers: '- Set `covers:` in the front matter to the affected code (patterns relative to the Git root). Then `dyadox drift` reports when this code changes.',
   agentsSharedHeading: '### For all diagrams with boxes and arrows',
   agentsSharedExtra: '- `id = Name [tags]: Text` and `$id`: the same name as a separate element\n- Attributes `direction` (tb | lr) and `layout` (layered | tree | radial)',
   agentsComponentsHeading: '## Components',
@@ -275,8 +275,8 @@ This folder is SuperDoc documentation: Markdown with embedded diagrams that foll
   checkNoErrors: 'No errors in {files}',
   checkSuggestion: ' – did you mean {suggestion}?',
   checkFormatInvalid: '“format: {value}” is not a format version – a whole number, currently {version}, or leave the line out',
-  checkFormatNewer: 'The file requires format {required}, this SuperDoc version knows format {version} – update SuperDoc',
-  checkAgentsStale: 'AGENTS.md no longer matches the diagram types in components/ or the templates in templates/ – run “superdoc docs”',
+  checkFormatNewer: 'The file requires format {required}, this Dyadox version knows format {version} – update Dyadox',
+  checkAgentsStale: 'AGENTS.md no longer matches the diagram types in components/ or the templates in templates/ – run “dyadox docs”',
   junitFiles: { one: '1 file', other: '{n} files' },
 
   // changed.ts
@@ -302,15 +302,15 @@ This folder is SuperDoc documentation: Markdown with embedded diagrams that foll
   // checkPages.ts
   frontmatterYaml: 'Front matter is not valid YAML: {error}',
   templateWithoutKey: 'Page in templates/ without “template:” in the front matter – it does not appear as a template. Pages of the docs do not belong in templates/',
-  supersedesStatus: 'Superseded by {pages}, but the status is “{status}” (superdoc check --fix sets it)',
-  supersedesNoStatus: 'Superseded by {pages}, but the status is not set (superdoc check --fix sets it)',
+  supersedesStatus: 'Superseded by {pages}, but the status is “{status}” (dyadox check --fix sets it)',
+  supersedesNoStatus: 'Superseded by {pages}, but the status is not set (dyadox check --fix sets it)',
   templatePlaceholder: 'Placeholder {placeholder} from a template is not filled in',
   pageListColumn: 'Column “{column}” is in the front matter of none of the {n} pages – it stays empty',
   numberDuplicate: 'Number {number} exists several times in {folder} ({pages}) – rename the page',
   numberDuplicateRoot: 'Number {number} exists several times in the root ({pages}) – rename the page',
 
   // drift.ts
-  driftNeedsGit: 'superdoc drift needs a Git repo.',
+  driftNeedsGit: 'dyadox drift needs a Git repo.',
   driftDeleted: '{file} was deleted or renamed in the MR, {page} still refers to it',
   driftLinesShifted: 'Lines {lines} in {file} have shifted, the same code is now at {now}',
   driftCodeChanged: 'The embedded code ({file}, lines {lines}) changed in the MR, the page did not. Check the text next to it',
@@ -331,9 +331,9 @@ This folder is SuperDoc documentation: Markdown with embedded diagrams that foll
 
   // newPage.ts
   newTemplateMissing: 'Template “{name}” does not exist. Available: {available}',
-  newNoTemplates: 'These docs have no templates (templates/). Create them with: superdoc init',
+  newNoTemplates: 'These docs have no templates (templates/). Create them with: dyadox init',
   newTemplateError: 'Error in {file}: {error}',
-  newTitleMissing: 'Please give a title, e.g. superdoc new decision "Pulsar instead of Kafka"',
+  newTitleMissing: 'Please give a title, e.g. dyadox new decision "Pulsar instead of Kafka"',
   newSupersedesMissing: '--supersedes: page {page} does not exist.',
   adrNothing: 'Nothing to take over: all ADRs already have a status and date in the front matter.',
   adrNoFrontmatter: '(no front matter)',
@@ -341,7 +341,7 @@ This folder is SuperDoc documentation: Markdown with embedded diagrams that foll
   adrPreview: { one: '1 page would be changed. Write with --write.', other: '{n} pages would be changed. Write with --write.' },
 
   // diff.ts
-  diffNeedsGit: 'superdoc diff needs a Git repo.',
+  diffNeedsGit: 'dyadox diff needs a Git repo.',
   diffAllImages: 'all images: {error}',
   diffBefore: 'before',
   diffAfter: 'after',
@@ -388,8 +388,8 @@ This folder is SuperDoc documentation: Markdown with embedded diagrams that foll
   buildPages: 'Pages',
   buildPageComment: 'Page: {file}',
   buildOutContainsDocs: 'The output folder {out} contains the docs themselves.',
-  buildOutNotEmpty: '{out} is not empty and was not created by superdoc build – please give an empty or new folder.',
-  buildMarker: 'Created by superdoc build; replaced on the next build.',
+  buildOutNotEmpty: '{out} is not empty and was not created by dyadox build – please give an empty or new folder.',
+  buildMarker: 'Created by dyadox build; replaced on the next build.',
   buildBrokenRef: 'Broken reference: {ref}',
   buildFileMissing: 'File missing: {file}',
   buildSummary: '{pages} as HTML, {files}, llms.txt, llms-full.txt',
@@ -398,7 +398,7 @@ This folder is SuperDoc documentation: Markdown with embedded diagrams that foll
 
   // render.ts, cdp.ts
   renderFrontendMissing: 'The frontend is missing in {dir} – run “npm run build” first.',
-  renderNoBrowser: 'No Chromium browser found (Chrome, Edge, Chromium, Brave, Vivaldi). Install one or give its path in SUPERDOC_RENDER_BROWSER. Alternative: “npx playwright install chromium-headless-shell”.',
+  renderNoBrowser: 'No Chromium browser found (Chrome, Edge, Chromium, Brave, Vivaldi). Install one or give its path in DYADOX_RENDER_BROWSER. Alternative: “npx playwright install chromium-headless-shell”.',
   renderModeNoStart: 'Render mode does not start (page: {state}, {path})',
   renderOverlap: 'overlap',
   renderClipped: 'clipped',
@@ -416,14 +416,14 @@ This folder is SuperDoc documentation: Markdown with embedded diagrams that foll
   browserTimeout: '{method}: no answer after {seconds} s',
 
   // daemon.ts, render.ts, docsApi.ts, prefsApi.ts, prefs.ts, aiApi.ts
-  loginHint: 'This window is not logged in. Open SuperDoc from the console in the project folder:',
+  loginHint: 'This window is not logged in. Open Dyadox from the console in the project folder:',
   serverNotFound: 'Not found',
   serverReadOnly: 'Read only',
   serverUnknownCall: 'Unknown request',
   serverUnknownHost: 'Unknown host',
   serverForeignOrigin: 'Foreign origin',
   serverNotLoggedIn: 'Not logged in',
-  serverOpenFromConsole: 'Not logged in. Please open SuperDoc from the console (superdoc).',
+  serverOpenFromConsole: 'Not logged in. Please open Dyadox from the console (dyadox).',
   serverUnknownProject: 'Unknown project: {id}',
   invalidJson: '{file} is not valid JSON: {error}',
   prefsNotObject: '{file} must contain a JSON object',
@@ -449,15 +449,15 @@ This folder is SuperDoc documentation: Markdown with embedded diagrams that foll
 } satisfies Messages;
 
 export const de: Translation<typeof en> = {
-  help: `SuperDoc {version}
+  help: `Dyadox {version}
 
-  superdoc [ordner]   Doku öffnen. Ohne Ordner: docs/ im Git-Root, sonst der aktuelle Ordner.
-  superdoc handbook [ordner]
+  dyadox [ordner]   Doku öffnen. Ohne Ordner: docs/ im Git-Root, sonst der aktuelle Ordner.
+  dyadox handbook [ordner]
                       Handbuch-Wiki mit allen Funktionen anlegen und öffnen
-                      (Standard: ~/SuperDoc-Handbuch; vorhandenes wird nur geöffnet)
-  superdoc stop       Hintergrundprozess beenden
-  superdoc status     Zeigt, ob der Hintergrundprozess läuft
-  superdoc check [ordner|datei] [optionen]
+                      (Standard: ~/Dyadox-Handbuch; vorhandenes wird nur geöffnet)
+  dyadox stop       Hintergrundprozess beenden
+  dyadox status     Zeigt, ob der Hintergrundprozess läuft
+  dyadox check [ordner|datei] [optionen]
                       Prüft ohne Browser (für CI und KI-Agenten): Links und Anker,
                       Komponenten und ihre Attribute, Kurzschreibweise der Diagramme,
                       Beschreibungsdateien in components/. Warnt vor festen Farben
@@ -469,30 +469,30 @@ export const de: Translation<typeof en> = {
       --base <ref>    Vergleichsstand für --changed (Standard: Ziel-Branch des MR, sonst origin/main)
       --output <datei>
                       Bericht in eine Datei schreiben; eine kurze Zusammenfassung kommt trotzdem
-      --if-doc        bei einer Datei außerhalb einer SuperDoc-Doku nichts melden (für Hooks)
+      --if-doc        bei einer Datei außerhalb einer Dyadox-Doku nichts melden (für Hooks)
       --fix           vorher beheben, was eindeutig ist: Status abgelöster Seiten
                       („supersedes“ in einer anderen Seite) auf „abgelöst“ setzen
-  superdoc render <datei> [optionen]
+  dyadox render <datei> [optionen]
                       Zeichnet eine Seite oder .viz-Datei als PNG (wie in der App) und meldet
                       Überlappungen, abgeschnittenen Text, zu breite Darstellungen und wenig
-                      Kontrast. Ablage: .superdoc/render/. Braucht Chrome, Edge oder Chromium.
+                      Kontrast. Ablage: .dyadox/render/. Braucht Chrome, Edge oder Chromium.
       --block <n>     nur die n-te Darstellung der Seite
       --theme dark    im Dunkelmodus
       --width <px>    Seitenbreite (Standard 900)
       --scale <n>     Pixeldichte (Standard 1, für scharfe Bilder 2)
       --out <datei>   Bild woanders ablegen
       --json          Ergebnis als JSON (Pfad, Größe, Befunde, Fehler)
-  superdoc diff [ordner] [optionen]
+  dyadox diff [ordner] [optionen]
                       Was sich an den Diagrammen seit dem Ziel-Branch geändert hat: neue,
                       entfernte und geänderte Elemente und Verbindungen, jedes Diagramm
                       vorher und nachher als Bild (neu grün, geändert gelb, entfernt rot).
                       Schreibt report.md mit Bildern, z. B. für einen MR-Kommentar.
       --base <ref>    Vergleichsstand (Standard: Ziel-Branch des MR, sonst origin/main)
-      --out <ordner>  Ablage für Bericht und Bilder (Standard: .superdoc/diff/)
+      --out <ordner>  Ablage für Bericht und Bilder (Standard: .dyadox/diff/)
       --no-images     ohne Bilder, also ohne Browser
       --theme dark    Bilder im Dunkelmodus
       --json          Ergebnis als JSON
-  superdoc drift [ordner] [optionen]
+  dyadox drift [ordner] [optionen]
                       Welche Seiten verweisen auf Code, der sich seit dem Ziel-Branch geändert
                       hat, ohne dass die Seite angepasst wurde? Verweise: <code-file>, Links auf
                       Dateien außerhalb der Doku und „covers: src/X/**“ im Seitenkopf (Muster
@@ -505,52 +505,52 @@ export const de: Translation<typeof en> = {
       --format <f>    text (Standard), json, gitlab, sarif, junit
       --output <datei>
                       Bericht in eine Datei schreiben
-  superdoc build [ordner] [optionen]
+  dyadox build [ordner] [optionen]
                       Statische Seite der Doku (HTML mit Navigation, Diagramme ohne
                       JavaScript lesbar), dazu llms.txt und llms-full.txt für KI-Werkzeuge
                       und jede Seite als Markdown. Zum Veröffentlichen, z. B. GitLab Pages.
-      --out <ordner>  Ablage (Standard: .superdoc/build/); ein früherer Build dort wird ersetzt,
+      --out <ordner>  Ablage (Standard: .dyadox/build/); ein früherer Build dort wird ersetzt,
                       ein fremder, nicht leerer Ordner nicht angefasst
       --theme dark    im Dunkelmodus
       --no-html       nur llms.txt, llms-full.txt und Markdown, ohne Browser
       --json          Ergebnis als JSON
-  superdoc init [ordner]
+  dyadox init [ordner]
                       Richtet eine Doku ein (Standard: docs/ im Git-Root): Startseite,
-                      Diagrammtypen, Seitenvorlagen, theme.css, .gitignore, superdoc.yaml,
+                      Diagrammtypen, Seitenvorlagen, theme.css, .gitignore, dyadox.yaml,
                       AGENTS.md und CLAUDE.md. Legt nur an, was fehlt.
       --templates <namen>
                       Seitenvorlagen mit Komma (Standard: entscheidung; auch
                       adr-nygard, besprechung; „keine“ für keine)
   -l, --lang <code>   Sprache der Doku (Standard: en): Startseite, Vorlagen und AGENTS.md
-                      in dieser Sprache, „lang“ in superdoc.yaml
-  superdoc new <vorlage> "Titel" [optionen]
+                      in dieser Sprache, „lang“ in dyadox.yaml
+  dyadox new <vorlage> "Titel" [optionen]
                       Neue Seite aus templates/<vorlage>.md: füllt Nummer, Datum, Titel
                       und Autor aus und gibt den Pfad aus. Beispiel:
-                      superdoc new entscheidung "Pulsar statt Kafka"
+                      dyadox new entscheidung "Pulsar statt Kafka"
       --folder <ordner>
                       anderer Zielordner als der der Vorlage (relativ zur Doku)
       --supersedes <seite>
                       löst diese Seite ab (Pfad relativ zur Doku) und setzt ihren Status
       --root <ordner> Doku-Ordner (Standard: wie beim Öffnen)
       --json          Ergebnis als JSON
-  superdoc adr import <ordner> [--write]
+  dyadox adr import <ordner> [--write]
                       Übernimmt ADRs von adr-tools: Status (aus „## Status“) und Datum
                       („Date: …“) kommen in den Seitenkopf, „Superseded by …“ wird zu
                       „supersedes“. Der Text bleibt. Ohne --write nur anzeigen.
-  superdoc docs [ordner] [--check | --stdout]
+  dyadox docs [ordner] [--check | --stdout]
                       Schreibt die Anleitung für KI-Agenten in AGENTS.md (Regeln und alle
                       Komponenten aus components/). Eigener Text außerhalb der Markierungen
                       bleibt erhalten. Legt CLAUDE.md mit @AGENTS.md an, falls sie fehlt.
       --check         nichts schreiben; Rückgabewert 1, wenn AGENTS.md veraltet ist (für CI)
       --stdout        nur ausgeben
-  superdoc mcp [ordner] [--read-only]
+  dyadox mcp [ordner] [--read-only]
                       MCP-Server über stdio für KI-Clients (Claude Desktop, Claude Code,
                       Cursor …): Seiten suchen und lesen, gezielt ändern, prüfen,
                       Diagramme als Bild rendern, Komponenten-Referenz. Änderungen werden
                       sofort geprüft, die Befunde gehen an die KI zurück.
       --read-only     nur lesen, prüfen und rendern
-  superdoc convert [ordner|datei] [--write] [--json]
-                      Mermaid-Blöcke in SuperDoc-Diagramme umwandeln (flowchart → flow).
+  dyadox convert [ordner|datei] [--write] [--json]
+                      Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow).
                       Ohne --write nur anzeigen, was sich ändert und was wegfällt.
 
 Optionen
@@ -560,28 +560,28 @@ Optionen
   -v, --version       Version
 
 Umgebung
-  SUPERDOC_PORT       Port des Hintergrundprozesses (Standard {port})
-  SUPERDOC_BROWSER    Browser für das App-Fenster (Pfad oder Befehl)
+  DYADOX_PORT       Port des Hintergrundprozesses (Standard {port})
+  DYADOX_BROWSER    Browser für das App-Fenster (Pfad oder Befehl)
 `,
   // cli.ts
   notAFolder: 'Kein Ordner: {path}',
-  portTaken: 'Port {port} ist von einem anderen Programm belegt. Anderen Port wählen: SUPERDOC_PORT=5181 superdoc',
+  portTaken: 'Port {port} ist von einem anderen Programm belegt. Anderen Port wählen: DYADOX_PORT=5181 dyadox',
   portTakenShort: 'Port {port} ist von einem anderen Programm belegt.',
   frontendMissing: 'Frontend fehlt in {dir}. Erst bauen: npm run build',
   daemonNoStart: 'Hintergrundprozess startet nicht. Protokoll: {log}',
-  daemonStarted: 'SuperDoc {version} läuft auf {url} (pid {pid})',
+  daemonStarted: 'Dyadox {version} läuft auf {url} (pid {pid})',
   httpError: 'Fehler {status}',
   launchFailed: 'konnte {cmd} nicht starten',
-  unknownOption: 'Unbekannte Option {option}. Hilfe: superdoc --help',
-  mcpStarted: 'SuperDoc-MCP-Server für {path} (stdio)',
+  unknownOption: 'Unbekannte Option {option}. Hilfe: dyadox --help',
+  mcpStarted: 'Dyadox-MCP-Server für {path} (stdio)',
   checkMermaidConvertible: 'Mermaid-Block – die Doku hat dafür <{tag}>. Umwandeln mit `{command}` (oder dem Knopf in der App); dann folgt es dem Theme und der Prüfung',
   checkMermaidUseType: 'Mermaid-Block ({type}) – die Doku hat dafür <{tag}>. Das Diagramm in dessen Kurzschreibweise schreiben (siehe AGENTS.md)',
   convertNone: 'Keine Mermaid-Blöcke gefunden.',
   convertDone: '{type} → <{tag}> umgewandelt',
   convertWould: '{type} → <{tag}>',
-  convertMissingType: '{type} → <{tag}> nicht möglich: Die Doku hat keinen Diagrammtyp <{tag}> (superdoc init legt ihn an)',
+  convertMissingType: '{type} → <{tag}> nicht möglich: Die Doku hat keinen Diagrammtyp <{tag}> (dyadox init legt ihn an)',
   convertUnsupported: '{type}: noch keine Umwandlung – als <{tag}> schreiben',
-  convertUnknown: '{type}: kein passender SuperDoc-Typ, bleibt Codeblock',
+  convertUnknown: '{type}: kein passender Dyadox-Typ, bleibt Codeblock',
   convertDroppedStyling: 'Gestaltung weggelassen (Zeile {lines})',
   convertDroppedClick: 'Klick-Aktionen weggelassen (Zeile {lines})',
   convertDroppedShape: 'Form als Kasten gezeigt (Zeile {lines})',
@@ -591,16 +591,16 @@ Umgebung
   convertSummaryWritten: { one: '1 Block umgewandelt, geänderte Dateien: {files}', other: '{n} Blöcke umgewandelt, geänderte Dateien: {files}' },
   convertSummaryDry: { one: '1 Block lässt sich umwandeln. Schreiben mit --write.', other: '{n} Blöcke lassen sich umwandeln. Schreiben mit --write.' },
   convertSummaryNothing: 'Nichts umzuwandeln.',
-  needsValue: '--{name} braucht einen Wert. Hilfe: superdoc --help',
-  notRunning: 'SuperDoc läuft nicht.',
-  stopped: 'SuperDoc beendet.',
-  statusRunning: 'SuperDoc {version} läuft auf {url} (pid {pid}).',
+  needsValue: '--{name} braucht einen Wert. Hilfe: dyadox --help',
+  notRunning: 'Dyadox läuft nicht.',
+  stopped: 'Dyadox beendet.',
+  statusRunning: 'Dyadox {version} läuft auf {url} (pid {pid}).',
   oneFolder: 'Bitte nur einen Ordner angeben.',
   oneFolderOrFile: 'Bitte nur einen Ordner oder eine Datei angeben.',
   notFound: 'Nicht gefunden: {path}',
   handbookMissing: 'Handbuch fehlt in {dir}',
   handbookCreated: 'Handbuch angelegt: {path}',
-  alreadyOpen: '{path} ist schon offen. Neues Fenster: superdoc -n',
+  alreadyOpen: '{path} ist schon offen. Neues Fenster: dyadox -n',
   formatValues: '--format kennt {formats}.',
   themeValues: '--theme kennt light und dark.',
   numberRange: '--{name} muss eine Zahl zwischen {min} und {max} sein.',
@@ -609,9 +609,9 @@ Umgebung
   fixedSuperseded: 'behoben: {file} – Status auf „abgelöst“ gesetzt',
   changedSince: 'Geändert seit {ref} ({commit})',
   docsCheckOrStdout: 'Bitte entweder --check oder --stdout.',
-  docsNeedsFolder: 'superdoc docs erwartet einen Doku-Ordner, keine Datei.',
-  docsBrokenTypes: 'Hinweis: {n} Diagrammtyp(en) in components/ sind fehlerhaft und fehlen in der Referenz. Details: superdoc check',
-  docsStale: '{file} ist veraltet oder fehlt – „superdoc docs“ ausführen und das Ergebnis einchecken.',
+  docsNeedsFolder: 'dyadox docs erwartet einen Doku-Ordner, keine Datei.',
+  docsBrokenTypes: 'Hinweis: {n} Diagrammtyp(en) in components/ sind fehlerhaft und fehlen in der Referenz. Details: dyadox check',
+  docsStale: '{file} ist veraltet oder fehlt – „dyadox docs“ ausführen und das Ergebnis einchecken.',
   docsCurrent: '{file} ist aktuell.',
   docsCreated: '{file} angelegt ({n} Komponenten).',
   docsUpdated: '{file} aktualisiert ({n} Komponenten).',
@@ -620,22 +620,22 @@ Umgebung
   docsClaudeMissingRef: 'Hinweis: {file} verweist nicht auf AGENTS.md – „@AGENTS.md“ ergänzen, damit Claude Code die Anleitung lädt.',
   initBadLang: 'Unbekannter Sprachcode: {lang}. Beispiel: --lang de',
   initIsFile: '{path} ist eine Datei.',
-  initHeader: 'SuperDoc in {path}:',
+  initHeader: 'Dyadox in {path}:',
   initCreated: 'angelegt',
   initKept: 'vorhanden',
   initOpen: 'Öffnen: {command}',
   initCheck: 'Prüfen: {command}',
-  renderOneFile: 'Bitte genau eine Datei angeben, z. B. superdoc render Retoure.md',
-  renderNeedsFile: 'superdoc render erwartet eine Datei (.md oder .viz), keinen Ordner.',
-  renderFileTypes: 'superdoc render zeichnet .md- und .viz-Dateien.',
-  driftNeedsFolder: 'superdoc drift vergleicht einen ganzen Doku-Ordner, keine einzelne Datei.',
-  driftNoGit: 'superdoc drift vergleicht mit einem Git-Stand, aber {path} liegt in keinem Git-Repo.',
-  diffNeedsFolder: 'superdoc diff vergleicht einen ganzen Doku-Ordner, keine einzelne Datei.',
-  diffNoGit: 'superdoc diff vergleicht mit einem Git-Stand, aber {path} liegt in keinem Git-Repo.',
-  buildNeedsFolder: 'superdoc build baut einen ganzen Doku-Ordner, keine einzelne Datei.',
-  newUsage: 'Bitte Vorlage und Titel angeben, z. B. superdoc new entscheidung "Pulsar statt Kafka"',
+  renderOneFile: 'Bitte genau eine Datei angeben, z. B. dyadox render Retoure.md',
+  renderNeedsFile: 'dyadox render erwartet eine Datei (.md oder .viz), keinen Ordner.',
+  renderFileTypes: 'dyadox render zeichnet .md- und .viz-Dateien.',
+  driftNeedsFolder: 'dyadox drift vergleicht einen ganzen Doku-Ordner, keine einzelne Datei.',
+  driftNoGit: 'dyadox drift vergleicht mit einem Git-Stand, aber {path} liegt in keinem Git-Repo.',
+  diffNeedsFolder: 'dyadox diff vergleicht einen ganzen Doku-Ordner, keine einzelne Datei.',
+  diffNoGit: 'dyadox diff vergleicht mit einem Git-Stand, aber {path} liegt in keinem Git-Repo.',
+  buildNeedsFolder: 'dyadox build baut einen ganzen Doku-Ordner, keine einzelne Datei.',
+  newUsage: 'Bitte Vorlage und Titel angeben, z. B. dyadox new entscheidung "Pulsar statt Kafka"',
   newSuperseded: 'Status von {file} auf „abgelöst“ gesetzt.',
-  adrUsage: 'Aufruf: superdoc adr import <ordner> [--write]',
+  adrUsage: 'Aufruf: dyadox adr import <ordner> [--write]',
   adrOutside: '{path} liegt nicht in der Doku {root}.',
 
   // init.ts
@@ -651,7 +651,7 @@ Startseite der Doku. Jede Seite \`X.md\` darf einen gleichnamigen Ordner \`X/\` 
   {name} -> Nachbarsystem [extern]: fragt Daten ab
 </c4-context>
 `,
-  initTheme: `/* Firmen-Aussehen dieser Doku. Überschreibt die Standardwerte von SuperDoc.
+  initTheme: `/* Firmen-Aussehen dieser Doku. Überschreibt die Standardwerte von Dyadox.
    Alle Darstellungen nutzen nur diese Variablen, deshalb wirkt eine Änderung überall. */
 :root {
   /* --doc-primary: #3346d3;      Hauptfarbe: Links, Hervorhebungen, eigenes System */
@@ -669,38 +669,38 @@ Startseite der Doku. Jede Seite \`X.md\` darf einen gleichnamigen Ordner \`X/\` 
 `,
 
   // agentDocs.ts (written in the document language)
-  agentsBegin: '<!-- superdoc:begin – erzeugt von `superdoc docs`, nicht von Hand ändern -->',
-  agentsHeader: `# Doku mit SuperDoc
+  agentsBegin: '<!-- dyadox:begin – erzeugt von `dyadox docs`, nicht von Hand ändern -->',
+  agentsHeader: `# Doku mit Dyadox
 
-Dieser Ordner ist eine SuperDoc-Doku: Markdown mit eingebetteten Diagrammen, die einem gemeinsamen Theme folgen.
+Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die einem gemeinsamen Theme folgen.
 `,
   agentsTeam: `
 ## Eigene Hinweise des Teams
 
-(Dieser Teil bleibt bei jedem \`superdoc docs\` erhalten.)
+(Dieser Teil bleibt bei jedem \`dyadox docs\` erhalten.)
 `,
   agentsRules: `## Regeln
 
 - Jede Seite \`X.md\` darf einen Ordner \`X/\` haben. Größere Diagramme liegen dort als \`.viz\` und werden mit \`![Titel](X/name.viz)\` eingebettet. Eine \`.viz\`-Datei hat dieselbe Syntax wie eine Seite.
 - Komponenten sind HTML-Tags, ihr Inhalt ist eine Kurzschreibweise (siehe unten). Markdown, Komponenten und eigenes HTML lassen sich mischen.
-- Kein Mermaid, PlantUML oder andere Diagramm-Sprachen: die Diagrammtypen unten verwenden. Sie folgen dem Theme und werden geprüft. Vorhandene Mermaid-Blöcke: \`superdoc convert <datei> --write\`.
+- Kein Mermaid, PlantUML oder andere Diagramm-Sprachen: die Diagrammtypen unten verwenden. Sie folgen dem Theme und werden geprüft. Vorhandene Mermaid-Blöcke: \`dyadox convert <datei> --write\`.
 - Inhalt statt Darstellung: keine Farben, keine Inline-Styles. Das Aussehen kommt aus Theme und Komponenten. In eigenem CSS nur Theme-Variablen wie \`var(--doc-primary)\` verwenden.
 - Absätze und Listenpunkte stehen in genau einer Zeile, ohne harte Umbrüche. Der Editor bricht am Rand um.
 - Gleicher Name im Diagramm = gleiches Element. Soll ein Name mehrfach als eigenes Element vorkommen: \`kennung = Name [tags]: Beschreibung\` und mit \`$kennung\` verbinden.
 - Code nicht kopieren, sondern einbinden: \`<code-file src="../src/X.cs" lines="40-72"></code-file>\`.
-- Nach jeder Änderung \`superdoc check <datei> --json\` ausführen und alle Fehler beheben. Fehler nennen Datei, Zeile und oft einen Vorschlag.
-- Diagramme mit \`superdoc render <datei>\` (oder \`--block n\` für die n-te Darstellung einer Seite) als PNG ansehen und gemeldete Überlappungen und abgeschnittene Texte beheben.
-- Neue Diagrammtypen als \`components/<name>.plugin.yaml\` anlegen (Vorlage: ein vorhandener Typ), danach \`superdoc docs\` ausführen, damit diese Datei aktuell bleibt.`,
+- Nach jeder Änderung \`dyadox check <datei> --json\` ausführen und alle Fehler beheben. Fehler nennen Datei, Zeile und oft einen Vorschlag.
+- Diagramme mit \`dyadox render <datei>\` (oder \`--block n\` für die n-te Darstellung einer Seite) als PNG ansehen und gemeldete Überlappungen und abgeschnittene Texte beheben.
+- Neue Diagrammtypen als \`components/<name>.plugin.yaml\` anlegen (Vorlage: ein vorhandener Typ), danach \`dyadox docs\` ausführen, damit diese Datei aktuell bleibt.`,
   agentsAttributes: 'Attribute: {list}',
   agentsTemplatesHeading: '## Vorlagen',
-  agentsTemplatesIntro: 'Seiten dieser Arten mit `superdoc new <vorlage> "Titel"` anlegen, nicht von Hand kopieren: Der Befehl füllt Nummer, Datum und Gerüst aus und gibt den Pfad der neuen Seite aus (`--folder` für einen anderen Ordner).',
+  agentsTemplatesIntro: 'Seiten dieser Arten mit `dyadox new <vorlage> "Titel"` anlegen, nicht von Hand kopieren: Der Befehl füllt Nummer, Datum und Gerüst aus und gibt den Pfad der neuen Seite aus (`--folder` für einen anderen Ordner).',
   agentsPagesFrom: 'Seiten aus `{name}`',
   agentsDefaultStatus: 'vorgeschlagen',
   agentsStatusHeading: '### Seiten mit Status (z. B. Entscheidungen)',
   agentsStatusRead: '- Vor einer Änderung an Architektur oder Abläufen die bestehenden Seiten in {where} lesen und beachten.',
-  agentsStatusSupersede: '- Eine angenommene Entscheidung nicht inhaltlich ändern. Stattdessen eine neue anlegen, die sie mit `supersedes: [0003-….md]` im Seitenkopf ablöst; `superdoc check --fix` setzt dann den Status der alten Seite.',
+  agentsStatusSupersede: '- Eine angenommene Entscheidung nicht inhaltlich ändern. Stattdessen eine neue anlegen, die sie mit `supersedes: [0003-….md]` im Seitenkopf ablöst; `dyadox check --fix` setzt dann den Status der alten Seite.',
   agentsStatusNew: '- Neue Seiten mit `status: {status}` anlegen. Angenommen wird im Review, nicht vom Agenten.',
-  agentsStatusCovers: '- Im Seitenkopf `covers:` auf den betroffenen Code setzen (Muster relativ zum Git-Root). Dann meldet `superdoc drift`, wenn sich dieser Code ändert.',
+  agentsStatusCovers: '- Im Seitenkopf `covers:` auf den betroffenen Code setzen (Muster relativ zum Git-Root). Dann meldet `dyadox drift`, wenn sich dieser Code ändert.',
   agentsSharedHeading: '### Für alle Diagramme mit Kästen und Pfeilen',
   agentsSharedExtra: '- `kennung = Name [tags]: Text` und `$kennung` derselbe Name als eigenes Element\n- Attribute `direction` (tb | lr) und `layout` (layered | tree | radial)',
   agentsComponentsHeading: '## Komponenten',
@@ -715,8 +715,8 @@ Dieser Ordner ist eine SuperDoc-Doku: Markdown mit eingebetteten Diagrammen, die
   checkNoErrors: 'Keine Fehler in {files}',
   checkSuggestion: ' – meintest du {suggestion}?',
   checkFormatInvalid: '„format: {value}“ ist keine Formatversion – ganze Zahl, derzeit {version}, oder die Zeile weglassen',
-  checkFormatNewer: 'Die Datei verlangt Format {required}, diese SuperDoc-Version kennt Format {version} – SuperDoc aktualisieren',
-  checkAgentsStale: 'AGENTS.md passt nicht mehr zu den Diagrammtypen in components/ oder den Vorlagen in templates/ – „superdoc docs“ ausführen',
+  checkFormatNewer: 'Die Datei verlangt Format {required}, diese Dyadox-Version kennt Format {version} – Dyadox aktualisieren',
+  checkAgentsStale: 'AGENTS.md passt nicht mehr zu den Diagrammtypen in components/ oder den Vorlagen in templates/ – „dyadox docs“ ausführen',
   junitFiles: '{n} Dateien',
 
   // changed.ts
@@ -742,15 +742,15 @@ Dieser Ordner ist eine SuperDoc-Doku: Markdown mit eingebetteten Diagrammen, die
   // checkPages.ts
   frontmatterYaml: 'Seitenkopf ist kein gültiges YAML: {error}',
   templateWithoutKey: 'Seite in templates/ ohne „template:“ im Seitenkopf – sie erscheint nicht als Vorlage. Seiten der Doku gehören nicht nach templates/',
-  supersedesStatus: 'Wird von {pages} abgelöst, Status ist aber „{status}“ (superdoc check --fix setzt ihn)',
-  supersedesNoStatus: 'Wird von {pages} abgelöst, Status ist aber nicht gesetzt (superdoc check --fix setzt ihn)',
+  supersedesStatus: 'Wird von {pages} abgelöst, Status ist aber „{status}“ (dyadox check --fix setzt ihn)',
+  supersedesNoStatus: 'Wird von {pages} abgelöst, Status ist aber nicht gesetzt (dyadox check --fix setzt ihn)',
   templatePlaceholder: 'Platzhalter {placeholder} aus einer Vorlage ist nicht ausgefüllt',
   pageListColumn: 'Spalte „{column}“ hat keine der {n} Seiten im Seitenkopf – sie bleibt leer',
   numberDuplicate: 'Nummer {number} gibt es in {folder} mehrmals ({pages}) – Seite umbenennen',
   numberDuplicateRoot: 'Nummer {number} gibt es in der Wurzel mehrmals ({pages}) – Seite umbenennen',
 
   // drift.ts
-  driftNeedsGit: 'superdoc drift braucht ein Git-Repo.',
+  driftNeedsGit: 'dyadox drift braucht ein Git-Repo.',
   driftDeleted: '{file} wurde im MR gelöscht oder umbenannt, {page} verweist noch darauf',
   driftLinesShifted: 'Zeilen {lines} in {file} sind verrutscht, derselbe Code steht jetzt in {now}',
   driftCodeChanged: 'Der eingebundene Code ({file}, Zeilen {lines}) hat sich im MR geändert, die Seite nicht. Text daneben prüfen',
@@ -771,9 +771,9 @@ Dieser Ordner ist eine SuperDoc-Doku: Markdown mit eingebetteten Diagrammen, die
 
   // newPage.ts
   newTemplateMissing: 'Vorlage „{name}“ gibt es nicht. Vorhanden: {available}',
-  newNoTemplates: 'Diese Doku hat keine Vorlagen (templates/). Anlegen mit: superdoc init',
+  newNoTemplates: 'Diese Doku hat keine Vorlagen (templates/). Anlegen mit: dyadox init',
   newTemplateError: 'Fehler in {file}: {error}',
-  newTitleMissing: 'Bitte einen Titel angeben, z. B. superdoc new entscheidung "Pulsar statt Kafka"',
+  newTitleMissing: 'Bitte einen Titel angeben, z. B. dyadox new entscheidung "Pulsar statt Kafka"',
   newSupersedesMissing: '--supersedes: Seite {page} gibt es nicht.',
   adrNothing: 'Nichts zu übernehmen: Alle ADRs haben schon Status und Datum im Seitenkopf.',
   adrNoFrontmatter: '(kein Seitenkopf)',
@@ -781,7 +781,7 @@ Dieser Ordner ist eine SuperDoc-Doku: Markdown mit eingebetteten Diagrammen, die
   adrPreview: '{n} Seite(n) würden geändert. Schreiben mit --write.',
 
   // diff.ts
-  diffNeedsGit: 'superdoc diff braucht ein Git-Repo.',
+  diffNeedsGit: 'dyadox diff braucht ein Git-Repo.',
   diffAllImages: 'alle Bilder: {error}',
   diffBefore: 'vorher',
   diffAfter: 'nachher',
@@ -825,8 +825,8 @@ Dieser Ordner ist eine SuperDoc-Doku: Markdown mit eingebetteten Diagrammen, die
   buildPages: 'Seiten',
   buildPageComment: 'Seite: {file}',
   buildOutContainsDocs: 'Der Ausgabeordner {out} enthält die Doku selbst.',
-  buildOutNotEmpty: '{out} ist nicht leer und stammt nicht von superdoc build – bitte einen leeren oder neuen Ordner angeben.',
-  buildMarker: 'Von superdoc build erzeugt; wird beim nächsten Build ersetzt.',
+  buildOutNotEmpty: '{out} ist nicht leer und stammt nicht von dyadox build – bitte einen leeren oder neuen Ordner angeben.',
+  buildMarker: 'Von dyadox build erzeugt; wird beim nächsten Build ersetzt.',
   buildBrokenRef: 'Kaputter Verweis: {ref}',
   buildFileMissing: 'Datei fehlt: {file}',
   buildSummary: '{pages} als HTML, {files}, llms.txt, llms-full.txt',
@@ -835,7 +835,7 @@ Dieser Ordner ist eine SuperDoc-Doku: Markdown mit eingebetteten Diagrammen, die
 
   // render.ts, cdp.ts
   renderFrontendMissing: 'Das Frontend fehlt in {dir} – vorher „npm run build“ ausführen.',
-  renderNoBrowser: 'Kein Chromium-Browser gefunden (Chrome, Edge, Chromium, Brave, Vivaldi). Einen installieren oder den Pfad in SUPERDOC_RENDER_BROWSER angeben. Alternative: „npx playwright install chromium-headless-shell“.',
+  renderNoBrowser: 'Kein Chromium-Browser gefunden (Chrome, Edge, Chromium, Brave, Vivaldi). Einen installieren oder den Pfad in DYADOX_RENDER_BROWSER angeben. Alternative: „npx playwright install chromium-headless-shell“.',
   renderModeNoStart: 'Render-Modus startet nicht (Seite: {state}, {path})',
   renderOverlap: 'Überlappung',
   renderClipped: 'abgeschnitten',
@@ -853,14 +853,14 @@ Dieser Ordner ist eine SuperDoc-Doku: Markdown mit eingebetteten Diagrammen, die
   browserTimeout: '{method}: keine Antwort nach {seconds} s',
 
   // daemon.ts, render.ts, docsApi.ts, prefsApi.ts, prefs.ts, aiApi.ts
-  loginHint: 'Dieses Fenster ist nicht angemeldet. Öffne SuperDoc aus der Konsole im Projektordner:',
+  loginHint: 'Dieses Fenster ist nicht angemeldet. Öffne Dyadox aus der Konsole im Projektordner:',
   serverNotFound: 'Nicht gefunden',
   serverReadOnly: 'Nur lesend',
   serverUnknownCall: 'Unbekannter Aufruf',
   serverUnknownHost: 'Unbekannter Host',
   serverForeignOrigin: 'Fremde Herkunft',
   serverNotLoggedIn: 'Nicht angemeldet',
-  serverOpenFromConsole: 'Nicht angemeldet. SuperDoc bitte über die Konsole öffnen (superdoc).',
+  serverOpenFromConsole: 'Nicht angemeldet. Dyadox bitte über die Konsole öffnen (dyadox).',
   serverUnknownProject: 'Unbekanntes Projekt: {id}',
   invalidJson: '{file} ist kein gültiges JSON: {error}',
   prefsNotObject: '{file} muss ein JSON-Objekt enthalten',

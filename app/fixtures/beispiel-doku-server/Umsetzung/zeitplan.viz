@@ -13,7 +13,7 @@
   S4 Rechte [geplant]: 2027-10 .. 2027-11
     AccessResolver, Filter an allen Endpunkten, Rechte-Tests
   S5 Veröffentlichen [geplant]: 2027-11
-    Tokens, Paket, superdoc.yml, CI-Vorlage
+    Tokens, Paket, dyadox.yml, CI-Vorlage
   S6 Index und Suche [geplant]: 2027-11 .. 2027-12
     tsvector deutsch, pg_trgm, Backlinks, space:-Links
   S7 Verwaltungs-API und Audit [geplant]: 2027-12 .. 2028-01

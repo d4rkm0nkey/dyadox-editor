@@ -1,21 +1,21 @@
-# Doku mit SuperDoc
+# Doku mit Dyadox
 
-Dieser Ordner ist eine SuperDoc-Doku: Markdown mit eingebetteten Diagrammen, die einem gemeinsamen Theme folgen.
+Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die einem gemeinsamen Theme folgen.
 
-<!-- superdoc:begin – erzeugt von `superdoc docs`, nicht von Hand ändern -->
+<!-- dyadox:begin – erzeugt von `dyadox docs`, nicht von Hand ändern -->
 
 ## Regeln
 
 - Jede Seite `X.md` darf einen Ordner `X/` haben. Größere Diagramme liegen dort als `.viz` und werden mit `![Titel](X/name.viz)` eingebettet. Eine `.viz`-Datei hat dieselbe Syntax wie eine Seite.
 - Komponenten sind HTML-Tags, ihr Inhalt ist eine Kurzschreibweise (siehe unten). Markdown, Komponenten und eigenes HTML lassen sich mischen.
-- Kein Mermaid, PlantUML oder andere Diagramm-Sprachen: die Diagrammtypen unten verwenden. Sie folgen dem Theme und werden geprüft. Vorhandene Mermaid-Blöcke: `superdoc convert <datei> --write`.
+- Kein Mermaid, PlantUML oder andere Diagramm-Sprachen: die Diagrammtypen unten verwenden. Sie folgen dem Theme und werden geprüft. Vorhandene Mermaid-Blöcke: `dyadox convert <datei> --write`.
 - Inhalt statt Darstellung: keine Farben, keine Inline-Styles. Das Aussehen kommt aus Theme und Komponenten. In eigenem CSS nur Theme-Variablen wie `var(--doc-primary)` verwenden.
 - Absätze und Listenpunkte stehen in genau einer Zeile, ohne harte Umbrüche. Der Editor bricht am Rand um.
 - Gleicher Name im Diagramm = gleiches Element. Soll ein Name mehrfach als eigenes Element vorkommen: `kennung = Name [tags]: Beschreibung` und mit `$kennung` verbinden.
 - Code nicht kopieren, sondern einbinden: `<code-file src="../src/X.cs" lines="40-72"></code-file>`.
-- Nach jeder Änderung `superdoc check <datei> --json` ausführen und alle Fehler beheben. Fehler nennen Datei, Zeile und oft einen Vorschlag.
-- Diagramme mit `superdoc render <datei>` (oder `--block n` für die n-te Darstellung einer Seite) als PNG ansehen und gemeldete Überlappungen und abgeschnittene Texte beheben.
-- Neue Diagrammtypen als `components/<name>.plugin.yaml` anlegen (Vorlage: ein vorhandener Typ), danach `superdoc docs` ausführen, damit diese Datei aktuell bleibt.
+- Nach jeder Änderung `dyadox check <datei> --json` ausführen und alle Fehler beheben. Fehler nennen Datei, Zeile und oft einen Vorschlag.
+- Diagramme mit `dyadox render <datei>` (oder `--block n` für die n-te Darstellung einer Seite) als PNG ansehen und gemeldete Überlappungen und abgeschnittene Texte beheben.
+- Neue Diagrammtypen als `components/<name>.plugin.yaml` anlegen (Vorlage: ein vorhandener Typ), danach `dyadox docs` ausführen, damit diese Datei aktuell bleibt.
 
 ## Komponenten
 
@@ -317,8 +317,8 @@ Attribute: `year`, `from`, `to`, `today`
 </timeline>
 ```
 
-<!-- superdoc:end -->
+<!-- dyadox:end -->
 
 ## Eigene Hinweise des Teams
 
-(Dieser Teil bleibt bei jedem `superdoc docs` erhalten.)
+(Dieser Teil bleibt bei jedem `dyadox docs` erhalten.)

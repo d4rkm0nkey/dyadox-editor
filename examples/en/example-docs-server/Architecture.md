@@ -1,6 +1,6 @@
 # Architecture
 
-SuperDoc Server is **one process** in **one stateless Docker container** plus a **PostgreSQL database**. Everything that matters lives in PostgreSQL: permissions, content with all versions, index and search. Companies run PostgreSQL anyway, with their own backup and their own monitoring. That way the server fits into their operations.
+Dyadox Server is **one process** in **one stateless Docker container** plus a **PostgreSQL database**. Everything that matters lives in PostgreSQL: permissions, content with all versions, index and search. Companies run PostgreSQL anyway, with their own backup and their own monitoring. That way the server fits into their operations.
 
 ## System context
 
@@ -25,7 +25,7 @@ SuperDoc Server is **one process** in **one stateless Docker container** plus a 
 | Live editing | ASP.NET Core WebSockets, steps in the `@codemirror/collab` format, line-based diff for `PUT` | built in, `DiffPlex` |
 | Keys for cookies | Data Protection in the database | `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore` |
 | Reading Markdown (index, links) | Markdig, analysis only, no rendering | `Markdig` |
-| YAML (`superdoc.yml`) | YamlDotNet | `YamlDotNet` |
+| YAML (`dyadox.yml`) | YamlDotNet | `YamlDotNet` |
 | Unpacking packages | `System.Formats.Tar` + `GZipStream` | – |
 | Sign-in | OIDC + cookie (BFF), JWT for scripts, own tokens | `Microsoft.AspNetCore.Authentication.OpenIdConnect`, `…JwtBearer` |
 | API description | OpenAPI from the code, UI with Scalar | `Microsoft.AspNetCore.OpenApi`, `Scalar.AspNetCore` |
@@ -42,7 +42,7 @@ SuperDoc Server is **one process** in **one stateless Docker container** plus a 
 
 ## Principles
 
-1. **The core stays in the browser.** Parser, renderer, components and editors are `@superdoc/core` (TypeScript). The server renders nothing. It stores source files, checks permissions, indexes and searches.
+1. **The core stays in the browser.** Parser, renderer, components and editors are `@dyadox/core` (TypeScript). The server renders nothing. It stores source files, checks permissions, indexes and searches.
 2. **Same contract as locally.** The file endpoints look like those in the POC (`/api/files`, `/api/file`, `/api/rename` …), only with the space in front. The UI swaps the base URL.
 3. **One place for permissions.** Every access to content goes through `IAccessResolver`. There is no second way to the files.
 4. **What is not visible does not exist.** Without read permission the server answers 404, never 403. Exception: whoever may read but not write gets 403 when writing.
@@ -73,9 +73,9 @@ SuperDoc Server is **one process** in **one stateless Docker container** plus a 
 
 ## Deliberately not included
 
-- Rendering in the server. The static build (`superdoc build`) remains a CLI tool.
-- Comments. The role "comment" already exists; the feature comes with SuperDoc Cloud.
-- Working offline for longer. Live editing catches up after short interruptions (up to 24 hours); real offline work comes with SuperDoc Cloud.
+- Rendering in the server. The static build (`dyadox build`) remains a CLI tool.
+- Comments. The role "comment" already exists; the feature comes with Dyadox Cloud.
+- Working offline for longer. Live editing catches up after short interruptions (up to 24 hours); real offline work comes with Dyadox Cloud.
 - Permissions per page (see [Permissions](Architecture/Permissions.md)).
 - Several instances behind a load balancer (prepared, but not tested and not supported).
 - `git clone` and `git push` directly on server spaces.

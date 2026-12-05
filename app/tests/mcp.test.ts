@@ -1,4 +1,4 @@
-// superdoc mcp (server/mcp.ts): protocol, read and write tools, check after writing, path safety.
+// dyadox mcp (server/mcp.ts): protocol, read and write tools, check after writing, path safety.
 // Render needs a browser and is covered by render.test.ts; here only its argument checks.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -37,7 +37,7 @@ const out = async (name: string, args: Record<string, unknown> = {}) => {
 {
   const init = await handle(tools, { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } }, opts);
   assert.equal(init!.result.protocolVersion, '2025-06-18');
-  assert.equal(init!.result.serverInfo.name, 'superdoc');
+  assert.equal(init!.result.serverInfo.name, 'dyadox');
   assert.ok(init!.result.capabilities.tools);
   assert.match(init!.result.instructions, /get_component_docs/);
   const unknownVersion = await handle(tools, { jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '1999-01-01' } }, opts);
@@ -136,7 +136,7 @@ for (const bad of ['../outside.md', '/etc/passwd', '.git/config', 'a/../../x.md'
 
 {
   const docs = (await out('get_component_docs')).text;
-  assert.match(docs, /superdoc:begin/);
+  assert.match(docs, /dyadox:begin/);
 }
 
 // --- stdio: one line per message, notifications get no answer ------------------------------------

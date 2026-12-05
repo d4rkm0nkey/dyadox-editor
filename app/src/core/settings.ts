@@ -1,5 +1,5 @@
 // The user's settings in one place: every setting with its values, default and section is declared here, once.
-// They are stored in ~/.config/superdoc/settings.json (core/prefs.ts, server/prefs.ts); a value equal to the
+// They are stored in ~/.config/dyadox/settings.json (core/prefs.ts, server/prefs.ts); a value equal to the
 // default is not written, so the file only holds what was deliberately changed.
 //
 // Read with getSetting() (reactive in Vue), change with setSetting(). Modules that must react to a change beyond

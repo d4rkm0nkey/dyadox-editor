@@ -1,4 +1,4 @@
-// `superdoc diff`: what changed in the diagrams since the target branch (docs/22-ki-entwickler.md,
+// `dyadox diff`: what changed in the diagrams since the target branch (docs/22-ki-entwickler.md,
 // section 4). For large diagrams a text diff of the shorthand is not enough: the report lists new,
 // removed and changed elements and connections and shows every diagram before and after as an image,
 // with colored marks. The comparison itself needs no browser, only the images do.
@@ -206,7 +206,7 @@ export function changedFiles(root: string, commit: string): string[] {
   const out = new Set<string>();
   for (const line of git(top, ['diff', '--name-only', '--no-renames', commit]).split('\n').filter(Boolean)) if (inDocs(line)) out.add(strip(line));
   for (const line of git(top, ['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean)) if (inDocs(line)) out.add(strip(line));
-  return [...out].filter((p) => !p.startsWith('.superdoc/'));
+  return [...out].filter((p) => !p.startsWith('.dyadox/'));
 }
 
 export interface DiffOptions { commit: string; base: string; out: string; images: boolean; theme?: 'light' | 'dark'; renderer?: () => Promise<Renderer> }
@@ -214,7 +214,7 @@ export interface DiffOptions { commit: string; base: string; out: string; images
 /** Whole run: unpack, compare, draw, write the report. */
 export async function runDiff(root: string, o: DiffOptions): Promise<DiffResult> {
   const files = changedFiles(root, o.commit);
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'superdoc-diff-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dyadox-diff-'));
   try {
     const beforeRoot = checkoutDocs(root, o.commit, tmp);
     const readIn = (dir: string | null) => (p: string) => {

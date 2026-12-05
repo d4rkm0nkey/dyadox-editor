@@ -24,7 +24,7 @@ The method comes from `@codemirror/collab` (operational transformation with a ce
 | CRDT with Yjs | strong offline and without a central order. In .NET, however, only via `YDotNet` (native Rust library `yrs` via FFI) or a second service in Node (Hocuspocus). Without one of these the server would only see binary updates, not the text that search, versions and export need. Documents grow through tombstones. |
 | **Central order (chosen)** | The server has the last word anyway (permissions, versions). Pure .NET, text stays text, steps are readable JSON. Drawback: without a connection there is no confirmation. For a server in the company network that is no problem; the browser catches up after short interruptions. |
 
-For SuperDoc Cloud, Yjs remains the plan, because offline and mobile apps matter there. Both approaches only edit the Markdown text, so they fit together.
+For Dyadox Cloud, Yjs remains the plan, because offline and mobile apps matter there. Both approaches only edit the Markdown text, so they fit together.
 
 ## Building blocks
 
@@ -33,7 +33,7 @@ For SuperDoc Cloud, Yjs remains the plan, because offline and mobile apps matter
 | `DocSteps` | PostgreSQL | steps, key `(FileId, Version)` |
 | `Files.HeadVersion` | PostgreSQL | latest version. `UPDATE … WHERE HeadVersion = @v` is the entire ordering logic. |
 | `Files.BlobHash`, `Files.CheckpointVersion` | PostgreSQL | whole text as a blob, valid for this version |
-| `LiveEndpoint`, `LiveHub` | Content module | WebSocket connections, subscriptions per file, presence, `LISTEN superdoc_live` |
+| `LiveEndpoint`, `LiveHub` | Content module | WebSocket connections, subscriptions per file, presence, `LISTEN dyadox_live` |
 | `LiveDocCache` | Content module, in memory | current text and version per open file. Checking and reading thus do not have to replay steps. A cache, not a source. |
 | `TextChanges` | Content module | apply a step to text, compute a step from two texts |
 | `CheckpointWorker` | Content module, background | after a pause, writes the text as a blob and the revision |
@@ -56,7 +56,7 @@ SELECT @file, @v + s.ord, @client, @user, s.changes, now()
 FROM unnest(@changes::jsonb[]) WITH ORDINALITY AS s(changes, ord);
 
 -- 3. Wake up all instances. NOTIFY only goes out on COMMIT.
-SELECT pg_notify('superdoc_live', @file::text || ':' || (@v + @n));
+SELECT pg_notify('dyadox_live', @file::text || ':' || (@v + @n));
 COMMIT;
 ```
 

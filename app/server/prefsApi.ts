@@ -60,7 +60,7 @@ export function prefsHandler(projectRoot: string) {
 
 export function prefsApi(projectRoot: string): Plugin {
   return {
-    name: 'superdoc-prefs-api',
+    name: 'dyadox-prefs-api',
     configureServer(server) {
       server.middlewares.use(prefsHandler(projectRoot));
     },

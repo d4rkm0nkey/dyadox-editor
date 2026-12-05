@@ -4,14 +4,14 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 
-const home = await fs.mkdtemp(path.join(os.tmpdir(), 'superdoc-daemon-'));
+const home = await fs.mkdtemp(path.join(os.tmpdir(), 'dyadox-daemon-'));
 process.env.XDG_CONFIG_HOME = path.join(home, 'config');
 process.env.XDG_STATE_HOME = path.join(home, 'state');
 const { startDaemon, ensureToken, projectId } = await import('../server/daemon');
 
 const dist = path.join(home, 'dist');
 await fs.mkdir(path.join(dist, 'assets'), { recursive: true });
-await fs.writeFile(path.join(dist, 'index.html'), '<!doctype html><title>SuperDoc</title>');
+await fs.writeFile(path.join(dist, 'index.html'), '<!doctype html><title>Dyadox</title>');
 await fs.writeFile(path.join(dist, 'assets', 'a-123.js'), 'console.log(1)');
 const docsA = path.join(home, 'repo-a', 'docs');
 const docsB = path.join(home, 'repo-b');
@@ -29,12 +29,12 @@ const port = 5300 + Math.floor(Math.random() * 500);
 const base = `http://127.0.0.1:${port}`;
 const { server } = await startDaemon({ port, distDir: dist });
 const token = await ensureToken();
-assert.equal((await fs.stat(path.join(home, 'state', 'superdoc', 'token'))).mode & 0o777, 0o600);
+assert.equal((await fs.stat(path.join(home, 'state', 'dyadox', 'token'))).mode & 0o777, 0o600);
 
 try {
-  const open = (dir: string, t = token) => fetch(`${base}/_superdoc/open`, { method: 'POST', headers: { 'X-SuperDoc-Token': t }, body: JSON.stringify({ dir }) });
+  const open = (dir: string, t = token) => fetch(`${base}/_dyadox/open`, { method: 'POST', headers: { 'X-Dyadox-Token': t }, body: JSON.stringify({ dir }) });
 
-  assert.equal((await (await fetch(`${base}/_superdoc/ping`)).json()).app, 'superdoc');
+  assert.equal((await (await fetch(`${base}/_dyadox/ping`)).json()).app, 'dyadox');
   assert.equal((await open(docsA, 'falsch'.padEnd(64, '0'))).status, 401);
   assert.equal((await open(path.join(home, 'fehlt'))).status, 500);
 

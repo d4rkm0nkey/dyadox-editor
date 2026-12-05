@@ -1,5 +1,5 @@
 // Reading and checking description files for graph diagrams (*.plugin.yaml). No DOM and no
-// drawing, so that the app and the command line (superdoc check) use the same rules.
+// drawing, so that the app and the command line (dyadox check) use the same rules.
 //
 // Texts per language: the text fields (title, description, useWhen, template, label, kind, badge,
 // arrow labels, syntax entries, attribute label and help) are either one text for all languages or an

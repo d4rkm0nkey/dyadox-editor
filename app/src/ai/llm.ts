@@ -1,5 +1,5 @@
 // Connection to the user's own AI (OpenAI compatible), via the local server (server/aiApi.ts).
-// SuperDoc does not ship a model itself.
+// Dyadox does not ship a model itself.
 import { api } from '../core/base';
 import { reactive } from 'vue';
 import { t } from '../core/i18n';

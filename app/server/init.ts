@@ -1,6 +1,6 @@
-// `superdoc init [folder]`: sets up docs (docs/17-ki-werkzeuge.md, section 4, /superdoc:init).
+// `dyadox init [folder]`: sets up docs (docs/17-ki-werkzeuge.md, section 4, /dyadox:init).
 // Only creates what is missing and never overwrites anything: start page, diagram types (those of the handbook), page templates
-// (default: the decision template), theme.css, .gitignore for generated files, superdoc.yaml with the document language,
+// (default: the decision template), theme.css, .gitignore for generated files, dyadox.yaml with the document language,
 // AGENTS.md and CLAUDE.md for AI agents. Generated content is written in the document language (`--lang`, default English).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,7 +14,7 @@ import { writeAgents } from './agentDocs';
 
 export interface InitResult { root: string; created: string[]; kept: string[]; lang: string }
 
-/** Templates `superdoc init` brings along without `--templates`, per document language (file names in fixtures/handbuch/templates/ or built in). */
+/** Templates `dyadox init` brings along without `--templates`, per document language (file names in fixtures/handbuch/templates/ or built in). */
 const DEFAULT_TEMPLATES: Record<string, string[]> = { en: ['decision'], de: ['entscheidung'] };
 
 export function defaultTemplates(lang: string): string[] {
@@ -22,7 +22,7 @@ export function defaultTemplates(lang: string): string[] {
 }
 
 /**
- * Page templates built into SuperDoc, per document language. The bundled handbook only has German templates;
+ * Page templates built into Dyadox, per document language. The bundled handbook only has German templates;
  * a built-in template is used when the starter folder has no file of that name.
  * Placeholders use the forms the template parser knows (src/core/templates.ts).
  */
@@ -70,7 +70,7 @@ Links to tickets, measurements, meetings.
   },
 };
 
-/** Document language of an existing project (superdoc.yaml), or undefined. */
+/** Document language of an existing project (dyadox.yaml), or undefined. */
 function configuredLang(root: string): string | undefined {
   const file = path.join(root, PROJECT_CONFIG_FILE);
   return fs.existsSync(file) ? parseProjectConfig(fs.readFileSync(file, 'utf8')).lang : undefined;
@@ -78,7 +78,7 @@ function configuredLang(root: string): string | undefined {
 
 /**
  * Sets up the docs in `root`. `opts.lang`: document language of the generated content; without it the language
- * from an existing superdoc.yaml, otherwise English. `starterTemplates.names` undefined = default templates of that language.
+ * from an existing dyadox.yaml, otherwise English. `starterTemplates.names` undefined = default templates of that language.
  */
 export function initDocs(
   root: string, starterComponents: string | Record<string, string>, starterTemplates?: { dir: string; names?: string[] }, opts: { lang?: string } = {},
@@ -133,8 +133,8 @@ export function initDocs(
   // Generated files (renderings, reports) do not belong in the repo
   const gi = path.join(root, '.gitignore');
   const giText = fs.existsSync(gi) ? fs.readFileSync(gi, 'utf8') : null;
-  if (giText === null) { fs.writeFileSync(gi, '.superdoc/\n'); created.push('.gitignore'); }
-  else if (!/^\/?\.superdoc\/?\s*$/m.test(giText)) { fs.writeFileSync(gi, giText.replace(/\n?$/, '\n') + '.superdoc/\n'); created.push('.gitignore (+ .superdoc/)'); }
+  if (giText === null) { fs.writeFileSync(gi, '.dyadox/\n'); created.push('.gitignore'); }
+  else if (!/^\/?\.dyadox\/?\s*$/m.test(giText)) { fs.writeFileSync(gi, giText.replace(/\n?$/, '\n') + '.dyadox/\n'); created.push('.gitignore (+ .dyadox/)'); }
   else kept.push('.gitignore');
 
   const agents = writeAgents(root, readTypes, { lang });

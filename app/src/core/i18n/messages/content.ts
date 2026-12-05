@@ -36,13 +36,13 @@ export const en = {
   mediaFileMissing: 'File missing: {path}',
   mediaFullscreen: 'Full screen',
   mediaRevealInFolder: 'Show in folder',
-  // linkCheck.ts (messages of `superdoc check` findings; codes stay English IDs)
+  // linkCheck.ts (messages of `dyadox check` findings; codes stay English IDs)
   linkLinesMissing: 'Lines {lines} do not exist, the file has {count} lines',
   linkAnchorMissing: 'Section "#{anchor}" is missing in {target}',
   linkThisPage: 'this page',
   linkFrontmatterPageMissing: '{key}: page {target} is missing',
   linkTargetMissing: 'Link target {target} is missing',
-  // hardWraps.ts (message of the `superdoc check` finding hard-wrap, used by server/check.ts)
+  // hardWraps.ts (message of the `dyadox check` finding hard-wrap, used by server/check.ts)
   hardWrap: 'Line break in the middle of a sentence – write the paragraph on one line, the editor wraps at the edge',
   // render.ts
   renderTargetMissing: 'Target missing: {path}',
@@ -51,13 +51,13 @@ export const en = {
   renderVideoFallback: '{provider} video',
   renderUnknownType: 'Unknown type <{tag}> – missing in components/. Create it again or restore it via "+ Diagram type → Use example".',
   renderScriptError: 'Script error: {message}',
-  renderScriptsBlocked: { one: 'Scripts are blocked: buttons and other interactive parts below do not work yet. Scripts can read and change your files, so SuperDoc only runs them in folders you trust. Only allow this for documentation you wrote yourself or got from a trusted source.', other: '{n} scripts are blocked: buttons and other interactive parts below do not work yet. Scripts can read and change your files, so SuperDoc only runs them in folders you trust. Only allow this for documentation you wrote yourself or got from a trusted source.' },
+  renderScriptsBlocked: { one: 'Scripts are blocked: buttons and other interactive parts below do not work yet. Scripts can read and change your files, so Dyadox only runs them in folders you trust. Only allow this for documentation you wrote yourself or got from a trusted source.', other: '{n} scripts are blocked: buttons and other interactive parts below do not work yet. Scripts can read and change your files, so Dyadox only runs them in folders you trust. Only allow this for documentation you wrote yourself or got from a trusted source.' },
   renderTrustFolder: 'Allow scripts in this folder',
   renderTypeUndefined: 'Diagram type "{name}" is not defined (any more).',
-  // render.ts: ```mermaid block shown as a SuperDoc diagram (core/mermaid.ts)
+  // render.ts: ```mermaid block shown as a Dyadox diagram (core/mermaid.ts)
   mermaidShown: 'Mermaid, shown as {title}. Converted, it follows the checks and can be edited.',
   mermaidShownLossy: 'Mermaid, shown as {title}. Styling and some shapes are left out; converted, it follows the checks and can be edited.',
-  mermaidConvert: 'Convert to SuperDoc diagram',
+  mermaidConvert: 'Convert to Dyadox diagram',
   renderEditTitle: 'Edit {title}',
   renderTooDeep: 'Nested too deeply',
   renderVizLabel: 'View',
@@ -103,13 +103,13 @@ export const de: Translation<typeof en> = {
   mediaFileMissing: 'Datei fehlt: {path}',
   mediaFullscreen: 'Vollbild',
   mediaRevealInFolder: 'Im Ordner zeigen',
-  // linkCheck.ts (messages of `superdoc check` findings; codes stay English IDs)
+  // linkCheck.ts (messages of `dyadox check` findings; codes stay English IDs)
   linkLinesMissing: 'Zeilen {lines} gibt es nicht, die Datei hat {count} Zeilen',
   linkAnchorMissing: 'Abschnitt „#{anchor}“ fehlt in {target}',
   linkThisPage: 'dieser Seite',
   linkFrontmatterPageMissing: '{key}: Seite {target} fehlt',
   linkTargetMissing: 'Link-Ziel {target} fehlt',
-  // hardWraps.ts (message of the `superdoc check` finding hard-wrap, used by server/check.ts)
+  // hardWraps.ts (message of the `dyadox check` finding hard-wrap, used by server/check.ts)
   hardWrap: 'Zeilenumbruch mitten im Satz – Absatz in eine Zeile schreiben, der Editor bricht am Rand um',
   // render.ts
   renderTargetMissing: 'Ziel fehlt: {path}',
@@ -118,13 +118,13 @@ export const de: Translation<typeof en> = {
   renderVideoFallback: '{provider}-Video',
   renderUnknownType: 'Unbekannter Typ <{tag}> – fehlt in components/. Neu anlegen oder per „+ Diagrammtyp → Beispiel übernehmen“ zurückholen.',
   renderScriptError: 'Script-Fehler: {message}',
-  renderScriptsBlocked: { one: 'Skripte sind gesperrt: Knöpfe und andere bewegliche Teile darunter funktionieren noch nicht. Skripte können deine Dateien lesen und ändern, deshalb führt SuperDoc sie nur in Ordnern aus, denen du vertraust. Erlaube das nur für Doku, die du selbst geschrieben oder aus sicherer Quelle hast.', other: '{n} Skripte sind gesperrt: Knöpfe und andere bewegliche Teile darunter funktionieren noch nicht. Skripte können deine Dateien lesen und ändern, deshalb führt SuperDoc sie nur in Ordnern aus, denen du vertraust. Erlaube das nur für Doku, die du selbst geschrieben oder aus sicherer Quelle hast.' },
+  renderScriptsBlocked: { one: 'Skripte sind gesperrt: Knöpfe und andere bewegliche Teile darunter funktionieren noch nicht. Skripte können deine Dateien lesen und ändern, deshalb führt Dyadox sie nur in Ordnern aus, denen du vertraust. Erlaube das nur für Doku, die du selbst geschrieben oder aus sicherer Quelle hast.', other: '{n} Skripte sind gesperrt: Knöpfe und andere bewegliche Teile darunter funktionieren noch nicht. Skripte können deine Dateien lesen und ändern, deshalb führt Dyadox sie nur in Ordnern aus, denen du vertraust. Erlaube das nur für Doku, die du selbst geschrieben oder aus sicherer Quelle hast.' },
   renderTrustFolder: 'Skripte in diesem Ordner erlauben',
   renderTypeUndefined: 'Diagrammtyp „{name}“ ist nicht (mehr) definiert.',
-  // render.ts: ```mermaid-Block als SuperDoc-Diagramm (core/mermaid.ts)
+  // render.ts: ```mermaid-Block als Dyadox-Diagramm (core/mermaid.ts)
   mermaidShown: 'Mermaid, angezeigt als {title}. Umgewandelt wird es geprüft und lässt sich bearbeiten.',
   mermaidShownLossy: 'Mermaid, angezeigt als {title}. Gestaltung und manche Formen fallen weg; umgewandelt wird es geprüft und lässt sich bearbeiten.',
-  mermaidConvert: 'In SuperDoc-Diagramm umwandeln',
+  mermaidConvert: 'In Dyadox-Diagramm umwandeln',
   renderEditTitle: '{title} bearbeiten',
   renderTooDeep: 'Zu tief verschachtelt',
   renderVizLabel: 'Darstellung',

@@ -2,7 +2,7 @@
 //
 // Format 1 applies to everything without a declaration. A later, not backward compatible version marks itself with
 // `format: 2` in the front matter of a page or at the top of a description file (*.plugin.yaml). Older versions
-// of SuperDoc report that in `superdoc check` instead of silently reading the file wrongly. Extensions that do not
+// of Dyadox report that in `dyadox check` instead of silently reading the file wrongly. Extensions that do not
 // change old files (new types, attributes, values) need no new format version.
 
 export const FORMAT_VERSION = 1;

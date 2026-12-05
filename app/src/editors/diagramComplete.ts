@@ -1,4 +1,4 @@
-// Autocompletion for SuperDoc components in all code editors:
+// Autocompletion for Dyadox components in all code editors:
 // - after "<": components (tag or complete example)
 // - in the opening tag: attributes and allowed values
 // - in graph diagrams: existing element names, arrows, tags in [...], <part for="…">

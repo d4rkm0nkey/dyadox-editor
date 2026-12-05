@@ -1,4 +1,4 @@
-/* Default theme of SuperDoc. A documentation overrides these variables in its theme.css. */
+/* Default theme of Dyadox. A documentation overrides these variables in its theme.css. */
 :root {
   --doc-primary: #3346d3;
   --doc-on-primary: #ffffff;

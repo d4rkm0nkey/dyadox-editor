@@ -1,4 +1,4 @@
-// Output formats of `superdoc check` for pipelines (docs/22-ki-entwickler.md, section on what a pipeline can use):
+// Output formats of `dyadox check` for pipelines (docs/22-ki-entwickler.md, section on what a pipeline can use):
 //   gitlab  Code Quality report: findings appear in the MR diff at the line
 //   sarif   SARIF 2.1.0: GitHub code scanning and many other tools
 //   junit   JUnit XML: test overview in GitLab, Jenkins, Azure DevOps
@@ -25,7 +25,7 @@ export function formatGitlab(r: CheckResult, prefix: string): string {
     seen.set(key, n);
     return {
       description: fullMessage(i),
-      check_name: `superdoc/${i.code}`,
+      check_name: `dyadox/${i.code}`,
       fingerprint: createHash('sha1').update(`${key}|${n}`).digest('hex'),
       severity: i.severity === 'error' ? 'major' : 'minor',
       location: { path, lines: { begin: i.line } },
@@ -40,7 +40,7 @@ export function formatSarif(r: CheckResult, prefix: string, version: string): st
     $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
     version: '2.1.0',
     runs: [{
-      tool: { driver: { name: 'superdoc', version, rules: rules.map((id) => ({ id })) } },
+      tool: { driver: { name: 'dyadox', version, rules: rules.map((id) => ({ id })) } },
       results: r.issues.map((i) => ({
         ruleId: i.code,
         level: i.severity === 'error' ? 'error' : 'warning',
@@ -62,12 +62,12 @@ export function formatJunit(r: CheckResult, prefix: string): string {
     const errors = list.filter((i) => i.severity === 'error');
     const warnings = list.filter((i) => i.severity === 'warning');
     const line = (i: CheckIssue) => `${repoPath(prefix, i.file)}:${i.line}:${i.column} ${fullMessage(i)}`;
-    return `    <testcase classname="superdoc.check" name="${xml(repoPath(prefix, file))}">`
+    return `    <testcase classname="dyadox.check" name="${xml(repoPath(prefix, file))}">`
       + (errors.length ? `\n      <failure message="${xml(t('cli.checkErrors', { n: errors.length }))}">${xml(errors.map(line).join('\n'))}</failure>` : '')
       + (warnings.length ? `\n      <system-out>${xml(warnings.map(line).join('\n'))}</system-out>` : '')
       + '\n    </testcase>';
   });
   // Without findings a green test case, so the overview shows that a check ran
-  if (!cases.length) cases.push(`    <testcase classname="superdoc.check" name="${xml(t('cli.junitFiles', { n: r.files }))}"/>`);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites>\n  <testsuite name="superdoc check" tests="${cases.length}" failures="${failures}">\n${cases.join('\n')}\n  </testsuite>\n</testsuites>\n`;
+  if (!cases.length) cases.push(`    <testcase classname="dyadox.check" name="${xml(t('cli.junitFiles', { n: r.files }))}"/>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites>\n  <testsuite name="dyadox check" tests="${cases.length}" failures="${failures}">\n${cases.join('\n')}\n  </testsuite>\n</testsuites>\n`;
 }

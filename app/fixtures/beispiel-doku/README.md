@@ -1,6 +1,6 @@
 # Lumora Online-Shop
 
-Technische Dokumentation des Lumora-Shops für Lampen und Leuchten. Diese Doku ist ein Beispiel für **SuperDoc**: Text, Diagramme und eigenes HTML in einem Format.
+Technische Dokumentation des Lumora-Shops für Lampen und Leuchten. Diese Doku ist ein Beispiel für **Dyadox**: Text, Diagramme und eigenes HTML in einem Format.
 
 <columns>
   <kpi label="Systeme im Betrieb" value="7" note="davon 2 extern"></kpi>

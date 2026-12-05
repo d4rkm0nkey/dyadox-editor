@@ -11,7 +11,7 @@
 //   GET    /files/<path>              → raw file (images etc.)
 //   GET    /api/code-file?path=…      → code for <code-file>, read only; may go out of the space up to the Git root
 //   GET    /api/git-user              → { name } from `git config user.name` (author placeholder in templates)
-//   GET/PUT /api/keybindings          → the user's own keyboard shortcuts (~/.config/superdoc/keybindings.json)
+//   GET/PUT /api/keybindings          → the user's own keyboard shortcuts (~/.config/dyadox/keybindings.json)
 import type { Plugin } from 'vite';
 import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -197,12 +197,12 @@ export function docsHandler(storage: Storage) {
 
 export function docsApi(storage: Storage): Plugin {
   return {
-    name: 'superdoc-docs-api',
+    name: 'dyadox-docs-api',
     configureServer(server) {
       const h = docsHandler(storage);
       // Over the HMR WebSocket that is open anyway: does not count against the 6 HTTP connections per host
       // a browser keeps open in parallel. Otherwise ~6 open tabs block every further one.
-      h.onChange((e) => server.ws.send('superdoc:fs', e));
+      h.onChange((e) => server.ws.send('dyadox:fs', e));
       server.httpServer?.once('close', h.close);
       server.middlewares.use(h.handle);
     },

@@ -3,19 +3,19 @@
   Author [person]: maintains server spaces in the browser
   Admin [person]: manages spaces, permissions, license
 
-  CI pipeline [external]: GitLab CI, GitHub Actions … calls superdoc publish
+  CI pipeline [external]: GitLab CI, GitHub Actions … calls dyadox publish
   Identity provider [external]: Keycloak, Entra ID, Okta · OIDC and SCIM
   Git platform [external]: GitLab, GitHub · only for MRs from the browser (M9)
   Automation [external]: scripts, Terraform · admin API
 
-  SuperDoc Server: portal across all of a company's docs · .NET 11
+  Dyadox Server: portal across all of a company's docs · .NET 11
 
-  Reader -> SuperDoc Server: reads, searches
-  Author -> SuperDoc Server: edits server spaces
-  Admin -> SuperDoc Server: manages
-  CI pipeline -> SuperDoc Server: publishes source files
-  SuperDoc Server -> Identity provider: sign-in via OIDC
-  Identity provider -> SuperDoc Server: users and groups via SCIM
-  Automation -> SuperDoc Server: spaces, roles, tokens
-  SuperDoc Server --> Git platform: creates branch and MR
+  Reader -> Dyadox Server: reads, searches
+  Author -> Dyadox Server: edits server spaces
+  Admin -> Dyadox Server: manages
+  CI pipeline -> Dyadox Server: publishes source files
+  Dyadox Server -> Identity provider: sign-in via OIDC
+  Identity provider -> Dyadox Server: users and groups via SCIM
+  Automation -> Dyadox Server: spaces, roles, tokens
+  Dyadox Server --> Git platform: creates branch and MR
 </c4-context>

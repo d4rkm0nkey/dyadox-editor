@@ -1,4 +1,4 @@
-// `superdoc check`: checks docs without a browser. Links and anchors – with the same checker as the app
+// `dyadox check`: checks docs without a browser. Links and anchors – with the same checker as the app
 // (src/core/linkCheck.ts) –, hard line breaks in the middle of a sentence (src/core/hardWraps.ts, warning only),
 // collapsible sections (src/core/detailsCheck.ts), front matter, templates and <page-list> (checkPages.ts) as well as
 // components, attributes, shorthand and spec files (checkComponents.ts).
@@ -43,7 +43,7 @@ function specFiles(root: string, paths: string[]): Map<string, string> {
   return new Map(paths.filter(isSpecFile).map((p) => [p, fs.readFileSync(path.join(root, p), 'utf8')]));
 }
 
-/** All diagram types of the docs (for `superdoc docs`). */
+/** All diagram types of the docs (for `dyadox docs`). */
 export function readTypes(root: string): TypeTable {
   return loadTypes(specFiles(root, walk(root)));
 }
@@ -83,7 +83,7 @@ export function runCheck(root: string, select?: string[] | ((texts: Map<string, 
     const text = texts.get(file);
     if (text !== undefined) issues.push(...checkComponents(file, text, table));
   }
-  // Mermaid blocks: SuperDoc has its own type for them (docs/27-mermaid.md). Agents write Mermaid out of habit;
+  // Mermaid blocks: Dyadox has its own type for them (docs/27-mermaid.md). Agents write Mermaid out of habit;
   // the warning in the hook or MCP result makes them switch. Mermaid types without a counterpart stay silent.
   for (const file of (only ?? [...texts.keys()]).filter((p) => /\.(md|viz)$/.test(p))) {
     const text = texts.get(file);
@@ -93,14 +93,14 @@ export function runCheck(root: string, select?: string[] | ((texts: Map<string, 
       const target = r.ok ? r.tag : r.target;
       if (!target || !table.types.has(target)) continue;
       const message = r.ok
-        ? t('cli.checkMermaidConvertible', { tag: target, command: `superdoc convert ${file} --write` })
+        ? t('cli.checkMermaidConvertible', { tag: target, command: `dyadox convert ${file} --write` })
         : t('cli.checkMermaidUseType', { type: r.type, tag: target });
       issues.push({ file, line: b.line, column: 1, severity: 'warning', code: 'mermaid', message });
     }
   }
   // Front matter, page templates and <page-list> (docs/23-entscheidungen.md)
   issues.push(...checkPages(paths, texts, only));
-  // Format version: do not silently misread files from a newer SuperDoc version
+  // Format version: do not silently misread files from a newer Dyadox version
   for (const [file, text] of [...texts].filter(([p]) => p.endsWith('.md')).concat([...specs])) {
     if (only && !only.includes(file)) continue;
     const f = declaredFormat(text, file.endsWith('.md') ? 'md' : 'yaml');
@@ -111,7 +111,7 @@ export function runCheck(root: string, select?: string[] | ((texts: Map<string, 
   }
   // Generated AGENTS.md no longer matches components/ (only if there is one; check when everything or a type is checked)
   const agents = path.join(root, 'AGENTS.md');
-  if ((!only || only.some((p) => isSpecFile(p) || isTemplateFile(p))) && fs.existsSync(agents) && fs.readFileSync(agents, 'utf8').includes('<!-- superdoc:begin')
+  if ((!only || only.some((p) => isSpecFile(p) || isTemplateFile(p))) && fs.existsSync(agents) && fs.readFileSync(agents, 'utf8').includes('<!-- dyadox:begin')
     && writeAgents(root, readTypes, { check: true }).changed) {
     issues.push({ file: 'AGENTS.md', line: 1, column: 1, severity: 'warning', code: 'agents-stale', message: t('cli.checkAgentsStale') });
   }

@@ -1,6 +1,6 @@
 # Zeitachse
 
-Roadmaps sind in SuperDoc eine ganz normale Seite mit einer `<timeline>`. Kein eigenes Werkzeug, keine eigene Datenbank.
+Roadmaps sind in Dyadox eine ganz normale Seite mit einer `<timeline>`. Kein eigenes Werkzeug, keine eigene Datenbank.
 
 <timeline year="2026" today="2026-12">
   ◆ Start: Feb

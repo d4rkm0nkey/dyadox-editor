@@ -9,8 +9,8 @@
 /app/fixtures/beispiel-doku-lokal/
 
 # npm pack output
-/app/superdoc-*.tgz
-/app/superdoc-*/
+/app/dyadox-*.tgz
+/app/dyadox-*/
 
 # Generated output (render, diff, build)
-.superdoc/
+.dyadox/

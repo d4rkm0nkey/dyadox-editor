@@ -24,10 +24,10 @@ Eine Pipeline schickt den Doku-Ordner eines Repos. Der Server ersetzt den Stand 
 ## Was die Pipeline sieht
 
 ```text
-$ superdoc publish docs/ --server https://superdoc.firma.de --token $SUPERDOC_TOKEN
+$ dyadox publish docs/ --server https://dyadox.firma.de --token $DYADOX_TOKEN
 ✔ 37 Dateien geprüft, keine kaputten Links
 ✔ Paket 412 kB hochgeladen
 ✔ retoure-api veröffentlicht: 2 neu, 5 geändert, 0 gelöscht
-⚠ Gruppe 'team-simz' aus superdoc.yml gibt es nicht.
-→ https://superdoc.firma.de/s/retoure-api
+⚠ Gruppe 'team-simz' aus dyadox.yml gibt es nicht.
+→ https://dyadox.firma.de/s/retoure-api
 ```

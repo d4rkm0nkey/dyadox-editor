@@ -1,5 +1,5 @@
 // Decisions and templates (docs/23-entscheidungen.md): front matter, links in it, templates, <page-list>,
-// properties bar, backlinks, check rules, superdoc new / adr import / check --fix, drift with status.
+// properties bar, backlinks, check rules, dyadox new / adr import / check --fix, drift with status.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -331,7 +331,7 @@ const list = (attrs: Record<string, string>, file = 'Architektur/Entscheidungen.
   fs.rmSync(root, { recursive: true, force: true });
 }
 
-// English: superdoc init --lang en writes English placeholders, superdoc new reports `number`, check knows English placeholders
+// English: dyadox init --lang en writes English placeholders, dyadox new reports `number`, check knows English placeholders
 {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sd-adr-en-'));
   const r = initDocs(root, path.join(root, 'none'), { dir: path.join(root, 'none') }, { lang: 'en' });

@@ -24,10 +24,10 @@ A pipeline sends a repo's docs folder. The server replaces the version of the re
 ## What the pipeline sees
 
 ```text
-$ superdoc publish docs/ --server https://superdoc.firma.de --token $SUPERDOC_TOKEN
+$ dyadox publish docs/ --server https://dyadox.firma.de --token $DYADOX_TOKEN
 ✔ 37 files checked, no broken links
 ✔ package of 412 kB uploaded
 ✔ retoure-api published: 2 new, 5 changed, 0 deleted
-⚠ Group 'team-simz' from superdoc.yml does not exist.
-→ https://superdoc.firma.de/s/retoure-api
+⚠ Group 'team-simz' from dyadox.yml does not exist.
+→ https://dyadox.firma.de/s/retoure-api
 ```

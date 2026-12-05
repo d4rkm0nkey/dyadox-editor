@@ -1,4 +1,4 @@
-// `superdoc mcp [folder]`: MCP server over stdio (JSON-RPC, one message per line).
+// `dyadox mcp [folder]`: MCP server over stdio (JSON-RPC, one message per line).
 // Concept: docs/26-ki-chancen.md and docs/17-ki-werkzeuge.md.
 //
 // Gives any MCP client (Claude Desktop, Claude Code, Cursor, …) the same tools as the assistant in the app
@@ -25,7 +25,7 @@ import { runConvert } from './convert';
 /** Protocol versions this server understands, newest first. */
 export const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
-/** Files the write tools may change (text formats of a SuperDoc docs folder). */
+/** Files the write tools may change (text formats of a Dyadox docs folder). */
 const WRITABLE = /\.(md|viz|ya?ml|css)$/;
 
 export interface McpOptions {
@@ -48,13 +48,13 @@ const num = (description: string) => ({ type: 'number', description });
 const EXTRA: Tool[] = [
   {
     name: 'get_component_docs',
-    description: 'Rules of the SuperDoc format and all diagram types (components) of these docs with attributes and an example each. Read this before writing or changing a diagram.',
+    description: 'Rules of the Dyadox format and all diagram types (components) of these docs with attributes and an example each. Read this before writing or changing a diagram.',
     inputSchema: { type: 'object', properties: {} },
     annotations: { readOnlyHint: true },
   },
   {
     name: 'check_docs',
-    description: 'Checks the docs like `superdoc check`: unknown components, wrong attributes, shorthand errors, broken links and anchors, hard line breaks. Returns findings with file, line, message and suggestion.',
+    description: 'Checks the docs like `dyadox check`: unknown components, wrong attributes, shorthand errors, broken links and anchors, hard line breaks. Returns findings with file, line, message and suggestion.',
     inputSchema: { type: 'object', properties: { path: str('Only this file (relative to the docs); omit for all') } },
     annotations: { readOnlyHint: true },
   },
@@ -75,7 +75,7 @@ const EXTRA: Tool[] = [
   },
   {
     name: 'convert_mermaid',
-    description: 'Converts the Mermaid blocks of a page into SuperDoc diagrams (flowchart → flow) and writes the page. Use it when check_docs reports a Mermaid block. Mermaid types without a converter are listed with the SuperDoc type to write instead.',
+    description: 'Converts the Mermaid blocks of a page into Dyadox diagrams (flowchart → flow) and writes the page. Use it when check_docs reports a Mermaid block. Mermaid types without a converter are listed with the Dyadox type to write instead.',
     inputSchema: { type: 'object', properties: { path: str('Page or .viz file, relative to the docs') }, required: ['path'] },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   },
@@ -259,7 +259,7 @@ export class DocsTools {
             }
             if (i.reason === 'missing-type') return `${loc} not converted: the docs have no type <${i.tag}>`;
             if (i.reason === 'unsupported') return `${loc} no converter yet: rewrite it yourself as <${i.tag}> (get_component_docs shows the syntax)`;
-            return `${loc} no matching SuperDoc type, stays a code block`;
+            return `${loc} no matching Dyadox type, stays a code block`;
           });
           if (!r.files.length) return text(lines.join('\n'));
           const check = this.afterWrite(p, 'changed').content[0] as { text: string };
@@ -306,7 +306,7 @@ export class DocsTools {
 /** Instructions the client shows the model when it connects. */
 function instructions(readOnly: boolean): string {
   return [
-    'SuperDoc documentation: Markdown pages with embedded diagrams in a short notation, styled by a shared theme.',
+    'Dyadox documentation: Markdown pages with embedded diagrams in a short notation, styled by a shared theme.',
     'Find pages with search_pages or list_pages, then read selectively with get_outline and read_section instead of whole files.',
     'Before writing or changing a diagram, call get_component_docs: it lists the diagram types of these docs and their syntax. Do not use Mermaid.',
     readOnly
@@ -332,7 +332,7 @@ export async function handle(tools: DocsTools, msg: Json, opts: McpOptions): Pro
       return ok({
         protocolVersion: PROTOCOL_VERSIONS.includes(wanted) ? wanted : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'superdoc', title: 'SuperDoc', version: opts.version },
+        serverInfo: { name: 'dyadox', title: 'Dyadox', version: opts.version },
         instructions: instructions(!!opts.readOnly),
       });
     }

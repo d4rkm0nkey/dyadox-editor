@@ -1,4 +1,4 @@
-// superdoc build (server/build.ts): navigation, llms files, output folder; HTML only if a Chromium is available.
+// dyadox build (server/build.ts): navigation, llms files, output folder; HTML only if a Chromium is available.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -73,7 +73,7 @@ for (const [p, t] of Object.entries(docs)) { fs.mkdirSync(path.dirname(path.join
 }
 {
   // without HTML: no browser needed; an earlier build is replaced
-  const out = path.join(root, '.superdoc', 'build');
+  const out = path.join(root, '.dyadox', 'build');
   await runBuild(root, 'dist', { out, noHtml: true });
   fs.writeFileSync(path.join(out, 'alt.html'), 'alt');
   const r = await runBuild(root, 'dist', { out, noHtml: true });
@@ -83,12 +83,12 @@ for (const [p, t] of Object.entries(docs)) { fs.mkdirSync(path.dirname(path.join
   assert.match(fs.readFileSync(path.join(out, 'llms-full.txt'), 'utf8'), /<!-- Seite: Betrieb\.md -->/);
 }
 {
-  // The site follows the document language from superdoc.yaml; the German UI messages stay German
-  fs.writeFileSync(path.join(root, 'superdoc.yaml'), 'lang: en\n');
-  const out = path.join(root, '.superdoc', 'build');
+  // The site follows the document language from dyadox.yaml; the German UI messages stay German
+  fs.writeFileSync(path.join(root, 'dyadox.yaml'), 'lang: en\n');
+  const out = path.join(root, '.dyadox', 'build');
   await runBuild(root, 'dist', { out, noHtml: true });
   assert.match(fs.readFileSync(path.join(out, 'llms-full.txt'), 'utf8'), /<!-- Page: Betrieb\.md -->/);
-  fs.rmSync(path.join(root, 'superdoc.yaml'));
+  fs.rmSync(path.join(root, 'dyadox.yaml'));
   setDocLang('de');
 }
 const exe = findRenderBrowser();

@@ -1,4 +1,4 @@
-// Scanner for the SuperDoc format: finds plugin tags, HTML blocks, <part>, <style>, <script>
+// Scanner for the Dyadox format: finds plugin tags, HTML blocks, <part>, <style>, <script>
 // including their positions in the text. Deliberately without a full HTML parser: positions must stay exact,
 // so that editors can write back minimal changes.
 

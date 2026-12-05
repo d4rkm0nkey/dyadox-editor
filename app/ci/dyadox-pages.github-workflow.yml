@@ -1,6 +1,6 @@
-# Publish the docs as a static site on GitHub Pages (superdoc build). Copy to
-# .github/workflows/superdoc-pages.yml and choose "GitHub Actions" as the source under "Settings → Pages".
-name: SuperDoc Pages
+# Publish the docs as a static site on GitHub Pages (dyadox build). Copy to
+# .github/workflows/dyadox-pages.yml and choose "GitHub Actions" as the source under "Settings → Pages".
+name: Dyadox Pages
 on:
   push:
     branches: [main]
@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
 
 env:
-  SUPERDOC_DOCS: docs
-  SUPERDOC_PACKAGE: superdoc
+  DYADOX_DOCS: docs
+  DYADOX_PACKAGE: dyadox
 
 permissions:
   contents: read
@@ -28,8 +28,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install -g "$SUPERDOC_PACKAGE"
-      - run: superdoc build "$SUPERDOC_DOCS" --out public
+      - run: npm install -g "$DYADOX_PACKAGE"
+      - run: dyadox build "$DYADOX_DOCS" --out public
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

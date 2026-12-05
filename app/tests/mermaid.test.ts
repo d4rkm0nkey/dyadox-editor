@@ -1,4 +1,4 @@
-// Mermaid → SuperDoc (src/core/mermaid.ts), the check warning, `superdoc convert` and the MCP tool.
+// Mermaid → Dyadox (src/core/mermaid.ts), the check warning, `dyadox convert` and the MCP tool.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -194,7 +194,7 @@ const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\
   const root = dir({ 'components/flow.plugin.yaml': ex('processes/flow.plugin.yaml'), 'components/sequence.plugin.yaml': ex('processes/sequence.plugin.yaml'), 'Orders.md': flowPage });
   const issues = runCheck(root).issues.filter((i) => i.code === 'mermaid');
   assert.deepEqual(issues.map((i) => `${i.file}:${i.line} ${i.severity}`), ['Orders.md:3 warning', 'Orders.md:10 warning']);
-  assert.match(issues[0].message, /<flow>.*superdoc convert Orders\.md --write/);
+  assert.match(issues[0].message, /<flow>.*dyadox convert Orders\.md --write/);
   assert.match(issues[1].message, /sequenceDiagram.*<sequence>/);
 
   // Dry run changes nothing

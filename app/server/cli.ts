@@ -1,19 +1,19 @@
-// Command `superdoc`: opens the documentation of the current project in its own window (like `code .`).
+// Command `dyadox`: opens the documentation of the current project in its own window (like `code .`).
 //
-//   superdoc [folder]      open folder (otherwise docs/ in the Git root, otherwise the current folder)
-//   superdoc stop          stop the background process
-//   superdoc status        shows whether the background process is running
-//   superdoc check [folder|file] [--format …] [--changed]    check the docs (exit code 1 only on errors)
-//   superdoc docs [folder] [--check|--stdout]                  generate AGENTS.md for AI agents
-//   superdoc init [folder] [--lang de]                         set up docs (diagram types, theme, AGENTS.md)
-//   superdoc render <file> [--block n] [--theme dark] …        page or diagram as PNG, with layout findings
-//   superdoc diff [folder] [--base ref] [--out folder] …       diagram changes since the target branch, with images
-//   superdoc drift [folder] [--base ref] [--fix] …             pages whose code changed without the page being adjusted
-//   superdoc build [folder] [--out folder] [--no-html] …       static site and llms.txt
-//   superdoc new <template> "Title" [--folder …] [--json]      create a page from templates/<template>.md
-//   superdoc adr import <folder> [--write]                     take over ADRs from adr-tools (add front matter)
-//   superdoc mcp [folder] [--read-only]                        MCP server over stdio for AI clients
-//   superdoc convert [folder|file] [--write] [--json]          Mermaid blocks → SuperDoc diagrams
+//   dyadox [folder]      open folder (otherwise docs/ in the Git root, otherwise the current folder)
+//   dyadox stop          stop the background process
+//   dyadox status        shows whether the background process is running
+//   dyadox check [folder|file] [--format …] [--changed]    check the docs (exit code 1 only on errors)
+//   dyadox docs [folder] [--check|--stdout]                  generate AGENTS.md for AI agents
+//   dyadox init [folder] [--lang de]                         set up docs (diagram types, theme, AGENTS.md)
+//   dyadox render <file> [--block n] [--theme dark] …        page or diagram as PNG, with layout findings
+//   dyadox diff [folder] [--base ref] [--out folder] …       diagram changes since the target branch, with images
+//   dyadox drift [folder] [--base ref] [--fix] …             pages whose code changed without the page being adjusted
+//   dyadox build [folder] [--out folder] [--no-html] …       static site and llms.txt
+//   dyadox new <template> "Title" [--folder …] [--json]      create a page from templates/<template>.md
+//   dyadox adr import <folder> [--write]                     take over ADRs from adr-tools (add front matter)
+//   dyadox mcp [folder] [--read-only]                        MCP server over stdio for AI clients
+//   dyadox convert [folder|file] [--write] [--json]          Mermaid blocks → Dyadox diagrams
 //
 // The first call starts a background process (daemon.ts). Every further call only tells it
 // "open project X" and exits immediately.
@@ -47,16 +47,16 @@ const help = () => t('cli.help', { version: VERSION, port: DEFAULT_PORT });
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 /** Built frontend: ../dist lies next to the bundled CLI */
-const distDir = process.env.SUPERDOC_DIST ?? path.resolve(here, '../dist');
+const distDir = process.env.DYADOX_DIST ?? path.resolve(here, '../dist');
 /** Bundled handbook wiki: lives in the package under fixtures/handbuch */
 const handbookDir = path.resolve(here, '../fixtures/handbuch');
-// Built-in example diagram types with texts in English and German (starter for `superdoc init` outside German)
+// Built-in example diagram types with texts in English and German (starter for `dyadox init` outside German)
 const examplesDir = path.resolve(here, '../src/plugins/examples');
-const port = Number(process.env.SUPERDOC_PORT) || DEFAULT_PORT;
+const port = Number(process.env.DYADOX_PORT) || DEFAULT_PORT;
 const base = `http://127.0.0.1:${port}`;
 
 function fail(msg: string): never {
-  console.error(`superdoc: ${msg}`);
+  console.error(`dyadox: ${msg}`);
   process.exit(1);
 }
 
@@ -84,9 +84,9 @@ type Ping = { app: string; version: string; pid: number };
 
 async function ping(): Promise<Ping | 'other' | null> {
   try {
-    const r = await fetch(`${base}/_superdoc/ping`, { signal: AbortSignal.timeout(1500) });
+    const r = await fetch(`${base}/_dyadox/ping`, { signal: AbortSignal.timeout(1500) });
     const j = await r.json().catch(() => null) as Ping | null;
-    return j?.app === 'superdoc' ? j : 'other';
+    return j?.app === 'dyadox' ? j : 'other';
   } catch (e) {
     const code = (e as { cause?: { code?: string } }).cause?.code;
     return code === 'ECONNREFUSED' ? null : 'other';
@@ -106,7 +106,7 @@ async function ensureDaemon(): Promise<Ping> {
   const child = spawn(process.execPath, [...process.execArgv, process.argv[1], '--daemon'], {
     detached: true,
     stdio: ['ignore', out, out],
-    env: { ...process.env, SUPERDOC_PORT: String(port), SUPERDOC_DIST: distDir },
+    env: { ...process.env, DYADOX_PORT: String(port), DYADOX_DIST: distDir },
     windowsHide: true,
   });
   child.unref();
@@ -120,9 +120,9 @@ async function ensureDaemon(): Promise<Ping> {
 
 async function call<T>(route: string, body: unknown): Promise<T> {
   const token = await ensureToken();
-  const r = await fetch(`${base}/_superdoc/${route}`, {
+  const r = await fetch(`${base}/_dyadox/${route}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-SuperDoc-Token': token },
+    headers: { 'Content-Type': 'application/json', 'X-Dyadox-Token': token },
     body: JSON.stringify(body),
   });
   const j = await r.json().catch(() => ({})) as T & { error?: string };
@@ -136,7 +136,7 @@ async function call<T>(route: string, body: unknown): Promise<T> {
 function launch(cmd: string, args: string[]) {
   const opts: SpawnOptions = { detached: true, stdio: 'ignore', windowsHide: true };
   const child = spawn(cmd, args, opts);
-  child.on('error', () => console.error(`superdoc: ${t('cli.launchFailed', { cmd })}`));
+  child.on('error', () => console.error(`dyadox: ${t('cli.launchFailed', { cmd })}`));
   child.unref();
 }
 
@@ -190,7 +190,7 @@ async function main(argv: string[]) {
   }
   if (args[0] === 'handbook' || args[0] === 'handbuch') { // i18n-ok: German alias
     if (args.length > 2) fail(t('cli.oneFolder'));
-    const target = path.resolve(args[1] ?? path.join(os.homedir(), 'SuperDoc-Handbuch'));
+    const target = path.resolve(args[1] ?? path.join(os.homedir(), 'Dyadox-Handbuch'));
     if (!existsSync(target)) {
       if (!existsSync(handbookDir)) fail(t('cli.handbookMissing', { dir: handbookDir }));
       cpSync(handbookDir, target, { recursive: true });
@@ -210,7 +210,7 @@ async function main(argv: string[]) {
     return void console.log(t('cli.alreadyOpen', { path: shown }));
   }
   openWindow(url);
-  console.log(`SuperDoc: ${shown}`);
+  console.log(`Dyadox: ${shown}`);
 }
 
 /** Options of a subcommand: `--name value`, `--name=value` and switches; everything else is a path. */
@@ -232,11 +232,11 @@ function parseOpts(argv: string[], valued: string[], switches: string[]) {
   return { opts, rest };
 }
 
-/** Does the folder look like SuperDoc docs? Diagram types in components/, .superdoc/ or a generated AGENTS.md. */
+/** Does the folder look like Dyadox docs? Diagram types in components/, .dyadox/ or a generated AGENTS.md. */
 function isDocRoot(dir: string): boolean {
-  if (existsSync(path.join(dir, '.superdoc'))) return true;
+  if (existsSync(path.join(dir, '.dyadox'))) return true;
   const agents = path.join(dir, 'AGENTS.md');
-  if (existsSync(agents) && readFileSync(agents, 'utf8').includes('<!-- superdoc:begin')) return true;
+  if (existsSync(agents) && readFileSync(agents, 'utf8').includes('<!-- dyadox:begin')) return true;
   // components/ alone is not enough (React projects …): it must contain a spec file
   const comp = path.join(dir, 'components');
   if (!statSync(comp, { throwIfNoEntry: false })?.isDirectory()) return false;
@@ -272,7 +272,7 @@ function target(rest: string[]): { root: string; file?: string; outside?: boolea
   return { root: resolveProject(rest[0]) };
 }
 
-/** `superdoc check [folder|file] [--format f] [--changed [--base ref]] [--output file]` */
+/** `dyadox check [folder|file] [--format f] [--changed [--base ref]] [--output file]` */
 function check(argv: string[]) {
   const { opts, rest } = parseOpts(argv, ['format', 'base', 'output'], ['json', 'changed', 'if-doc', 'fix']);
   const format = (opts.json ? 'json' : (opts.format as string | undefined) ?? 'text') as Format;
@@ -280,7 +280,7 @@ function check(argv: string[]) {
   if (opts.base && !opts.changed) fail(t('cli.baseNeedsChanged'));
   const { root, file, outside } = target(rest);
   if (opts['if-doc'] && outside) {
-    // Hook on a file that belongs to no SuperDoc docs (e.g. README.md in the code): report nothing
+    // Hook on a file that belongs to no Dyadox docs (e.g. README.md in the code): report nothing
     if (format === 'json') process.stdout.write('[]\n');
     return;
   }
@@ -317,7 +317,7 @@ function check(argv: string[]) {
   process.exitCode = errorCount(result) ? 1 : 0;
 }
 
-/** `superdoc docs [folder] [--check | --stdout]` */
+/** `dyadox docs [folder] [--check | --stdout]` */
 function docs(argv: string[]) {
   const { opts, rest } = parseOpts(argv, [], ['check', 'stdout']);
   if (opts.check && opts.stdout) fail(t('cli.docsCheckOrStdout'));
@@ -344,7 +344,7 @@ function docs(argv: string[]) {
   if (r.claude === 'missing-reference') console.log(t('cli.docsClaudeMissingRef', { file: path.join(path.dirname(rel), 'CLAUDE.md') }));
 }
 
-/** `superdoc init [folder] [--lang code]`: without a folder docs/ in the Git root, otherwise ./docs. */
+/** `dyadox init [folder] [--lang code]`: without a folder docs/ in the Git root, otherwise ./docs. */
 function init(argv: string[]) {
   // -l is short for --lang
   const { opts, rest } = parseOpts(argv.map((a) => (a === '-l' ? '--lang' : a)), ['templates', 'lang'], []);
@@ -366,10 +366,10 @@ function init(argv: string[]) {
   const width = Math.max(t('cli.initCreated').length, t('cli.initKept').length);
   for (const c of r.created) console.log(`  ${t('cli.initCreated').padEnd(width)}  ${c}`);
   for (const k of r.kept) console.log(`  ${t('cli.initKept').padEnd(width)}  ${k}`);
-  console.log('\n' + t('cli.initOpen', { command: `superdoc ${rel === 'docs' && top ? '' : rel}`.trimEnd() }) + '\n' + t('cli.initCheck', { command: `superdoc check ${rel}` }));
+  console.log('\n' + t('cli.initOpen', { command: `dyadox ${rel === 'docs' && top ? '' : rel}`.trimEnd() }) + '\n' + t('cli.initCheck', { command: `dyadox check ${rel}` }));
 }
 
-/** `superdoc render <file> [--block n] [--theme dark] [--width px] [--scale n] [--out file] [--json]` */
+/** `dyadox render <file> [--block n] [--theme dark] [--width px] [--scale n] [--out file] [--json]` */
 async function render(argv: string[]) {
   const { opts, rest } = parseOpts(argv, ['block', 'theme', 'width', 'scale', 'out'], ['json']);
   if (rest.length !== 1) fail(t('cli.renderOneFile'));
@@ -392,7 +392,7 @@ async function render(argv: string[]) {
   process.exitCode = result.errors.length || result.pending.length || result.broken.length ? 1 : 0;
 }
 
-/** `superdoc drift [folder] [--base ref] [--fix] [--strict] [--format f] [--output file]` */
+/** `dyadox drift [folder] [--base ref] [--fix] [--strict] [--format f] [--output file]` */
 function drift(argv: string[]) {
   const { opts, rest } = parseOpts(argv, ['base', 'format', 'output'], ['fix', 'strict', 'json']);
   const format = (opts.json ? 'json' : (opts.format as string | undefined) ?? 'text') as Format;
@@ -416,7 +416,7 @@ function drift(argv: string[]) {
   process.exitCode = errorCount(result) || (opts.strict && result.issues.length) ? 1 : 0;
 }
 
-/** `superdoc diff [folder] [--base ref] [--out folder] [--no-images] [--theme dark] [--json]` */
+/** `dyadox diff [folder] [--base ref] [--out folder] [--no-images] [--theme dark] [--json]` */
 async function diff(argv: string[]) {
   const { opts, rest } = parseOpts(argv, ['base', 'out', 'theme'], ['no-images', 'json']);
   const { root, file } = target(rest);
@@ -425,7 +425,7 @@ async function diff(argv: string[]) {
   if (theme && theme !== 'dark' && theme !== 'light') fail(t('cli.themeValues'));
   if (!gitTop(root)) fail(t('cli.diffNoGit', { path: path.relative(process.cwd(), root) || '.' }));
   const base = resolveBase(root, opts.base as string | undefined);
-  const out = path.resolve((opts.out as string | undefined) ?? path.join(root, '.superdoc', 'diff'));
+  const out = path.resolve((opts.out as string | undefined) ?? path.join(root, '.dyadox', 'diff'));
   const result = await runDiff(root, {
     commit: base.commit, base: base.ref, out, images: !opts['no-images'], theme: theme as 'light' | 'dark' | undefined,
     renderer: () => openRenderer(distDir),
@@ -433,14 +433,14 @@ async function diff(argv: string[]) {
   process.stdout.write(opts.json ? JSON.stringify(result, null, 2) + '\n' : formatDiffText(result, process.cwd(), out));
 }
 
-/** `superdoc build [folder] [--out folder] [--theme dark] [--no-html] [--json]` */
+/** `dyadox build [folder] [--out folder] [--theme dark] [--no-html] [--json]` */
 async function build(argv: string[]) {
   const { opts, rest } = parseOpts(argv, ['out', 'theme'], ['no-html', 'json']);
   const { root, file } = target(rest);
   if (file) fail(t('cli.buildNeedsFolder'));
   const theme = opts.theme as string | undefined;
   if (theme && theme !== 'dark' && theme !== 'light') fail(t('cli.themeValues'));
-  const out = path.resolve((opts.out as string | undefined) ?? path.join(root, '.superdoc', 'build'));
+  const out = path.resolve((opts.out as string | undefined) ?? path.join(root, '.dyadox', 'build'));
   const result = await runBuild(root, distDir, {
     out, theme: theme as 'light' | 'dark' | undefined, noHtml: !!opts['no-html'],
     log: opts.json ? undefined : (m) => process.stderr.write(m + '\n'),
@@ -458,7 +458,7 @@ function docRoot(opt: string | true | undefined): string {
   return docRootAbove(process.cwd()) ?? resolveProject(undefined);
 }
 
-/** `superdoc new <template> "Title" [--folder f] [--supersedes page] [--root folder] [--json]` */
+/** `dyadox new <template> "Title" [--folder f] [--supersedes page] [--root folder] [--json]` */
 function newPage(argv: string[]) {
   const { opts, rest } = parseOpts(argv, ['folder', 'supersedes', 'root'], ['json']);
   if (rest.length < 2) fail(t('cli.newUsage'));
@@ -472,7 +472,7 @@ function newPage(argv: string[]) {
   } catch (e) { fail((e as Error).message); }
 }
 
-/** `superdoc adr import <folder> [--write]` */
+/** `dyadox adr import <folder> [--write]` */
 function adr(argv: string[]) {
   const { opts, rest } = parseOpts(argv, [], ['write']);
   if (rest[0] !== 'import' || rest.length !== 2) fail(t('cli.adrUsage'));
@@ -487,7 +487,7 @@ function adr(argv: string[]) {
   } catch (e) { fail((e as Error).message); }
 }
 
-/** `superdoc mcp [folder] [--read-only]`: MCP server on stdin/stdout, see server/mcp.ts. */
+/** `dyadox mcp [folder] [--read-only]`: MCP server on stdin/stdout, see server/mcp.ts. */
 async function mcp(argv: string[]) {
   const { opts, rest } = parseOpts(argv, [], ['read-only']);
   if (rest.length > 1) fail(t('cli.oneFolder'));
@@ -497,7 +497,7 @@ async function mcp(argv: string[]) {
   await startMcp({ root, distDir, readOnly: !!opts['read-only'], version: VERSION });
 }
 
-/** `superdoc convert [folder|file] [--write] [--json]`: Mermaid blocks → SuperDoc diagrams, see server/convert.ts. */
+/** `dyadox convert [folder|file] [--write] [--json]`: Mermaid blocks → Dyadox diagrams, see server/convert.ts. */
 function convert(argv: string[]) {
   const { opts, rest } = parseOpts(argv, [], ['write', 'json']);
   const { root, file } = target(rest);

@@ -53,7 +53,7 @@ export async function loadFiles() {
   const j = await r.json();
   state.root = j.root;
   state.files = j.files;
-  // Project settings (superdoc.yaml in the documentation folder): load once, then kept up to date like any text
+  // Project settings (dyadox.yaml in the documentation folder): load once, then kept up to date like any text
   if (hasFile(PROJECT_CONFIG_FILE) && !texts.has(PROJECT_CONFIG_FILE)) {
     await getText(PROJECT_CONFIG_FILE);
     updateDocLang(docLangPath);
@@ -106,7 +106,7 @@ function notify(path: string, origin: unknown) {
   for (const l of listeners.get(path) ?? []) l(text, origin);
   for (const l of anyListeners) l(path);
   state.version++;
-  // `lang:` in the front matter of the open page or in superdoc.yaml may have changed
+  // `lang:` in the front matter of the open page or in dyadox.yaml may have changed
   if (path === docLangPath || path === PROJECT_CONFIG_FILE) updateDocLang(docLangPath);
 }
 
@@ -398,14 +398,14 @@ export function connectEvents() {
   };
   // In the dev server via the HMR WebSocket (does not occupy a separate HTTP connection per tab),
   // otherwise via server-sent events.
-  if (import.meta.hot) import.meta.hot.on('superdoc:fs', onEvent);
+  if (import.meta.hot) import.meta.hot.on('dyadox:fs', onEvent);
   else new EventSource(api('/api/events')).onmessage = (ev) => onEvent(JSON.parse(ev.data));
 }
 
 // ---------------------------------------------------------------------------------------------
 // Link index
 
-// Finding and checking links: core/linkCheck.ts (purely functional, also for `superdoc check`)
+// Finding and checking links: core/linkCheck.ts (purely functional, also for `dyadox check`)
 export { linksIn, type LinkRef } from './linkCheck';
 
 export function allLinks(): LinkRef[] {
@@ -532,15 +532,15 @@ export function writeLayout(vizFile: string, key: string, positions: Positions |
 // ---------------------------------------------------------------------------------------------
 // Document language of the open page
 //
-// Resolved from `lang:` in the page's front matter, `lang:` in superdoc.yaml, detection from the text,
+// Resolved from `lang:` in the page's front matter, `lang:` in dyadox.yaml, detection from the text,
 // English (core/i18n/docLang.ts). The result is set globally (setDocLang, read by renderers via docLang())
 // and mirrored into the reactive state.docLang for editors (`lang` attribute, spell check, hyphenation).
-// It follows edits: changing `lang:` in the open page or in superdoc.yaml updates it.
+// It follows edits: changing `lang:` in the open page or in dyadox.yaml updates it.
 
 /** Page whose document language is current (null = no page open: project setting or English). */
 let docLangPath: string | null = null;
 
-/** `lang` from superdoc.yaml in the documentation folder, if the file exists. */
+/** `lang` from dyadox.yaml in the documentation folder, if the file exists. */
 function projectLang(): string | undefined {
   const text = hasFile(PROJECT_CONFIG_FILE) ? texts.get(PROJECT_CONFIG_FILE) : undefined;
   return text === undefined ? undefined : parseProjectConfig(text).lang;

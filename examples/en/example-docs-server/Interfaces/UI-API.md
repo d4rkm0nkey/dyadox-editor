@@ -80,7 +80,7 @@ data: {"reason":"access-changed"}
 ```
 
 - `event` for files is named as in the POC (`add`, `change`, `unlink`, `addDir`, `unlinkDir`).
-- `own` is `true` if the change came from the same browser session (header `X-SuperDoc-Client` when writing). The POC currently guesses this via a time window.
+- `own` is `true` if the change came from the same browser session (header `X-Dyadox-Client` when writing). The POC currently guesses this via a time window.
 - The source is the outbox worker (`ContentChanged` and others), not the write path itself. That way changes from a second instance arrive too.
 - Each connection filters with `GetVisibleSpacesAsync`. If `AccessVersion` changes, the hub recalculates visibility and sends `nav`.
 - No replay of missed events. After a disconnect the UI reloads the file list.

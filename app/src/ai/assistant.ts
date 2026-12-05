@@ -36,7 +36,7 @@ function systemPrompt(currentPage?: string): string {
   const mode = changes.mode === 'review'
     ? 'Review mode: your changes are shown to the user as a suggestion with a comparison. The user accepts or discards them.'
     : 'Auto mode: your changes are applied at the end of your answer. The user can revert them with undo.';
-  return `You are the assistant of SuperDoc, a tool for documentation made of Markdown pages.
+  return `You are the assistant of Dyadox, a tool for documentation made of Markdown pages.
 A page X.md has its subpages and diagrams in the folder X/.
 You access the documentation only through the tools.
 

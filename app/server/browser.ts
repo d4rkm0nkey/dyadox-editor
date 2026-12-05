@@ -1,4 +1,4 @@
-// Find Chromium-like browsers: for the app window (cli.ts) and for `superdoc render` (render.ts).
+// Find Chromium-like browsers: for the app window (cli.ts) and for `dyadox render` (render.ts).
 // No browser of our own in the package: whatever is installed is used (Chrome, Edge, Chromium, Brave, Vivaldi),
 // for render additionally a Chromium from the Playwright cache, if present.
 import { existsSync, readdirSync } from 'node:fs';
@@ -16,9 +16,9 @@ function onPath(cmd: string): string | null {
   return null;
 }
 
-/** Installed browser for the app window (SUPERDOC_BROWSER takes precedence). */
+/** Installed browser for the app window (DYADOX_BROWSER takes precedence). */
 export function findAppBrowser(): string | null {
-  if (process.env.SUPERDOC_BROWSER) return process.env.SUPERDOC_BROWSER;
+  if (process.env.DYADOX_BROWSER) return process.env.DYADOX_BROWSER;
   if (process.platform === 'darwin') {
     return [
       '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -61,9 +61,9 @@ function playwrightChromium(): string | null {
   return candidates.find((f) => existsSync(f)) ?? null;
 }
 
-/** Browser for `superdoc render`: SUPERDOC_RENDER_BROWSER, then as for the app window (without Vivaldi), then Playwright. */
+/** Browser for `dyadox render`: DYADOX_RENDER_BROWSER, then as for the app window (without Vivaldi), then Playwright. */
 export function findRenderBrowser(): string | null {
-  if (process.env.SUPERDOC_RENDER_BROWSER) return process.env.SUPERDOC_RENDER_BROWSER;
+  if (process.env.DYADOX_RENDER_BROWSER) return process.env.DYADOX_RENDER_BROWSER;
   // Vivaldi works for the app window, but without a window (headless) it answers no DevTools commands
   const app = findAppBrowser();
   return (app && !/vivaldi/i.test(app) ? app : null) ?? playwrightChromium();

@@ -1,13 +1,13 @@
-// `superdoc build [folder]`: static site of the docs (docs/05-architektur.md, "Statischer Build") and
+// `dyadox build [folder]`: static site of the docs (docs/05-architektur.md, "Statischer Build") and
 // llms.txt / llms-full.txt for AI tools (docs/22-ki-entwickler.md, section 5).
 //
-// Every page is drawn in the render mode of the frontend (like superdoc render) and taken over as HTML:
+// Every page is drawn in the render mode of the frontend (like dyadox render) and taken over as HTML:
 // diagrams stay web components with shadow DOM, just declarative (<template shadowrootmode>), so that
 // the browser shows them without JavaScript. The CSS of the shadow roots is stored once in assets/ and linked.
 // Navigation, order and llms files are made here without a browser; with --no-html there are only the llms files.
 //
 // Document language: the site (navigation, llms files, sorting) follows the language of the project; every page gets
-// its own (front matter `lang`, superdoc.yaml, detected from the text) for `<html lang>` and rendering.
+// its own (front matter `lang`, dyadox.yaml, detected from the text) for `<html lang>` and rendering.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -35,7 +35,7 @@ export interface BuildOptions {
 }
 export interface BuildResult { out: string; pages: string[]; files: string[]; problems: { page: string; message: string }[] }
 
-const MARKER = '.superdoc-build';
+const MARKER = '.dyadox-build';
 
 /** Pages of the docs as a tree in the order of the app (order: in the front matter, otherwise alphabetical in the document language). */
 export function navTree(paths: string[], read: (p: string) => string): NavNode[] {
@@ -189,7 +189,7 @@ function pageHtml(o: { page: string; title: string; site: string; nav: NavNode[]
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="generator" content="SuperDoc">
+<meta name="generator" content="Dyadox">
 <title>${esc(o.title === o.site ? o.title : `${o.title} – ${o.site}`)}</title>
 ${links}
 <link rel="alternate" type="text/markdown" href="${esc(relHref(own, o.page))}">

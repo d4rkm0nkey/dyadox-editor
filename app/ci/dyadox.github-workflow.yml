@@ -1,14 +1,14 @@
-# SuperDoc check for GitHub Actions. Copy to .github/workflows/superdoc.yml.
+# Dyadox check for GitHub Actions. Copy to .github/workflows/dyadox.yml.
 # Findings appear via SARIF in the tab "Security → Code scanning" and as annotations in the PR.
-name: SuperDoc
+name: Dyadox
 on:
   pull_request:
   push:
     branches: [main]
 
 env:
-  SUPERDOC_DOCS: docs
-  SUPERDOC_PACKAGE: superdoc   # npm package or path/URL to superdoc-x.y.z.tgz
+  DYADOX_DOCS: docs
+  DYADOX_PACKAGE: dyadox   # npm package or path/URL to dyadox-x.y.z.tgz
 
 jobs:
   check:
@@ -23,22 +23,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install -g "$SUPERDOC_PACKAGE"
+      - run: npm install -g "$DYADOX_PACKAGE"
       - name: Check docs
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            superdoc check "$SUPERDOC_DOCS" --changed --format sarif --output superdoc.sarif
+            dyadox check "$DYADOX_DOCS" --changed --format sarif --output dyadox.sarif
           else
-            superdoc check "$SUPERDOC_DOCS" --format sarif --output superdoc.sarif
+            dyadox check "$DYADOX_DOCS" --format sarif --output dyadox.sarif
           fi
       - name: AGENTS.md up to date?
-        if: hashFiles(format('{0}/AGENTS.md', env.SUPERDOC_DOCS)) != ''
-        run: superdoc docs "$SUPERDOC_DOCS" --check
+        if: hashFiles(format('{0}/AGENTS.md', env.DYADOX_DOCS)) != ''
+        run: dyadox docs "$DYADOX_DOCS" --check
       - uses: github/codeql-action/upload-sarif@v3
         if: always()
         with:
-          sarif_file: superdoc.sarif
-          category: superdoc
+          sarif_file: dyadox.sarif
+          category: dyadox
 
   drift:
     # Pages whose code changed in the PR without the page being adjusted
@@ -54,16 +54,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install -g "$SUPERDOC_PACKAGE"
+      - run: npm install -g "$DYADOX_PACKAGE"
       - name: Find outdated docs
         continue-on-error: true   # exit code 1 only for references to deleted files
         # with --output the report is also printed as text on stdout: that goes into the summary
-        run: superdoc drift "$SUPERDOC_DOCS" --base "origin/${{ github.base_ref }}" --format sarif --output drift.sarif >> "$GITHUB_STEP_SUMMARY"
+        run: dyadox drift "$DYADOX_DOCS" --base "origin/${{ github.base_ref }}" --format sarif --output drift.sarif >> "$GITHUB_STEP_SUMMARY"
       - uses: github/codeql-action/upload-sarif@v3
         if: always() && hashFiles('drift.sarif') != ''
         with:
           sarif_file: drift.sarif
-          category: superdoc-drift
+          category: dyadox-drift
 
   diff:
     # Diagram changes in the PR: report in the summary of the run, images as an artifact
@@ -78,13 +78,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install -g "$SUPERDOC_PACKAGE"
+      - run: npm install -g "$DYADOX_PACKAGE"
       - name: Compare diagrams
         # ubuntu-latest comes with Chrome
         run: |
-          superdoc diff "$SUPERDOC_DOCS" --base "origin/${{ github.base_ref }}" --out superdoc-diff
-          sed 's/^| !\[\].*$//; /^| [A-Za-z]* | [A-Za-z]* |$/d; /^|---|---|$/d' superdoc-diff/report.md >> "$GITHUB_STEP_SUMMARY"
+          dyadox diff "$DYADOX_DOCS" --base "origin/${{ github.base_ref }}" --out dyadox-diff
+          sed 's/^| !\[\].*$//; /^| [A-Za-z]* | [A-Za-z]* |$/d; /^|---|---|$/d' dyadox-diff/report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: diagram-changes
-          path: superdoc-diff/
+          path: dyadox-diff/

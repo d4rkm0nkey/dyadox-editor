@@ -7,8 +7,8 @@ import { StorageError, normalizePath, type Change, type ChangeKind, type Entry, 
 import { t } from '../../src/core/i18n/index';
 
 /** These names appear neither in the list nor in changes. */
-// AGENTS.md/CLAUDE.md are instructions for AI agents (superdoc docs), not doc pages; .superdoc/ are generated files
-export const IGNORED = new Set(['.git', 'node_modules', '.obsidian', '.trash', '.DS_Store', '.superdoc', 'AGENTS.md', 'CLAUDE.md']);
+// AGENTS.md/CLAUDE.md are instructions for AI agents (dyadox docs), not doc pages; .dyadox/ are generated files
+export const IGNORED = new Set(['.git', 'node_modules', '.obsidian', '.trash', '.DS_Store', '.dyadox', 'AGENTS.md', 'CLAUDE.md']);
 
 const isIgnored = (rel: string) => rel.split('/').some((s) => IGNORED.has(s));
 
@@ -141,7 +141,7 @@ export function fsStorage(dir: string): Storage {
         ignoreInitial: true,
         ignored: (p: string) => isIgnored(path.relative(root, p).split(path.sep).join('/')),
       });
-      watcher.on('error', (e) => console.error('[superdoc] file watcher:', (e as Error).message));
+      watcher.on('error', (e) => console.error('[dyadox] file watcher:', (e as Error).message));
       watcher.on('all', (event, p) => {
         const change: Change = { event: event as ChangeKind, path: path.relative(root, p).split(path.sep).join('/') };
         listener(change);

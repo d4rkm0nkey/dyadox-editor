@@ -266,7 +266,7 @@ onBeforeUnmount(() => {
     <aside class="side" data-region="tree" :aria-label="t('ui.sidebarLabel')">
       <div class="brand" :title="state.root">
         <span class="mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 7h9M6 12h12M6 17h7"/><circle cx="19" cy="17" r="1.7" fill="currentColor" stroke="none"/></svg></span>
-        <span class="brand-text"><b>{{ docName }}</b><small>SuperDoc</small></span>
+        <span class="brand-text"><b>{{ docName }}</b><small>Dyadox</small></span>
       </div>
       <button class="search" :title="tip('app.quickOpen')" @click="openPalette('')">
         <Icon name="search" :size="15" />

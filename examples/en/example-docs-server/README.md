@@ -1,6 +1,6 @@
-# SuperDoc Server in .NET
+# Dyadox Server in .NET
 
-Architecture and implementation design for the backend of **SuperDoc Server** (phase 2, milestones M7–M9), hand-written in **.NET 11**. The documentation is also an example of SuperDoc: it describes the server the way every company will later describe its own services.
+Architecture and implementation design for the backend of **Dyadox Server** (phase 2, milestones M7–M9), hand-written in **.NET 11**. The documentation is also an example of Dyadox: it describes the server the way every company will later describe its own services.
 
 Goal of this documentation: anyone who reads it from top to bottom can **program the service step by step**. It defines modules, data model, endpoints, flows, operations and the order of implementation. A human writes the code; the design lives here.
 
@@ -22,7 +22,7 @@ Goal of this documentation: anyone who reads it from top to bottom can **program
 | 1 | **Modular monolith** in one process | on-prem: one stateless Docker image. No distributed failures. |
 | 2 | **PostgreSQL** as the only database | customers run it anyway, German full-text search, path to a hosted version and high availability |
 | 3 | **Content in the database** following the Git principle (blobs, revisions, change sets), Git only as an export format | writes, versions and index in one transaction, backup = database backup |
-| 4 | **Push instead of pull**: repos publish via `superdoc publish` | the server needs no access to the Git platform |
+| 4 | **Push instead of pull**: repos publish via `dyadox publish` | the server needs no access to the Git platform |
 | 5 | **Permissions only per space**, computed in memory | one place checks everything: UI, API, search, SSE, backlinks |
 | 6 | **BFF with cookie** for the browser, tokens for scripts | no tokens in the browser, keep CSRF small |
 | 7 | **Minimal APIs** and modules as folders, no mediator library | little ceremony for one person |
@@ -47,5 +47,5 @@ Reasons and rejected alternatives: [Architecture → Decisions](Architecture.md#
 | [Implementation](Implementation.md) | steps S1–S11, tests, definition of done, risks |
 
 <card title="Where the requirements come from" tone="info">
-Planning documents in the SuperDoc project: `docs/16-server.md` (server concept), `docs/13-produktrichtung.md`, milestones M7–M9 in `docs/06-roadmap.md` and stages E3–E5 in `docs/15-roadmap-phase-1-2.md`. The REST interface of the UI follows today's POC API in `app/server/docsApi.ts`.
+Planning documents in the Dyadox project: `docs/16-server.md` (server concept), `docs/13-produktrichtung.md`, milestones M7–M9 in `docs/06-roadmap.md` and stages E3–E5 in `docs/15-roadmap-phase-1-2.md`. The REST interface of the UI follows today's POC API in `app/server/docsApi.ts`.
 </card>

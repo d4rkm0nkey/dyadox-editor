@@ -1,4 +1,4 @@
-// `superdoc render <file>`: draws a page, a .viz file or a block of it as PNG and reports
+// `dyadox render <file>`: draws a page, a .viz file or a block of it as PNG and reports
 // layout findings (docs/17-ki-werkzeuge.md, section 2). For the duration of the command a small
 // read-only server runs (127.0.0.1, random path), and an installed Chromium browser opens the
 // built frontend in render mode (src/renderMode.ts). So it is drawn exactly as in the app.
@@ -24,11 +24,11 @@ export interface RenderOptions {
   file: string; block?: number; theme?: 'light' | 'dark'; width?: number; scale?: number; out?: string;
   /** Instead of block: the diagram whose tag starts at this position of the file (CRLF counted as LF) */
   at?: number;
-  /** Mark elements and connections in color (superdoc diff) */
+  /** Mark elements and connections in color (dyadox diff) */
   mark?: Mark;
-  /** Deliver static HTML of the page instead of an image (superdoc build) */
+  /** Deliver static HTML of the page instead of an image (dyadox build) */
   export?: boolean;
-  /** Document language of the page (superdoc build); passed to the render mode as `lang` */
+  /** Document language of the page (dyadox build); passed to the render mode as `lang` */
   lang?: string;
 }
 export interface Exported { html: string; sheets: string[]; pageCss: string; title: string }
@@ -40,9 +40,9 @@ const MIME: Record<string, string> = {
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.wasm': 'application/wasm',
 };
 
-/** Default path: .superdoc/render/<file>[-block<n>][-dark].png (listed in .gitignore, see superdoc init). */
+/** Default path: .dyadox/render/<file>[-block<n>][-dark].png (listed in .gitignore, see dyadox init). */
 export function defaultPng(root: string, o: RenderOptions): string {
-  return path.join(root, '.superdoc', 'render', `${o.file}${o.block ? `-block${o.block}` : ''}${o.theme === 'dark' ? '-dark' : ''}.png`);
+  return path.join(root, '.dyadox', 'render', `${o.file}${o.block ? `-block${o.block}` : ''}${o.theme === 'dark' ? '-dark' : ''}.png`);
 }
 
 async function startServer(root: string, distDir: string) {
@@ -77,7 +77,7 @@ async function startServer(root: string, distDir: string) {
   };
 }
 
-/** One browser for several images, one read server per docs folder (e.g. before and after for superdoc diff). */
+/** One browser for several images, one read server per docs folder (e.g. before and after for dyadox diff). */
 export interface Renderer { render(root: string, o: RenderOptions): Promise<RenderResult>; close(): void }
 
 export async function openRenderer(distDir: string): Promise<Renderer> {

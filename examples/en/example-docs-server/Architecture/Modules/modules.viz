@@ -3,7 +3,7 @@
 
   Entry:
     Identity: sign-in, users, groups, tokens, SCIM
-    Publishing: upload, superdoc.yml, previews
+    Publishing: upload, dyadox.yml, previews
     Platform: GitLab/GitHub adapter, MR (M9)
 
   Core:

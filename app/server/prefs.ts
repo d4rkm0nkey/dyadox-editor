@@ -1,8 +1,8 @@
 // Settings and state of the user as files, independent of browser, port and profile.
 //
-//   settings  ~/.config/superdoc/settings.json                 what the user deliberately sets (Vim, layout …)
-//   state     ~/.local/state/superdoc/state.json               what the app remembers across projects
-//   project   ~/.local/state/superdoc/projects/<name>-<id>.json what the app remembers per docs folder
+//   settings  ~/.config/dyadox/settings.json                 what the user deliberately sets (Vim, layout …)
+//   state     ~/.local/state/dyadox/state.json               what the app remembers across projects
+//   project   ~/.local/state/dyadox/projects/<name>-<id>.json what the app remembers per docs folder
 //
 // XDG_CONFIG_HOME and XDG_STATE_HOME are respected. Writing is always a patch on the current file
 // content, so that two open windows do not overwrite each other.
@@ -18,11 +18,11 @@ export const PREF_KINDS: PrefKind[] = ['settings', 'state', 'project'];
 export type Prefs = Record<string, unknown>;
 
 export function configDir(): string {
-  return path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'superdoc');
+  return path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'dyadox');
 }
 
 export function stateDir(): string {
-  return path.join(process.env.XDG_STATE_HOME || path.join(os.homedir(), '.local', 'state'), 'superdoc');
+  return path.join(process.env.XDG_STATE_HOME || path.join(os.homedir(), '.local', 'state'), 'dyadox');
 }
 
 /** File name per project: readable folder name plus a short hash of the absolute path. */

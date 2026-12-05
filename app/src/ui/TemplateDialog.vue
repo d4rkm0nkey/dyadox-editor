@@ -17,7 +17,7 @@ import { intlLocale, parseProjectConfig, PROJECT_CONFIG_FILE } from '../core/i18
 import { translate } from '../core/i18n';
 
 const d = computed(() => (nav.dialog?.kind === 'fromTemplate' ? nav.dialog : null));
-/** Document language of the project (superdoc.yaml, else the current one): `superdoc init` names the template file in it. */
+/** Document language of the project (dyadox.yaml, else the current one): `dyadox init` names the template file in it. */
 const projectLang = computed(() => {
   void state.version;
   const cfg = getCached(PROJECT_CONFIG_FILE);
@@ -114,7 +114,7 @@ async function submit() {
       <h3 id="sd-template-dialog-title">{{ t('ui.templateTitle') }}</h3>
       <p v-if="!templates.length" class="text">
         {{ t('ui.templateNoneBefore') }} <code>templates/</code> {{ t('ui.templateNoneKey') }} <code>template:</code> {{ t('ui.templateNoneHeader') }}
-        <code>superdoc init</code> {{ t('ui.templateInitCreates') }} <code>{{ translate(projectLang, 'ui.templateInitFile') }}</code>{{ t('ui.templateInitAfter') }}
+        <code>dyadox init</code> {{ t('ui.templateInitCreates') }} <code>{{ translate(projectLang, 'ui.templateInitFile') }}</code>{{ t('ui.templateInitAfter') }}
       </p>
       <template v-else>
         <div v-if="templates.length > 1" class="tpls">

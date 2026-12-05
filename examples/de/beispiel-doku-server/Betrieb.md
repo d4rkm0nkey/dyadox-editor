@@ -21,7 +21,7 @@ Der Proxy muss WebSockets durchreichen und darf ruhige Verbindungen nicht nach 6
 
 ```nginx
 location /api/live {
-    proxy_pass http://superdoc:8080;
+    proxy_pass http://dyadox:8080;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";
@@ -30,7 +30,7 @@ location /api/live {
     proxy_read_timeout 1h;                 # Ping kommt alle 25 s, Timeout nur als Grenze
 }
 location /api/events {                     # SSE: nicht puffern
-    proxy_pass http://superdoc:8080;
+    proxy_pass http://dyadox:8080;
     proxy_buffering off;
     proxy_read_timeout 1h;
 }
@@ -53,7 +53,7 @@ RUN npm run build                       # → dist/
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY server/ .
-RUN dotnet publish src/SuperDoc.Server -c Release -o /out
+RUN dotnet publish src/Dyadox.Server -c Release -o /out
 COPY --from=web /web/dist /out/wwwroot
 
 # Laufzeit: chiseled = ohne Shell und Paketmanager, Benutzer ohne Root, kein Volume
@@ -62,7 +62,7 @@ WORKDIR /app
 COPY --from=build /out .
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
-ENTRYPOINT ["dotnet", "SuperDoc.Server.dll"]
+ENTRYPOINT ["dotnet", "Dyadox.Server.dll"]
 ```
 
 *Ohne native Bibliotheken (kein LibGit2Sharp, kein SQLite) läuft das chiseled-Image ohne Sonderfälle. Npgsql ist reines .NET.*
@@ -70,29 +70,29 @@ ENTRYPOINT ["dotnet", "SuperDoc.Server.dll"]
 ```yaml
 # docker-compose.yml, mitgeliefert
 services:
-  superdoc:
-    image: registry.superdoc.dev/superdoc-server:1.0
+  dyadox:
+    image: registry.dyadox.dev/dyadox-server:1.0
     restart: unless-stopped
     depends_on: { db: { condition: service_healthy } }
     environment:
-      SUPERDOC__PublicUrl: https://superdoc.firma.de
-      ConnectionStrings__SuperDoc: Host=db;Database=superdoc;Username=superdoc;Password=${DB_PASSWORD}
-      SUPERDOC__Oidc__Authority: https://login.firma.de/realms/firma
-      SUPERDOC__Oidc__ClientId: superdoc
-      SUPERDOC__Oidc__ClientSecret: ${OIDC_SECRET}
-      SUPERDOC__Oidc__AdminGroup: superdoc-admins
+      DYADOX__PublicUrl: https://dyadox.firma.de
+      ConnectionStrings__Dyadox: Host=db;Database=dyadox;Username=dyadox;Password=${DB_PASSWORD}
+      DYADOX__Oidc__Authority: https://login.firma.de/realms/firma
+      DYADOX__Oidc__ClientId: dyadox
+      DYADOX__Oidc__ClientSecret: ${OIDC_SECRET}
+      DYADOX__Oidc__AdminGroup: dyadox-admins
     ports: [ "127.0.0.1:8080:8080" ]
   db:
     image: postgres:17
     restart: unless-stopped
     environment:
-      POSTGRES_DB: superdoc
-      POSTGRES_USER: superdoc
+      POSTGRES_DB: dyadox
+      POSTGRES_USER: dyadox
       POSTGRES_PASSWORD: ${DB_PASSWORD}
-    volumes: [ "superdoc-db:/var/lib/postgresql/data" ]
-    healthcheck: { test: ["CMD", "pg_isready", "-U", "superdoc"], interval: 5s }
+    volumes: [ "dyadox-db:/var/lib/postgresql/data" ]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "dyadox"], interval: 5s }
 volumes:
-  superdoc-db:
+  dyadox-db:
 ```
 
 ## Anforderungen an PostgreSQL
@@ -101,19 +101,19 @@ volumes:
 |---|---|
 | Version | 16, 17 oder 18 (in CI gegen alle drei getestet) |
 | Erweiterung | `pg_trgm` (in jeder Standard-Installation enthalten). Die Migration legt sie an. Darf der Datenbanknutzer das nicht, legt das DB-Team sie einmal vorher an. |
-| Rechte | eigener Nutzer, Besitzer der Datenbank `superdoc`. Kein Superuser. |
+| Rechte | eigener Nutzer, Besitzer der Datenbank `dyadox`. Kein Superuser. |
 | Verbindung | TLS empfohlen (`SSL Mode=VerifyFull`), Pool im Server (Standard 50 Verbindungen) |
 | Textsuche | Konfiguration `german` (Standard in PostgreSQL) |
-| PgBouncer | möglich im Session-Modus. Im Transaktions-Modus gehen `LISTEN/NOTIFY` und Advisory Locks nicht, dann zweite, direkte Verbindung für Outbox-Worker und Live-Bearbeitung (`ConnectionStrings:SuperDocListen`). |
+| PgBouncer | möglich im Session-Modus. Im Transaktions-Modus gehen `LISTEN/NOTIFY` und Advisory Locks nicht, dann zweite, direkte Verbindung für Outbox-Worker und Live-Bearbeitung (`ConnectionStrings:DyadoxListen`). |
 
 ## Konfiguration
 
-Alles über `appsettings.json` oder Umgebungsvariablen (`SUPERDOC__Abschnitt__Schlüssel`). Beim Start prüft `ValidateOnStart` jede Einstellung. Fehlt etwas, startet der Server nicht und sagt, was fehlt.
+Alles über `appsettings.json` oder Umgebungsvariablen (`DYADOX__Abschnitt__Schlüssel`). Beim Start prüft `ValidateOnStart` jede Einstellung. Fehlt etwas, startet der Server nicht und sagt, was fehlt.
 
 | Schlüssel | Pflicht | Voreinstellung | Bedeutung |
 |---|---|---|---|
-| `ConnectionStrings:SuperDoc` | ja | – | Verbindung zu PostgreSQL |
-| `ConnectionStrings:SuperDocListen` | – | wie oben | direkte Verbindung für `LISTEN` (Outbox, Live), wenn ein PgBouncer im Transaktions-Modus davor steht |
+| `ConnectionStrings:Dyadox` | ja | – | Verbindung zu PostgreSQL |
+| `ConnectionStrings:DyadoxListen` | – | wie oben | direkte Verbindung für `LISTEN` (Outbox, Live), wenn ein PgBouncer im Transaktions-Modus davor steht |
 | `PublicUrl` | ja | – | Adresse, unter der Personen den Server erreichen (Redirects, CI-Vorlagen, Links) |
 | `Oidc:Authority` | ja | – | Aussteller des IdP |
 | `Oidc:ClientId`, `Oidc:ClientSecret` | ja | – | OIDC-Client |
@@ -143,7 +143,7 @@ Die Lizenz liegt in der Datenbank (Tabelle `License`), hochgeladen über `PUT /a
 | Weg | Wie | Wann |
 |---|---|---|
 | Sicherung des DB-Teams | Point-in-Time-Recovery (WAL-Archiv, pgBackRest, Barman) oder Snapshots des verwalteten Dienstes | bevorzugt |
-| `pg_dump` | `pg_dump -Fc superdoc > superdoc.dump` nachts, konsistent ohne Sperre | mitgelieferte Compose-Datei |
+| `pg_dump` | `pg_dump -Fc dyadox > dyadox.dump` nachts, konsistent ohne Sperre | mitgelieferte Compose-Datei |
 | Wiederherstellen | `pg_restore` in eine leere Datenbank, Server starten. Index und Suche sind in der Sicherung enthalten. | |
 
 Die Schlüssel für Cookies und Plattform-Tokens (`DataProtectionKeys`) sind Teil der Datenbank und damit automatisch in jeder Sicherung.
@@ -167,21 +167,21 @@ Die Schlüssel für Cookies und Plattform-Tokens (`DataProtectionKeys`) sind Tei
 
 | Metrik | Typ | Wofür |
 |---|---|---|
-| `superdoc_publish_total{status}` | Counter | Veröffentlichungen je Ergebnis |
-| `superdoc_publish_duration_seconds` | Histogram | Dauer bis sichtbar |
-| `superdoc_outbox_pending` | Gauge | staut sich der Index? |
-| `superdoc_outbox_lag_seconds` | Gauge | Alter des ältesten offenen Eintrags |
-| `superdoc_search_duration_seconds` | Histogram | Suche |
-| `superdoc_sse_connections` | Gauge | offene SSE-Verbindungen |
-| `superdoc_live_connections` | Gauge | offene WebSocket-Verbindungen |
-| `superdoc_live_steps_total` | Counter | angenommene Schritte |
-| `superdoc_live_behind_total` | Counter | abgelehnte `push`, weil jemand schneller war (normal bei gleichzeitigem Tippen) |
-| `superdoc_live_push_duration_seconds` | Histogram | Annehmen eines `push` bis Commit |
-| `superdoc_live_checkpoint_lag_seconds` | Gauge | ältester Schritt ohne Checkpoint, sollte unter 30 s bleiben |
-| `superdoc_edit_conflicts_total` | Counter | wie oft 409 beim `PUT` |
-| `superdoc_job_failures_total{job}` | Counter | Hintergrund-Jobs |
-| `superdoc_license_active_editors` | Gauge | Bearbeiter gegen Lizenz |
-| `superdoc_blobs_bytes` | Gauge | Größe aller Inhalte |
+| `dyadox_publish_total{status}` | Counter | Veröffentlichungen je Ergebnis |
+| `dyadox_publish_duration_seconds` | Histogram | Dauer bis sichtbar |
+| `dyadox_outbox_pending` | Gauge | staut sich der Index? |
+| `dyadox_outbox_lag_seconds` | Gauge | Alter des ältesten offenen Eintrags |
+| `dyadox_search_duration_seconds` | Histogram | Suche |
+| `dyadox_sse_connections` | Gauge | offene SSE-Verbindungen |
+| `dyadox_live_connections` | Gauge | offene WebSocket-Verbindungen |
+| `dyadox_live_steps_total` | Counter | angenommene Schritte |
+| `dyadox_live_behind_total` | Counter | abgelehnte `push`, weil jemand schneller war (normal bei gleichzeitigem Tippen) |
+| `dyadox_live_push_duration_seconds` | Histogram | Annehmen eines `push` bis Commit |
+| `dyadox_live_checkpoint_lag_seconds` | Gauge | ältester Schritt ohne Checkpoint, sollte unter 30 s bleiben |
+| `dyadox_edit_conflicts_total` | Counter | wie oft 409 beim `PUT` |
+| `dyadox_job_failures_total{job}` | Counter | Hintergrund-Jobs |
+| `dyadox_license_active_editors` | Gauge | Bearbeiter gegen Lizenz |
+| `dyadox_blobs_bytes` | Gauge | Größe aller Inhalte |
 
 ## Sicherheit
 
@@ -189,7 +189,7 @@ Die Schlüssel für Cookies und Plattform-Tokens (`DataProtectionKeys`) sind Tei
 |---|---|
 | Transport | TLS am Reverse Proxy, `UseForwardedHeaders` nur von bekannten Proxys, HSTS; TLS auch zu PostgreSQL |
 | Cookies | `__Host-`, `Secure`, `HttpOnly`, `SameSite=Lax`, Schlüssel per Data Protection in der Datenbank |
-| CSRF | `SameSite=Lax` plus Pflicht-Kopf `X-SuperDoc: 1` bei schreibenden Cookie-Anfragen |
+| CSRF | `SameSite=Lax` plus Pflicht-Kopf `X-Dyadox: 1` bei schreibenden Cookie-Anfragen |
 | WebSocket | `Origin` muss `PublicUrl` sein (`WebSocketOptions.AllowedOrigins`), sonst 403. Grenzen je Verbindung für Dateien, Größe und Rate. |
 | Tokens | 32 Byte Zufall, Base62, Präfix je Art, gespeichert als SHA-256, Vergleich mit `CryptographicOperations.FixedTimeEquals` |
 | SQL | nur Parameter, auch in rohem SQL (`FromSql` mit interpolierten Parametern, nie `FromSqlRaw` mit Text) |

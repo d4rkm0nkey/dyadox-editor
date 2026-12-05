@@ -3,19 +3,19 @@
   Autorin [person]: pflegt Server-Spaces im Browser
   Admin [person]: verwaltet Spaces, Rechte, Lizenz
 
-  CI-Pipeline [extern]: GitLab CI, GitHub Actions … ruft superdoc publish
+  CI-Pipeline [extern]: GitLab CI, GitHub Actions … ruft dyadox publish
   Identity-Provider [extern]: Keycloak, Entra ID, Okta · OIDC und SCIM
   Git-Plattform [extern]: GitLab, GitHub · nur für MR aus dem Browser (M9)
   Automatisierung [extern]: Skripte, Terraform · Verwaltungs-API
 
-  SuperDoc Server: Portal über alle Doku einer Firma · .NET 11
+  Dyadox Server: Portal über alle Doku einer Firma · .NET 11
 
-  Leserin -> SuperDoc Server: liest, sucht
-  Autorin -> SuperDoc Server: bearbeitet Server-Spaces
-  Admin -> SuperDoc Server: verwaltet
-  CI-Pipeline -> SuperDoc Server: veröffentlicht Quelldateien
-  SuperDoc Server -> Identity-Provider: Anmeldung per OIDC
-  Identity-Provider -> SuperDoc Server: Nutzer und Gruppen per SCIM
-  Automatisierung -> SuperDoc Server: Spaces, Rollen, Tokens
-  SuperDoc Server --> Git-Plattform: legt Branch und MR an
+  Leserin -> Dyadox Server: liest, sucht
+  Autorin -> Dyadox Server: bearbeitet Server-Spaces
+  Admin -> Dyadox Server: verwaltet
+  CI-Pipeline -> Dyadox Server: veröffentlicht Quelldateien
+  Dyadox Server -> Identity-Provider: Anmeldung per OIDC
+  Identity-Provider -> Dyadox Server: Nutzer und Gruppen per SCIM
+  Automatisierung -> Dyadox Server: Spaces, Rollen, Tokens
+  Dyadox Server --> Git-Plattform: legt Branch und MR an
 </c4-context>
