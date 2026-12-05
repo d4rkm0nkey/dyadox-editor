@@ -1,12 +1,13 @@
 // Page header and backlinks in the live preview (docs/23-entscheidungen.md, sections 3 and 4):
-//   - The YAML header appears as a properties bar (core/properties.ts). A click on it shows the YAML text,
+//   - The YAML header appears as a properties bar (core/properties.ts), collapsed by default so it does not
+//     compete with the heading. Expanded, a click on it shows the YAML text,
 //     a click on the status opens a menu that only changes the line `status:`.
 //   - At the end of the page "Linked from (n)" is shown collapsed.
 // Both are redrawn when another page changes (e.g. a new decision that supersedes this one).
 import { EditorView, Decoration, ViewPlugin, WidgetType, type DecorationSet } from '@codemirror/view';
 import { StateField, StateEffect, RangeSetBuilder, type EditorState, type Extension } from '@codemirror/state';
 import { frontmatterRange, frontmatterEdit, readFrontmatter, asText } from '../core/frontmatter';
-import { propertiesHtml, backlinksMarkdown } from '../core/properties';
+import { propertiesHtml, propertyItems, backlinksMarkdown } from '../core/properties';
 import { statusChoices, supersededWord } from '../core/status';
 import { supersededBy } from '../core/backlinkIndex';
 import { backlinkIndex } from '../core/backlinks';
@@ -18,8 +19,12 @@ import { isEngaged, engagedChanged } from './engaged';
 import { spaced } from './blockSpace';
 import { isTemplateFile } from '../core/templates';
 import { t } from '../core/i18n';
+import { iconEl } from '../ui/iconDom';
 
 const refreshProps = StateEffect.define<null>();
+
+/** Files whose properties bar the user expanded (kept for the session, across redraws and tab switches) */
+const expandedFiles = new Set<string>();
 
 const titleOf = (p: string) => {
   const text = getCached(p);
@@ -27,18 +32,49 @@ const titleOf = (p: string) => {
 };
 
 class PropsWidget extends WidgetType {
-  constructor(readonly html: string, readonly file: string) { super(); }
-  eq(o: PropsWidget) { return o.html === this.html && o.file === this.file; }
+  constructor(readonly html: string, readonly file: string, readonly open: boolean, readonly count: number) { super(); }
+  eq(o: PropsWidget) { return o.html === this.html && o.file === this.file && o.open === this.open && o.count === this.count; }
   toDOM(view: EditorView) {
+    const open = this.open && !!this.html;
     const wrap = document.createElement('div');
-    wrap.className = 'cm-lp-props';
-    wrap.title = t('editor.propsClickToEdit');
+    wrap.className = `cm-lp-props${open ? ' open' : ''}`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cm-lp-props-toggle';
+    btn.setAttribute('aria-expanded', String(open));
+    btn.title = open ? t('editor.collapse') : t('editor.expand');
+    const label = document.createElement('span');
+    label.textContent = t('editor.propsToggle');
+    btn.append(iconEl(open ? 'chevron-down' : 'chevron-right', 14), label);
+    if (!this.html) btn.title = t('editor.propsClickToEdit');
+    if (!open) {
+      const meta = document.createElement('span');
+      meta.className = 'cm-lp-props-meta';
+      meta.textContent = t('editor.propsCount', { n: this.count });
+      btn.append(meta);
+    }
+    btn.addEventListener('mousedown', (e) => { e.preventDefault(); });
+    const editYaml = () => {
+      view.focus();
+      view.dispatch({ selection: { anchor: Math.min(4, view.state.doc.length) }, scrollIntoView: true });
+    };
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      // Only keys the bar hides (e.g. `order`) or `properties: false`: nothing to expand, show the YAML text instead
+      if (!this.html) { editYaml(); return; }
+      if (this.open) expandedFiles.delete(this.file); else expandedFiles.add(this.file);
+      view.dispatch({ effects: refreshProps.of(null) });
+    });
+    wrap.appendChild(btn);
+    if (!open) return spaced(wrap, 0, 4);
     const host = document.createElement('div');
+    host.className = 'cm-lp-props-body';
+    host.title = t('editor.propsClickToEdit');
     const sr = host.attachShadow({ mode: 'open' });
     sr.adoptedStyleSheets = [docSheet];
     wrap.appendChild(host);
     mount(sr, this.html, { file: this.file, base: -1, depth: 0, editable: false });
-    wrap.addEventListener('mousedown', (e) => {
+    host.addEventListener('mousedown', (e) => {
       const path = e.composedPath();
       if (path.some((x) => x instanceof HTMLAnchorElement)) return;
       e.preventDefault();
@@ -52,8 +88,7 @@ class PropsWidget extends WidgetType {
         openPicker(t('editor.propsSetStatus'), choices.map((c) => ({ key: c, label: c, detail: c === status ? t('editor.propsCurrent') : undefined, icon: 'check', run: () => set(c) })));
         return;
       }
-      view.focus();
-      view.dispatch({ selection: { anchor: Math.min(4, view.state.doc.length) }, scrollIntoView: true });
+      editYaml();
     });
     return spaced(wrap, 0, 8);
   }
@@ -85,8 +120,14 @@ function build(state: EditorState, file: string): DecorationSet {
   if (r) {
     const end = text[r.to - 1] === '\n' ? r.to - 1 : r.to;
     const touching = isEngaged(state) && (sel.empty ? sel.head > 0 && sel.head <= end : sel.from <= end);
-    const html = propertiesHtml(file, text, { titleOf, supersededBy: supersededBy(index, file), interactive: true });
-    if (!touching && html) b.add(0, end, Decoration.replace({ widget: new PropsWidget(html, file), block: true }));
+    const opts = { titleOf, supersededBy: supersededBy(index, file), interactive: true };
+    const html = propertiesHtml(file, text, opts);
+    if (!touching) {
+      // Without visible entries count all keys, so the collapsed line still says what is behind it
+      const count = html ? propertyItems(file, text, opts).length : Object.keys(readFrontmatter(text).data).length;
+      const widget = new PropsWidget(html, file, expandedFiles.has(file), count);
+      b.add(0, end, Decoration.replace({ widget, block: true }));
+    }
   }
   if (!isTemplateFile(file)) {
     const md = backlinksMarkdown(file, index.get(file) ?? []);
@@ -116,7 +157,15 @@ export function pageProperties(file: string): Extension {
     destroy() { this.unsub(); clearTimeout(this.timer); }
   });
   const theme = EditorView.theme({
-    '.cm-lp-props': { cursor: 'pointer', margin: '0 40px', whiteSpace: 'normal', fontFamily: 'var(--doc-font)' },
+    // The arrow hangs into the left margin like a <details> head, the label is roughly aligned with the text
+    '.cm-lp-props': { margin: '0 40px 0 21px', whiteSpace: 'normal', fontFamily: 'var(--doc-font)' },
+    '.cm-lp-props-toggle': { display: 'inline-flex', alignItems: 'center', gap: '5px', border: '0', background: 'transparent', color: 'var(--doc-muted)',
+      font: '500 .82em var(--doc-font)', padding: '2px 8px 2px 4px', borderRadius: '6px', cursor: 'pointer', opacity: '.75', transition: 'opacity var(--ui-fast)' },
+    '.cm-lp-props-toggle:hover, .cm-lp-props-toggle:focus-visible, .cm-lp-props.open .cm-lp-props-toggle': { opacity: '1' },
+    '.cm-lp-props-toggle:hover': { background: 'var(--ui-hover)' },
+    '.cm-lp-props-toggle svg': { flex: 'none' },
+    '.cm-lp-props-meta': { fontWeight: '400', marginLeft: '2px' },
+    '.cm-lp-props-body': { cursor: 'pointer', margin: '4px 0 0 19px' },
     '.cm-lp-backlinks': { margin: '24px 40px 0', whiteSpace: 'normal', fontFamily: 'var(--doc-font)' },
   });
   return [field, watch, theme];
