@@ -4,7 +4,8 @@ Was der Lumora-Shop 2026 vorhat, und wie weit wir sind. Die Seite ist ein Beispi
 
 ## Ziele
 
-<columns>  <kpi label="Bestellungen pro Tag" value="1.500" note="Ziel Ende 2026, heute 1.284"></kpi>
+<columns>
+  <kpi label="Bestellungen pro Tag" value="1.500" note="Ziel Ende 2026, heute 1.284"></kpi>
   <kpi label="Retourenquote" value="< 8 %" note="heute 9,4 %" status="warnung"></kpi>
   <kpi label="Antwort im Kundenservice" value="< 24 h" note="heute 31 h" status="warnung"></kpi>
 </columns>

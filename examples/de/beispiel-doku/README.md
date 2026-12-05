@@ -20,8 +20,6 @@ Technische Dokumentation des Lumora-Shops für Lampen und Leuchten. Diese Doku i
 
 ![So funktioniert die Doku](README/so-funktioniert-die-doku.png)
 
-![So funktioniert die Doku](README/so-funktioniert-die-doku.png)
-
 ![So funktioniert die Doku](README/so-funktioniert-die-doku-2.png)
 
-<card title="Für Autorinnen und Autoren" tone="info">Jede Seite ist eine normale Markdown-Datei. Darstellungen stehen entweder **direkt im Text** oder als **eigene Datei** im gleichnamigen Ordner der Seite. Fahr mit der Maus über eine Darstellungund klick auf **✎ Bearbeiten**.</card>
+<card title="Für Autorinnen und Autoren" tone="info">Jede Seite ist eine normale Markdown-Datei. Darstellungen stehen entweder **direkt im Text** oder als **eigene Datei** im gleichnamigen Ordner der Seite. Fahr mit der Maus über eine Darstellung und klick auf **✎ Bearbeiten**.</card>

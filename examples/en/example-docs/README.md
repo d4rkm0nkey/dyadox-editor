@@ -20,8 +20,6 @@ Technical documentation of the Lumora shop for lamps and lights. These docs are 
 
 ![How the docs work](README/how-the-docs-work.png)
 
-![How the docs work](README/how-the-docs-work.png)
-
 ![How the docs work](README/how-the-docs-work-2.png)
 
 <card title="For authors" tone="info">Every page is a normal Markdown file. Diagrams are either **right in the text** or in a **separate file** in the page's folder of the same name. Hover over a diagram and click **✎ Edit**.</card>

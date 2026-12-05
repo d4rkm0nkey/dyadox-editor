@@ -4,7 +4,8 @@ What the Lumora shop plans for 2026, and how far along we are. This page is an e
 
 ## Goals
 
-<columns>  <kpi label="Orders per day" value="1,500" note="Goal for end of 2026, today 1,284"></kpi>
+<columns>
+  <kpi label="Orders per day" value="1,500" note="Goal for end of 2026, today 1,284"></kpi>
   <kpi label="Return rate" value="< 8%" note="today 9.4%" status="warning"></kpi>
   <kpi label="Customer service response" value="< 24 h" note="today 31 h" status="warning"></kpi>
 </columns>

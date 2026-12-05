@@ -13,16 +13,11 @@
   Service-Team -> Bestellservice: prüft Bestellungen
   Web-Shop -> Zahlungsanbieter [extern]: Zahlung autorisieren
   Lager --> Paketdienst [extern]: Sendung anmelden
-  ServiceMA --> Web-Shop: Support
-  Steffen [person]: Na, Steffen halt...
-  Steffen -> Lager: tut Dinge im Lager
 
   <part for="Zahlungsanbieter">
     <img src="systemkontext/zahlung.svg" alt="" style="height:22px;display:block;margin:2px auto 4px">
     <div style="font-size:12px">PayFlux<br>Karte, PayPal, Rechnung</div>
   </part>
-
-  <part for="Steffen"></part>
 </c4-context>
 
 <p class="legende">Grau = extern betrieben · gestrichelt = asynchron</p>

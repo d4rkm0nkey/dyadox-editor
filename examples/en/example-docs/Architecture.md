@@ -1,5 +1,7 @@
 # Architecture
-Payment and shipping are handled by external partners.   asdassssssssssssssssssssssssss asdasdasdasdasd ad sadsa s asdasdasdasd
+
+The Lumora shop consists of a web shop, an order service and a warehouse system. Payment and shipping are handled by external partners.
+
 ![System context](Architecture/system-context.viz)
 
 ## Principles

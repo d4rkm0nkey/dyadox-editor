@@ -1,5 +1,7 @@
 # Architektur
-Bezahlung und Versand übernehmen externe Partner.   asdassssssssssssssssssssssssss asdasdasdasdasd ad sadsa s asdasdasdasd
+
+Der Lumora-Shop besteht aus einem Web-Shop, einem Bestellservice und einem Lager-System. Bezahlung und Versand übernehmen externe Partner.
+
 ![Systemkontext](Architektur/systemkontext.viz)
 
 ## Grundsätze

@@ -1,7 +1,6 @@
 <eventstorming id="eventstorming-1">
   customer1 = Customer [actor]
   customer2 = Customer [actor]
-  New element [system]
   $customer1 -> Register return [command]
   Register return -> Return [aggregate]
   Return -> Return registered [event]
@@ -11,5 +10,4 @@
   Sage -> Credit note booked [event]
   $customer2 --> Return status [readmodel]
   Who checks special cases? [hotspot]
-  Return status -> New element: laslds
 </eventstorming>

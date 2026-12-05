@@ -13,16 +13,11 @@
   Service team -> Order service: checks orders
   Web shop -> Payment provider [external]: authorize payment
   Warehouse --> Parcel service [external]: register shipment
-  ServiceRep --> Web shop: Support
-  Steffen [person]: Well, just Steffen...
-  Steffen -> Warehouse: does things in the warehouse
 
   <part for="Payment provider">
     <img src="system-context/payment.svg" alt="" style="height:22px;display:block;margin:2px auto 4px">
     <div style="font-size:12px">PayFlux<br>Card, PayPal, invoice</div>
   </part>
-
-  <part for="Steffen"></part>
 </c4-context>
 
 <p class="legend">Gray = operated externally · dashed = asynchronous</p>
