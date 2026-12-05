@@ -57,6 +57,20 @@ function setChat(open: boolean) {
 
 const ready = ref(false);
 const current = computed(() => top());
+
+// Narrow screens (phones): the sidebar becomes a drawer over the page, opened from the bar
+const narrowQuery = window.matchMedia('(max-width: 760px)');
+const narrow = ref(narrowQuery.matches);
+const sideOpen = ref(false);
+const onNarrowChange = (e: MediaQueryListEvent) => { narrow.value = e.matches; if (!e.matches) sideOpen.value = false; };
+narrowQuery.addEventListener('change', onNarrowChange);
+onBeforeUnmount(() => narrowQuery.removeEventListener('change', onNarrowChange));
+// Opening a page closes the drawer, so the page is visible right away
+watch(() => current.value?.id, () => { sideOpen.value = false; });
+function closeSide() {
+  sideOpen.value = false;
+  document.querySelector<HTMLElement>('.menu-btn')?.focus();
+}
 const editorKind = computed(() => {
   const e = current.value;
   if (!e) return null;
@@ -262,8 +276,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app" :class="{ 'with-chat': chatOpen || replacePanel.open || linkPanel.open }" v-if="ready">
-    <aside class="side" data-region="tree" :aria-label="t('ui.sidebarLabel')">
+  <div class="app" :class="{ 'with-chat': chatOpen || replacePanel.open || linkPanel.open, narrow, 'side-open': sideOpen }" v-if="ready">
+    <div v-if="narrow && sideOpen" class="scrim" aria-hidden="true" @click="closeSide" />
+    <aside id="sd-side" class="side" data-region="tree" :aria-label="t('ui.sidebarLabel')" @keydown.esc="narrow && sideOpen && (closeSide(), $event.stopPropagation())">
       <div class="brand" :title="state.root">
         <span class="mark" aria-hidden="true"><svg width="18" height="12" viewBox="0 0 720 480" fill="currentColor"><rect width="336" height="72" rx="24"/><rect x="36" y="180" width="264" height="264" rx="48" fill="none" stroke="currentColor" stroke-width="72"/><path d="M468 0H696a24 24 0 0 1 24 24V48a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V192a12 12 0 0 0 12 12H648a24 24 0 0 1 24 24V252a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V396a12 12 0 0 0 12 12H696a24 24 0 0 1 24 24V456a24 24 0 0 1-24 24H468a84 84 0 0 1-84-84V84a84 84 0 0 1 84-84Z"/></svg></span>
         <span class="brand-text"><b>{{ docName }}</b><small>Dyadox</small></span>
@@ -281,6 +296,9 @@ onBeforeUnmount(() => {
     </aside>
     <main class="main">
       <nav class="crumbs" data-region="crumbs" :aria-label="t('ui.crumbsLabel')" @keydown="onCrumbKey">
+        <button v-if="narrow" class="icon-btn menu-btn" :class="{ on: sideOpen }" aria-controls="sd-side" :aria-expanded="sideOpen"
+          :title="sideOpen ? t('ui.sidebarClose') : t('ui.sidebarOpen')" :aria-label="sideOpen ? t('ui.sidebarClose') : t('ui.sidebarOpen')"
+          @click="sideOpen = !sideOpen"><Icon name="panel-left" /></button>
         <div class="trail">
           <template v-for="a in trail" :key="a.file ?? a.folder">
             <button class="crumb anc" :class="{ folder: !!a.folder }" tabindex="-1" :title="a.title" @click="goAncestor(a)">{{ a.label }}</button>
@@ -297,7 +315,7 @@ onBeforeUnmount(() => {
         <CmdButton cmd="app.undo" class="icon-btn"><Icon name="undo" /></CmdButton>
         <CmdButton cmd="app.redo" class="icon-btn"><Icon name="redo" /></CmdButton>
         <div id="sd-bar-tools" class="bar-tools" />
-        <CmdButton cmd="app.shortcuts" class="icon-btn" :label="t('ui.shortcutsButton')"><Icon name="keyboard" /></CmdButton>
+        <CmdButton cmd="app.shortcuts" class="icon-btn shortcuts-btn" :label="t('ui.shortcutsButton')"><Icon name="keyboard" /></CmdButton>
         <CmdButton cmd="app.settings" class="icon-btn" :label="t('settings.title')"><Icon name="settings" /></CmdButton>
         <CmdButton cmd="ai.toggleChat" class="icon-btn" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="sparkles" /></CmdButton>
       </nav>
@@ -409,4 +427,21 @@ onBeforeUnmount(() => {
   box-shadow: var(--ui-shadow-2); padding: 10px 12px; font-size: 13px; min-width: 220px; animation: sd-pop var(--ui-med); }
 .which-head { color: var(--ui-muted); font-size: 12px; margin-bottom: 6px; }
 .which-row { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
+
+/* Phones: one column. The sidebar is a drawer (hidden, so it takes no focus while closed), a side panel
+   (chat, search and replace, broken links) takes the place of the page, the bar keeps only what fits. */
+.app.narrow, .app.narrow.with-chat { grid-template-columns: minmax(0, 1fr); }
+.app.narrow .side { position: fixed; z-index: 900; top: 0; bottom: 0; left: 0; width: min(300px, 86vw); box-shadow: var(--ui-shadow-3);
+  transform: translateX(-102%); visibility: hidden; transition: transform var(--ui-med), visibility 0s linear 180ms; }
+.app.narrow.side-open .side { transform: none; visibility: visible; transition: transform var(--ui-med); }
+.scrim { position: fixed; inset: 0; z-index: 899; background: var(--ui-scrim); animation: sd-fade var(--ui-med); }
+.app.narrow.with-chat > .main { display: none; }
+.app.narrow .crumbs { padding: 0 4px; gap: 0; overflow-x: auto; scrollbar-width: none; }
+.app.narrow .crumbs .anc, .app.narrow .crumbs .anc + .sep { display: none; }
+.app.narrow .crumbs .trail { flex: 0 1 auto; min-width: 48px; }
+.app.narrow .crumb { max-width: 40vw; }
+.app.narrow .save { font-size: 0; margin: 0 4px; }
+.app.narrow .shortcuts-btn { display: none; }
+.app.narrow .search-key { display: none; }
+.app.narrow .toasts { bottom: 16px; }
 </style>

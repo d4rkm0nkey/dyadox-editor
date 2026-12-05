@@ -256,7 +256,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
         <CmdButton cmd="md.mode.read" :label="t('editor.modeRead')" :class="{ on: viewMode === 'read' }" :aria-pressed="viewMode === 'read'">{{ t('editor.modeRead') }}</CmdButton>
         <CmdButton cmd="md.mode.raw" :label="t('editor.modeRawLabel')" :class="{ on: viewMode === 'raw' }" :aria-pressed="viewMode === 'raw'">{{ t('editor.modeRaw') }}</CmdButton>
       </div>
-      <CmdButton cmd="app.print" class="icon-btn" :label="t('editor.print')"><Icon name="printer" /></CmdButton>
+      <CmdButton cmd="app.print" class="icon-btn print-btn" :label="t('editor.print')"><Icon name="printer" /></CmdButton>
       <div ref="moreWrap" class="more-wrap" @keydown.esc.stop="moreMenu = false" @focusout="onMoreFocusOut">
         <button class="icon-btn" :class="{ on: moreMenu }" :title="t('editor.moreSettings')" aria-haspopup="menu" :aria-expanded="moreMenu" @click="moreMenu = !moreMenu"><Icon name="more" /></button>
         <div v-if="moreMenu" class="more-menu" role="menu">
@@ -335,5 +335,11 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 .more-menu button:hover { background: var(--ui-hover); }
 .more-menu .sd-icon { color: var(--ui-accent); }
 .mm-title { font-size: 11.5px; font-weight: 500; color: var(--ui-faint); padding: 6px 8px 2px; }
+/* Phones: printing is no task for the phone; the mode switch gets narrower */
+@media (max-width: 760px) {
+  .print-btn { display: none; }
+  .modes { margin: 0 2px; }
+  .modes button { padding: 3px 7px; }
+}
 .more-menu hr { border: 0; border-top: 1px solid var(--ui-border); margin: 4px 0; }
 </style>
