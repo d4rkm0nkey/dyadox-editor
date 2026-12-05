@@ -265,7 +265,7 @@ onBeforeUnmount(() => {
   <div class="app" :class="{ 'with-chat': chatOpen || replacePanel.open || linkPanel.open }" v-if="ready">
     <aside class="side" data-region="tree" :aria-label="t('ui.sidebarLabel')">
       <div class="brand" :title="state.root">
-        <span class="mark" aria-hidden="true"><svg width="18" height="12" viewBox="0 0 720 480" fill="currentColor"><rect width="336" height="72" rx="24"/><rect x="384" y="408" width="336" height="72" rx="24"/><g fill="none" stroke="currentColor" stroke-width="72"><rect x="36" y="180" width="264" height="264" rx="48"/><rect x="420" y="36" width="264" height="264" rx="48"/></g></svg></span>
+        <span class="mark" aria-hidden="true"><svg width="18" height="12" viewBox="0 0 720 480" fill="currentColor"><rect width="336" height="72" rx="24"/><rect x="36" y="180" width="264" height="264" rx="48" fill="none" stroke="currentColor" stroke-width="72"/><path d="M468 0H696a24 24 0 0 1 24 24V48a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V192a12 12 0 0 0 12 12H648a24 24 0 0 1 24 24V252a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V396a12 12 0 0 0 12 12H696a24 24 0 0 1 24 24V456a24 24 0 0 1-24 24H468a84 84 0 0 1-84-84V84a84 84 0 0 1 84-84Z"/></svg></span>
         <span class="brand-text"><b>{{ docName }}</b><small>Dyadox</small></span>
       </div>
       <button class="search" :title="tip('app.quickOpen')" @click="openPalette('')">
