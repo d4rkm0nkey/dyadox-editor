@@ -40,7 +40,7 @@ export const SETTINGS = {
   'ui.language': choice('appearance', ['auto', 'en', 'de'] as const, 'auto', { reload: true }),
   'editor.mode': choice('editor', ['edit', 'read', 'raw'] as const, 'edit'),
   // Values stored before 2026-12-03 were German
-  'editor.pageWidth': choice('editor', ['readable', 'wide', 'full'] as const, 'readable', { legacy: { lesbar: 'readable', breit: 'wide', voll: 'full' } }), // i18n-ok
+  'editor.pageWidth': choice('editor', ['readable', 'wide', 'full'] as const, 'full', { legacy: { lesbar: 'readable', breit: 'wide', voll: 'full' } }), // i18n-ok
   'editor.lineNumbers': choice('editor', ['off', 'on', 'relative'] as const, 'off'),
   'editor.toolbar': toggle('editor', false),
   'keyboard.preset': choice('keyboard', ['standard', 'vim'] as const, 'standard'),
