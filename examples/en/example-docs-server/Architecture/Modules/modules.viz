@@ -1,0 +1,39 @@
+<c4-container id="modules" direction="tb">
+  Host [web]: Program.cs · middleware, SPA, OpenAPI, health
+
+  Entry:
+    Identity: sign-in, users, groups, tokens, SCIM
+    Publishing: upload, superdoc.yml, previews
+    Platform: GitLab/GitHub adapter, MR (M9)
+
+  Core:
+    Spaces: tree, nesting, archiving
+    Access: roles, inheritance, visible spaces
+    Content: files, live editing, versions, outbox
+
+  Derived:
+    Indexing: titles, links, backlinks
+    Search: full text with permissions
+    Events: SSE to browsers
+
+  Cross-cutting:
+    Audit: who changed what
+    Licensing: key, count editors
+
+  Host -> Identity: auth middleware
+  Identity -> Access: groups of the person
+  Access -> Spaces: tree and inheritance
+  Content -> Access: is the person allowed?
+  Content -> Spaces: kind of space
+  Publishing -> Content: replace state
+  Publishing -> Spaces: create preview space
+  Platform -> Content: changes of a draft
+  Content --> Indexing: ContentChanged
+  Content --> Events: ContentChanged
+  Indexing -> Search: fills Pages.Search
+  Search -> Access: visible spaces
+  Events -> Access: filters per connection
+  Content --> Licensing: editor active
+  Access --> Audit: RoleChanged
+  Spaces --> Audit: SpaceMoved
+</c4-container>

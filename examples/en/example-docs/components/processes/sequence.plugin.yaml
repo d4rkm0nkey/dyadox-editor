@@ -1,0 +1,16 @@
+# Sequence diagram: messages between participants in chronological order. The behavior
+# (shorthand, layout, tooltips) is built in; texts, example and look can be changed here.
+extends: sequence
+title: { en: Sequence diagram, de: Sequenzdiagramm }
+icon: sequence
+description:
+  en: Messages between participants in chronological order
+  de: Nachrichten zwischen Beteiligten in zeitlicher Reihenfolge
+useWhen:
+  en: Who calls whom in which order? For interfaces, event flows and error cases.
+  de: Wer ruft wen in welcher Reihenfolge auf? Für Schnittstellen, Event-Flüsse und Fehlerfälle.
+
+# Appended after the built-in CSS. Classes: .p-box (head), .life (lifeline),
+# .msg / .m-async (message), .div-box (section), .note-box (note)
+css: |
+  /* e.g. .note-box { fill: var(--doc-surface); } */

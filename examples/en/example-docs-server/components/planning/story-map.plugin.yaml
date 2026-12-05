@@ -1,0 +1,16 @@
+# User story map: activities and steps as the backbone, stories by release below.
+# The behavior is built in; texts, example and look can be changed here.
+extends: story-map
+title: User Story Map
+icon: story-map
+description:
+  en: Activities and steps as the backbone, stories sliced by release below
+  de: Aktivitäten und Schritte als Rückgrat, darunter die Stories nach Release geschnitten
+useWhen:
+  en: Plan a product from the users' point of view – what belongs in the first release, what comes later, and is a step missing?
+  de: Ein Produkt aus Sicht der Nutzer planen – was gehört ins erste Release, was kommt später, und fehlt ein Schritt?
+
+# Appended after the built-in CSS. Classes: .act (activity), .stp (step), .st (story),
+# .rl (release label), .t-fertig / .t-risiko / .t-in-arbeit (status)
+css: |
+  /* e.g. .st { background: #fff; } */

@@ -1,0 +1,26 @@
+<sequence numbered="yes">
+  Script [external]: e.g. a pipeline that generates a page
+  ContentEndpoints: PUT /api/spaces/{space}/file
+  AccessResolver
+  DbContentStore
+  LiveDocCache
+  PostgreSQL [db]
+  LiveHub: WebSocket to open browsers
+
+  Script -> ContentEndpoints: text, If-Match: "sha256-A"
+  ContentEndpoints -> AccessResolver: role ≥ edit?
+  ContentEndpoints -> DbContentStore: WriteAsync(path, text, ifMatch)
+  DbContentStore -> LiveDocCache: current text and HeadVersion n
+  note DbContentStore: hash of the current text = A? Otherwise 409
+  DbContentStore -> DbContentStore: TextChanges.Diff(old, new) = step
+  DbContentStore -> PostgreSQL: UPDATE Files SET HeadVersion = n+1 WHERE HeadVersion = n
+  DbContentStore -> PostgreSQL: INSERT DocSteps (clientId api), NOTIFY superdoc_live, COMMIT
+  ContentEndpoints -> Script: 200, ETag: "sha256-B"
+  PostgreSQL --> LiveHub: NOTIFY
+  LiveHub -> LiveHub: step to all subscriptions of the file
+  note PostgreSQL: the CheckpointWorker writes blob, revision and outbox after 3 s
+
+  == Conflict ==
+  Script -> ContentEndpoints: If-Match: "sha256-A", text is now C
+  ContentEndpoints -> Script: 409 edit-conflict, last change by Cem
+</sequence>

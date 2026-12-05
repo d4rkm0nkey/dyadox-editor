@@ -50,7 +50,7 @@ Der Agent schreibt die Doku im selben MR wie den Code und bekommt nach jeder Än
 
 Installieren, einrichten und alle Befehle: [app/README.md](app/README.md). Bauen und Mitarbeiten: [app/CONTRIBUTING.md](app/CONTRIBUTING.md). Claude-Code-Plugin: [plugin/README.md](plugin/README.md).
 
-Beispiel-Dokus zum Ausprobieren liegen in [examples/de](examples/de). `superdoc handbuch` legt außerdem ein Handbuch an, das jede Darstellungsart mit Beispiel zeigt.
+Beispiel-Dokus zum Ausprobieren liegen auf Deutsch in [examples/de](examples/de) und auf Englisch in [examples/en](examples/en). `superdoc handbuch` legt außerdem ein Handbuch an, das jede Darstellungsart mit Beispiel zeigt.
 
 ## Leitsätze
 

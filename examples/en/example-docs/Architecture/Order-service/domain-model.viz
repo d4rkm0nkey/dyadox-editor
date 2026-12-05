@@ -1,0 +1,27 @@
+<classes id="model">
+  Order:
+    +number: string
+    +status: OrderStatus
+    +total(): Money
+    +cancel()
+  LineItem:
+    +item: ItemNumber
+    +quantity: int
+    +price: Money
+  Customer:
+    +customerNumber: string
+    +email: string
+  Invoice:
+    +number: string
+    +amount: Money
+  OrderStatus [enum]:
+    NEW
+    PAID
+    SHIPPED
+    CANCELLED
+
+  Order *-- LineItem: 1..*
+  Customer -> Order: 0..*
+  Order -> Invoice: 0..1
+  Order ..> OrderStatus
+</classes>

@@ -1,0 +1,32 @@
+<div class="ticker">
+  <div class="head">
+    <strong>Orders per minute</strong>
+    <span class="value" id="value">–</span>
+  </div>
+  <div class="bars" id="bars"></div>
+</div>
+
+<style>
+.ticker { background: var(--doc-surface); border-radius: var(--doc-radius); padding: var(--doc-space-m) var(--doc-space-l); }
+.head { display: flex; justify-content: space-between; align-items: baseline; }
+.value { font-size: 26px; font-weight: 700; color: var(--doc-primary); font-variant-numeric: tabular-nums; }
+.bars { display: flex; align-items: flex-end; gap: 3px; height: 80px; margin-top: 8px; }
+.bars span { flex: 1; background: var(--doc-primary); border-radius: 3px 3px 0 0; opacity: .75; transition: height .4s; }
+</style>
+
+<script>
+const bars = document.getElementById('bars');
+const value = document.getElementById('value');
+const values = Array.from({ length: 40 }, () => 10 + Math.random() * 20);
+function draw() {
+  bars.innerHTML = values.map((v) => `<span style="height:${v * 2.2}px"></span>`).join('');
+  value.textContent = Math.round(values[values.length - 1]);
+}
+draw();
+const t = setInterval(() => {
+  if (!root.isConnected) return clearInterval(t);
+  values.shift();
+  values.push(Math.max(4, Math.min(34, values[values.length - 1] + (Math.random() - 0.5) * 8)));
+  draw();
+}, 1200);
+</script>

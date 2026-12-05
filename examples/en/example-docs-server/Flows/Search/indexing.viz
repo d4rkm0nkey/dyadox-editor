@@ -1,0 +1,13 @@
+<flow id="indexing" direction="lr">
+  ContentChanged [start] -> Read file
+  Read file [decision] -> Delete entry [end]: deleted
+  Read file -> Parse with Markdig: .md
+  Read file -> Read tags: .viz
+  Read file -> Pages only: image, CSS, YAML
+  Parse with Markdig -> Title and headings
+  Read tags -> Title and headings: file name as title
+  Title and headings -> Text: component short notation as text
+  Text -> Resolve links: relative, space:slug/path, image embedding
+  Resolve links -> One transaction [end]: Pages, Links, outbox done
+  Pages only -> One transaction
+</flow>

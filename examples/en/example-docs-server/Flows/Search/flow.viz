@@ -1,0 +1,16 @@
+<sequence numbered="yes">
+  Browser [person]
+  SearchEndpoint: GET /api/search
+  AccessResolver
+  PostgresSearch
+  PostgreSQL [db]: Pages.Search
+
+  Browser -> SearchEndpoint: q=gutschriften asynchronously
+  SearchEndpoint -> AccessResolver: GetVisibleSpacesAsync(Person)
+  AccessResolver -> AccessResolver: cache per person and AccessVersion
+  SearchEndpoint -> PostgresSearch: QueryAsync(q, visible, 20)
+  PostgresSearch -> PostgreSQL: websearch_to_tsquery german, SpaceId = ANY(visible)
+  PostgreSQL -> PostgresSearch: hits with ts_rank and ts_headline
+  PostgresSearch -> SearchEndpoint: hits
+  SearchEndpoint -> Browser: title, space, snippet with highlighting
+</sequence>

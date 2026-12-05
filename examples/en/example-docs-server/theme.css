@@ -1,0 +1,25 @@
+/* Theme "SuperDoc Server": neutral, petrol as the main color. Every view uses these variables. */
+:root {
+  --doc-primary: #0f6f74;
+  --doc-system: #0f6f74;
+  --doc-person: #23395d;
+  --doc-external: #7b8494;
+  --doc-radius: 10px;
+  --doc-node-radius: 8px;
+  --doc-series-1: #0f6f74;
+  --doc-series-2: #e0892f;
+  --doc-series-3: #5b5fc7;
+  --doc-series-4: #c2410c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --doc-primary: #3fb3b8;
+    --doc-system: #1d8f95;
+    --doc-person: #3d5b8c;
+    --doc-series-1: #3fb3b8;
+    --doc-series-2: #f0a050;
+    --doc-series-3: #8d90f0;
+    --doc-series-4: #ef6b3a;
+  }
+}

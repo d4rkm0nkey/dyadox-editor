@@ -1,0 +1,24 @@
+<sequence numbered="yes">
+  Browser [person]
+  Server: cookie and OIDC middleware
+  Identity provider [external]: Keycloak, Entra ID …
+  IdentityModule: OnTokenValidated
+  PostgreSQL [db]
+
+  Browser -> Server: GET /api/me without cookie
+  Server -> Browser: 401
+  Browser -> Server: GET /auth/login?returnUrl=/s/retoure
+  Server -> Browser: 302 to the IdP, PKCE, state, nonce
+  Browser -> Identity provider: sign in
+  Identity provider -> Browser: 302 /signin-oidc?code=…
+  Browser -> Server: /signin-oidc with code
+  Server -> Identity provider: exchange code for tokens
+  Server -> IdentityModule: ID token, claims
+  IdentityModule -> PostgreSQL: find or create person by issuer and subject
+  IdentityModule -> PostgreSQL: sync groups from claim, source Login
+  note IdentityModule: deactivated? then reject sign-in
+  IdentityModule -> Server: reduce claims to sub, uid, admin flag
+  Server -> Browser: Set-Cookie __Host-superdoc, 302 returnUrl
+  Browser -> Server: GET /api/me with cookie
+  Server -> Browser: 200 person, groups, license notice
+</sequence>

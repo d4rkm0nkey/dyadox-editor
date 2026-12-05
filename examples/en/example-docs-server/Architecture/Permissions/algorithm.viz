@@ -1,0 +1,21 @@
+<flow id="algorithm" direction="tb">
+  Request on space S [start] -> System admin?
+  System admin? [decision] -> Manage [end]: yes
+  System admin? -> Preview or draft?: no
+  Preview or draft? [decision] -> S = BaseSpace: yes
+  Preview or draft? -> Collect role: no
+  S = BaseSpace -> Collect role
+  Collect role: max of assignments to the person and their groups
+  Collect role -> InheritRoles?
+  InheritRoles? [decision] -> Parent space: yes and parent exists
+  Parent space -> Collect role
+  InheritRoles? -> Determine visibility: no or root
+  Determine visibility: first value other than Inherit from S upwards, root = Internal
+  Determine visibility [decision] -> At least read: Internal
+  Determine visibility -> Role stays: Restricted
+  At least read -> Archived?
+  Role stays -> Archived?
+  Archived? [decision] -> Only manage sees it: yes
+  Archived? -> Role [end]: no
+  Only manage sees it -> Role
+</flow>

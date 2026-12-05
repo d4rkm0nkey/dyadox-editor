@@ -1,0 +1,11 @@
+<flow id="states" direction="lr">
+  Page opened [start] -> In sync: opened, version n
+  In sync -> Own steps pending: typing
+  Own steps pending -> Waiting for confirmation: push on version n
+  Waiting for confirmation -> In sync: own steps come back in steps
+  Waiting for confirmation -> Catching up: behind
+  Catching up -> Own steps pending: apply others' steps, rebase own
+  Waiting for confirmation -> Disconnected [error]: connection lost
+  Disconnected -> Catching up: reconnected, open with since
+  Disconnected -> Reloaded [end]: over 24 h, offer own changes as a diff
+</flow>

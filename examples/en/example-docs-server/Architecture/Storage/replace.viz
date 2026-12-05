@@ -1,0 +1,12 @@
+<flow id="replace" direction="lr">
+  Package read [start] -> Compute hashes: in memory, before the transaction
+  Compute hashes -> Compare with Files: path and hash
+  Compare with Files [decision] -> Unchanged [end]: all the same
+  Compare with Files -> Transaction: new, changed, deleted
+  Transaction: space row FOR UPDATE
+  Transaction -> Insert blobs: only missing ones
+  Insert blobs -> Change Files: INSERT, UPDATE, DELETE
+  Change Files -> ChangeSet Publish: one revision per path
+  ChangeSet Publish -> Outbox and COMMIT [end]: readers see old or new
+  Transaction -> Rollback [error]: error, nothing changed
+</flow>

@@ -1,0 +1,22 @@
+<c4-container id="container" direction="tb">
+  Browser [person]: reader, author, admin
+  CI pipeline [external]: superdoc publish
+  Identity provider [external]: OIDC · SCIM
+  Git platform [external]: GitLab/GitHub API
+
+  SuperDoc Server:
+    UI [web]: Vue 3 · @superdoc/core · served as static files
+    Server process: ASP.NET Core 11 · Minimal APIs · 11 modules · stateless
+    Outbox worker [job]: index, SSE, checkpoints, cleanup · in the same process
+    PostgreSQL [db]: metadata, permissions, content with versions, full text
+    UI -> Server process: REST, SSE, WebSocket for live editing · cookie
+    Server process -> PostgreSQL: EF Core, Npgsql
+    PostgreSQL --> Outbox worker: NOTIFY
+    Outbox worker -> PostgreSQL: index, pages
+
+  Browser -> UI: HTTPS
+  CI pipeline -> Server process: POST /api/v1/publish · token
+  Server process -> Identity provider: OIDC code flow
+  Identity provider -> Server process: SCIM 2.0
+  Server process -> Git platform: create MR (M9)
+</c4-container>

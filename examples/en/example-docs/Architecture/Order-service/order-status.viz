@@ -1,0 +1,8 @@
+<flow id="status">
+  New [start] -> Paid: payment confirmed
+  Paid -> Picked: warehouse reports done
+  Picked -> Shipped: parcel handed over
+  Shipped -> Delivered [end]
+  New -> Cancelled [error]: payment declined
+  Paid --> Cancelled: customer cancels
+</flow>
