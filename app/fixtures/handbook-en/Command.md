@@ -1,0 +1,56 @@
+# Command
+
+## `dyadox` in the terminal
+
+You open Dyadox like VS Code with `code .`:
+
+```bash
+cd my-service && dyadox     # opens docs/ in the Git root, otherwise the current folder
+dyadox ../other-docs        # another folder, its own window
+dyadox -n                   # new window, even if the project is already open
+dyadox handbook             # this handbook (creates ~/Dyadox-Handbook)
+dyadox status               # is Dyadox running?
+dyadox stop                 # stop the background process
+dyadox --help               # all options
+```
+
+The first call starts a background process on `127.0.0.1:5180`. It can only be reached from your own computer. The window is Chrome, Edge or Chromium in app mode, otherwise your default browser. Without an open window the process ends after one minute.
+
+| Environment variable | Effect |
+|---|---|
+| `DYADOX_PORT` | a different port, in case 5180 is taken |
+| `DYADOX_BROWSER` | a specific browser for the app window |
+
+## Starting your own docs
+
+Every folder is a documentation. Create one, put a `README.md` into it and run `dyadox` inside. For a Git project use a folder `docs/` in the repository: then `dyadox` finds it from every subfolder.
+
+For an existing repo, `dyadox init` sets everything up: start page, diagram types, the template for decisions, `theme.css` and `AGENTS.md`.
+
+## Pages from templates
+
+```bash
+dyadox new decision "Pulsar instead of Kafka"    # creates Decisions/0006-pulsar-instead-of-kafka.md
+dyadox new meeting "Planning Q1" --folder Team/Meetings
+dyadox new decision "New search" --supersedes Decisions/0005-search-with-opensearch.md
+dyadox adr import doc/adr                        # take over ADRs from adr-tools (preview, --write writes)
+```
+
+The command prints the path of the new page, with `--json` also the number. More on this under [Decisions and templates](Decisions.md).
+
+## Settings
+
+All settings are in one dialog: via the gear at the top right or with <kbd>Ctrl</kbd> + <kbd>,</kbd>. There you choose, among other things, the color scheme (like the system, light or dark), the language, the view and width of the pages, line numbers (also relative like `relativenumber` in Vim), the shortcut preset and the Vim mode. Changes apply immediately. Every single setting is also available as a command in the command palette, for example “Color scheme: dark”.
+
+Everything is stored as a file and can also be edited by hand:
+
+| File | Content |
+|---|---|
+| `~/.config/dyadox/settings.json` | settings from the dialog; only what differs from the default |
+| `~/.config/dyadox/keybindings.json` | your own keyboard shortcuts |
+| `~/.config/dyadox/ai.json` | connection to your own AI (readable only by you) |
+| `~/.local/state/dyadox/` | what Dyadox remembers, e.g. recently opened pages; plus `daemon.log` |
+
+## Feedback
+
+This is a proof of concept. What doesn't work, what is missing, what do you like? Just write it on a new page in this handbook and send it back.

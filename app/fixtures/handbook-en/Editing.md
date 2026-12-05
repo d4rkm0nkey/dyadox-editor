@@ -1,0 +1,49 @@
+# Editing
+
+The text is always the source. The interface is a second view of it and writes only **minimal changes** back into the text: if you move a box, no line in the diagram changes, only its position in `layout.json`.
+
+To practice:
+
+<c4-context direction="lr">
+  User [person] -> App: uses
+  App -> Database: stores
+  App --> Mail service [external]: sends mails
+</c4-context>
+
+## Two ways into a diagram
+
+Move the mouse over a visual:
+
+- **✎ Edit** opens the matching editor: graph editor for diagrams, board editor, timeline editor or properties editor for KPIs and cards.
+- **</> Source** shows the text of the block with a preview next to it. You can work with the mouse in this preview too.
+
+<kbd>Esc</kbd> or the breadcrumbs at the top take you back one level.
+
+## What can I do with the mouse?
+
+| I want to … | How it works |
+|---|---|
+| add an element | **＋ Element** or double-click on an empty spot. Inside a group it ends up in the group. If an element is selected, the new one is connected to it right away. |
+| rename | double-click the element, or select it and press <kbd>Enter</kbd> |
+| connect | click an element and drag the **blue dot** onto another one. A dialog then asks for the label. By keyboard: <kbd>C</kbd> |
+| label a connection | double-click the line |
+| move | drag. The position is remembered (📌), lines route around other boxes. |
+| release a position | **Unpin position** in the dialog or <kbd>P</kbd>; <kbd>Shift</kbd>+<kbd>P</kbd> releases all |
+| select several | <kbd>Shift</kbd>/<kbd>Ctrl</kbd> + click, drag a frame on an empty area or <kbd>Ctrl</kbd>+<kbd>A</kbd> |
+| delete | <kbd>Del</kbd> |
+| move precisely | arrow keys, with <kbd>Shift</kbd> for bigger steps |
+| put custom HTML into an element | double-click in the graph editor or **＋ HTML content**, see [Custom HTML](Visuals/Custom-HTML.md) |
+
+## KPIs and cards
+
+**✎ Edit** on a KPI opens a form with all fields. Fields with fixed values (e.g. `status`) appear as a selection.
+
+<kpi label="Change me" value="42" status="neutral" note="✎ Edit → set the rating to “good”"></kpi>
+
+## Positions need a file of their own
+
+Positions are stored in `layout.json` next to a `.viz` file. The first time you move something in a visual that sits directly in the text (like the diagram above), Dyadox asks: **Move to its own file?** With **Move out** the visual moves into the page's folder, and only `![Title](Page/name.viz)` stays in the text. From then on positions are saved.
+
+<card title="Try it" tone="success">
+Drag a box in the diagram above somewhere else and confirm moving it out. Afterwards this page has a folder in the tree with the new file (<kbd>.</kbd> in the tree shows it).
+</card>

@@ -1,0 +1,21 @@
+# Timeline: initiatives as bars across months, milestones and areas (roadmap, release plan,
+# project plan). The behavior (shorthand, arrangement, editor for dragging) is built in;
+# texts, example and look can be changed here.
+# Colors of the areas: --doc-series-1 … --doc-series-4 in the theme.
+extends: timeline
+title:
+  en: Timeline
+  de: Zeitachse
+icon: timeline
+description:
+  en: Initiatives as bars across months, with milestones and areas
+  de: Vorhaben als Balken über Monate, mit Meilensteinen und Bereichen
+useWhen:
+  en: Roadmaps, release and project plans – what happens when, and what of it is done?
+  de: Roadmaps, Release- und Projektpläne – was passiert wann, und was davon ist fertig?
+
+# Appended after the built-in CSS. Classes: .lane / .s1 … .s4 (area), .bar (initiative),
+# .ms (milestone), .today (today line). Every tag becomes a class: [running] → .t-running
+# This way custom statuses get their own look, e.g.:
+css: |
+  /* .bar.t-waiting { background: var(--doc-surface-2); color: var(--doc-text); border-style: dotted; } */

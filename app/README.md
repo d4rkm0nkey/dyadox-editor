@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/d4rkm0nkey/Dyadox/main/brand/dyadox-logo.svg" alt="Dyadox" width="420"></p>
+
 # Dyadox
 
 **Doku, die dein KI-Agent schreibt, prüft und aktuell hält.**

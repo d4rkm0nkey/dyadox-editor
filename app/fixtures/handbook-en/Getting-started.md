@@ -1,0 +1,40 @@
+# Getting started
+
+## The interface
+
+<board height="260">
+  <card id="tree" title="① File tree" tone="info">All pages of the docs. A page and its folder of the same name are **one** entry.</card>
+  <card id="crumbs" title="② Breadcrumbs">Where you are right now: page → visual → element. <kbd>Esc</kbd> goes back one level.</card>
+  <card id="editor" title="③ Editor" tone="success">The page itself. This is where you write, and you see the visuals right in the text.</card>
+  <card id="panel" title="④ Panel">On the right: properties, source or the AI assistant.</card>
+</board>
+
+*This picture is a board: with **✎ Edit** you can move the cards around freely. How exactly that works is described on [Editing](Editing.md).*
+
+## Three views of a page
+
+In the editor you choose how you see the page (also via the command palette, keyword “mode”):
+
+| Mode | What for |
+|---|---|
+| **Edit** | Default. Markdown characters like `**` or `#` only show in the line with the cursor. Visuals appear fully drawn. |
+| **Read** | The page without editing aids, e.g. for reading aloud or sharing your screen. |
+| **Text** | The raw Markdown text, exactly as it is in the file. |
+
+You set the page width (Readable, Wide, Full) via the command palette: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, then “page width”.
+
+## Saving
+
+You don't have to do anything. Dyadox saves by itself after a short pause. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves immediately. If someone changes the file outside (Git, VS Code), Dyadox reloads it.
+
+## Undo
+
+<kbd>Ctrl</kbd>+<kbd>Z</kbd> and <kbd>Ctrl</kbd>+<kbd>Y</kbd> (or ↶ ↷ at the top right) apply to **all** editors and files together. If you moved an element in a diagram and then typed text, the second undo also takes back the move.
+
+## Following links
+
+A link like [Pages](Pages.md) opens with <kbd>Ctrl</kbd> + click, or with <kbd>Ctrl</kbd>+<kbd>Enter</kbd> when the cursor is on it. <kbd>Alt</kbd>+<kbd>←</kbd> goes back.
+
+<card title="Try it" tone="success">
+Put the cursor on the link above and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. <kbd>Alt</kbd>+<kbd>←</kbd> brings you back here.
+</card>

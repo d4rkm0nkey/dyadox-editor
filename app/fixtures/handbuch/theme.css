@@ -4,3 +4,11 @@
   --doc-system: #1e5aa8;
   --doc-radius: 10px;
 }
+
+/* Dunkelmodus: hellere Töne, damit Links genug Kontrast haben (WCAG 4.5:1) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --doc-primary: #2dd4bf;
+    --doc-system: #6ea8f0;
+  }
+}

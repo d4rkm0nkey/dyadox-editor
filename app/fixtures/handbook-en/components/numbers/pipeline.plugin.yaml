@@ -1,0 +1,16 @@
+# Pipeline: processing chains with steps in order and one measured value per step.
+# The behavior is built in; texts, example and look can be changed here.
+extends: pipeline
+title: Pipeline
+icon: workflow
+description:
+  en: Processing chains – steps in order with one measured value per step
+  de: Verarbeitungsketten – Schritte in Reihenfolge mit einem Messwert je Schritt
+useWhen:
+  en: Compare several chains of processing steps, e.g. which step changes something how often.
+  de: Mehrere Ketten aus Verarbeitungsschritten vergleichen, z. B. welcher Schritt wie oft etwas ändert.
+
+# Appended after the built-in CSS. Classes: .row (chain), .st (step), .bar (value bar),
+# .t-<tag> (step with a kind, e.g. .t-ki)
+css: |
+  /* e.g. .st { min-width: 120px; } */

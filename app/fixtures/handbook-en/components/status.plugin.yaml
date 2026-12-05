@@ -1,0 +1,28 @@
+# Custom block: a status badge with text.
+# kind: block means: built from HTML and CSS, without shorthand.
+# {{state}} is replaced by the attribute, {{content}} by the text between the tags.
+name: status
+kind: block
+title: Status
+icon: status
+description: A dot with text, e.g. for tasks or systems
+useWhen: Show the state of something at a glance.
+
+attributes:
+  state: { label: State, values: [open, in-progress, done], default: open }
+
+html: |
+  <span class="st {{state}}"><span class="dot"></span>{{content}}</span>
+
+css: |
+  .st { line-height: 1;display: inline-flex; align-items: center; gap: 8px; padding: 0px 12px 0px 10px; margin: 2px 0;
+    border-radius: 99px; font-family: var(--doc-font); font-size: 13px; color: var(--doc-text);
+    background: var(--doc-surface); border: 1px solid var(--doc-border); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--doc-muted); }
+  .in-progress .dot { background: var(--doc-warning); }
+  .done .dot { background: var(--doc-success); }
+
+template: <status state="in-progress">Text</status>
+
+syntax:
+  - { code: '<status state="done">Text</status>', text: "State: open, in-progress, done" }

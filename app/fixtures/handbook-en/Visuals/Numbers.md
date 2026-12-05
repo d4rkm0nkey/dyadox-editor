@@ -1,0 +1,51 @@
+# Numbers
+
+## Bar chart
+
+One line is one bar. Several values in one line are stacked. Write numbers the way your docs language does (`1,240` means one thousand two hundred forty in English docs; the German `1.240` is understood as well).
+
+<bars title="Orders" series="Online, Store">
+  January: 1,240, 310
+  February: 1,105, 290
+  March: 1,390, 335
+  April: 1,512, 301
+</bars>
+
+As columns, e.g. for days:
+
+<bars title="Tickets per day" form="columns" series="Automatic, Manual">
+  Mon: 42, 12
+  Tue: 38, 9
+  Wed: 51, 14
+  Thu: 47, 8
+  Fri: 33, 6
+</bars>
+
+| Attribute | Effect |
+|---|---|
+| `series="A, B"` | names of the values (legend) |
+| `form="columns"` | vertical columns |
+| `scale="share"` | every line at 100 %; on the right is the share of the last series |
+
+The colors of the series come from the theme (`--doc-series-1` to `--doc-series-4`).
+
+## Pipeline
+
+Processing chains with steps in order and one measured value per step. Good for showing which step changes something how often.
+
+<pipeline unit="% changed">
+  Domestic: DE, 1,200 runs
+    Normalize: 12
+    Check street [external]: 64 – match against reference data
+    Plausibility [ai, check]
+  International: all other countries
+    Normalize: 9
+    Geocoding [external]: 31
+</pipeline>
+
+| Line | Meaning |
+|---|---|
+| `Chain: description` + indented steps | one chain |
+| `Step: 42 – note` | value and note (on hover) |
+| `[external]` `[ai]` `[check]` | calls an external service · AI model · only checks |
+| `unit="…" max="100"` | unit and value for the full bar |

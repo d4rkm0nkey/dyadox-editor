@@ -265,7 +265,7 @@ onBeforeUnmount(() => {
   <div class="app" :class="{ 'with-chat': chatOpen || replacePanel.open || linkPanel.open }" v-if="ready">
     <aside class="side" data-region="tree" :aria-label="t('ui.sidebarLabel')">
       <div class="brand" :title="state.root">
-        <span class="mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 7h9M6 12h12M6 17h7"/><circle cx="19" cy="17" r="1.7" fill="currentColor" stroke="none"/></svg></span>
+        <span class="mark" aria-hidden="true"><svg width="18" height="12" viewBox="0 0 720 480" fill="currentColor"><rect width="336" height="72" rx="24"/><rect x="384" y="408" width="336" height="72" rx="24"/><g fill="none" stroke="currentColor" stroke-width="72"><rect x="36" y="180" width="264" height="264" rx="48"/><rect x="420" y="36" width="264" height="264" rx="48"/></g></svg></span>
         <span class="brand-text"><b>{{ docName }}</b><small>Dyadox</small></span>
       </div>
       <button class="search" :title="tip('app.quickOpen')" @click="openPalette('')">

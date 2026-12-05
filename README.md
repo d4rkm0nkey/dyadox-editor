@@ -1,3 +1,5 @@
+<p align="center"><img src="brand/dyadox-logo.svg" alt="Dyadox" width="420"></p>
+
 # Dyadox
 
 **Technische Doku im Git-Repo, die stimmt und einheitlich aussieht, egal ob du sie selbst schreibst oder dein KI-Agent.**

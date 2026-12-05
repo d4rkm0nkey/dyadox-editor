@@ -39,7 +39,7 @@ import { isSpecFile } from '../src/core/typePaths';
 import { startMcp } from './mcp';
 import { runConvert, formatConvert } from './convert';
 import { runNew, fixSupersedes, planAdrImport, formatAdrImport, writeAdrImport } from './newPage';
-import { t } from '../src/core/i18n/index';
+import { getLocale, t, translate } from '../src/core/i18n/index';
 import { cleanLang, setDocLang } from '../src/core/i18n/docLang';
 
 /** Help text in the UI language (set before main() runs). */
@@ -48,8 +48,10 @@ const help = () => t('cli.help', { version: VERSION, port: DEFAULT_PORT });
 const here = path.dirname(fileURLToPath(import.meta.url));
 /** Built frontend: ../dist lies next to the bundled CLI */
 const distDir = process.env.DYADOX_DIST ?? path.resolve(here, '../dist');
-/** Bundled handbook wiki: lives in the package under fixtures/handbuch */
+/** Bundled handbook wiki: lives in the package under fixtures/handbuch (German, also the starter for `dyadox init --lang de`) */
 const handbookDir = path.resolve(here, '../fixtures/handbuch');
+/** Handbook per UI language; other languages get the English one. */
+const handbookDirs: Record<string, string> = { de: handbookDir, en: path.resolve(here, '../fixtures/handbook-en') };
 // Built-in example diagram types with texts in English and German (starter for `dyadox init` outside German)
 const examplesDir = path.resolve(here, '../src/plugins/examples');
 const port = Number(process.env.DYADOX_PORT) || DEFAULT_PORT;
@@ -190,10 +192,13 @@ async function main(argv: string[]) {
   }
   if (args[0] === 'handbook' || args[0] === 'handbuch') { // i18n-ok: German alias
     if (args.length > 2) fail(t('cli.oneFolder'));
-    const target = path.resolve(args[1] ?? path.join(os.homedir(), 'Dyadox-Handbuch'));
+    // The handbook follows the UI language; translate() instead of t() keeps the folder name real in pseudo mode
+    const lang = handbookDirs[getLocale()] ? getLocale() : 'en';
+    const source = handbookDirs[lang];
+    const target = path.resolve(args[1] ?? path.join(os.homedir(), translate(lang, 'cli.handbookFolder')));
     if (!existsSync(target)) {
-      if (!existsSync(handbookDir)) fail(t('cli.handbookMissing', { dir: handbookDir }));
-      cpSync(handbookDir, target, { recursive: true });
+      if (!existsSync(source)) fail(t('cli.handbookMissing', { dir: source }));
+      cpSync(source, target, { recursive: true });
       console.log(t('cli.handbookCreated', { path: target }));
     }
     args.splice(0, 2, target);

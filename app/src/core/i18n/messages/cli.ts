@@ -10,8 +10,8 @@ export const en = {
 
   dyadox [folder]   Open docs. Without a folder: docs/ in the Git root, otherwise the current folder.
   dyadox handbook [folder]
-                      Create and open the handbook wiki with all features
-                      (default: ~/Dyadox-Handbuch; an existing one is only opened)
+                      Create and open the handbook wiki with all features, in the UI language
+                      (default: ~/Dyadox-Handbook; an existing one is only opened)
   dyadox stop       Stop the background process
   dyadox status     Show whether the background process is running
   dyadox check [folder|file] [options]
@@ -157,6 +157,8 @@ Environment
   notFound: 'Not found: {path}',
   handbookMissing: 'Handbook missing in {dir}',
   handbookCreated: 'Handbook created: {path}',
+  /** Default folder name in the home directory for `dyadox handbook` */
+  handbookFolder: 'Dyadox-Handbook',
   alreadyOpen: '{path} is already open. New window: dyadox -n',
   formatValues: '--format accepts {formats}.',
   themeValues: '--theme accepts light and dark.',
@@ -453,7 +455,7 @@ export const de: Translation<typeof en> = {
 
   dyadox [ordner]   Doku öffnen. Ohne Ordner: docs/ im Git-Root, sonst der aktuelle Ordner.
   dyadox handbook [ordner]
-                      Handbuch-Wiki mit allen Funktionen anlegen und öffnen
+                      Handbuch-Wiki mit allen Funktionen in der UI-Sprache anlegen und öffnen
                       (Standard: ~/Dyadox-Handbuch; vorhandenes wird nur geöffnet)
   dyadox stop       Hintergrundprozess beenden
   dyadox status     Zeigt, ob der Hintergrundprozess läuft
@@ -600,6 +602,7 @@ Umgebung
   notFound: 'Nicht gefunden: {path}',
   handbookMissing: 'Handbuch fehlt in {dir}',
   handbookCreated: 'Handbuch angelegt: {path}',
+  handbookFolder: 'Dyadox-Handbuch',
   alreadyOpen: '{path} ist schon offen. Neues Fenster: dyadox -n',
   formatValues: '--format kennt {formats}.',
   themeValues: '--theme kennt light und dark.',

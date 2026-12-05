@@ -16,6 +16,7 @@ npm run server:reset                 # Server-Doku zurücksetzen
 npm run dev:en                       # englische Beispiel-Doku (examples/en/example-docs)
 npm run dev:en-server                # englische Server-Doku (examples/en/example-docs-server)
 npm run dev:handbuch                 # Handbuch-Wiki (fixtures/handbuch) direkt bearbeiten
+npm run dev:handbook                 # englisches Handbuch (fixtures/handbook-en) direkt bearbeiten
 npm test                             # alle Tests (einige brauchen ein Chromium, sonst übersprungen)
 npm run typecheck
 ```
@@ -62,7 +63,7 @@ src/core/ready.ts         wann gerenderter Inhalt fertig gezeichnet ist (whenRen
 src/core/printDoc.ts      Druck: Seitenliste eines Teilbaums, Anker, Querverweise, Überschriften-Stufung (rein funktional)
 src/ui/print.ts           Als PDF / Drucken: Druckansicht im versteckten iframe, Deckblatt, Inhaltsverzeichnis, Querformat
 src/plugins/graph/        Graph-Basis: Kurzschreibweise (model), minimale Textänderungen (edit), ELK-Layout + Zeichnen (draw), Beschreibung → Plugin (plugins)
-src/plugins/examples/     mitgelieferte Diagrammtypen als *.plugin.yaml (gleich denen in fixtures/handbuch/components/)
+src/plugins/examples/     mitgelieferte Diagrammtypen als *.plugin.yaml (gleich denen in fixtures/handbuch/components/; fixtures/handbook-en/components/ ist eine Kopie)
 src/core/components.ts    lädt Diagrammtypen (mitgeliefert + components/ der Doku), live
 src/plugins/basic.ts      Kennzahl, Karte, Spalten, Board
 src/plugins/codeFile.ts   <code-file src lines>: Code aus dem Repo einbinden (Server: /api/code-file, nur lesend)
@@ -70,6 +71,7 @@ src/editors/              Live Preview, HTML-Editor, Graph-, Board-, Eigenschaft
 src/ui/                   App, Baum, Dialoge, Editor-Stapel (Brotkrumen)
 fixtures/beispiel-doku    Ausgangszustand der Beispiel-Doku
 fixtures/handbuch         Handbuch-Wiki, kommt ins Paket (`dyadox handbuch`, `dyadox init`)
+fixtures/handbook-en      englisches Handbuch, kommt ins Paket (`dyadox handbook` bei englischer UI-Sprache)
 ci/                       CI-Vorlagen und pre-commit, kommen ins Paket
 ```
 

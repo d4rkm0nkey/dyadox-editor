@@ -17,6 +17,7 @@
     "dist/",
     "dist-cli/",
     "fixtures/handbuch/",
+    "fixtures/handbook-en/",
     "src/plugins/examples/"
   ],
   "engines": {
@@ -37,6 +38,7 @@
     "dev:en-server": "DOCS=../examples/en/example-docs-server vite --open",
     "build:cli": "esbuild server/cli.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist-cli/dyadox.mjs --log-level=warning --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
     "dev:handbuch": "DOCS=fixtures/handbuch vite --open",
+    "dev:handbook": "DOCS=fixtures/handbook-en vite --open",
     "paket": "npm run build && npm pack"
   },
   "devDependencies": {

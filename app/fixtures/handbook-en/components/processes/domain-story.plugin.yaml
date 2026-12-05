@@ -1,0 +1,162 @@
+name: domain-story
+title: { en: Domain Story, de: Domain Story }
+icon: domain-story
+description:
+  en: Domain Storytelling – who does what with which work object, as numbered sentences
+  de: Domain Storytelling – wer macht was womit, als nummerierte Sätze
+useWhen:
+  en: Tell a concrete business case the way the business tells it, step by step – before modelling processes or services.
+  de: Einen konkreten Fall so erzählen, wie die Fachleute ihn erzählen, Schritt für Schritt – bevor Prozesse oder Dienste modelliert werden.
+direction: lr
+
+# A domain story is a sequence of sentences: actor → activity → work object → (to) another actor.
+# The number at the start of a label is the step of the sentence and is drawn as a circle.
+# Only the activity (the arrow leaving an actor) has a number; the arrow leaving a work object
+# continues the same sentence. That is what `continue` says: when you connect from a work object
+# in the editor, no new number is suggested.
+# Each work object appears once per sentence. Use a key for a second one with the same name:
+#   book2 = Book [thing]
+numbered:
+  continue: [document, message, call, conversation, info, thing, note]
+
+node:
+  color: surface
+  shape: box
+
+tags:
+  # --- Actors: who acts ------------------------------------------------------------------------
+  person:
+    label: Person
+    kind: { en: Actor, de: Akteur }
+    html: |
+      <svg class="ic actor" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="11" r="7"/><path d="M6 37c0-9 6-15 14-15s14 6 14 15"/></svg>
+      <div class="name">{{name}}</div>
+      {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+  group:
+    aliases: { de: gruppe }
+    label: { en: Group, de: Gruppe }
+    kind: { en: Actor (group), de: Akteur (Gruppe) }
+    html: |
+      <svg class="ic actor" viewBox="0 0 48 40" aria-hidden="true"><circle cx="15" cy="12" r="6"/><circle cx="33" cy="12" r="6"/><path d="M3 36c0-8 5-13 12-13s12 5 12 13M21 36c0-8 5-13 12-13s12 5 12 13"/></svg>
+      <div class="name">{{name}}</div>
+      {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+  system:
+    label: System
+    kind: { en: Actor (system), de: Akteur (System) }
+    html: |
+      <svg class="ic actor" viewBox="0 0 44 40" aria-hidden="true"><rect x="4" y="4" width="36" height="24" rx="2"/><path d="M16 36h12M22 28v8"/></svg>
+      <div class="name">{{name}}</div>
+      {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+
+  # --- Work objects: what is passed on or worked on --------------------------------------------
+  document:
+    aliases: { de: dokument }
+    label: { en: Document, de: Dokument }
+    kind: { en: Work object, de: Arbeitsobjekt }
+    html: |
+      <svg class="ic obj" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3h11l6 6v20H8z"/><path d="M19 3v6h6M12 15h9M12 20h9M12 25h6"/></svg>
+      <div class="name">{{name}}</div>
+      {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+  message:
+    aliases: { de: nachricht }
+    label: { en: Message, de: Nachricht }
+    kind: { en: Work object, de: Arbeitsobjekt }
+    html: |
+      <svg class="ic obj" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="7" width="26" height="18" rx="2"/><path d="M3 9l13 9 13-9"/></svg>
+      <div class="name">{{name}}</div>
+      {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+  call:
+    aliases: { de: anruf }
+    label: { en: Call, de: Anruf }
+    kind: { en: Work object, de: Arbeitsobjekt }
+    html: |
+      <svg class="ic obj" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4l4 6-3 3c1.5 3.5 5.5 7.5 9 9l3-3 6 4-2 4c-2 2-6 1-10-2S7 17 5 12 4 6 6 5z"/></svg>
+      <div class="name">{{name}}</div>
+      {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+  conversation:
+    aliases:
+      de: [gespraech, gespräch]
+    label:
+      en: Conversation
+      de: Gespräch
+    kind: { en: Work object, de: Arbeitsobjekt }
+    html: |
+      <svg class="ic obj" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 6h16v10H11l-4 4v-4H4z"/><path d="M23 11h5v10h-3v4l-4-4h-8v-2"/></svg>
+      <div class="name">{{name}}</div>
+      {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+  info:
+    aliases: { de: information }
+    label: { en: Information, de: Information }
+    kind: { en: Work object, de: Arbeitsobjekt }
+    html: |
+      <svg class="ic obj" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 14v9M16 9.5v.5"/></svg>
+      <div class="name">{{name}}</div>
+      {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+  thing:
+    aliases: { de: ding }
+    label: { en: Thing, de: Ding }
+    kind: { en: Work object, de: Arbeitsobjekt }
+    html: |
+      <svg class="ic obj" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l12 6v14l-12 6-12-6V9z"/><path d="M4 9l12 6 12-6M16 15v14"/></svg>
+      <div class="name">{{name}}</div>
+      {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+
+  # --- Note: comment on the story, not part of it -----------------------------------------------
+  note:
+    aliases: { de: notiz }
+    label: { en: Note, de: Notiz }
+    kind: { en: Note, de: Notiz }
+    style: "background: color-mix(in srgb, var(--doc-warning) 14%, var(--doc-bg)); border: 1px dashed var(--doc-warning); font-style: italic; text-align: left"
+
+arrows:
+  "->":
+    label:
+      en: Activity
+      de: Tätigkeit
+  "-->":
+    label:
+      en: Note belongs to
+      de: Notiz gehört zu
+    dashed: true
+    end: none
+
+template:
+  en: |
+    Reader [person] -> Reservation [document]: 1 places
+    Reservation -> Catalogue [system]: in the
+    Borrower [person] -> Book [thing]: 2 returns
+    Book -> Loan desk [group]: at the
+    book2 = Book [thing]
+    Loan desk -> $book2: 3 sets aside
+    Catalogue -> Notification [message]: 4 sends
+    Notification -> Reader: to
+    Reader -> Library card [document]: 5 shows
+    Library card -> Loan desk: at the
+    Loan desk -> Loan [info]: 6 records
+    Loan -> Catalogue: in the
+    How long is a book held? [note] --> Loan desk
+  de: |
+    Leserin [person] -> Vormerkung [dokument]: 1 legt an
+    Vormerkung -> Katalog [system]: im
+    Leser [person] -> Buch [ding]: 2 gibt zurück
+    Buch -> Ausleihtheke [gruppe]: an der
+    buch2 = Buch [ding]
+    Ausleihtheke -> $buch2: 3 legt zurück
+    Katalog -> Benachrichtigung [nachricht]: 4 schickt
+    Benachrichtigung -> Leserin: an
+    Leserin -> Ausweis [dokument]: 5 zeigt
+    Ausweis -> Ausleihtheke: an der
+    Ausleihtheke -> Ausleihe [information]: 6 verbucht
+    Ausleihe -> Katalog: im
+    Wie lange bleibt ein Buch liegen? [notiz] --> Ausleihtheke
+
+css: |
+  /* Actors and work objects are pictures with the name below, without a box */
+  .n-html { background: transparent; border: 0; padding: 0; overflow: visible; min-width: 70px; }
+  .ic { display: block; margin: 0 auto 3px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ic.actor { width: 44px; height: 40px; stroke: var(--doc-text); }
+  .ic.obj { width: 30px; height: 30px; stroke: var(--doc-primary); }
+  .ic.obj, .ic.actor { background: var(--doc-bg); border-radius: 6px; }
+  .n-html .name { font-weight: 650; color: var(--doc-text); text-align: center; }
+  .t-document .name, .t-message .name, .t-call .name, .t-conversation .name, .t-info .name, .t-thing .name { font-weight: 500; font-size: 12.5px; }
+  .n-html .desc { font-size: 11.5px; color: var(--doc-muted); text-align: center; margin-top: 1px; }
