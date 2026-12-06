@@ -1,0 +1,11 @@
+# 2×2-Matrix: Einträge nach zwei Werten in vier Quadranten.
+# Das Verhalten ist eingebaut; hier lassen sich Texte, Beispiel und Aussehen ändern.
+extends: matrix
+title: 2×2-Matrix
+icon: matrix
+description: Einträge nach zwei Werten in vier Quadranten, z. B. Nutzen und Aufwand
+useWhen: Priorisieren – was bringt viel bei wenig Aufwand, was frisst nur Zeit?
+
+# Klassen: .q0–.q3 (Quadranten oben links, oben rechts, unten links, unten rechts), .pt (Punkt), .pl (Beschriftung)
+css: |
+  /* z. B. .q0 { fill: #e6f6ea; } */

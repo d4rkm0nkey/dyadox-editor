@@ -5,12 +5,31 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { START_FILE } from '../src/core/start';
-import { COMPONENTS_DIR } from '../src/core/typePaths';
+import { COMPONENTS_DIR, SPEC_EXT } from '../src/core/typePaths';
+import { catalogOrigin, setOrigin, type Catalog } from '../src/core/catalog';
+import catalogJson from '../src/plugins/catalog/catalog.json';
+
+const CATALOG = catalogJson as Catalog;
 import { TEMPLATES_DIR } from '../src/core/templates';
 import { translate, t } from '../src/core/i18n/index';
 import { DEFAULT_DOC_LANG, PROJECT_CONFIG_FILE, parseProjectConfig, setDocLang } from '../src/core/i18n/docLang';
 import { readTypes } from './check';
 import { writeAgents } from './agentDocs';
+
+/**
+ * Writes `origin:` into every copied description that is a catalog version, so that later updates know what the
+ * team started from (docs/28-diagrammtypen-aktualisieren.md).
+ */
+export function markOrigins(dir: string) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) { markOrigins(p); continue; }
+    if (!e.name.endsWith(SPEC_EXT)) continue;
+    const text = fs.readFileSync(p, 'utf8');
+    const o = catalogOrigin(CATALOG, text);
+    if (o) fs.writeFileSync(p, setOrigin(text, o));
+  }
+}
 
 export interface InitResult { root: string; created: string[]; kept: string[]; lang: string }
 
@@ -71,7 +90,7 @@ Links to tickets, measurements, meetings.
 };
 
 /** Document language of an existing project (dyadox.yaml), or undefined. */
-function configuredLang(root: string): string | undefined {
+export function configuredLang(root: string): string | undefined {
   const file = path.join(root, PROJECT_CONFIG_FILE);
   return fs.existsSync(file) ? parseProjectConfig(fs.readFileSync(file, 'utf8')).lang : undefined;
 }
@@ -107,6 +126,7 @@ export function initDocs(
   if (fs.existsSync(comp)) kept.push(COMPONENTS_DIR + '/');
   else if (fs.existsSync(starterComponents)) {
     fs.cpSync(starterComponents, comp, { recursive: true });
+    markOrigins(comp);
     created.push(COMPONENTS_DIR + '/');
   }
   // Page templates: only the chosen ones; an existing file of the same name stays

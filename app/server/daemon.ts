@@ -23,7 +23,8 @@ import { fsStorage } from './storage/fsStorage';
 import { patchPrefs, readPrefs, stateDir } from './prefs';
 import { getLocale, t } from '../src/core/i18n/index';
 
-export const VERSION = '0.1.0';
+export { APP_VERSION as VERSION } from '../src/core/version';
+import { APP_VERSION as VERSION } from '../src/core/version';
 export const DEFAULT_PORT = 5180;
 
 /** After this much time without an open window the daemon exits. */

@@ -27,7 +27,7 @@ export function formatGitlab(r: CheckResult, prefix: string): string {
       description: fullMessage(i),
       check_name: `dyadox/${i.code}`,
       fingerprint: createHash('sha1').update(`${key}|${n}`).digest('hex'),
-      severity: i.severity === 'error' ? 'major' : 'minor',
+      severity: i.severity === 'error' ? 'major' : i.severity === 'info' ? 'info' : 'minor',
       location: { path, lines: { begin: i.line } },
     };
   }), null, 2) + '\n';
@@ -43,7 +43,7 @@ export function formatSarif(r: CheckResult, prefix: string, version: string): st
       tool: { driver: { name: 'dyadox', version, rules: rules.map((id) => ({ id })) } },
       results: r.issues.map((i) => ({
         ruleId: i.code,
-        level: i.severity === 'error' ? 'error' : 'warning',
+        level: i.severity === 'error' ? 'error' : i.severity === 'info' ? 'note' : 'warning',
         message: { text: fullMessage(i) },
         locations: [{ physicalLocation: { artifactLocation: { uri: repoPath(prefix, i.file) }, region: { startLine: i.line, startColumn: i.column } } }],
       })),
@@ -60,7 +60,7 @@ export function formatJunit(r: CheckResult, prefix: string): string {
   const failures = [...byFile.values()].filter((l) => l.some((i) => i.severity === 'error')).length;
   const cases = [...byFile].map(([file, list]) => {
     const errors = list.filter((i) => i.severity === 'error');
-    const warnings = list.filter((i) => i.severity === 'warning');
+    const warnings = list.filter((i) => i.severity !== 'error');
     const line = (i: CheckIssue) => `${repoPath(prefix, i.file)}:${i.line}:${i.column} ${fullMessage(i)}`;
     return `    <testcase classname="dyadox.check" name="${xml(repoPath(prefix, file))}">`
       + (errors.length ? `\n      <failure message="${xml(t('cli.checkErrors', { n: errors.length }))}">${xml(errors.map(line).join('\n'))}</failure>` : '')

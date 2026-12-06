@@ -1,0 +1,28 @@
+# Eigener Baustein: ein Status-Abzeichen mit Text.
+# kind: baustein heißt: aus HTML und CSS gebaut, ohne Kurzschreibweise.
+# {{stand}} wird durch das Attribut ersetzt, {{inhalt}} durch den Text zwischen den Tags.
+name: status
+kind: baustein
+title: Status
+icon: status
+description: Ein Punkt mit Text, z. B. für Aufgaben oder Systeme
+useWhen: Den Stand einer Sache auf einen Blick zeigen.
+
+attributes:
+  stand: { label: Stand, values: [offen, läuft, fertig], default: offen }
+
+html: |
+  <span class="st {{stand}}"><span class="dot"></span>{{inhalt}}</span>
+
+css: |
+  .st { line-height: 1;display: inline-flex; align-items: center; gap: 8px; padding: 0px 12px 0px 10px; margin: 2px 0;
+    border-radius: 99px; font-family: var(--doc-font); font-size: 13px; color: var(--doc-text);
+    background: var(--doc-surface); border: 1px solid var(--doc-border); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--doc-muted); }
+  .läuft .dot { background: var(--doc-warning); }
+  .fertig .dot { background: var(--doc-success); }
+
+template: <status stand="läuft">Text</status>
+
+syntax:
+  - { code: '<status stand="fertig">Text</status>', text: "Stand: offen, läuft, fertig" }

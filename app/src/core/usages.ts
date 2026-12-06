@@ -53,3 +53,43 @@ export function usageContext(text: string, u: Usage): string {
   const first = text.slice(u.innerStart, u.innerEnd).split('\n').map((l) => l.trim()).find(Boolean);
   return first ?? '';
 }
+
+export type ValidateFn = (raw: string, attrs: Record<string, string>) => { line: number; message: string }[];
+
+/** What a usage is checked against: the shorthand check and the allowed attribute values of a type. */
+export interface UsageRules { validate?: ValidateFn; attributes?: Record<string, { values?: string[] }> }
+
+/** Messages for one usage: the type's shorthand check and attribute values that are not allowed. */
+export function usageProblems(text: string, u: Usage, rules: UsageRules | undefined): { line: number; message: string }[] {
+  if (!rules) return [];
+  const attrs = Object.fromEntries(u.attrs.map((a) => [a.name, a.value]));
+  const out: { line: number; message: string }[] = [];
+  for (const [name, value] of Object.entries(attrs)) {
+    const values = rules.attributes?.[name]?.values;
+    if (values?.length && !values.includes(value)) out.push({ line: 0, message: `${name}="${value}" ∉ ${values.join(', ')}` });
+  }
+  if (!rules.validate) return out;
+  try {
+    out.push(...rules.validate(text.slice(u.innerStart, u.innerEnd), attrs));
+  } catch (e) {
+    out.push({ line: 0, message: String(e) });
+  }
+  return out;
+}
+
+export interface UsageComparison {
+  /** All usages of the type. */
+  total: number;
+  /** Usages that are fine now and get errors with the new version. */
+  broken: { usage: Usage; problems: { line: number; message: string }[] }[];
+}
+
+/** Which usages would a new version of a type break? (before applying an update) */
+export function compareUsages(usages: { usage: Usage; text: string }[], before: UsageRules | undefined, after: UsageRules | undefined): UsageComparison {
+  const broken: UsageComparison['broken'] = [];
+  for (const { usage, text } of usages) {
+    const now = usageProblems(text, usage, after);
+    if (now.length && !usageProblems(text, usage, before).length) broken.push({ usage, problems: now });
+  }
+  return { total: usages.length, broken };
+}

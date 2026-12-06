@@ -12,6 +12,11 @@ import { findFences } from '../src/core/codeInfo';
 import { lineCol, editDistance } from '../src/core/linkCheck';
 import type { CheckIssue } from './check';
 import { t, translate } from '../src/core/i18n/index';
+import { requiresNewer, specName, type Catalog } from '../src/core/catalog';
+import catalogJson from '../src/plugins/catalog/catalog.json';
+
+const CATALOG = catalogJson as Catalog;
+import { APP_VERSION } from '../src/core/version';
 import { docLang } from '../src/core/i18n/docLang';
 import { KEYWORDS, canonicalKeyword, type KeywordGroupName } from '../src/core/i18n/keywords';
 
@@ -20,7 +25,11 @@ export type TypeInfo = Pick<PluginDef, 'alias' | 'attributes' | 'validate' | 'ht
   & Partial<Pick<PluginDef, 'title' | 'description' | 'useWhen' | 'syntax' | 'template'>>
   & { file?: string; /** Graph types only: shorthand → elements and connections (for dyadox diff) */ graph?: (raw: string) => GraphModel };
 
-export interface TypeTable { types: Map<string, TypeInfo>; issues: CheckIssue[] }
+export interface TypeTable {
+  types: Map<string, TypeInfo>; issues: CheckIssue[];
+  /** Types whose description does not load: name → file (their usages point there instead of "unknown") */
+  broken?: Map<string, string>;
+}
 
 /**
  * Fixed part of the format, always available (attributes as in src/plugins/codeFile.ts).
@@ -43,6 +52,7 @@ export function loadTypes(specFiles: Map<string, string>): TypeTable {
   const lang = docLang();
   const behaviors = new Map(allPlugins().filter((d) => !d.core).map((d) => [d.alias, d]));
   const types = new Map<string, TypeInfo>(coreTypes().map((x) => [x.alias, x]));
+  const broken = new Map<string, string>();
   const issues: CheckIssue[] = [];
   const fail = (file: string, message: string, line = 1, code = 'component-spec') =>
     issues.push({ file, line, column: 1, severity: 'error', code, message });
@@ -50,6 +60,9 @@ export function loadTypes(specFiles: Map<string, string>): TypeTable {
   for (const [file, text] of [...specFiles].sort(([a], [b]) => a.localeCompare(b))) {
     let info: TypeInfo;
     try {
+      // Needs a newer Dyadox: say so instead of failing on a field this version does not know
+      const newer = requiresNewer(text, APP_VERSION);
+      if (newer) throw new SpecError(t('core.typeRequiresNewer', { version: newer.required, current: APP_VERSION }), newer.line);
       const kind = specKind(text);
       if (kind === 'extends') {
         const s = parseExtendSpec(text, (n) => behaviors.has(n), lang);
@@ -72,6 +85,8 @@ export function loadTypes(specFiles: Map<string, string>): TypeTable {
       }
     } catch (e) {
       fail(file, e instanceof SpecError || e instanceof Error ? e.message : String(e), e instanceof SpecError ? e.line ?? 1 : 1);
+      const name = specName(text);
+      if (name) broken.set(name, file);
       continue;
     }
     const clash = types.get(info.alias);
@@ -83,7 +98,7 @@ export function loadTypes(specFiles: Map<string, string>): TypeTable {
     }
     types.set(info.alias, { ...info, file });
   }
-  return { types, issues };
+  return { types, issues, broken };
 }
 
 /** Rule 4 (docs/03-komponenten.md): colors only via --doc-* variables, so the theme applies. */
@@ -170,6 +185,18 @@ export function checkComponents(file: string, text: string, table: TypeTable): C
       const tag = el.name.toLowerCase();
       const def = typeOf(tag);
       if (!def) {
+        // A type of the catalog that the docs deleted (or never added): say how to get it back
+        const catalogName = tag.replace(/^sd-/, '');
+        const brokenIn = table.broken?.get(catalogName);
+        if (brokenIn) {
+          push(el.outerStart, 'error', 'component-broken', t('cli.componentBroken', { tag: el.name, file: brokenIn }));
+          continue;
+        }
+        const entry = CATALOG.types[catalogName];
+        if (entry && !entry.removed) {
+          push(el.outerStart, 'error', 'type-missing', t('cli.typeMissing', { tag: el.name, command: `dyadox types add ${catalogName}` }));
+          continue;
+        }
         const hint = closest(tag, types.keys());
         push(el.outerStart, 'error', 'unknown-component',
           t('cli.unknownComponent', { tag: el.name, known: types.size > CORE_COUNT ? t('cli.unknownComponentKnown', { names: [...types.keys()].sort().join(', ') }) : t('cli.unknownComponentNone') }),

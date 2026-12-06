@@ -29,6 +29,20 @@ export const en = {
       --if-doc        report nothing for a file outside Dyadox docs (for hooks)
       --fix           first fix what is unambiguous: set the status of superseded pages
                       ("supersedes" in another page) to "superseded"
+  dyadox types [status] [folder] [--json]
+                      State of the diagram types that came from Dyadox: current, update
+                      available, changed by you, new in this version, no longer maintained.
+  dyadox types update [name…] [options]
+                      Updates unchanged copies to the latest version. Checks all usages first
+                      and stops if one would get errors.
+      --merge         also changed copies: three-way merge, conflicts are marked in the file
+      --theirs        also changed copies: take the new version, drop your changes
+      --force         update even if usages would get errors
+      --dir <folder>  docs folder (default as with dyadox check)
+  dyadox types keep <name…>
+                      Keep your version of a changed type; the update counts as seen
+  dyadox types add <name…>
+                      Add a type from the catalog (new or deleted before)
   dyadox render <file> [options]
                       Draws a page or .viz file as PNG (as in the app) and reports
                       overlaps, clipped text, too wide diagrams and low
@@ -272,6 +286,38 @@ This folder is Dyadox documentation: Markdown with embedded diagrams that follow
   checkWarning: 'Warning',
   checkErrors: { one: '1 error', other: '{n} errors' },
   checkWarnings: { one: '1 warning', other: '{n} warnings' },
+  checkInfo: 'Note',
+  checkInfos: { one: '1 note', other: '{n} notes' },
+  componentBroken: '<{tag}> cannot be drawn: its description {file} has an error (see there)',
+  typeMissing: 'Type <{tag}> is missing in components/ (deleted?). Restore it with `{command}` or via "+ Diagram type → Use example"',
+  checkTypeUpdate: 'Version {to} of <{name}> is available, this copy is the unchanged version {from}. Update with `{command}`',
+  checkTypeUpdateChanged: 'Version {to} of <{name}> is available, and this copy was changed. Merge with `{command}` or keep your version with `{keep}`',
+  checkTypeRetired: '<{name}> is no longer maintained by Dyadox. The copy keeps working but gets no more updates',
+  checkTypeRetiredBy: '<{name}> is no longer maintained by Dyadox, its successor is <{successor}>. The copy keeps working but gets no more updates',
+  typesMergeOrTheirs: '--merge and --theirs exclude each other',
+  typesNotInCatalog: 'There is no type “{name}” in the catalog. Known: {names}',
+  typesNeedsName: 'Name at least one type',
+  typesAddExists: '<{name}> is already in the docs.',
+  typesAdded: 'Added <{name}>: {file}',
+  typesKept: 'Kept your version of <{name}>, version {version} counts as seen: {file}',
+  typesNothingToDo: 'Nothing to do.',
+  typesConflicts: { one: '<{name}>: 1 conflict, marked in {file}. Resolve it, then run `dyadox types keep {name}` (or take the new version with --theirs)', other: '<{name}>: {n} conflicts, marked in {file}. Resolve them, then run `dyadox types keep {name}` (or take the new version with --theirs)' },
+  typesSkippedMarkers: '<{name}> skipped: {file} still has conflict markers from an earlier merge. Resolve them and run `dyadox types keep {name}`, or take the new version with --theirs',
+  typesUpdated: { one: '<{name}> updated from version {from} to {to}: {file} (1 usage checked)', other: '<{name}> updated from version {from} to {to}: {file} ({n} usages checked)' },
+  typesSkippedChanged: '<{name}> skipped: changed in {file}. Merge with --merge, take the new version with --theirs, or keep yours with `dyadox types keep {name}`',
+  typesSkippedSpec: '<{name}> not updated: the new version does not load ({error})',
+  typesSkippedBreaks: { one: '<{name}> not updated: 1 usage would get errors (--force updates anyway):', other: '<{name}> not updated: {n} usages would get errors (--force updates anyway):' },
+  typeState_current: 'current',
+  typeState_outdated: 'update available',
+  typeState_diverged: 'update available, changed here',
+  typeState_customized: 'changed here',
+  typeState_retired: 'no longer maintained',
+  typeState_clash: 'own type with a catalog name',
+  typeState_new: 'new',
+  typeState_available: 'available',
+  typesAvailable: 'Also in the catalog: {names}. Add with `dyadox types add <name>`',
+  typesUpdatesHint: { one: '1 update. `dyadox types update` updates unchanged copies; changed ones need --merge, --theirs or `dyadox types keep`.', other: '{n} updates. `dyadox types update` updates unchanged copies; changed ones need --merge, --theirs or `dyadox types keep`.' },
+  typesAllCurrent: 'All types from the catalog are current.',
   checkFiles: { one: '1 file', other: '{n} files' },
   checkSummary: '{counts} in {files}',
   checkNoErrors: 'No errors in {files}',
@@ -474,6 +520,20 @@ export const de: Translation<typeof en> = {
       --if-doc        bei einer Datei außerhalb einer Dyadox-Doku nichts melden (für Hooks)
       --fix           vorher beheben, was eindeutig ist: Status abgelöster Seiten
                       („supersedes“ in einer anderen Seite) auf „abgelöst“ setzen
+  dyadox types [status] [ordner] [--json]
+                      Zustand der Diagrammtypen, die von Dyadox stammen: aktuell, Update
+                      verfügbar, von euch geändert, neu in dieser Version, nicht mehr gepflegt.
+  dyadox types update [name…] [optionen]
+                      Bringt unveränderte Kopien auf die neueste Fassung. Prüft vorher alle
+                      Verwendungen und bricht ab, wenn eine Fehler bekäme.
+      --merge         auch geänderte Kopien: Drei-Wege-Zusammenführung, Konflikte stehen markiert in der Datei
+      --theirs        auch geänderte Kopien: neue Fassung nehmen, eigene Änderungen verwerfen
+      --force         auch aktualisieren, wenn Verwendungen Fehler bekämen
+      --dir <ordner>  Doku-Ordner (Standard wie bei dyadox check)
+  dyadox types keep <name…>
+                      Eigene Fassung eines geänderten Typs behalten; das Update gilt als gesehen
+  dyadox types add <name…>
+                      Typ aus dem Katalog übernehmen (neu oder früher gelöscht)
   dyadox render <datei> [optionen]
                       Zeichnet eine Seite oder .viz-Datei als PNG (wie in der App) und meldet
                       Überlappungen, abgeschnittenen Text, zu breite Darstellungen und wenig
@@ -713,6 +773,38 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
   checkWarning: 'Warnung',
   checkErrors: '{n} Fehler',
   checkWarnings: { one: '1 Warnung', other: '{n} Warnungen' },
+  checkInfo: 'Hinweis',
+  checkInfos: { one: '1 Hinweis', other: '{n} Hinweise' },
+  componentBroken: '<{tag}> lässt sich nicht zeichnen: Seine Beschreibung {file} hat einen Fehler (siehe dort)',
+  typeMissing: 'Typ <{tag}> fehlt in components/ (gelöscht?). Zurückholen mit `{command}` oder per „+ Diagrammtyp → Beispiel übernehmen“',
+  checkTypeUpdate: 'Fassung {to} von <{name}> ist verfügbar, diese Kopie ist die unveränderte Fassung {from}. Aktualisieren mit `{command}`',
+  checkTypeUpdateChanged: 'Fassung {to} von <{name}> ist verfügbar, und diese Kopie wurde geändert. Zusammenführen mit `{command}` oder eigene Fassung behalten mit `{keep}`',
+  checkTypeRetired: '<{name}> wird von Dyadox nicht mehr gepflegt. Die Kopie funktioniert weiter, bekommt aber keine Updates mehr',
+  checkTypeRetiredBy: '<{name}> wird von Dyadox nicht mehr gepflegt, Nachfolger ist <{successor}>. Die Kopie funktioniert weiter, bekommt aber keine Updates mehr',
+  typesMergeOrTheirs: '--merge und --theirs schließen sich aus',
+  typesNotInCatalog: 'Einen Typ „{name}“ gibt es im Katalog nicht. Bekannt: {names}',
+  typesNeedsName: 'Mindestens einen Typ nennen',
+  typesAddExists: '<{name}> ist schon in der Doku.',
+  typesAdded: '<{name}> übernommen: {file}',
+  typesKept: 'Eigene Fassung von <{name}> behalten, Fassung {version} gilt als gesehen: {file}',
+  typesNothingToDo: 'Nichts zu tun.',
+  typesConflicts: { one: '<{name}>: 1 Konflikt, markiert in {file}. Auflösen, dann `dyadox types keep {name}` ausführen (oder mit --theirs die neue Fassung nehmen)', other: '<{name}>: {n} Konflikte, markiert in {file}. Auflösen, dann `dyadox types keep {name}` ausführen (oder mit --theirs die neue Fassung nehmen)' },
+  typesSkippedMarkers: '<{name}> übersprungen: {file} enthält noch Konfliktmarker eines früheren Zusammenführens. Auflösen und `dyadox types keep {name}` ausführen oder mit --theirs die neue Fassung nehmen',
+  typesUpdated: { one: '<{name}> von Fassung {from} auf {to} aktualisiert: {file} (1 Verwendung geprüft)', other: '<{name}> von Fassung {from} auf {to} aktualisiert: {file} ({n} Verwendungen geprüft)' },
+  typesSkippedChanged: '<{name}> übersprungen: in {file} geändert. Zusammenführen mit --merge, neue Fassung nehmen mit --theirs oder eigene behalten mit `dyadox types keep {name}`',
+  typesSkippedSpec: '<{name}> nicht aktualisiert: Die neue Fassung lässt sich nicht laden ({error})',
+  typesSkippedBreaks: { one: '<{name}> nicht aktualisiert: 1 Verwendung bekäme Fehler (--force aktualisiert trotzdem):', other: '<{name}> nicht aktualisiert: {n} Verwendungen bekämen Fehler (--force aktualisiert trotzdem):' },
+  typeState_current: 'aktuell',
+  typeState_outdated: 'Update verfügbar',
+  typeState_diverged: 'Update verfügbar, hier geändert',
+  typeState_customized: 'hier geändert',
+  typeState_retired: 'nicht mehr gepflegt',
+  typeState_clash: 'eigener Typ mit Katalognamen',
+  typeState_new: 'neu',
+  typeState_available: 'verfügbar',
+  typesAvailable: 'Außerdem im Katalog: {names}. Übernehmen mit `dyadox types add <name>`',
+  typesUpdatesHint: { one: '1 Update. `dyadox types update` aktualisiert unveränderte Kopien; geänderte brauchen --merge, --theirs oder `dyadox types keep`.', other: '{n} Updates. `dyadox types update` aktualisiert unveränderte Kopien; geänderte brauchen --merge, --theirs oder `dyadox types keep`.' },
+  typesAllCurrent: 'Alle Typen aus dem Katalog sind aktuell.',
   checkFiles: { one: '1 Datei', other: '{n} Dateien' },
   checkSummary: '{counts} in {files}',
   checkNoErrors: 'Keine Fehler in {files}',

@@ -84,7 +84,7 @@ export function parseExtendSpec(text: string, known: (name: string) => boolean, 
     if (s[k] !== undefined && !isLocalText(s[k])) fail(t('graph.specTextOrLanguages', { field: k }), [k]);
   }
   localizeFields(s, ['title', 'description', 'useWhen', 'template'], lang, fail);
-  const extra = Object.keys(s).filter((k) => !['extends', 'format', 'name', 'title', 'icon', 'description', 'useWhen', 'css', 'template'].includes(k));
+  const extra = Object.keys(s).filter((k) => !['extends', 'format', 'origin', 'requires', 'name', 'title', 'icon', 'description', 'useWhen', 'css', 'template'].includes(k));
   if (extra.length) fail(t('graph.extendFieldNotAllowed', { field: extra[0] }), [extra[0]]);
   if (s.name !== undefined && (typeof s.name !== 'string' || !/^[a-z][a-z0-9-]*$/.test(s.name))) fail(t('graph.extendNameInvalid'), ['name']);
   s.name = s.name ?? s.extends;

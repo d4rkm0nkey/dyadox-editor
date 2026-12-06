@@ -123,6 +123,15 @@ export function isPluginTag(tag: string): boolean {
   return !!pluginFor(tag);
 }
 
+/**
+ * Restoring a missing type from the catalog (set by core/components.ts). The placeholder for an unknown tag
+ * (core/render.ts) offers a button when `can` says the catalog has the type.
+ */
+export const typeRestore = {
+  can: (_name: string): boolean => false,
+  run: async (_name: string): Promise<void> => {},
+};
+
 export function allPlugins(): PluginDef[] {
   return [...byName.values()];
 }

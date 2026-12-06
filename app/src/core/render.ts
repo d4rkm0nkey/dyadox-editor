@@ -2,7 +2,7 @@
 import { api } from './base';
 import MarkdownIt from 'markdown-it';
 import { segment, findElements, readOpenTag, readElement, escapeAttr, findParts } from './scan';
-import { pluginFor, isPluginTag, onPluginRegistered, type PluginCtx } from './registry';
+import { pluginFor, isPluginTag, onPluginRegistered, typeRestore, type PluginCtx } from './registry';
 import { resolveLink, ext, dirname } from './paths';
 import { getText, getCached, subscribe, readLayout, ensureLayoutLoaded, layoutPath, writeLayout, replaceRange, hasFile, hasDir } from './store';
 import { headingSlug } from './linkCheck';
@@ -258,7 +258,17 @@ function markUnknownTypes(root: ParentNode) {
     if (!unknown) continue;
     const hint = document.createElement('div');
     hint.className = 'sd-unknown';
-    hint.textContent = t('content.renderUnknownType', { tag: tagName });
+    const name = tagName.replace(/^sd-/, '');
+    if (typeRestore.can(name)) {
+      // A type from the catalog that the docs deleted: one click brings it back (docs/28-diagrammtypen-aktualisieren.md)
+      hint.textContent = t('content.renderMissingCatalogType', { tag: tagName }) + ' ';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sd-restore';
+      btn.textContent = t('content.renderRestoreType');
+      btn.addEventListener('click', (e) => { e.stopPropagation(); btn.disabled = true; void typeRestore.run(name); });
+      hint.appendChild(btn);
+    } else hint.textContent = t('content.renderUnknownType', { tag: tagName });
     if (el.id) hint.id = el.id; // position on the board is kept
     el.replaceWith(hint);
   }

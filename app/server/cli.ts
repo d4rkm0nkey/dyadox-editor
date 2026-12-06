@@ -30,6 +30,8 @@ import { FORMATS, formatGitlab, formatSarif, formatJunit, type Format } from './
 import { resolveBase, changedSince, selectChanged, gitRoot as gitTop } from './changed';
 import { writeAgents, generateSection, readTemplatesIn, projectDocLang, typesInLang } from './agentDocs';
 import { initDocs } from './init';
+import { CATALOG, fileTexts, typeStatuses, updateTypes, keepTypes, addType } from './types';
+import { isUpdate, type TypeStatus } from '../src/core/catalog';
 import { findAppBrowser } from './browser';
 import { renderPage, openRenderer, formatRender } from './render';
 import { runDiff, formatDiffText } from './diff';
@@ -54,6 +56,7 @@ const handbookDir = path.resolve(here, '../fixtures/handbuch');
 const handbookDirs: Record<string, string> = { de: handbookDir, en: path.resolve(here, '../fixtures/handbook-en') };
 // Built-in example diagram types with texts in English and German (starter for `dyadox init` outside German)
 const examplesDir = path.resolve(here, '../src/plugins/examples');
+const catalogHistoryDir = path.resolve(here, '../src/plugins/catalog/history');
 const port = Number(process.env.DYADOX_PORT) || DEFAULT_PORT;
 const base = `http://127.0.0.1:${port}`;
 
@@ -165,6 +168,7 @@ async function main(argv: string[]) {
   if (argv[0] === 'adr') return adr(argv.slice(1));
   if (argv[0] === 'mcp') return mcp(argv.slice(1));
   if (argv[0] === 'convert') return convert(argv.slice(1));
+  if (argv[0] === 'types') return types(argv.slice(1));
   const flags = new Set(argv.filter((a) => a.startsWith('-')));
   const args = argv.filter((a) => !a.startsWith('-'));
 
@@ -320,6 +324,79 @@ function check(argv: string[]) {
     process.stdout.write((note ? `${note}\n\n` : '') + formatText(result));
   } else process.stdout.write(report);
   process.exitCode = errorCount(result) ? 1 : 0;
+}
+
+/**
+ * `dyadox types [status] [folder] [--json]`, `dyadox types update [name…] [--merge | --theirs] [--force] [--dir folder]`,
+ * `dyadox types keep <name…> [--dir folder]`, `dyadox types add <name…> [--dir folder]` (docs/28-diagrammtypen-aktualisieren.md)
+ */
+async function types(argv: string[]) {
+  const sub = ['status', 'update', 'keep', 'add'].includes(argv[0]) ? argv[0] : 'status';
+  const { opts, rest } = parseOpts(sub === argv[0] ? argv.slice(1) : argv, ['dir'], ['json', 'merge', 'theirs', 'force']);
+  if (opts.merge && opts.theirs) fail(t('cli.typesMergeOrTheirs'));
+  const root = sub === 'status' ? target(rest).root : resolveProject(opts.dir as string | undefined);
+  const lang = projectDocLang(root);
+  const texts = fileTexts(catalogHistoryDir);
+  const all = typeStatuses(root, lang);
+  const named = (names: string[]) => {
+    for (const n of names) if (!CATALOG.types[n]) fail(t('cli.typesNotInCatalog', { name: n, names: Object.keys(CATALOG.types).join(', ') }));
+    return all.filter((s) => names.includes(s.name));
+  };
+  // Path as typed from here; for docs elsewhere relative to the docs folder, which reads better than ../../..
+  const rel = (f: string) => { const r = path.relative(process.cwd(), path.join(root, f)); return !r || r.startsWith('..') ? f : r; };
+
+  if (sub === 'status') {
+    if (opts.json) return void process.stdout.write(JSON.stringify(all, null, 2) + '\n');
+    process.stdout.write(formatTypeStatus(all));
+    return;
+  }
+  if (sub === 'add') {
+    if (!rest.length) fail(t('cli.typesNeedsName'));
+    for (const s of named(rest)) {
+      if (s.state !== 'new' && s.state !== 'available') { console.log(t('cli.typesAddExists', { name: s.name, file: s.file ?? '' })); continue; }
+      const file = await addType(root, s.name, lang, texts);
+      console.log(file ? t('cli.typesAdded', { name: s.name, file: rel(file) }) : t('cli.typesAddExists', { name: s.name, file: '' }));
+    }
+    return;
+  }
+  if (sub === 'keep') {
+    if (!rest.length) fail(t('cli.typesNeedsName'));
+    const done = keepTypes(root, named(rest));
+    for (const s of done) console.log(t('cli.typesKept', { name: s.name, version: s.latest, file: rel(s.file!) }));
+    if (!done.length) console.log(t('cli.typesNothingToDo'));
+    return;
+  }
+  // update
+  const list = rest.length ? named(rest) : all;
+  const outcomes = await updateTypes(root, list, texts, { mode: opts.merge ? 'merge' : opts.theirs ? 'theirs' : undefined, force: !!opts.force });
+  for (const o of outcomes) {
+    const s = o.status, f = rel(s.file!);
+    if (o.written && o.reason === 'conflicts') { console.log(t('cli.typesConflicts', { name: s.name, file: f, n: o.plan!.conflicts })); process.exitCode = 1; }
+    else if (o.written) console.log(t('cli.typesUpdated', { name: s.name, from: s.base ?? '?', to: s.latest, file: f, n: o.check?.total ?? 0 }));
+    else if (o.reason === 'changed') console.log(t('cli.typesSkippedChanged', { name: s.name, file: f }));
+    else if (o.reason === 'markers') { console.log(t('cli.typesSkippedMarkers', { name: s.name, file: f })); process.exitCode = 1; }
+    else if (o.reason === 'spec') { console.log(t('cli.typesSkippedSpec', { name: s.name, error: o.check?.specError ?? '' })); process.exitCode = 1; }
+    else if (o.reason === 'breaks') {
+      console.log(t('cli.typesSkippedBreaks', { name: s.name, n: o.check!.broken.length }));
+      for (const b of o.check!.broken) console.log(`  ${b.usage.file}:${b.usage.line}  ${b.problems.map((p) => p.message).join('; ')}`);
+      process.exitCode = 1;
+    }
+  }
+  if (!outcomes.length) console.log(t('cli.typesNothingToDo'));
+}
+
+/** Table of `dyadox types status`. */
+function formatTypeStatus(all: TypeStatus[]): string {
+  const shown = all.filter((s) => s.state !== 'available');
+  const rows = shown.map((s) => [s.name, t(`cli.typeState_${s.state}` as const), s.file ?? '',
+    s.base !== undefined && s.base !== s.latest ? `${s.base} → ${s.latest}` : String(s.latest)]);
+  const w = [0, 1, 2].map((i) => Math.max(0, ...rows.map((r) => r[i].length)));
+  const lines = rows.map((r) => r.map((c, i) => (i < 3 ? c.padEnd(w[i]) : c)).join('  '));
+  const available = all.filter((s) => s.state === 'available').map((s) => s.name);
+  if (available.length) lines.push('', t('cli.typesAvailable', { names: available.join(', ') }));
+  const updates = all.filter(isUpdate).length;
+  lines.push('', updates ? t('cli.typesUpdatesHint', { n: updates }) : t('cli.typesAllCurrent'));
+  return lines.join('\n') + '\n';
 }
 
 /** `dyadox docs [folder] [--check | --stdout]` */

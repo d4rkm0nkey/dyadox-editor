@@ -20,6 +20,7 @@ import { usagesOf } from '../core/usageIndex';
 import { usageContext, type Usage } from '../core/usages';
 import { openAt } from '../ui/searchJump';
 import UsagePreview from '../ui/UsagePreview.vue';
+import TypeUpdate from './TypeUpdate.vue';
 import { t } from '../core/i18n';
 
 const props = defineProps<{ entry: Entry }>();
@@ -246,6 +247,7 @@ const KIND_LABEL: Record<string, string> = { graph: t('diagramEditor.wsKindGraph
       <button class="btn" :class="{ primary: showHelp }" @click="showHelp = !showHelp">{{ t('diagramEditor.wsFieldHelp') }}</button>
     </div>
     <div v-if="err" class="banner err" @click="gotoError">{{ err.message }} <span class="hint">{{ t('diagramEditor.wsLastGoodActive') }}</span></div>
+    <TypeUpdate :file="file" />
     <div class="cols">
       <div class="left"><div ref="src" class="pane" /></div>
       <div class="right">

@@ -4,11 +4,19 @@
 // which can be copied into the documentation, changed or deleted. Changes take effect immediately.
 // Board and columns have built-in behavior (code); they become available via "extends".
 import { reactive } from 'vue';
-import { state, getText, subscribe, subscribeAny, createFile, hasFile } from './store';
-import { unregisterPlugin, registerPlugin, allPlugins, type PluginDef } from './registry';
+import { state, getText, getCached, setText, subscribe, subscribeAny, createFile, hasFile } from './store';
+import { unregisterPlugin, registerPlugin, allPlugins, typeRestore, type PluginDef } from './registry';
 import { parseSpec, buildGraphPlugin, registerGraphPlugin, unregisterGraphPlugin, SpecError, type GraphSpec } from '../plugins/graph/plugins';
 import { parseBlockSpec, parseExtendSpec, buildBlockPlugin, extendPlugin, specKind, type BlockSpec, type ExtendSpec } from '../plugins/block/block';
 import { t, getLocale } from './i18n';
+import { docLang } from './i18n/docLang';
+import { getPref, setPref } from './prefs';
+import { APP_VERSION } from './version';
+import {
+  classify, requiresNewer, specName, withOrigin, planUpdate, keepLocal, variantFor, historyPath, isUpdate,
+  type Catalog, type CatalogTexts, type TypeStatus, type UpdatePlan, type Variant,
+} from './catalog';
+import catalogJson from '../plugins/catalog/catalog.json';
 
 import { STARTER, BLOCK_STARTER } from './components-starter';
 export { STARTER, BLOCK_STARTER };
@@ -31,6 +39,9 @@ const behaviors = new Map<string, PluginDef>();
 export const isBehavior = (name: string) => behaviors.has(name);
 
 function parseAny(text: string): { kind: TypeKind; spec: TypeSource['spec'] } {
+  // Needs a newer Dyadox: say so instead of failing on a field this version does not know
+  const newer = requiresNewer(text, APP_VERSION);
+  if (newer) throw new SpecError(t('core.typeRequiresNewer', { version: newer.required, current: APP_VERSION }), newer.line);
   const kind = specKind(text);
   if (kind === 'extends') return { kind, spec: parseExtendSpec(text, isBehavior) };
   if (kind === 'block') return { kind, spec: parseBlockSpec(text) };
@@ -52,6 +63,8 @@ export const types = reactive({
 });
 
 const fromDocs = new Map<string, TypeSource>(); // file → type
+/** Texts of all description files, also faulty ones (for the catalog state). */
+const docTexts = reactive(new Map<string, string>());
 
 function apply(name: string) {
   const src = [...fromDocs.values()].find((t) => t.name === name);
@@ -68,6 +81,8 @@ function apply(name: string) {
 
 function loadDocFile(file: string, text: string | undefined) {
   const before = fromDocs.get(file);
+  if (text === undefined || !hasFile(file)) docTexts.delete(file);
+  else docTexts.set(file, text);
   if (text === undefined || !hasFile(file)) {
     fromDocs.delete(file);
     delete types.errors[file];
@@ -159,10 +174,130 @@ export async function addExamples(names: string[]): Promise<string[]> {
     if (!ex) continue;
     const file = specPath(n, ex.folder);   // same category as in the example
     if (hasFile(file)) continue;
-    await createFile(file, ex.text);
+    // origin: the version the copy starts from, basis for later updates
+    const entry = CATALOG.types[n];
+    await createFile(file, entry ? withOrigin(ex.text, n, entry.version, 'en') : ex.text);
     out.push(file);
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Catalog: updates of the shipped types (core/catalog.ts, docs/28-diagrammtypen-aktualisieren.md)
+
+export const CATALOG = catalogJson as Catalog;
+
+const historyTexts = import.meta.glob('../plugins/catalog/history/**/*.yaml', { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>;
+
+/** Text of a catalog type in a version and variant (loaded on demand). */
+export const catalogText: CatalogTexts = async (name, version, variant) => {
+  const load = historyTexts[`../plugins/catalog/history/${historyPath(name, version, variant)}`]
+    ?? historyTexts[`../plugins/catalog/history/${historyPath(name, version, 'en')}`];
+  return load ? load() : undefined;
+};
+
+/**
+ * Catalog revision this person last looked at in these docs. The first time it is set to the current one, so
+ * that only types of later updates count as new.
+ */
+function catalogSeen(): number {
+  const v = getPref<number>('project', 'catalogSeen', -1);
+  return v < 0 ? CATALOG.revision : v;
+}
+
+const seenState = reactive({ seen: -1 });
+
+/** State of every catalog type in the docs (reactive). */
+export function typeStatuses(): TypeStatus[] {
+  void types.version;
+  if (seenState.seen < 0) seenState.seen = catalogSeen();
+  const locals = [...docTexts].map(([file, text]) => ({ file, text }));
+  return classify(CATALOG, locals, { seen: seenState.seen, lang: docLang() });
+}
+
+/** Number of things to look at: updates and new types (dot at "+ Diagram type"). */
+export function catalogBadge(): number {
+  return typeStatuses().filter((s) => isUpdate(s) || s.state === 'new').length;
+}
+
+/** Remembers that the person has seen the catalog of this version (new types are no longer marked). */
+export function markCatalogSeen() {
+  if (getPref<number>('project', 'catalogSeen', -1) === CATALOG.revision && seenState.seen === CATALOG.revision) return;
+  setPref('project', 'catalogSeen', CATALOG.revision);
+  seenState.seen = CATALOG.revision;
+}
+
+/** State of the type defined in `file`, if it comes from the catalog. */
+export function statusOfFile(file: string): TypeStatus | undefined {
+  return typeStatuses().find((s) => s.file === file);
+}
+
+/** Computes the update of a copy (text after merging, conflicts). Writes nothing. */
+export async function planTypeUpdate(s: TypeStatus): Promise<UpdatePlan> {
+  return planUpdate(s, getCached(s.file!) ?? await getText(s.file!), catalogText);
+}
+
+/** Writes an update (or the result of a resolved merge). */
+export function applyTypeText(file: string, text: string) {
+  setText(file, text);
+}
+
+/** "Keep mine": the update counts as seen, the text stays. */
+export function keepTypeVersion(s: TypeStatus) {
+  const text = getCached(s.file!);
+  if (text !== undefined) setText(s.file!, keepLocal(s, text));
+}
+
+/** Updates all unchanged copies at once. Returns the files written. */
+export async function updateUnchanged(list = typeStatuses().filter((s) => s.state === 'outdated')): Promise<string[]> {
+  const out: string[] = [];
+  for (const s of list) {
+    if (s.state !== 'outdated' || !s.file) continue;
+    const plan = await planTypeUpdate(s);
+    setText(s.file, plan.text);
+    out.push(s.file);
+  }
+  return out;
+}
+
+/** Adds a catalog type (new or deleted) in the variant that fits the document language. Returns the file. */
+export async function addCatalogType(name: string): Promise<string> {
+  const e = CATALOG.types[name];
+  if (!e || e.removed) throw new Error(t('core.typeNotInCatalog', { name }));
+  if (types.byName[name]) throw new Error(t('core.typeExists', { name }));
+  const variant: Variant = variantFor(e, docLang());
+  const text = await catalogText(name, e.version, variant);
+  const rel = e.files[variant] ?? e.files.en!;
+  const file = `${COMPONENTS_DIR}/${rel}`;
+  if (hasFile(file) || text === undefined) throw new Error(t('core.typeExists', { name }));
+  await createFile(file, withOrigin(text, name, e.version, variant));
+  return file;
+}
+
+/** Can a missing type be restored from the catalog? */
+export const inCatalog = (name: string) => !!CATALOG.types[name] && !CATALOG.types[name].removed;
+
+// Only when no file defines the type (a file with an error in it shows that error instead)
+typeRestore.can = (name) => inCatalog(name) && !types.byName[name] && ![...docTexts.values()].some((text) => specName(text) === name);
+typeRestore.run = async (name) => {
+  try {
+    const file = await addCatalogType(name);
+    state.notice = t('core.typeRestored', { name, file });
+  } catch (e) { state.error = (e as Error).message; }
+};
+
+/**
+ * Builds a type from a description without registering it, e.g. to check the usages against a new version.
+ * Throws on errors in the description.
+ */
+export function buildTypeDef(text: string): PluginDef {
+  const newer = requiresNewer(text, APP_VERSION);
+  if (newer) throw new SpecError(t('core.typeRequiresNewer', { version: newer.required, current: APP_VERSION }), newer.line);
+  const { kind, spec } = parseAny(text);
+  if (kind === 'graph') return buildGraphPlugin(spec as GraphSpec);
+  if (kind === 'block') return buildBlockPlugin(spec as BlockSpec);
+  const s = spec as ExtendSpec;
+  return extendPlugin(behaviors.get(s.extends)!, s);
 }
 
 /** File a type is defined in. */

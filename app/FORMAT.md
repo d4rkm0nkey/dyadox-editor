@@ -22,7 +22,7 @@ Kommt es dazu, kennzeichnen sich neue Dateien mit `format: 2`. Dyadox liest Form
 
 **Formatversion.** Alles ohne Angabe ist Format 1. Die Angabe steht im Seitenkopf einer Seite oder oben in einer Beschreibungsdatei: `format: 1`. Verlangt eine Datei eine neuere Version, als die installierte kennt, meldet `dyadox check` den Fehler `format-newer`, statt die Datei still falsch zu lesen.
 
-**Mitgelieferte Typen.** Die Diagrammtypen, die `dyadox init` nach `components/` kopiert, sind Dateien der Doku, kein fester Teil des Programms. Eine Doku behält ihre Kopie, auch wenn spätere Versionen andere Vorlagen mitbringen. Fest eingebaut sind nur `<code-file>` und die Verhalten, auf die `extends:` verweist (siehe unten).
+**Mitgelieferte Typen.** Die Diagrammtypen, die `dyadox init` nach `components/` kopiert, sind Dateien der Doku, kein fester Teil des Programms. Eine Doku behält ihre Kopie, auch wenn spätere Versionen andere Vorlagen mitbringen. Neuere Fassungen kommen nur auf Wunsch in die Doku (`dyadox types update` oder in der App), nie automatisch. Fest eingebaut sind nur `<code-file>` und die Verhalten, auf die `extends:` verweist (siehe unten).
 
 ## Ordner
 
@@ -206,6 +206,8 @@ Es gibt drei Arten. Gemeinsam sind:
 - `syntax` (Spickzettel: Liste aus `code` und `text`)
 - `css`
 - `format`
+- `origin` (setzt Dyadox beim Kopieren eines mitgelieferten Typs, z. B. `origin: erd@3` oder `origin: card@2/de`: die Fassung, von der die Kopie ausgeht. Grundlage für Updates, beim Zeichnen ohne Bedeutung)
+- `requires` (kleinste Dyadox-Version, die die Beschreibung versteht, z. B. `requires: 0.9.0`. Eine ältere Version meldet das, statt an einem unbekannten Feld zu scheitern)
 
 Unbekannte Felder werden bei Graph-Typen und Bausteinen übergangen. Bei `extends` sind sie ein Fehler.
 

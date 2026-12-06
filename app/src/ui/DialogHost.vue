@@ -8,7 +8,14 @@ import { createPage, createViz, relocate, movesFor, deleteWithCompanion, embedLi
 import { allPlugins, type PluginDef } from '../core/registry';
 import DiagramPicker from './DiagramPicker.vue';
 import { focusRegion, requestFocus } from './regions';
-import { createType, missingExamples, addExamples } from '../core/components';
+import {
+  createType, missingExamples, addExamples, typeStatuses, markCatalogSeen, updateUnchanged, planTypeUpdate, buildTypeDef,
+} from '../core/components';
+import { isUpdate, type TypeStatus } from '../core/catalog';
+import { usagesOf } from '../core/usageIndex';
+import { compareUsages } from '../core/usages';
+import { pluginFor as typeDef } from '../core/registry';
+import { isSpecFile, specFileName } from '../core/typePaths';
 import { COMPONENTS_DIR, specPath, typeFolder, folderLabel, compareFolders } from '../core/typePaths';
 import { dirname, join, stem } from '../core/paths';
 import { START_FILE } from '../core/start';
@@ -21,7 +28,7 @@ const node = computed(() => (d.value?.node ?? null) as TreeNode | null);
 const name = ref('');
 const vizType = ref('sd-c4-context');
 const busy = ref(false);
-const typeKind = ref<'graph' | 'block' | 'example'>('graph');
+const typeKind = ref<'graph' | 'block' | 'example' | 'updates'>('graph');
 const examples = computed(() => missingExamples());
 // Examples grouped by category (subfolder), "General" last
 const exampleGroups = computed(() => {
@@ -35,6 +42,41 @@ const typeDir = computed(() => {
   return dir.startsWith(COMPONENTS_DIR + '/') ? typeFolder(dir + '/x') : '';
 });
 const picked = ref<string[]>([]);
+
+// --- Updates of types from the catalog (docs/28-diagrammtypen-aktualisieren.md) ---
+const statuses = computed(() => typeStatuses());
+const updates = computed(() => statuses.value.filter(isUpdate));
+const unchanged = computed(() => updates.value.filter((s) => s.state === 'outdated'));
+const changed = computed(() => updates.value.filter((s) => s.state === 'diverged'));
+const retired = computed(() => statuses.value.filter((s) => s.state === 'retired'));
+/** Types that were new when the dialog opened (marked as seen right away, the mark stays for this dialog) */
+const newNames = ref(new Set<string>());
+const pickedUpdates = ref<string[]>([]);
+/** Usage check of each unchanged copy against its new version: file → result */
+const updateChecks = ref<Record<string, { total: number; broken: number; error?: string }>>({});
+async function checkUpdates() {
+  const out: typeof updateChecks.value = {};
+  for (const s of unchanged.value) {
+    try {
+      const plan = await planTypeUpdate(s);
+      const name = s.localName ?? s.name;
+      const cmp = compareUsages(usagesOf(name).map((usage) => ({ usage, text: getCached(usage.file) ?? '' })), typeDef(name), buildTypeDef(plan.text));
+      out[s.file!] = { total: cmp.total, broken: cmp.broken.length };
+    } catch (e) { out[s.file!] = { total: 0, broken: 0, error: (e as Error).message }; }
+  }
+  updateChecks.value = out;
+  // Preselect what breaks nothing
+  pickedUpdates.value = unchanged.value.filter((s) => !out[s.file!]?.broken && !out[s.file!]?.error).map((s) => s.file!);
+}
+watch(typeKind, (k) => { if (k === 'updates') void checkUpdates(); });
+function compareType(s: TypeStatus) { close(); openFile(s.file!); }
+/** Usages of the type in a file that is about to be deleted */
+const deleteUsages = computed(() => {
+  const f = node.value?.file;
+  if (!f || !isSpecFile(f)) return 0;
+  void state.version;
+  return usagesOf(statuses.value.find((s) => s.file === f)?.localName ?? specFileName(f)).length;
+});
 const input = ref<HTMLInputElement | null>(null);
 
 const plugins = computed(() => allPlugins());
@@ -67,7 +109,12 @@ watch(d, async (v, before) => {
   busy.value = false;
   name.value = v.kind === 'rename' ? node.value?.name ?? '' : (v.defaultName as string) ?? '';
   // Documentation without its own types: offer the examples first
-  if (v.kind === 'newType') typeKind.value = allPlugins().length ? 'graph' : 'example';
+  if (v.kind === 'newType') {
+    newNames.value = new Set(typeStatuses().filter((x) => x.state === 'new').map((x) => x.name));
+    markCatalogSeen();
+    typeKind.value = v.tab === 'updates' && (updates.value.length || retired.value.length) ? 'updates' : allPlugins().length ? 'graph' : 'example';
+    if (typeKind.value === 'updates') void checkUpdates();
+  }
   await nextTick();
   if (input.value) {
     input.value.focus();
@@ -131,6 +178,13 @@ function submit() {
       picked.value = [];
       if (files.length === 1) openFile(files[0]);
       else state.notice = t('ui.dialogExamplesAdded', { n: files.length });
+    });
+  }
+  if (v.kind === 'newType' && typeKind.value === 'updates') {
+    if (!pickedUpdates.value.length) return close();
+    return run(async () => {
+      const files = await updateUnchanged(unchanged.value.filter((s) => pickedUpdates.value.includes(s.file!)));
+      state.notice = t('ui.dialogTypesUpdated', { n: files.length });
     });
   }
   if (v.kind === 'newType') {
@@ -210,6 +264,7 @@ void uniquePath; void stem;
         <h3 id="sd-dialog-title">{{ t('ui.dialogDeleteTitle', { name: node?.name ?? '' }) }}</h3>
         <p v-if="node?.dir && node?.file" class="text">{{ node.kind === 'page' ? t('ui.dialogDeleteCompanionPage') : t('ui.dialogDeleteCompanionViz') }} <code>{{ node.dir }}/</code>{{ t('ui.dialogDeleteCompanionQuestion') }}</p>
         <p v-else class="text">{{ t('ui.dialogDeleteIrreversible') }}</p>
+        <p v-if="deleteUsages" class="text warn-text">{{ t('ui.dialogDeleteTypeUsed', { n: deleteUsages }) }}</p>
         <div class="actions">
           <button type="button" class="btn" @click="close">{{ t('common.cancel') }}</button>
           <button v-if="node?.dir && node?.file" type="button" class="btn" :disabled="busy" @click="del('lift')">{{ t('ui.dialogDeleteLift') }}</button>
@@ -233,7 +288,12 @@ void uniquePath; void stem;
           <label class="type wide" :class="{ on: typeKind === 'example' }">
             <input type="radio" value="example" v-model="typeKind" />
             <span class="ti"><Icon name="boxes" :size="18" /></span>
-            <span><b>{{ t('ui.dialogTypeExample') }}</b><br /><span class="hint">{{ examples.length ? t('ui.dialogTypeExampleHint', { n: examples.length }) : t('ui.dialogTypeExampleNone') }}</span></span>
+            <span><b>{{ t('ui.dialogTypeExample') }}</b><br /><span class="hint">{{ examples.length ? t('ui.dialogTypeExampleHint', { n: examples.length }) : t('ui.dialogTypeExampleNone') }}<template v-if="newNames.size"> · {{ t('ui.dialogTypeExampleNew', { n: newNames.size }) }}</template></span></span>
+          </label>
+          <label v-if="updates.length || retired.length" class="type wide" :class="{ on: typeKind === 'updates' }">
+            <input type="radio" value="updates" v-model="typeKind" />
+            <span class="ti"><Icon name="download" :size="18" /></span>
+            <span><b>{{ t('ui.dialogTypeUpdates') }}</b><br /><span class="hint">{{ updates.length ? t('ui.dialogTypeUpdatesHint', { n: updates.length }) : t('ui.dialogTypeUpdatesNone') }}</span></span>
           </label>
         </div>
         <template v-if="d.kind === 'newType' && typeKind === 'example'">
@@ -243,17 +303,53 @@ void uniquePath; void stem;
               <label v-for="e in g.list" :key="e.name" class="ex">
                 <input type="checkbox" :value="e.name" v-model="picked" />
                 <span class="ti"><Icon :name="e.icon" :size="18" /></span>
-                <span><b>{{ e.title }}</b> <code>&lt;{{ e.name }}&gt;</code><br /><span class="hint">{{ e.description }}</span></span>
+                <span><b>{{ e.title }}</b> <code>&lt;{{ e.name }}&gt;</code><span v-if="newNames.has(e.name)" class="new">{{ t('ui.dialogNewBadge') }}</span><br /><span class="hint">{{ e.description }}</span></span>
               </label>
             </template>
           </div>
           <p v-if="examples.length > 1" class="hint"><a href="#" @click.prevent="picked = examples.map((e) => e.name)">{{ t('ui.dialogSelectAll') }}</a></p>
         </template>
-        <p v-if="d.kind === 'newType' && typeKind !== 'example'" class="hint">{{ t('ui.dialogTypeNameHint') }}</p>
+        <template v-if="d.kind === 'newType' && typeKind === 'updates'">
+          <div class="examples">
+            <template v-if="unchanged.length">
+              <div class="ex-group">{{ t('ui.dialogUpdatesUnchanged') }}</div>
+              <label v-for="s in unchanged" :key="s.file" class="ex">
+                <input type="checkbox" :value="s.file" v-model="pickedUpdates" />
+                <span class="ti"><Icon :name="typeDef(s.localName ?? s.name)?.icon ?? 'diamond'" :size="18" /></span>
+                <span><b>{{ typeDef(s.localName ?? s.name)?.title ?? s.name }}</b> <code>&lt;{{ s.localName ?? s.name }}&gt;</code>
+                  <span class="ver">{{ s.base }} → {{ s.latest }}</span><br />
+                  <span v-if="!updateChecks[s.file!]" class="hint">{{ t('ui.dialogUpdatesChecking') }}</span>
+                  <span v-else-if="updateChecks[s.file!].error" class="hint bad">{{ updateChecks[s.file!].error }}</span>
+                  <span v-else-if="updateChecks[s.file!].broken" class="hint bad">{{ t('ui.dialogUpdatesBreaks', { n: updateChecks[s.file!].broken, total: updateChecks[s.file!].total }) }}</span>
+                  <span v-else class="hint">{{ t('ui.dialogUpdatesSafe', { n: updateChecks[s.file!].total }) }}</span>
+                </span>
+              </label>
+            </template>
+            <template v-if="changed.length">
+              <div class="ex-group">{{ t('ui.dialogUpdatesChanged') }}</div>
+              <div v-for="s in changed" :key="s.file" class="ex">
+                <span class="ti"><Icon :name="typeDef(s.localName ?? s.name)?.icon ?? 'diamond'" :size="18" /></span>
+                <span class="grow"><b>{{ typeDef(s.localName ?? s.name)?.title ?? s.name }}</b> <code>&lt;{{ s.localName ?? s.name }}&gt;</code>
+                  <span class="ver">{{ s.base }} → {{ s.latest }}</span><br /><span class="hint">{{ t('ui.dialogUpdatesChangedHint') }}</span></span>
+                <button type="button" class="btn small" @click="compareType(s)">{{ t('ui.dialogUpdatesCompare') }}</button>
+              </div>
+            </template>
+            <template v-if="retired.length">
+              <div class="ex-group">{{ t('ui.dialogUpdatesRetired') }}</div>
+              <div v-for="s in retired" :key="s.file" class="ex">
+                <span class="ti"><Icon name="warn" :size="18" /></span>
+                <span class="grow"><code>&lt;{{ s.localName ?? s.name }}&gt;</code><br />
+                  <span class="hint">{{ s.replacedBy ? t('ui.dialogUpdatesRetiredBy', { successor: s.replacedBy }) : t('ui.dialogUpdatesRetiredHint') }}</span></span>
+                <button type="button" class="btn small" @click="compareType(s)">{{ t('common.open') }}</button>
+              </div>
+            </template>
+          </div>
+        </template>
+        <p v-if="d.kind === 'newType' && typeKind !== 'example' && typeKind !== 'updates'" class="hint">{{ t('ui.dialogTypeNameHint') }}</p>
         <p v-else-if="d.kind !== 'rename' && d.kind !== 'newType'" class="hint">{{ t('ui.dialogLocation') }} <code>{{ ((d.dir as string) ?? target) || t('ui.dialogRoot') }}/</code></p>
         <p v-else-if="node?.dir && node?.file" class="hint">{{ t('ui.dialogRenameFolderBefore') }} <code>{{ node.dir }}/</code> {{ t('ui.dialogRenameFolderAfter') }}</p>
-        <label v-if="!(d.kind === 'newType' && typeKind === 'example')" class="field"><span>{{ t('ui.dialogName') }}</span><input ref="input" v-model="name" /></label>
-        <p v-if="d.kind === 'newType' && typeKind !== 'example' && typeSlug" class="hint">{{ t('ui.dialogTypeTag') }} <code>&lt;{{ typeSlug }}&gt;</code> · {{ t('ui.dialogTypeFile') }} <code>{{ specPath(typeSlug, typeDir) }}</code></p>
+        <label v-if="!(d.kind === 'newType' && (typeKind === 'example' || typeKind === 'updates'))" class="field"><span>{{ t('ui.dialogName') }}</span><input ref="input" v-model="name" /></label>
+        <p v-if="d.kind === 'newType' && typeKind !== 'example' && typeKind !== 'updates' && typeSlug" class="hint">{{ t('ui.dialogTypeTag') }} <code>&lt;{{ typeSlug }}&gt;</code> · {{ t('ui.dialogTypeFile') }} <code>{{ specPath(typeSlug, typeDir) }}</code></p>
         <div v-if="d.kind === 'newViz'" class="types">
           <label v-for="p in plugins" :key="p.name" class="type" :class="{ on: vizType === p.name }">
             <input type="radio" :value="p.name" v-model="vizType" />
@@ -269,6 +365,7 @@ void uniquePath; void stem;
         <div class="actions">
           <button type="button" class="btn" @click="close">{{ t('common.cancel') }}</button>
           <button v-if="d.kind === 'newType' && typeKind === 'example'" type="submit" class="btn primary" :disabled="busy || !picked.length">{{ t('ui.dialogApplyCount', { n: picked.length }) }}</button>
+          <button v-else-if="d.kind === 'newType' && typeKind === 'updates'" type="submit" class="btn primary" :disabled="busy || !pickedUpdates.length">{{ t('ui.dialogUpdateCount', { n: pickedUpdates.length }) }}</button>
           <button v-else type="submit" class="btn primary" :disabled="busy || !name.trim()">{{ d.kind === 'rename' ? t('common.rename') : t('ui.dialogCreate') }}</button>
         </div>
       </template>
@@ -299,5 +396,11 @@ h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; letter-spacing: -.01em
 .ex input { width: auto; margin-top: 3px; }
 .ex code { font-size: 11px; color: var(--ui-muted); }
 .danger-bg { background: var(--ui-danger); }
+.new { font-size: 10.5px; font-weight: 600; color: var(--ui-on-accent); background: var(--ui-accent); border-radius: 99px; padding: 0 6px; margin-left: 6px; }
+.ver { font-size: 11px; color: var(--ui-muted); margin-left: 6px; }
+.ex .grow { flex: 1; }
+.ex .btn { align-self: center; }
+.bad { color: var(--ui-danger); }
+.warn-text { color: var(--ui-warn); }
 code { font-size: 12px; }
 </style>

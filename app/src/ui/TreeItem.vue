@@ -11,9 +11,11 @@ import { TREE_KEY, type RowApi } from './treeContext';
 import { shortcut } from '../core/commands';
 import Icon from './Icon.vue';
 import { usagesOf } from '../core/usageIndex';
-import { specFileName } from '../core/typePaths';
+import { specFileName, COMPONENTS_DIR } from '../core/typePaths';
 import { state } from '../core/store';
 import { isTemplateFile } from '../core/templates';
+import { typeStatuses } from '../core/components';
+import { isUpdate } from '../core/catalog';
 import { t } from '../core/i18n';
 
 const props = defineProps<{ node: TreeNode; depth: number; expanded: Set<string>; current: string; referenced: Set<string>; currentPage: string; toggledElements: Set<string> }>();
@@ -39,6 +41,26 @@ const usageCount = computed(() => {
 });
 const usageTitle = computed(() => usageCount.value === 0 ? t('ui.treeUsageNone')
   : t('ui.treeUsages', { n: usageCount.value ?? 0 }));
+
+/** Folder of the diagram types: updates and new types from the catalog (docs/28-diagrammtypen-aktualisieren.md) */
+const catalogCounts = computed(() => {
+  if (props.node.special !== 'types' || props.node.dir !== COMPONENTS_DIR) return null;
+  const all = typeStatuses();
+  return { updates: all.filter(isUpdate).length, fresh: all.filter((s) => s.state === 'new').length };
+});
+const catalogLabel = computed(() => {
+  const c = catalogCounts.value;
+  if (!c || (!c.updates && !c.fresh)) return '';
+  return c.updates ? t('ui.treeTypeUpdates', { n: c.updates }) : t('ui.treeTypeNew', { n: c.fresh });
+});
+function openCatalog() {
+  nav.dialog = { kind: 'newType', node: props.node, tab: catalogCounts.value?.updates ? 'updates' : undefined };
+}
+/** A single type: update available or no longer maintained */
+const typeState = computed(() => {
+  if (props.node.special !== 'type' || !props.node.file) return null;
+  return typeStatuses().find((s) => s.file === props.node.file)?.state ?? null;
+});
 
 const open = computed(() => props.expanded.has(props.node.key));
 const hasChildren = computed(() => props.node.children.length > 0);
@@ -192,6 +214,9 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
       <span class="name" :title="unreferenced && node.kind === 'file' ? t('ui.treeAttachmentUnused') : undefined">{{ node.name }}</span>
       <span v-if="unreferenced && node.kind === 'viz'" class="tag" :title="t('ui.treeVizUnusedTitle')">{{ t('ui.treeVizUnused') }}</span>
       <span v-if="node.warn" class="warn" :title="node.warn"><Icon name="warn" :size="14" /></span>
+      <button v-if="catalogLabel" class="tag upd" tabindex="-1" :title="t('ui.treeTypeUpdatesTitle')" @click.stop="openCatalog">{{ catalogLabel }}</button>
+      <span v-if="typeState === 'outdated' || typeState === 'diverged'" class="tag upd" :title="t('ui.treeTypeOutdatedTitle')">{{ t('ui.treeTypeOutdated') }}</span>
+      <span v-else-if="typeState === 'retired'" class="tag" :title="t('ui.treeTypeRetiredTitle')">{{ t('ui.treeTypeRetired') }}</span>
       <button v-if="elements.length" class="els-count" tabindex="-1" :class="{ on: showElements, dot: unreferencedCount > 0 }"
         :title="elementsTitle" @click.stop="toggleElements">{{ elements.length }}</button>
       <button v-if="usageCount !== null" class="els-count" :class="{ zero: usageCount === 0 }" tabindex="-1" :title="usageTitle" @click.stop="click">{{ usageCount }}</button>
@@ -251,6 +276,7 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
 .tag { font-size: 10.5px; color: var(--ui-warn); background: color-mix(in srgb, var(--ui-warn) 10%, transparent); border-radius: 99px; padding: 0 6px;
   white-space: nowrap; font-weight: 500; }
 .warn { color: var(--ui-warn); display: grid; place-items: center; }
+.tag.upd { color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 12%, transparent); border: 0; font: inherit; font-size: 10.5px; font-weight: 500; cursor: pointer; }
 .more { border: 0; background: none; opacity: 0; cursor: pointer; padding: 0; width: 22px; height: 22px; border-radius: 5px; display: grid; place-items: center;
   color: var(--ui-muted); transition: opacity var(--ui-fast), background var(--ui-fast); }
 .row:hover .more, .row:focus-visible .more { opacity: 1; }

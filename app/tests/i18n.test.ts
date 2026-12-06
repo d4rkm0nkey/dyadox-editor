@@ -105,6 +105,8 @@ function walk(p: string, acc: string[]) {
   const st = fs.statSync(p);
   if (st.isDirectory()) {
     if (SKIP_DIRS.has(path.basename(p))) return;
+    // Catalog history: copies of the shipped type descriptions, German handbook ones included (content, not code)
+    if (p.split(path.sep).join('/').endsWith('plugins/catalog/history')) return;
     for (const e of fs.readdirSync(p)) walk(path.join(p, e), acc);
   } else if (EXT.test(path.basename(p))) acc.push(p);
 }

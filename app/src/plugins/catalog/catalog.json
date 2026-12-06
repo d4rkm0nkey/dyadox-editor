@@ -1,0 +1,437 @@
+{
+  "revision": 1,
+  "types": {
+    "bars": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "numbers/bars.plugin.yaml",
+        "de": "zahlen/bars.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "1b548270b45eb4",
+          "de": "1b206c2fee3c36"
+        }
+      }
+    },
+    "board": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "layout/board.plugin.yaml",
+        "de": "layout/board.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "1ee19f186d9f15",
+          "de": "0baf1bc503a752"
+        }
+      }
+    },
+    "c4-component": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "architecture/c4-component.plugin.yaml",
+        "de": "architektur/c4-component.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "146e1854d640e7",
+          "de": "17553a63b1205a"
+        }
+      }
+    },
+    "c4-container": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "architecture/c4-container.plugin.yaml",
+        "de": "architektur/c4-container.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "183864356263c2",
+          "de": "11d1ecc3d491d6"
+        }
+      }
+    },
+    "c4-context": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "architecture/c4-context.plugin.yaml",
+        "de": "architektur/c4-context.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "03238a9fcfc217",
+          "de": "15843f5ea03701"
+        }
+      }
+    },
+    "card": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "layout/card.plugin.yaml",
+        "de": "layout/card.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "137eef0211ebfb",
+          "de": "16309c2ac0ce68"
+        }
+      }
+    },
+    "classes": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "models/classes.plugin.yaml",
+        "de": "modelle/classes.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "0b074cbae03637",
+          "de": "02a07cbbd4877c"
+        }
+      }
+    },
+    "columns": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "layout/columns.plugin.yaml",
+        "de": "layout/columns.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "036f9c09af0ea5",
+          "de": "193fd35555fffb"
+        }
+      }
+    },
+    "context-map": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "architecture/context-map.plugin.yaml",
+        "de": "architektur/context-map.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "06ffa9c903f532",
+          "de": "0aaa37c2f086af"
+        }
+      }
+    },
+    "decisions": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "models/decisions.plugin.yaml",
+        "de": "modelle/decisions.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "1a50795874b155",
+          "de": "0fca2938a3740e"
+        }
+      }
+    },
+    "deployment": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "architecture/deployment.plugin.yaml",
+        "de": "architektur/deployment.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "0d39aff2fb8bf3",
+          "de": "05f32698214942"
+        }
+      }
+    },
+    "domain-story": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "processes/domain-story.plugin.yaml",
+        "de": "prozesse/domain-story.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "19776e5985a721",
+          "de": "016ce5019f9822"
+        }
+      }
+    },
+    "erd": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "models/erd.plugin.yaml",
+        "de": "modelle/erd.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "027b32d2d5303e",
+          "de": "03543a24f8497d"
+        }
+      }
+    },
+    "eventstorming": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "processes/eventstorming.plugin.yaml",
+        "de": "prozesse/eventstorming.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "0513a18d5b249a",
+          "de": "01dcdf7f44a426"
+        }
+      }
+    },
+    "flow": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "processes/flow.plugin.yaml",
+        "de": "prozesse/flow.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "0996e61d329303",
+          "de": "1c2a8078dd9e19"
+        }
+      }
+    },
+    "impact-map": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "planning/impact-map.plugin.yaml",
+        "de": "planung/impact-map.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "0d91a0a55ebe6d",
+          "de": "09a66a030f9102"
+        }
+      }
+    },
+    "journey": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "planning/journey.plugin.yaml",
+        "de": "planung/journey.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "0c09546dd5086b",
+          "de": "1f0ca14babc159"
+        }
+      }
+    },
+    "kpi": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "numbers/kpi.plugin.yaml",
+        "de": "zahlen/kpi.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "0bbf57e283c490",
+          "de": "023e7b20416c61"
+        }
+      }
+    },
+    "matrix": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "planning/matrix.plugin.yaml",
+        "de": "planung/matrix.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "0b5348f2063678",
+          "de": "1aa3a46736f76f"
+        }
+      }
+    },
+    "messaging": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "architecture/messaging.plugin.yaml",
+        "de": "architektur/messaging.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "17ca6bc0df3a43",
+          "de": "1f423c19e7b845"
+        }
+      }
+    },
+    "mindmap": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "planning/mindmap.plugin.yaml",
+        "de": "planung/mindmap.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "146c3d65aa2057",
+          "de": "0186a47e1b540d"
+        }
+      }
+    },
+    "org-chart": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "organization/org-chart.plugin.yaml",
+        "de": "organisation/org-chart.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "17b4219fe9d321",
+          "de": "13573f20ff02c2"
+        }
+      }
+    },
+    "page-list": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "layout/page-list.plugin.yaml",
+        "de": "layout/page-list.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "0b53996a07aa43",
+          "de": "05c7f25646d46a"
+        }
+      }
+    },
+    "pipeline": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "numbers/pipeline.plugin.yaml",
+        "de": "zahlen/pipeline.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "083ea18003b4a6",
+          "de": "15df4f9bc1d9e7"
+        }
+      }
+    },
+    "risk-matrix": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "architecture/risk-matrix.plugin.yaml",
+        "de": "architektur/risk-matrix.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "090be5540ea20b",
+          "de": "14fd754206a1ff"
+        }
+      }
+    },
+    "sequence": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "processes/sequence.plugin.yaml",
+        "de": "prozesse/sequence.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "03ebb23b232047",
+          "de": "0208183dff388d"
+        }
+      }
+    },
+    "states": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "processes/states.plugin.yaml",
+        "de": "prozesse/states.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "1afd1e568552b5",
+          "de": "17dd925b609c25"
+        }
+      }
+    },
+    "status": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "de": "status.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "de": "0019c1175ccd19"
+        }
+      }
+    },
+    "story-map": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "planning/story-map.plugin.yaml",
+        "de": "planung/story-map.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "0ca7f5c56d73bd",
+          "de": "18a5868e1f1dde"
+        }
+      }
+    },
+    "swimlane": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "processes/swimlane.plugin.yaml",
+        "de": "prozesse/swimlane.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "1006be9dc9f85c",
+          "de": "0b9dc7e385e4dd"
+        }
+      }
+    },
+    "timeline": {
+      "since": 1,
+      "version": 1,
+      "files": {
+        "en": "planning/timeline.plugin.yaml",
+        "de": "planung/timeline.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "106c51f1591324",
+          "de": "02e1136e15e589"
+        }
+      }
+    }
+  }
+}

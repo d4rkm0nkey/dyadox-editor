@@ -356,6 +356,9 @@ export const en = {
   // --- components.ts ---
   typeNameTaken: 'The name “{name}” is already taken in {file}. Names apply across all folders, the tag <{name}> must be unique.',
   typeExists: 'A type “{name}” already exists.',
+  typeRequiresNewer: 'This type needs Dyadox {version} or newer (this is {current}). Update Dyadox to use it.',
+  typeNotInCatalog: 'There is no type “{name}” in the catalog.',
+  typeRestored: 'Restored <{name}>: {file}',
 
   // --- templates.ts ---
   templateNeedsKeys: '`template:` needs subkeys such as title, folder, name.',
@@ -693,6 +696,9 @@ export const de: Translation<typeof en> = {
 
   typeNameTaken: 'Der Name „{name}“ ist schon in {file} vergeben. Namen gelten über alle Ordner hinweg, der Tag <{name}> muss eindeutig sein.',
   typeExists: 'Einen Typ „{name}“ gibt es schon.',
+  typeRequiresNewer: 'Dieser Typ braucht Dyadox {version} oder neuer (hier läuft {current}). Dyadox aktualisieren, um ihn zu nutzen.',
+  typeNotInCatalog: 'Einen Typ „{name}“ gibt es im Katalog nicht.',
+  typeRestored: '<{name}> wiederhergestellt: {file}',
 
   templateNeedsKeys: '`template:` braucht Unterschlüssel wie title, folder, name.',
   templateSlugFallback: 'seite',

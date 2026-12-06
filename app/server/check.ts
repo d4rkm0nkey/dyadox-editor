@@ -17,15 +17,21 @@ import { checkPages } from './checkPages';
 import { findMermaidBlocks, convertMermaid } from '../src/core/mermaid';
 import { isTemplateFile } from '../src/core/templates';
 import { t } from '../src/core/i18n/index';
+import { docLang } from '../src/core/i18n/docLang';
+import { classify, type Catalog } from '../src/core/catalog';
+import catalogJson from '../src/plugins/catalog/catalog.json';
 
-export type Severity = 'error' | 'warning';
+const CATALOG = catalogJson as Catalog;
+
+/** `info`: nothing is wrong, but there is something to do (e.g. an update of a type). Not counted as a warning. */
+export type Severity = 'error' | 'warning' | 'info';
 export interface CheckIssue {
   file: string; line: number; column: number; severity: Severity;
   code: string; message: string; suggestion?: string;
 }
 export interface CheckResult { root: string; files: number; issues: CheckIssue[] }
 
-const LABEL = { error: 'cli.checkError', warning: 'cli.checkWarning' } as const satisfies Record<Severity, string>;
+const LABEL = { error: 'cli.checkError', warning: 'cli.checkWarning', info: 'cli.checkInfo' } as const satisfies Record<Severity, string>;
 export const errorCount = (r: CheckResult) => r.issues.filter((i) => i.severity === 'error').length;
 
 /** All paths in the folder (files and folders, relative, with "/"). */
@@ -39,7 +45,7 @@ export function walk(root: string, rel = '', out: string[] = []): string[] {
   return out;
 }
 
-function specFiles(root: string, paths: string[]): Map<string, string> {
+export function specFiles(root: string, paths: string[]): Map<string, string> {
   return new Map(paths.filter(isSpecFile).map((p) => [p, fs.readFileSync(path.join(root, p), 'utf8')]));
 }
 
@@ -82,6 +88,19 @@ export function runCheck(root: string, select?: string[] | ((texts: Map<string, 
   for (const file of only ?? [...texts.keys()]) {
     const text = texts.get(file);
     if (text !== undefined) issues.push(...checkComponents(file, text, table));
+  }
+  // Types from the catalog: updates and types Dyadox no longer maintains (docs/28-diagrammtypen-aktualisieren.md)
+  for (const st of classify(CATALOG, [...specs].map(([file, text]) => ({ file, text })), { lang: docLang() })) {
+    if (!st.file || (only && !only.includes(st.file))) continue;
+    const command = `dyadox types update ${st.name}`;
+    if (st.state === 'outdated') {
+      issues.push({ file: st.file, line: 1, column: 1, severity: 'info', code: 'type-update', message: t('cli.checkTypeUpdate', { name: st.name, from: st.base ?? 1, to: st.latest, command }) });
+    } else if (st.state === 'diverged') {
+      issues.push({ file: st.file, line: 1, column: 1, severity: 'info', code: 'type-update', message: t('cli.checkTypeUpdateChanged', { name: st.name, to: st.latest, command: `${command} --merge`, keep: `dyadox types keep ${st.name}` }) });
+    } else if (st.state === 'retired') {
+      issues.push({ file: st.file, line: 1, column: 1, severity: 'warning', code: 'type-deprecated',
+        message: st.replacedBy ? t('cli.checkTypeRetiredBy', { name: st.name, successor: st.replacedBy }) : t('cli.checkTypeRetired', { name: st.name }) });
+    }
   }
   // Mermaid blocks: Dyadox has its own type for them (docs/27-mermaid.md). Agents write Mermaid out of habit;
   // the warning in the hook or MCP result makes them switch. Mermaid types without a counterpart stay silent.
@@ -128,9 +147,9 @@ export function formatText(r: CheckResult): string {
   const w = Math.max(0, ...rows.map((x) => x[0].length));
   const lw = Math.max(0, ...rows.map((x) => x[1].length));
   const lines = rows.map(([loc, label, msg]) => `${loc.padEnd(w)}  ${label.padEnd(lw)}  ${msg}`);
-  const errors = errorCount(r), warnings = r.issues.length - errors;
+  const errors = errorCount(r), infos = r.issues.filter((i) => i.severity === 'info').length, warnings = r.issues.length - errors - infos;
   const files = t('cli.checkFiles', { n: r.files });
-  const parts = [errors ? t('cli.checkErrors', { n: errors }) : '', warnings ? t('cli.checkWarnings', { n: warnings }) : ''].filter(Boolean);
+  const parts = [errors ? t('cli.checkErrors', { n: errors }) : '', warnings ? t('cli.checkWarnings', { n: warnings }) : '', infos ? t('cli.checkInfos', { n: infos }) : ''].filter(Boolean);
   lines.push('', parts.length ? t('cli.checkSummary', { counts: parts.join(', '), files }) : t('cli.checkNoErrors', { files }));
   return lines.join('\n') + '\n';
 }
