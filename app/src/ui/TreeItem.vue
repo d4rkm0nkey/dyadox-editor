@@ -111,7 +111,9 @@ const canHaveChildren = computed(() => !props.node.special && (props.node.kind =
 async function openMenu() {
   menu.value = true;
   await nextTick();
-  menuEl.value?.querySelector<HTMLElement>('button')?.focus();
+  menuEl.value?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+  // The menu opens inline below the row: near the bottom of the tree it would lie outside the scrolled area
+  menuEl.value?.scrollIntoView({ block: 'nearest' });
 }
 function closeMenu(refocus: boolean) {
   menu.value = false;
