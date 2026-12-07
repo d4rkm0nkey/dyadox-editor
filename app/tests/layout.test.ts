@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import ELK from 'elkjs';
 import { parseGraph } from '../src/plugins/graph/model';
-import { elkLayout, elkLayoutOptions, layerConstraint, WRAP_WIDTH } from '../src/plugins/graph/draw';
+import { CYCLE_BREAKING, elkLayout, elkLayoutOptions, layerConstraint, WRAP_WIDTH } from '../src/plugins/graph/draw';
 
 const elk = new ELK();
 
@@ -39,6 +39,43 @@ Klärung --> Prüfung: nach Rückfrage
 Versand -> Fertig [ende]`);
   for (const id of ['Prüfung', 'Versand', 'Klärung', 'Fertig']) assert.ok(x.Eingang < x[id], `${id}: ${JSON.stringify(x)}`);
   assert.ok(x.Prüfung < x.Klärung, JSON.stringify(x));
+}
+
+// A loop back behind a branch: only the loop runs backwards, the chain stays in the order of the text
+{
+  const x = await flowX(`Step 1 -> Step 2
+Step 2 -> Step 3
+Step 3 -> Step 4
+Step 4 -> Step 5
+Step 3 -> Side
+Side -> Step 5
+Step 5 --> Step 2: again`);
+  for (let i = 1; i < 5; i++) assert.ok(x[`Step ${i}`] < x[`Step ${i + 1}`], `Step ${i}: ${JSON.stringify(x)}`);
+  assert.ok(x['Step 3'] < x.Side && x.Side < x['Step 5'], JSON.stringify(x));
+}
+
+// The same inside a group: ELK breaks the cycles there with the group's own options (set as in draw.ts)
+{
+  const ids = ['S1', 'S2', 'S3', 'S4', 'S5', 'Side'];
+  const edges = [['S1', 'S2'], ['S2', 'S3'], ['S3', 'S4'], ['S4', 'S5'], ['S3', 'Side'], ['Side', 'S5'], ['S5', 'S2']];
+  const laid = await elk.layout({
+    id: 'root', layoutOptions: elkLayoutOptions(undefined, 'RIGHT'),
+    children: [{ id: 'g', layoutOptions: { ...CYCLE_BREAKING }, children: ids.map((id) => ({ id, width: 100, height: 40 })) }],
+    edges: edges.map(([a, b], i) => ({ id: `e${i}`, sources: [a], targets: [b] })),
+  });
+  const x = Object.fromEntries(laid.children![0].children!.map((c) => [c.id, c.x!]));
+  for (let i = 1; i < 5; i++) assert.ok(x[`S${i}`] < x[`S${i + 1}`], `S${i}: ${JSON.stringify(x)}`);
+}
+
+// Boxes of different widths do not count as positions: a wide box before a narrow one stays in front
+{
+  const laid = await elk.layout({
+    id: 'root', layoutOptions: elkLayoutOptions(undefined, 'RIGHT'),
+    children: [{ id: 'A', width: 300, height: 40 }, { id: 'B', width: 50, height: 40 }],
+    edges: [{ id: 'e', sources: ['A'], targets: ['B'] }],
+  });
+  const [a, b] = laid.children!;
+  assert.ok(a.x! < b.x!, JSON.stringify(laid.children));
 }
 
 // Without a cycle the arrows decide, not the order of the declarations
