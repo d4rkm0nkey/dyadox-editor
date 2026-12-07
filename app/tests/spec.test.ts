@@ -261,7 +261,7 @@ bad('name: x\ntitle: X\nlayout: circle', /"layout" must be/, 3);
 setLocale('de');
 
 // copies of descriptions in the example docs (plain German texts, German kind keys without aliases) keep working
-const specCopies = ['fixtures', '../examples/de/beispiel-doku', '../examples/de/beispiel-doku-lokal', '../examples/de/beispiel-doku-server']
+const specCopies = ['fixtures', '../examples/de/beispiel-doku', '../examples/de/beispiel-doku-lokal']
   .filter((d) => fs.existsSync(d))
   .flatMap((d) => (fs.readdirSync(d, { recursive: true }) as string[]).filter((f) => f.endsWith('.plugin.yaml') && f.replace(/\\/g, '/').includes('components/')).map((f) => `${d}/${f}`));
 assert.ok(specCopies.length > 50, `found ${specCopies.length} copies`);

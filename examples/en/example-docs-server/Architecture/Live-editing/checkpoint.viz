@@ -1,9 +1,0 @@
-<flow id="checkpoint" direction="lr">
-  Step accepted [start] -> Time for checkpoint? [decision]: NOTIFY to the CheckpointWorker
-  Time for checkpoint? -> Keep collecting: no
-  Keep collecting -> Time for checkpoint?: next step
-  Time for checkpoint? -> Compute text: 3 s pause, 30 s elapsed or file closed
-  Compute text -> Blob and Files: checkpoint + steps after it
-  Blob and Files -> Revision in change set: open change set of the space, add authors
-  Revision in change set -> Outbox ContentChanged [end]: index, backlinks, SSE, license
-</flow>
