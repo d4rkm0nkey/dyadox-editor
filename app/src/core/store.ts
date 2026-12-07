@@ -234,7 +234,8 @@ export async function makeDir(path: string) {
 //
 // A step can span several files (e.g. diagram + layout.json). Merged into one step are:
 // - everything inside transact(...)
-// - changes shortly after each other (< 120 ms), e.g. creating an id + saving a position
+// - changes shortly after each other (< 120 ms), e.g. creating an id + saving a position; not into a
+//   finished transact step, so that typing right after replacing is not undone with it
 // - typing in the same editor in the same file (pauses < 900 ms, at most 5 s per step)
 
 interface FileChange { before: string | null; after: string | null }   // null = file does not exist
@@ -289,7 +290,7 @@ function record(path: string, before: string | null, after: string | null, origi
   const last = undoStack[undoStack.length - 1];
   const typing = last && origin !== undefined && typeof origin === 'symbol' && origin === last.origin
     && last.files.size === 1 && last.files.has(path) && now - last.time < 900 && now - last.start < 5000;
-  if (last && (now - last.time < 120 || typing)) add(last);
+  if (last && ((now - last.time < 120 && last.origin !== 'transact') || typing)) add(last);
   else {
     undoStack.push({ id: ++lastId, files: new Map([[path, { before, after }]]), origin, start: now, time: now });
     if (undoStack.length > 500) undoStack.shift();
