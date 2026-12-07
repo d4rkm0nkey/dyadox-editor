@@ -120,6 +120,17 @@ assert.equal(d2.id, '$kundin2');
 // errors: reference without definition, duplicate definition
 assert.match(parseGraph('$x -> A', c4).errors[0].message, /\$x ist nicht definiert/); // i18n-ok: German message
 assert.match(parseGraph('a = A\na = B', c4).errors[0].message, /schon in Zeile 1/); // i18n-ok: German message
+// unknown arrow: an error with line, allowed arrows and the closest one, instead of an element named after the line
+const ua = parseGraph('A -> B\nA -- B: text', c4);
+assert.deepEqual(ua.errors.map((e) => e.line), [1]);
+assert.equal(ua.errors[0].message, 'Unbekannter Pfeil -- – meintest du ->? Erlaubt sind: ->, -->'); // i18n-ok: German message
+assert.deepEqual([...ua.nodes.keys()], ['A', 'B']);
+assert.equal(parseGraph('A\nB\nB --|> A', cls).errors[0].message, 'Unbekannter Pfeil --|> – meintest du -->? Erlaubt sind: <|--, *--, o--, ..>, -->, ->'); // i18n-ok: German message
+assert.equal(parseGraph('k = A -- B', c4).errors.length, 1);
+// no false alarm: hyphens in names, a single hyphen or dash between words, dashes in the description, members, an ellipsis
+for (const ok of ['E-Mail -> Check-in', 'Frontend - Backend', 'Bestellung – Zahlung', 'Shop: Katalog -- Suche und Warenkorb', 'Order:\n  +total -- netto: decimal', 'A -> B: x -- y', 'Warten ... weiter']) {
+  assert.deepEqual(parseGraph(ok, ok.includes('+') ? cls : c4).errors, [], ok);
+}
 // deleting removes definition and connections
 const k4 = G.deleteNode(kraw, c4, '$k1');
 assert.ok(!k4.includes('k1'));
@@ -128,6 +139,7 @@ assert.ok(!k4.includes('k1'));
 setLocale('en');
 assert.match(parseGraph('$x -> A', c4).errors[0].message, /\$x is not defined/);
 assert.match(parseGraph('a = A\na = B', c4).errors[0].message, /already defined in line 1/);
+assert.equal(parseGraph('A -- B', c4).errors[0].message, 'Unknown arrow -- – did you mean ->? Allowed are: ->, -->');
 setLocale('de');
 
 // kinds with aliases: every form (any case) is read as the canonical kind; edits keep the written form

@@ -283,6 +283,16 @@ export function editDistance(a: string, b: string): number {
   return d[a.length][b.length];
 }
 
+/** Candidate with the smallest typo distance to `name`, if it is close enough to be a likely typo. */
+export function closest(name: string, candidates: Iterable<string>): string | undefined {
+  let best: string | undefined, dist = Infinity;
+  for (const c of candidates) {
+    const d = editDistance(name, c);
+    if (d < dist) { dist = d; best = c; }
+  }
+  return best !== undefined && dist <= Math.max(1, Math.floor(name.length / 3)) ? best : undefined;
+}
+
 const similarity = (a: string, b: string) => 1 - editDistance(a, b) / Math.max(a.length, b.length, 1);
 
 /** Most similar candidate to `wanted`, or null if none is close enough. */

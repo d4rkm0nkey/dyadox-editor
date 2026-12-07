@@ -24,6 +24,8 @@ export const en = {
   modelRefDuplicate: 'Key {ref} is already defined in line {line}',
   modelNameMissing: 'Name missing',
   modelRefUndefined: 'Key {ref} is not defined – add e.g. "{key} = Name"',
+  modelArrowUnknown: 'Unknown arrow {arrow}. Allowed are: {arrows}',
+  modelArrowUnknownSuggest: 'Unknown arrow {arrow} – did you mean {suggestion}? Allowed are: {arrows}',
 
   // preview in the HTML editor (plugins.ts)
   previewNameTaken: '"{name}" already exists in this diagram.',
@@ -157,6 +159,8 @@ export const de: Translation<typeof en> = {
   modelRefDuplicate: 'Kennung {ref} ist schon in Zeile {line} definiert',
   modelNameMissing: 'Name fehlt',
   modelRefUndefined: 'Kennung {ref} ist nicht definiert – z. B. „{key} = Name“ ergänzen',
+  modelArrowUnknown: 'Unbekannter Pfeil {arrow}. Erlaubt sind: {arrows}',
+  modelArrowUnknownSuggest: 'Unbekannter Pfeil {arrow} – meintest du {suggestion}? Erlaubt sind: {arrows}',
 
   previewNameTaken: '„{name}“ gibt es in diesem Diagramm schon.',
   previewNewAfter: 'Neues Element nach „{name}“',
