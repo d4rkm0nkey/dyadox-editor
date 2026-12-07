@@ -184,6 +184,15 @@ main { padding: 24px 32px 64px; min-width: 0; }
 .sd-doc[data-width] > div > :not(table, [data-sd-wide]) { max-width: none; }
 .sd-doc[data-width="wide"] { max-width: 1040px; }
 .sd-doc[data-width="full"] { max-width: none; }
+/* Still too wide after shrinking: the diagram scrolls on its own and fades at the right edge until scrolled to the end,
+   as in the editor (.cm-lp-more). Without scroll-driven animations (Firefox) only the scroll bar */
+@keyframes sd-fade { from, to { mask-image: linear-gradient(to left, transparent, #000 72px); } }
+@media screen {
+  .sd-doc [data-sd-wide] { overflow-x: auto; }
+  @supports (animation-timeline: scroll()) {
+    .sd-doc [data-sd-wide] { animation: sd-fade linear backwards; animation-timeline: scroll(self x); animation-range: 0 calc(100% - 2px); }
+  }
+}
 @media (max-width: 760px) { body { display: block; } .sd-nav { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--doc-border, #8884); } main { padding: 16px; } }
 @media print { .sd-nav { display: none; } body { display: block; } }
 `;

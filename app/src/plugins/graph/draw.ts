@@ -973,7 +973,8 @@ export const MIN_FIT_SCALE = 0.6;
 // Shrinking to the column: only inside a container named sd-column (editor and read mode: .cm-lp-body,
 // built page: .sd-doc), so the graph editor, the full screen, print and `dyadox render` keep the natural size.
 // transform instead of zoom: zoom lays out the text again at the smaller size, and labels wrap differently than
-// measured. The negative margin gives back the height the transform does not shrink.
+// measured. The negative margins give back the height and width the transform does not shrink (the width counts
+// where the diagram scrolls in its own element: an embedded .viz, the built page).
 // tan(atan2(a, b)) is a / b as a plain number; −1px keeps rounding from causing a scroll bar.
 export const GRAPH_CSS = `
 .sd-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
@@ -988,7 +989,8 @@ export const GRAPH_CSS = `
 .sd-graph { position: relative; font-family: var(--doc-font); color: var(--doc-text); margin: 4px 0; }
 @container sd-column (min-width: 0) {
   .sd-graph { --sd-z: clamp(${MIN_FIT_SCALE}, tan(atan2(100cqi - 1px, var(--sd-w))), 1);
-    transform: scale(var(--sd-z)); transform-origin: 0 0; margin-bottom: calc(var(--sd-h) * (var(--sd-z) - 1) + 4px); }
+    transform: scale(var(--sd-z)); transform-origin: 0 0; margin-bottom: calc(var(--sd-h) * (var(--sd-z) - 1) + 4px);
+    margin-right: calc(var(--sd-w) * (var(--sd-z) - 1)); }
 }
 .sd-graph-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .sd-graph-edit .sd-graph-edges { pointer-events: auto; }

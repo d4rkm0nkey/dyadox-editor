@@ -51,6 +51,14 @@ try {
   assert.ok(Math.abs(wide.scale - MIN_FIT_SCALE) < 0.001, 'shrinking stops at the minimum');
   for (const m of [narrow, mid, wide]) assert.ok(m.bottom < 12, `no empty space below the diagram (${m.bottom}px)`);
   assert.ok(wide.overflow > 0 && wide.more, 'fade and button while it scrolls');
+  // A flat diagram: "Enlarge" sits below the drawing and covers no node
+  assert.equal(await blocks.nth(2).evaluate((b) => {
+    const r = b.querySelector('.cm-lp-more button')!.getBoundingClientRect();
+    return [...b.querySelector('sd-flow')!.shadowRoot!.querySelectorAll('.sd-node')].filter((n) => {
+      const q = n.getBoundingClientRect();
+      return q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top;
+    }).length;
+  }), 0, 'the button covers no node');
 
   // An embedded .viz scrolls in its own element
   assert.ok(await blocks.nth(3).locator('.cm-lp-more').isVisible(), 'fade at a wide embedded .viz');

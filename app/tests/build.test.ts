@@ -6,6 +6,7 @@ import path from 'node:path';
 import { navTree, flatPages, summaryOf, inlineViz, llmsTxt, relHref, htmlName, runBuild } from '../server/build';
 import { openRenderer } from '../server/render';
 import { findRenderBrowser } from '../server/browser';
+import { chromium } from 'playwright-core';
 import { setLocale } from '../src/core/i18n/index';
 import { setDocLang } from '../src/core/i18n/docLang';
 
@@ -94,6 +95,8 @@ for (const [p, t] of Object.entries(docs)) { fs.mkdirSync(path.dirname(path.join
 const exe = findRenderBrowser();
 if (exe && fs.existsSync('dist/index.html')) {
   const out = path.join(tmp, 'public');
+  // A flow too wide even when shrunk (one group keeps it in one row)
+  fs.appendFileSync(path.join(root, 'Prozesse.md'), `\n<flow>\n  Kette:\n${Array.from({ length: 23 }, (_, i) => `    S${i + 1} -> S${i + 2}`).join('\n')}\n</flow>\n`);
   const r = await runBuild(root, path.resolve('dist'), { out, renderer: () => openRenderer(path.resolve('dist')) });
   assert.deepEqual(r.problems, []);
   assert.deepEqual(r.pages.sort(), ['Betrieb.html', 'Lose/Notiz.html', 'Prozesse.html', 'Prozesse/Retoure.html', 'Prozesse/ablauf.html', 'index.html']);
@@ -111,6 +114,22 @@ if (exe && fs.existsSync('dist/index.html')) {
   // Page width from the front matter (German form too)
   assert.match(fs.readFileSync(path.join(out, 'Lose/Notiz.html'), 'utf8'), /<div class="sd-doc" data-width="wide">/);
   assert.match(p, /<div class="sd-doc">/);
+  // Without scripts: the too wide flow scrolls on its own with a fade at the right edge until scrolled to the end
+  const browser = await chromium.launch({ executablePath: exe });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
+  await page.goto('file://' + path.join(out, 'Prozesse.html'));
+  // (in the page: Playwright's locators would also find the flow inside the embedded .viz)
+  const flows = () => page.evaluate(() => [...document.querySelectorAll('.sd-doc [data-sd-wide]')].map((e) => ({
+    tag: e.tagName, fade: getComputedStyle(e).maskImage !== 'none', over: e.scrollWidth - e.clientWidth,
+    drawn: e.shadowRoot!.querySelector('.sd-graph')?.getBoundingClientRect().width ?? 0, width: e.clientWidth })));
+  const [fits, wide] = await flows();
+  assert.deepEqual([fits.tag, fits.fade, fits.over], ['SD-VIZ', false, 0], 'no fade at a flow that fits');
+  assert.deepEqual([wide.tag, wide.fade], ['SD-FLOW', true], 'fade at a flow too wide');
+  assert.ok(wide.over > 0 && Math.abs(wide.width + wide.over - wide.drawn) < 2, `scrolls as far as drawn (${wide.over} at ${wide.drawn})`);
+  await page.evaluate(() => { const e = document.querySelector('.sd-doc sd-flow')!; e.scrollLeft = e.scrollWidth; });
+  await page.waitForTimeout(100);
+  assert.equal((await flows())[1].fade, false, 'no fade at the right end');
+  await browser.close();
 } else console.log('build: HTML skipped (no Chromium or frontend not built)');
 fs.rmSync(tmp, { recursive: true, force: true });
 

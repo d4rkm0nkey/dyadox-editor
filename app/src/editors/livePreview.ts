@@ -682,11 +682,12 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-bar button.primary:hover': { background: 'var(--ui-accent)', color: 'var(--ui-on-accent)', filter: 'brightness(1.08)' },
   // sd-column: diagrams wider than the column shrink to fit (GRAPH_CSS in plugins/graph/draw.ts)
   '.cm-lp-body': { fontSize: 'var(--doc-font-size)', lineHeight: '1.55', overflowX: 'auto', container: 'sd-column / inline-size' },
-  '.cm-lp-more': { position: 'absolute', top: '12px', right: '14px', bottom: '12px', width: '72px', display: 'flex', alignItems: 'flex-end',
-    justifyContent: 'flex-end', padding: '0 4px 18px 0', boxSizing: 'border-box', pointerEvents: 'none', zIndex: '30',
+  // The fade covers the body's right edge; the button sits on the block's bottom edge, below the drawing, so it covers no node
+  '.cm-lp-more': { position: 'absolute', top: '12px', right: 'calc(var(--sd-outdent) - 1px)', bottom: '12px', width: '72px', pointerEvents: 'none', zIndex: '30',
     background: 'linear-gradient(to right, transparent, var(--doc-bg))' },
   '.cm-lp-more[hidden]': { display: 'none' },
-  '.cm-lp-more button': { pointerEvents: 'auto', whiteSpace: 'nowrap', font: '500 12px var(--ui-font, var(--doc-font))', cursor: 'pointer',
+  '.cm-lp-more button': { position: 'absolute', right: '0', top: 'calc(100% + 12px)', transform: 'translateY(-50%)',
+    pointerEvents: 'auto', whiteSpace: 'nowrap', font: '500 12px var(--ui-font, var(--doc-font))', cursor: 'pointer',
     background: 'var(--ui-raised, var(--doc-bg))', color: 'var(--ui-text, var(--doc-text))', border: '1px solid var(--ui-border, var(--doc-border))',
     borderRadius: '7px', padding: '4px 10px', boxShadow: 'var(--ui-shadow-2)' },
   '.cm-lp-more button:hover': { color: 'var(--ui-accent, var(--doc-primary))' },
