@@ -335,6 +335,13 @@ try {
       }
       await page.setViewportSize({ width: 1400, height: 900 });
     });
+    await check('AI panel: Esc in the input closes it and returns the focus to the page', async () => {
+      await page.keyboard.press('Control+Shift+L');
+      await page.waitForFunction(() => document.activeElement?.matches('.chat textarea'));
+      await page.keyboard.press('Escape');
+      await page.locator('.chat').waitFor({ state: 'detached' });
+      assert.ok(await page.evaluate(() => !!document.activeElement?.closest('main')), 'focus back on the page');
+    });
     await check('page tree: width by dragging or arrow keys (200–420px), Ctrl+Shift+B hides it, both survive a reload', async () => {
       const side = page.locator('#sd-side');
       const grip = page.getByRole('separator', { name: 'Breite des Dateibaums' });
