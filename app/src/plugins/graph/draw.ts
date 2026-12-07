@@ -1,6 +1,6 @@
 // Draws a graph model: nodes as HTML, edges as SVG. Layout by ELK, pinned
 // positions from layout.json take precedence. Optionally interactive (editor).
-import type { ELK as ElkApi } from 'elkjs';
+import type { ELK as ElkApi, ElkNode as ElkGraph, ElkExtendedEdge } from 'elkjs';
 import type { GraphModel, GNode, GEdge } from './model';
 import { nodePart } from './model';
 import type { Positions } from '../../core/store';
@@ -71,6 +71,51 @@ export function elkLayoutOptions(layout: GraphLayout | undefined, direction: 'DO
   };
 }
 
+
+/**
+ * Widest left-to-right flow that is laid out in one row: shrunk to MIN_FIT_SCALE it still fits a text column
+ * of about 720 px. Wider flows are wrapped into rows no wider than this.
+ */
+export const WRAP_WIDTH = 1200;
+
+/**
+ * Lays out with ELK. A flat layered flow (`wrap`) wider than WRAP_WIDTH is wrapped into rows. ELK picks the
+ * number of rows from the aspect ratio: floor(sqrt(width / (ratio · height))) of the unwrapped layout. The rows
+ * share their layers, so a row gets as wide as its widest boxes: with varied box widths more rows are needed than
+ * width / WRAP_WIDTH, found in up to four tries.
+ * A row only breaks where the flow is a single line: a break through branches leads several lines back across the
+ * whole width (SINGLE_EDGE would ensure that, but fails in elkjs 0.9 on most graphs). Such a try is dropped and the
+ * next one makes one row more; without a good try the flow stays in one row.
+ */
+export async function elkLayout(api: ElkApi, graph: ElkGraph, wrap: boolean): Promise<ElkGraph> {
+  // elkjs without worker (Node) writes the result into its input
+  const input = wrap ? structuredClone(graph) : graph;
+  const laid = await api.layout(graph);
+  const one = new Map((laid.children ?? []).map((c) => [c.id, c]));
+  /** Gap a forward edge spans in the unwrapped layout */
+  const gap = (e: ElkExtendedEdge) => {
+    const a = one.get(e.sources[0]), b = one.get(e.targets[0]);
+    return a && b && b.x! > a.x! ? [a.x! + a.width!, b.x!] : undefined;
+  };
+  const singleBreaks = (g: ElkGraph) => {
+    const at = new Map((g.children ?? []).map((c) => [c.id, c]));
+    return (g.edges ?? []).every((e) => {
+      const s = gap(e), a = at.get(e.sources[0]), b = at.get(e.targets[0]);
+      if (!s || !a || !b || b.x! > a.x!) return true;
+      // A wrapped edge leads back to the left once (not across a row of its own label) and no other forward edge passes its gap
+      const sec = e.sections?.[0], pts = sec ? [sec.startPoint, ...sec.bendPoints ?? [], sec.endPoint] : [];
+      return pts.filter((p, i) => i && p.x < pts[i - 1].x).length <= 1
+        && laid.edges!.every((f) => { const t = f.id !== e.id && gap(f); return !t || t[1] <= s[0] || t[0] >= s[1]; });
+    });
+  };
+  let best = laid, rows = Math.ceil(laid.width! / WRAP_WIDTH);
+  for (let i = 0; wrap && i < 4 && best.width! > WRAP_WIDTH; i++) {
+    const next = await api.layout({ ...structuredClone(input), layoutOptions: { ...input.layoutOptions,
+      'elk.layered.wrapping.strategy': 'MULTI_EDGE', 'elk.aspectRatio': String(laid.width! / ((rows + 0.5) ** 2 * laid.height!)) } });
+    if (singleBreaks(next)) { best = next; rows = Math.max(rows + 1, Math.ceil(rows * next.width! / WRAP_WIDTH)); } else rows++;
+  }
+  return best;
+}
 
 /** ELK layer constraint for an element with `rank`, only where it can be met: no arrow into the first, none out of the last. */
 export function layerConstraint(model: GraphModel, id: string, rank: 'first' | 'last' | undefined): string | undefined {
@@ -276,7 +321,10 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       const t = labelText(e);
       return { id: `e${e.line}`, sources: [nid(e.from)], targets: [nid(e.to)], labels: t ? [{ text: t, width: Math.min(170, t.length * 6.2 + 12), height: 18 }] : [] };
     });
-  const laid = await (await elk()).layout({
+  // Wrapping into rows: only flat left-to-right flows. Top to bottom it would put columns side by side (wider),
+  // a row break would cut through groups, and lanes keep the flow in one line.
+  const wrapRows = !lanesOn && !model.groups.size && (!style.layout || style.layout === 'layered') && style.direction === 'RIGHT';
+  const laid = await elkLayout(await elk(), {
     id: 'root',
     layoutOptions: lanesOn
       // Lanes: only the position in the flow counts, labels sit on the routes of our own router
@@ -284,7 +332,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       : elkLayoutOptions(style.layout, style.direction),
     children: rootChildren,
     edges: elkEdges,
-  } as never);
+  } as never, wrapRows);
 
   if (seqs.get(container) !== seq) { wrap.remove(); return; }
   const rects = new Map<string, Rect>();

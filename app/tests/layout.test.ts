@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import ELK from 'elkjs';
 import { parseGraph } from '../src/plugins/graph/model';
-import { elkLayoutOptions, layerConstraint } from '../src/plugins/graph/draw';
+import { elkLayout, elkLayoutOptions, layerConstraint, WRAP_WIDTH } from '../src/plugins/graph/draw';
 
 const elk = new ELK();
 
@@ -70,6 +70,41 @@ Anfang [start] -> B`);
   assert.equal(layerConstraint(parseGraph('E [ende] -> E\nA -> E', { arrows: ['->'] }), 'E', 'last'), 'LAST', 'a self-loop does not count');
   const x = await flowX('S [start] -> A\nA -> E [ende]\nE -> A: reopen');
   assert.ok(x.S < x.A && x.A < x.E, JSON.stringify(x));
+}
+
+/** Rows of a flow laid out by elkLayout (wrapping on): element ids per row, top to bottom, left to right. */
+async function rowsOf(src: string): Promise<{ width: number; rows: string[][] }> {
+  const m = parseGraph(src, { arrows: ['->'] });
+  const laid = await elkLayout(elk as never, {
+    id: 'root',
+    layoutOptions: elkLayoutOptions(undefined, 'RIGHT'),
+    children: [...m.nodes.keys()].map((id) => ({ id, width: 100, height: 40 })),
+    edges: m.edges.map((e, i) => ({ id: `e${i}`, sources: [e.from], targets: [e.to] })),
+  }, true);
+  const rows = new Map<number, { id: string; x: number }[]>();
+  for (const c of laid.children ?? []) rows.set(c.y!, [...rows.get(c.y!) ?? [], { id: c.id, x: c.x! }]);
+  return { width: laid.width!, rows: [...rows].sort((a, b) => a[0] - b[0]).map(([, r]) => r.sort((a, b) => a.x - b.x).map((n) => n.id)) };
+}
+const chain = (n: number) => Array.from({ length: n - 1 }, (_, i) => `S${i + 1} -> S${i + 2}`).join('\n');
+
+// A long flow wraps into rows no wider than WRAP_WIDTH, in reading order: each row goes on where the last one ended
+{
+  const { width, rows } = await rowsOf(chain(40));
+  assert.ok(width <= WRAP_WIDTH, `width ${width}`);
+  assert.ok(rows.length > 2, `${rows.length} rows`);
+  assert.deepEqual(rows.flat(), Array.from({ length: 40 }, (_, i) => `S${i + 1}`), JSON.stringify(rows));
+}
+
+// A short flow stays in one row
+{
+  const { rows } = await rowsOf(chain(6));
+  assert.equal(rows.length, 1, JSON.stringify(rows));
+}
+
+// A row does not break where several lines run side by side: a branch across the whole flow keeps it in one row
+{
+  const { width, rows } = await rowsOf(`${chain(16)}\nS1 -> S16: shortcut`);
+  assert.ok(width > WRAP_WIDTH && rows.some((r) => r.includes('S2') && r.includes('S15')), `${width}: ${JSON.stringify(rows)}`);
 }
 
 console.log('layout tests passed');
