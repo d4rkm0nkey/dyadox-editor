@@ -488,12 +488,18 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const labelled = items.filter((it) => labelText(it.e));
     const onLine = labelled.filter((it) => it.e.from !== it.e.to);
     const labelBox = (it: typeof items[number]) => { const { w, h } = labelSize(labelText(it.e)), c = it.rt.label!; return { x: c.x - w / 2, y: c.y - h / 2, w, h }; };
+    // Group titles as drawn (lanes: the whole title column or row), measured relative to their group
+    const titles = [...groupEls].map(([id, el]): Rect => {
+      const r = groupRects.get(id)!, g = el.getBoundingClientRect(), t = el.firstElementChild!.getBoundingClientRect(), z = g.width / r.w || 1;
+      return { x: r.x + (t.left - g.left) / z, y: r.y + (t.top - g.top) / z, w: t.width / z, h: t.height / z };
+    });
+    const outlines = [...groupRects.values()].map((r) => [{ x: r.x, y: r.y }, { x: r.x + r.w, y: r.y }, { x: r.x + r.w, y: r.y + r.h }, { x: r.x, y: r.y + r.h }, { x: r.x, y: r.y }]);
     const spots = placeLabels(onLine.map((it) => {
       const { w, h } = labelSize(labelText(it.e));
       // In mind maps the line ends lie under the boxes: only offer the free part in between
       const pts = style.layout === 'radial' && it.a !== it.b ? [{ x: clip(it.a, it.rt.pts[1].x, it.rt.pts[1].y)[0], y: clip(it.a, it.rt.pts[1].x, it.rt.pts[1].y)[1] }, { x: clip(it.b, it.rt.pts[0].x, it.rt.pts[0].y)[0], y: clip(it.b, it.rt.pts[0].x, it.rt.pts[0].y)[1] }] : it.rt.pts;
-      return { pts, w, h };
-    }), [...rects.values(), ...labelled.filter((it) => it.e.from === it.e.to).map(labelBox)]);
+      return { pts, w, h, line: items.indexOf(it) };
+    }), [...rects.values(), ...titles, ...labelled.filter((it) => it.e.from === it.e.to).map(labelBox)], [...items.map((it) => it.rt.pts), ...outlines]);
     onLine.forEach((it, i) => { it.rt.label = spots[i]; });
     // Shorter lines on top; where one crosses a line below it, a halo in the background colour cuts a gap into that line
     const { order, over } = layerRoutes(items.map((it) => it.rt.pts));
@@ -871,11 +877,13 @@ const BACK_RADIUS = 20;
 function roundedPath(pts: { x: number; y: number }[], radius = 8): string {
   if (pts.length < 3) return `M${pts[0].x},${pts[0].y} L${pts[pts.length - 1].x},${pts[pts.length - 1].y}`;
   let d = `M${pts[0].x},${pts[0].y}`;
+  // Rounding noise (309.0999… vs 309.1) is no direction: it would slant the whole segment by r
+  const dir = (v: number) => (Math.abs(v) < 0.5 ? 0 : Math.sign(v));
   for (let i = 1; i < pts.length - 1; i++) {
     const p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1];
     const r = Math.min(radius, Math.hypot(p1.x - p0.x, p1.y - p0.y) / 2, Math.hypot(p2.x - p1.x, p2.y - p1.y) / 2);
-    const a = { x: p1.x - Math.sign(p1.x - p0.x) * r, y: p1.y - Math.sign(p1.y - p0.y) * r };
-    const b = { x: p1.x + Math.sign(p2.x - p1.x) * r, y: p1.y + Math.sign(p2.y - p1.y) * r };
+    const a = { x: p1.x - dir(p1.x - p0.x) * r, y: p1.y - dir(p1.y - p0.y) * r };
+    const b = { x: p1.x + dir(p2.x - p1.x) * r, y: p1.y + dir(p2.y - p1.y) * r };
     d += ` L${a.x},${a.y} Q${p1.x},${p1.y} ${b.x},${b.y}`;
   }
   const last = pts[pts.length - 1];

@@ -237,7 +237,11 @@ export function labelSize(text: string): { w: number; h: number } {
   return { w: Math.min(170, raw), h: lines * 15 + 4 };
 }
 
-export interface LabelItem { pts: P[]; w: number; h: number }
+export interface LabelItem {
+  pts: P[]; w: number; h: number;
+  /** Index of the label's own route in `lines` of placeLabels: not an obstacle for it */
+  line?: number;
+}
 
 const overlapArea = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
@@ -245,20 +249,28 @@ const overlapArea = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + 
 const LABEL_END = 10;
 /** Room a label keeps from boxes and other labels. */
 const LABEL_GAP = 2;
+/** Half the width of a line as an obstacle for labels. */
+const LINE_HALF = 1;
 
 /**
  * Places all labels of a diagram together, each centered on its own line: on the longest segment that holds it
  * (its extent along the segment, clear of the route's ends), else in the middle of the longest segment. A label
- * that would cover a box or a label placed already moves along its line: another spot on the segment, then
- * another segment. If no free spot is found, the one with the smallest overlap wins.
+ * that would cover an obstacle (box, group title), a label placed already or one of the `lines` (other routes, group
+ * borders) moves along its line: another spot on the segment, then another segment. If no free spot is found, the
+ * one with the smallest overlap wins.
  */
-export function placeLabels(items: LabelItem[], obstacles: Rect[]): P[] {
+export function placeLabels(items: LabelItem[], obstacles: Rect[], lines: P[][] = []): P[] {
+  const strokes = lines.map((pts) => pts.slice(0, -1).map((p, j): Rect => {
+    const q = pts[j + 1];
+    return { x: Math.min(p.x, q.x) - LINE_HALF, y: Math.min(p.y, q.y) - LINE_HALF, w: Math.abs(q.x - p.x) + 2 * LINE_HALF, h: Math.abs(q.y - p.y) + 2 * LINE_HALF };
+  }));
   const placed: Rect[] = [];
   const out: P[] = new Array(items.length);
   // Long labels first: they have the fewest free spots
   const order = items.map((_, i) => i).sort((a, b) => items[b].w * items[b].h - items[a].w * items[a].h);
   for (const i of order) {
-    const { pts, w, h } = items[i];
+    const { pts, w, h, line } = items[i];
+    const crossing = strokes.flatMap((st, n) => (n === line ? [] : st));
     const total = pts.slice(1).reduce((s, q, j) => s + Math.hypot(q.x - pts[j].x, q.y - pts[j].y), 0);
     let before = 0;
     const segs = pts.slice(0, -1).map((p, j) => {
@@ -277,7 +289,7 @@ export function placeLabels(items: LabelItem[], obstacles: Rect[]): P[] {
     for (const c of cands) {
       const box = { x: c.x - w / 2 - LABEL_GAP, y: c.y - h / 2 - LABEL_GAP, w: w + 2 * LABEL_GAP, h: h + 2 * LABEL_GAP };
       let cost = 0;
-      for (const o of obstacles) cost += overlapArea(box, o) * 2;
+      for (const o of [...obstacles, ...crossing]) cost += overlapArea(box, o) * 2;
       for (const o of placed) cost += overlapArea(box, o) * 3;
       // The canvas ends at the left and top: anything cut off there counts as covered
       cost += (Math.max(0, -box.x) * box.h + Math.max(0, -box.y) * box.w) * 4;

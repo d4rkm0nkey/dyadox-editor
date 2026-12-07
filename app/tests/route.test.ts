@@ -84,6 +84,22 @@ console.log('route: ok', JSON.stringify(z));
   assert.ok(end.x === 200 && end.y - 9.5 >= 212 && end.y + 9.5 <= 246 - 10 + 0.01, JSON.stringify(end));
   assert.deepEqual(labelSize('ok'), { w: 24.4, h: 19 });
   assert.equal(labelSize('x'.repeat(60)).h, 49);   // three lines
+
+  // Other lines, group borders and titles are obstacles too: the label moves along its own line, which is no obstacle
+  const own = [{ x: 0, y: 100 }, { x: 400, y: 100 }];
+  const foreign = [{ x: 200, y: 0 }, { x: 200, y: 300 }];
+  assert.deepEqual(placeLabels([{ pts: own, w: 80, h: 18, line: 0 }], [], [own]), [{ x: 200, y: 100 }]);
+  const [p3] = placeLabels([{ pts: own, w: 80, h: 18, line: 1 }], [], [foreign, own]);
+  assert.equal(p3.y, 100, 'stays on its own line');
+  assert.ok(Math.abs(p3.x - 200) > 40, `off the crossing line: ${JSON.stringify(p3)}`);
+  const border = [{ x: 150, y: 50 }, { x: 250, y: 50 }, { x: 250, y: 150 }, { x: 150, y: 150 }, { x: 150, y: 50 }];
+  const title: Rect = { x: 270, y: 92, w: 60, h: 16 };
+  const [p4] = placeLabels([{ pts: own, w: 80, h: 18, line: 0 }], [title], [own, border]);
+  assert.ok(p4.y === 100 && !hit(r(p4), title) && Math.abs(p4.x - 150) >= 40 && Math.abs(p4.x - 250) >= 40, `off group border and title: ${JSON.stringify(p4)}`);
+  // No free spot (crossed everywhere): the smallest overlap wins, still on its own line
+  const comb = Array.from({ length: 9 }, (_, i) => [{ x: 40 + i * 40, y: 0 }, { x: 40 + i * 40, y: 200 }]);
+  const [p5] = placeLabels([{ pts: own, w: 80, h: 18, line: 0 }], [{ x: 0, y: 60, w: 60, h: 80 }], [own, ...comb]);
+  assert.ok(p5.y === 100 && p5.x > 60, `on its line, off the box, crossing lines instead: ${JSON.stringify(p5)}`);
 }
 
 // Self-loops: the loop and its label stay inside the box and the room reserved beside it, so a neighbour
