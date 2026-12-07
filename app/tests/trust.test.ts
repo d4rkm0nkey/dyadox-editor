@@ -76,6 +76,24 @@ try {
   })()`);
   assert.deepEqual(kept, [true, 'A -> B', '3', '']);
 
+  // Inline HTML in the editor (livePreview.ts): shown only what sanitizing keeps unchanged, also when trusted
+  const inline = await ev(`(() => {
+    window.__trust.forceTrust(true);
+    const r = ['<mark>', '<span style="color:red" class="x">', '<SUB>', '<kbd>', '<a href="https://example.org">',
+      '<span onclick="x()">', '<script>', '<a href="javascript:x()">', '<iframe src="https://example.org">', 'text', '<b><i>']
+      .map((h) => window.__trust.sanitizedTag(h));
+    window.__trust.forceTrust(null);
+    return r;
+  })()`);
+  assert.deepEqual(inline, [
+    { tagName: 'mark', attributes: {} },
+    { tagName: 'span', attributes: { style: 'color:red', class: 'x' } },
+    { tagName: 'sub', attributes: {} },
+    { tagName: 'kbd', attributes: {} },
+    { tagName: 'a', attributes: { href: 'https://example.org' } },
+    null, null, null, null, null, null,
+  ]);
+
   // With approval: unchanged like innerHTML
   const trusted = await ev(`(() => {
     window.__trust.forceTrust(true);

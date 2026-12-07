@@ -34,6 +34,16 @@ try {
   assert.equal(await content.innerText(), shown, 'the page shows the same text');
   assert.equal(fs.readFileSync(file, 'utf8'), before, 'the file is unchanged');
   await page.context().close();
+
+  // Inline HTML appears as on the built page: <mark> as an element, the tags not as text; forbidden stays source
+  fs.writeFileSync(path.join(h.root, 'Inline.md'), 'A <mark>marked **bold**</mark> word and <span onclick="x()">no</span>.\n');
+  const inline = await h.open('#/Inline.md', { mode: 'read' });
+  const text = inline.locator('main .cm-content');
+  await text.getByText('marked').click();
+  assert.equal(await text.locator('mark').innerText(), 'marked bold', 'mark element with the content');
+  assert.ok(!(await text.innerText()).includes('<mark>'), 'the tags are not visible');
+  assert.ok((await text.innerText()).includes('<span onclick="x()">'), 'a forbidden tag stays source');
+  await inline.context().close();
 } finally {
   await h.close();
 }

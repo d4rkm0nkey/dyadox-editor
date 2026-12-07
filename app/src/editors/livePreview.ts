@@ -8,7 +8,8 @@ import { shortcut, openPicker, showNotice } from '../core/commands';
 import { vimIdleNormal } from './vim';
 import { BLOCK_KEYS, blockAction, verticalKey } from './vimPolicy';
 import { syntaxTree } from '@codemirror/language';
-import { segment, findElements } from '../core/scan';
+import { segment, findElements, readOpenTag, INLINE_TAGS } from '../core/scan';
+import { sanitizedTag } from '../core/trust';
 import { getCached } from '../core/store';
 import { graphPlugins } from '../plugins';
 import { isPluginTag, pluginFor } from '../core/registry';
@@ -35,6 +36,11 @@ import { t } from '../core/i18n';
 
 const hide = Decoration.replace({});
 const headingLinkMark = Decoration.widget({ widget: new HeadingLinkWidget(), side: 1 });
+
+class BrWidget extends WidgetType {
+  toDOM() { return document.createElement('br'); }
+}
+const brMark = Decoration.replace({ widget: new BrWidget() });
 
 class BulletWidget extends WidgetType {
   toDOM() {
@@ -87,16 +93,31 @@ function inlineDecorations(view: EditorView): DecorationSet {
           const parent = node.node.parent?.name;
           if (parent !== 'FencedCode') deco.push({ from: node.from, to: node.to, d: hide });
         }
-        // Keys as in GitLab: <kbd>Ctrl</kbd> appears as a key, the tags only on the cursor line
-        if (n === 'HTMLTag' && /^<kbd\s*>$/i.test(state.doc.sliceString(node.from, node.to))) {
+        if (n === 'HTMLTag') {
+          const html = state.doc.sliceString(node.from, node.to);
+          if (/^<br\s*\/?>$/i.test(html)) {
+            if (!onActive(node.from)) deco.push({ from: node.from, to: node.to, d: brMark });
+            return;
+          }
+          // Inline HTML (<mark>, <kbd>, <span style> …) as on the built page: the content stays editable text in an
+          // element with the sanitized tag; the tags only on the cursor line. Pairs within one line, not nested.
+          const open = readOpenTag(html, 0);
+          const name = open?.name.toLowerCase() ?? '';
+          if (!open || open.end !== html.length || open.selfClosing || !INLINE_TAGS.has(name) || ['a', 'br', 'img'].includes(name)) return;
+          const line = state.doc.lineAt(node.from);
           let close = node.node.nextSibling;
-          while (close && !(close.name === 'HTMLTag' && /^<\/kbd\s*>$/i.test(state.doc.sliceString(close.from, close.to)))) close = close.nextSibling;
-          if (close && close.from > node.to) {
-            deco.push({ from: node.to, to: close.from, d: Decoration.mark({ class: 'cm-lp-kbd' }) });
-            if (!onActive(node.from)) {
-              deco.push({ from: node.from, to: node.to, d: hide });
-              deco.push({ from: close.from, to: close.to, d: hide });
-            }
+          for (; close && close.from <= line.to; close = close.nextSibling) {
+            if (close.name !== 'HTMLTag') continue;
+            const tag = state.doc.sliceString(close.from, close.to);
+            if (new RegExp(`^</${name}\\s*>$`, 'i').test(tag)) break;
+            if (readOpenTag(tag, 0)?.name.toLowerCase() === name) return;
+          }
+          const el = close && close.to <= line.to && close.from > node.to ? sanitizedTag(html) : null;
+          if (!close || !el) return;
+          deco.push({ from: node.to, to: close.from, d: Decoration.mark(el) });
+          if (!onActive(node.from)) {
+            deco.push({ from: node.from, to: node.to, d: hide });
+            deco.push({ from: close.from, to: close.to, d: hide });
           }
           return;
         }
@@ -587,7 +608,7 @@ export const livePreviewTheme = EditorView.theme({
     textDecorationColor: 'color-mix(in srgb, var(--doc-primary) 40%, transparent)', cursor: 'pointer' },
   // A bare URL is also highlighted as `url` (muted); in a link it takes the link color
   '.cm-lp-link span': { color: 'inherit' },
-  '.cm-lp-kbd': { fontFamily: 'var(--doc-font)', fontSize: '.82em', padding: '1px 6px', margin: '0 1px', border: '1px solid var(--doc-border)',
+  '.cm-line kbd': { fontFamily: 'var(--doc-font)', fontSize: '.82em', padding: '1px 6px', margin: '0 1px', border: '1px solid var(--doc-border)',
     borderBottomWidth: '2px', borderRadius: '5px', background: 'var(--doc-surface)', whiteSpace: 'nowrap' },
   '.cm-lp-done': { color: 'var(--doc-muted)' },
   '.cm-lp-bullet': { color: 'var(--doc-muted)', padding: '0 4px 0 2px' },
