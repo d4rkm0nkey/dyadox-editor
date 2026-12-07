@@ -68,8 +68,8 @@ try {
 
   // Renamed outside with the same text: the page follows
   fs.renameSync(ki, path.join(h.root, 'KI2.md'));
-  await page.waitForTimeout(1500);
-  assert.equal(await page.evaluate(() => location.hash), '#/KI2.md', 'follows the rename');
+  await page.waitForFunction(() => location.hash === '#/KI2.md', null, { timeout: 5000 });   // follows the rename
+  assert.ok((await page.locator('main .cm-content').innerText()).includes('Back from outside.'), 'renamed page shown');
   await page.context().close();
 } finally {
   await h.close();
