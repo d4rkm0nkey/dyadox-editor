@@ -199,7 +199,7 @@
     },
     "flow": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "processes/flow.plugin.yaml",
         "de": "prozesse/flow.plugin.yaml"
@@ -208,6 +208,10 @@
         "1": {
           "en": "0996e61d329303",
           "de": "1c2a8078dd9e19"
+        },
+        "2": {
+          "en": "142e932874075a",
+          "de": "155780331018d4"
         }
       }
     },
@@ -367,7 +371,7 @@
     },
     "states": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "processes/states.plugin.yaml",
         "de": "prozesse/states.plugin.yaml"
@@ -376,6 +380,10 @@
         "1": {
           "en": "1afd1e568552b5",
           "de": "17dd925b609c25"
+        },
+        "2": {
+          "en": "1e510a43668fb9",
+          "de": "08d0479de9fa82"
         }
       }
     },
@@ -407,7 +415,7 @@
     },
     "swimlane": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "processes/swimlane.plugin.yaml",
         "de": "prozesse/swimlane.plugin.yaml"
@@ -416,6 +424,10 @@
         "1": {
           "en": "1006be9dc9f85c",
           "de": "0b9dc7e385e4dd"
+        },
+        "2": {
+          "en": "183dba32130147",
+          "de": "0556d9ec14f466"
         }
       }
     },

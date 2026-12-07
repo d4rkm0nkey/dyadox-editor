@@ -1,0 +1,57 @@
+name: states
+title: Zustandsautomat
+icon: states
+description: Zustände eines Objekts und die Übergänge dazwischen, mit Bedingung und Aktion
+useWhen: Statusmodelle genau festhalten, z. B. einer Bestellung oder Retoure – welcher Übergang ist erlaubt, unter welcher Bedingung, und was passiert dabei?
+direction: tb
+
+# Übergang: „Von -> Nach: Ereignis [Bedingung] / Aktion“ – alle drei Teile sind freiwillig.
+# Unterzustände: Zustand als Gruppe („In Bearbeitung:“ + eingerückte Zeilen).
+# Mehrere Startpunkte im selben Diagramm: Kennung vergeben, z. B. „s2 = Start [start]“.
+
+node:
+  color: plain
+  shape: rounded
+  style: "min-width: 110px"
+
+tags:
+  start:
+    label: Startpunkt
+    rank: first
+    shape: circle
+    html: "<span></span>"
+    style: "min-width: 0; width: 22px; height: 22px; padding: 0; background: var(--doc-text); border-color: var(--doc-text)"
+  ende:
+    label: Endpunkt
+    rank: last
+    shape: circle
+    html: "<span></span>"
+    style: "min-width: 0; width: 22px; height: 22px; padding: 0; margin: 4px; background: var(--doc-text); border-color: var(--doc-text); box-shadow: 0 0 0 3px var(--doc-bg), 0 0 0 4.5px var(--doc-text); overflow: visible"
+  fehler:
+    label: Fehlerzustand
+    style: "background: color-mix(in srgb, var(--doc-danger) 12%, var(--doc-bg)); border-color: var(--doc-danger)"
+  warten:
+    label: Wartet
+    kind: wartet
+    style: "border-style: dashed"
+
+arrows:
+  "->":  { label: Übergang }
+  "-->": { label: automatisch / zeitgesteuert, dashed: true }
+
+template: |
+  Start [start] -> Neu
+  Neu -> Bezahlt: Zahlung da / Lager informieren
+  Neu --> Storniert: nach 14 Tagen
+  Bezahlt -> Versendet: [verpackt] / Mail an Kunde
+  Versendet -> Klärung [fehler]: Adresse falsch
+  Versendet -> Zugestellt
+  Klärung --> Storniert: nicht erreichbar
+  Zugestellt -> Ende [ende]
+  Storniert -> Ende
+
+syntax:
+  - code: "Neu -> Bezahlt: Zahlung eingegangen [Betrag stimmt] / Mail senden"
+    text: Übergang mit Ereignis, Bedingung in [ ] und Aktion nach /
+  - code: "Start [start] -> Neu"
+    text: Startpunkt; „Ende [ende]“ für den Endpunkt

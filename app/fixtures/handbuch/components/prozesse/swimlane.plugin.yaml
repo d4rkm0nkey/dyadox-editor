@@ -11,8 +11,8 @@ node:
   shape: rounded
 
 tags:
-  start: { label: Start, color: success, shape: pill }
-  ende: { label: Ende, color: dark, shape: pill }
+  start: { label: Start, color: success, shape: pill, rank: first }
+  ende: { label: Ende, color: dark, shape: pill, rank: last }
   frage: { label: Entscheidung, color: warning, shape: box }
   system: { label: Automatisch, color: system, kind: automatisch }
 

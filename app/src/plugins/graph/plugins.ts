@@ -133,6 +133,7 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
     layout: (GRAPH_LAYOUTS as string[]).includes(attrs.layout ?? '') ? attrs.layout as GraphLayout : spec.layout ?? 'layered',
     lanes: !!spec.lanes,
     numbered: !!spec.numbered,
+    rank: (n: GNode) => n.tags.map((tag) => tags[tag]?.rank).find(Boolean),
     nodeClass: (n: GNode) => ['n', ...n.tags.map((tag) => `t-${slug(tag)}`), members && n.members.length ? 'n-members' : ''].join(' '),
     renderNode(n, e, body) {
       const looks = n.tags.map((tag) => tags[tag]).filter(Boolean) as LookSpec[];

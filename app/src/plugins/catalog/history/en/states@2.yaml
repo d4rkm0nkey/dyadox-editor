@@ -1,0 +1,84 @@
+name: states
+title: { en: State machine, de: Zustandsautomat }
+icon: states
+description:
+  en: States of an object and the transitions between them, with condition and action
+  de: Zustände eines Objekts und die Übergänge dazwischen, mit Bedingung und Aktion
+useWhen:
+  en: Record status models precisely, e.g. of an order or return – which transition is allowed, under which condition, and what happens along the way?
+  de: Statusmodelle genau festhalten, z. B. einer Bestellung oder Retoure – welcher Übergang ist erlaubt, unter welcher Bedingung, und was passiert dabei?
+direction: tb
+
+# Transition: "From -> To: event [condition] / action" – all three parts are optional.
+# Substates: a state as a group ("In progress:" + indented lines).
+# Several start points in the same diagram: assign a key, e.g. "s2 = Start [start]".
+
+node:
+  color: plain
+  shape: rounded
+  style: "min-width: 110px"
+
+tags:
+  start:
+    label: { en: Start point, de: Startpunkt }
+    rank: first
+    shape: circle
+    html: "<span></span>"
+    style: "min-width: 0; width: 22px; height: 22px; padding: 0; background: var(--doc-text); border-color: var(--doc-text)"
+  end:
+    aliases: { de: ende }
+    label: { en: End point, de: Endpunkt }
+    rank: last
+    shape: circle
+    html: "<span></span>"
+    style: "min-width: 0; width: 22px; height: 22px; padding: 0; margin: 4px; background: var(--doc-text); border-color: var(--doc-text); box-shadow: 0 0 0 3px var(--doc-bg), 0 0 0 4.5px var(--doc-text); overflow: visible"
+  error:
+    aliases: { de: fehler }
+    label: { en: Error state, de: Fehlerzustand }
+    style: "background: color-mix(in srgb, var(--doc-danger) 12%, var(--doc-bg)); border-color: var(--doc-danger)"
+  waiting:
+    aliases: { de: warten }
+    label: { en: Waiting, de: Wartet }
+    kind: { en: waiting, de: wartet }
+    style: "border-style: dashed"
+
+arrows:
+  "->":
+    label:
+      en: Transition
+      de: Übergang
+  "-->": { label: { en: automatic / scheduled, de: automatisch / zeitgesteuert }, dashed: true }
+
+template:
+  en: |
+    Start [start] -> New
+    New -> Paid: payment received / notify warehouse
+    New --> Cancelled: after 14 days
+    Paid -> Shipped: [packed] / mail to customer
+    Shipped -> Clarification [error]: wrong address
+    Shipped -> Delivered
+    Clarification --> Cancelled: not reachable
+    Delivered -> End [end]
+    Cancelled -> End
+  de: |
+    Start [start] -> Neu
+    Neu -> Bezahlt: Zahlung da / Lager informieren
+    Neu --> Storniert: nach 14 Tagen
+    Bezahlt -> Versendet: [verpackt] / Mail an Kunde
+    Versendet -> Klärung [fehler]: Adresse falsch
+    Versendet -> Zugestellt
+    Klärung --> Storniert: nicht erreichbar
+    Zugestellt -> Ende [ende]
+    Storniert -> Ende
+
+syntax:
+  - code:
+      en: "New -> Paid: payment received [amount correct] / send mail"
+      de: "Neu -> Bezahlt: Zahlung eingegangen [Betrag stimmt] / Mail senden"
+    text:
+      en: Transition with event, condition in [ ] and action after /
+      de: Übergang mit Ereignis, Bedingung in [ ] und Aktion nach /
+  - code: "Start [start] -> Neu"
+    text:
+      en: Start point; "End [end]" for the end point
+      de: Startpunkt; „Ende [ende]“ für den Endpunkt

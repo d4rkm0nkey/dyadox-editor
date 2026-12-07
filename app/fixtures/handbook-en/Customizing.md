@@ -102,7 +102,7 @@ template: |
 
 For `icon`, use the name of an app icon such as `network`, `chart` or `workflow`, or one of the diagram icons such as `flow`, `erd` or `swimlane`. The **Field help** lists them all. Emojis work too, but do not match the other icons visually.
 
-Two fields change the arrangement: `layout` chooses between `layered` (layers, default), `tree` (compact tree) and `radial` (around the center, like the [mindmap](Visuals/Diagrams.md#mindmap)). With `lanes: true` the top-level groups become lanes, as in the [swimlane](Visuals/Diagrams.md#swimlane). With `numbered:` a number at the start of an arrow label becomes a step in a circle, and the editor suggests the next number when connecting, as in the [domain story](Visuals/Domain.md#domain-storytelling).
+Two fields change the arrangement: `layout` chooses between `layered` (layers, default), `tree` (compact tree) and `radial` (around the center, like the [mindmap](Visuals/Diagrams.md#mindmap)). With `lanes: true` the top-level groups become lanes, as in the [swimlane](Visuals/Diagrams.md#swimlane). With `numbered:` a number at the start of an arrow label becomes a step in a circle, and the editor suggests the next number when connecting, as in the [domain story](Visuals/Domain.md#domain-storytelling). A kind with `rank: first` always stands at the start of the flow, one with `rank: last` at the end, like start and end in the [flow](Visuals/Diagrams.md#flow).
 
 ## A variant with its own name
 

@@ -30,6 +30,8 @@ export interface GraphStyle {
   lanes?: boolean;
   /** A number at the start of a connection label is a step and drawn as a circle (steps.ts) */
   numbered?: boolean;
+  /** `rank` of the element's kind: first or last layer (spec.ts) */
+  rank?(n: GNode): 'first' | 'last' | undefined;
 }
 
 import { GRAPH_LAYOUTS, type GraphLayout, type Marker } from './spec';
@@ -69,6 +71,13 @@ export function elkLayoutOptions(layout: GraphLayout | undefined, direction: 'DO
   };
 }
 
+
+/** ELK layer constraint for an element with `rank`, only where it can be met: no arrow into the first, none out of the last. */
+export function layerConstraint(model: GraphModel, id: string, rank: 'first' | 'last' | undefined): string | undefined {
+  if (rank === 'first') return model.edges.some((e) => e.to === id && e.from !== id) ? undefined : 'FIRST';
+  if (rank === 'last') return model.edges.some((e) => e.from === id && e.to !== id) ? undefined : 'LAST';
+  return undefined;
+}
 
 export type Selection = { kind: 'node'; id: string } | { kind: 'edge'; line: number } | { kind: 'group'; id: string } | null;
 
@@ -244,13 +253,15 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   };
   for (const n of model.nodes.values()) {
     const s = size.get(n.id)!;
-    const node: ElkNode = { id: nid(n.id), width: s.w, height: s.h };
+    const node: ElkNode = { id: nid(n.id), width: s.w, height: s.h, layoutOptions: {} };
     const ls = loopLabels.get(n.id), loop = ls && loopArea({ x: 0, y: 0, ...s }, style.direction, ls);
     if (loop) {
       node.labels = [{ text: '', width: loop.w, height: loop.h, layoutOptions: { 'elk.nodeLabels.placement': style.direction === 'RIGHT' ? 'OUTSIDE V_TOP H_CENTER' : 'OUTSIDE V_CENTER H_RIGHT' } }];
       // ELK keeps other boxes out of the label, but not lines passing by: they keep their distance from the box only
-      node.layoutOptions = { 'elk.spacing.individual': `spacing.edgeNode:${Math.round((style.direction === 'RIGHT' ? loop.h : loop.w) + 10)}` };
+      node.layoutOptions!['elk.spacing.individual'] = `spacing.edgeNode:${Math.round((style.direction === 'RIGHT' ? loop.h : loop.w) + 10)}`;
     }
+    const layer = layerConstraint(model, n.id, style.rank?.(n));
+    if (layer) node.layoutOptions!['elk.layered.layering.layerConstraint'] = layer;
     attach(node, n.group);
   }
   for (const g of model.groups.values()) if (!placed.has(g.id) && elkNodes.has(gid(g.id))) { placed.add(g.id); attach(elkNodes.get(gid(g.id))!, g.parent); }

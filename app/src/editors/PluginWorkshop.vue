@@ -196,6 +196,7 @@ const GRAPH_FIELDS: [string, string][] = [
   ['tags', t('diagramEditor.wsFieldTags')],
   ['color', t('diagramEditor.wsFieldColor')],
   ['shape', t('diagramEditor.wsFieldShape')],
+  ['rank', t('diagramEditor.wsFieldRank')],
   ['style', t('diagramEditor.wsFieldStyle')],
   ['html', t('diagramEditor.wsFieldHtml')],
   ['arrows', t('diagramEditor.wsFieldArrows')],

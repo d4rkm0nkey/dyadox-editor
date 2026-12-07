@@ -102,7 +102,7 @@ template: |
 
 Als `icon` passt der Name eines App-Icons, etwa `network`, `chart` oder `workflow`, oder eines der Diagramm-Icons wie `flow`, `erd` oder `swimlane`. Die **Felder-Hilfe** listet alle. Emojis gehen auch, passen aber optisch nicht zu den anderen Icons.
 
-Zwei Felder ändern die Anordnung: `layout` wählt zwischen `layered` (Schichten, Standard), `tree` (kompakter Baum) und `radial` (um die Mitte, wie die [Mindmap](Darstellungen/Diagramme.md#mindmap)). Mit `lanes: true` werden die Gruppen der obersten Ebene zu Bahnen, wie bei der [Swimlane](Darstellungen/Diagramme.md#swimlane). Mit `numbered:` wird eine Zahl am Anfang einer Pfeil-Beschriftung zum Schritt im Kreis, und der Editor schlägt beim Verbinden die nächste Nummer vor, wie bei der [Domain Story](Darstellungen/Fachlichkeit.md#domain-storytelling).
+Zwei Felder ändern die Anordnung: `layout` wählt zwischen `layered` (Schichten, Standard), `tree` (kompakter Baum) und `radial` (um die Mitte, wie die [Mindmap](Darstellungen/Diagramme.md#mindmap)). Mit `lanes: true` werden die Gruppen der obersten Ebene zu Bahnen, wie bei der [Swimlane](Darstellungen/Diagramme.md#swimlane). Mit `numbered:` wird eine Zahl am Anfang einer Pfeil-Beschriftung zum Schritt im Kreis, und der Editor schlägt beim Verbinden die nächste Nummer vor, wie bei der [Domain Story](Darstellungen/Fachlichkeit.md#domain-storytelling). Eine Art mit `rank: first` steht immer am Anfang des Ablaufs, eine mit `rank: last` am Ende, so wie Start und Ende im [Ablauf](Darstellungen/Diagramme.md#ablauf).
 
 ## Eine Variante mit eigenem Namen
 
