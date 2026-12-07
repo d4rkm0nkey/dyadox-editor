@@ -426,7 +426,7 @@ onBeforeUnmount(() => {
         </div>
         <div v-if="state.notice" key="notice" class="toast" @click="state.notice = ''">
           <Icon name="info" :size="15" /><span>{{ state.notice }}</span>
-          <button v-if="state.noticeAction?.text === state.notice" class="act" @click.stop="state.notice = ''; state.noticeAction!.run()">{{ state.noticeAction!.label }}</button>
+          <button v-if="state.noticeAction?.text === state.notice && (!state.noticeAction.step || state.noticeAction.step === state.undoStep)" class="act" @click.stop="state.notice = ''; state.noticeAction!.run()">{{ state.noticeAction!.label }}</button>
           <button class="icon-btn x" :title="t('common.close')"><Icon name="x" :size="14" /></button>
         </div>
       </TransitionGroup>

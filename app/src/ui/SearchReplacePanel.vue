@@ -126,8 +126,8 @@ async function run(only?: PageResult) {
     }
   });
   if (n) {
-    const text = t(replace.value ? 'ui.replaceDone' : 'ui.replaceDeleted', { places: t('ui.replacePlaces', { n }), pages: t('ui.replacePages', { n: files }), key: replaceKey.value });
-    state.noticeAction = { text, label: t('editor.undo'), run: () => runCommand('app.undo') };
+    const text = t(replace.value ? 'ui.replaceDone' : 'ui.replaceDeleted', { places: t('ui.replacePlaces', { n }), pages: t('ui.replacePages', { n: files }) });
+    state.noticeAction = { text, label: t('editor.undo'), run: () => runCommand('app.undo'), step: state.undoStep };
     state.notice = text;
   }
   compute();

@@ -1,5 +1,6 @@
 // Search & replace across pages: without a replacement the main button stays disabled, deleting matches is a side
-// action behind a confirmation, and the notice afterwards undoes all pages at once.
+// action behind a confirmation, and the notice afterwards undoes all pages at once, but only while the replace is the
+// last step.
 // Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -47,6 +48,17 @@ try {
   await panel.getByRole('textbox', { name: 'Ersetzen durch' }).fill('Tafel');
   await page.waitForTimeout(400);
   assert.ok(await main.isEnabled(), 'main button enabled with a replacement');
+
+  // The undo button belongs to the replace step: typing afterwards takes it away and stays
+  await main.click();
+  const undoBtn = page.locator('button.act', { hasText: 'Rückgängig' });
+  await undoBtn.waitFor();
+  await page.locator('.cm-content').first().click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(' Getippt');
+  await page.waitForTimeout(1500);
+  assert.equal(await undoBtn.count(), 0, 'undo button gone after typing');
+  assert.ok(fs.readFileSync(path.join(h.root, 'Einstieg.md'), 'utf8').includes(' Getippt'), 'typed text kept');
   await page.context().close();
 } finally {
   await h.close();

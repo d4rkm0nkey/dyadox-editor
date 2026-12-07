@@ -28,10 +28,15 @@ export const state = reactive({
   saving: 0,
   error: '' as string,
   notice: '' as string,
-  /** Button on the notice (e.g. "Delete", "Undo"); only valid as long as `notice` is still `text` */
-  noticeAction: null as null | { text: string; label: string; run: () => void },
+  /**
+   * Button on the notice (e.g. "Delete", "Undo"); only valid as long as `notice` is still `text`
+   * and, with `step`, as long as that step is the last one in the history (undoStep)
+   */
+  noticeAction: null as null | { text: string; label: string; run: () => void; step?: number },
   canUndo: false,
   canRedo: false,
+  /** Id of the step that undo would revert next (0 = none) */
+  undoStep: 0,
   /**
    * Document language of the open page ('en', 'de' …), set by updateDocLang(). Reactive, so that editors can
    * bind it, e.g. `:lang="state.docLang"` or `watch(() => state.docLang, …)`. Same value as docLang().
@@ -232,17 +237,19 @@ export async function makeDir(path: string) {
 interface FileChange { before: string | null; after: string | null }   // null = file does not exist
 /** Rename of a (binary) file that belongs to the step (e.g. attachment named after inserting) */
 interface Rename { from: string; to: string }
-interface Step { files: Map<string, FileChange>; origin: unknown; start: number; time: number; renames?: Rename[] }
+interface Step { id: number; files: Map<string, FileChange>; origin: unknown; start: number; time: number; renames?: Rename[] }
 
 const undoStack: Step[] = [];
 const redoStack: Step[] = [];
 let applying = false;
 let group: Step | null = null;
 let groupDepth = 0;
+let lastId = 0;
 
 function syncFlags() {
   state.canUndo = undoStack.length > 0;
   state.canRedo = redoStack.length > 0;
+  state.undoStep = undoStack[undoStack.length - 1]?.id ?? 0;
 }
 
 /** Files whose changes should not go into the history right now (pauseHistory) */
@@ -260,7 +267,7 @@ export function recordStep(path: string, before: string, after: string, renames:
   if (before === after && !renames.length) return;
   const now = Date.now();
   // own step: do not merge with the next typing (time lies outside the 120 ms)
-  undoStack.push({ files: new Map([[path, { before, after }]]), origin: 'rename', start: now, time: now - 1000, renames });
+  undoStack.push({ id: ++lastId, files: new Map([[path, { before, after }]]), origin: 'rename', start: now, time: now - 1000, renames });
   if (undoStack.length > 500) undoStack.shift();
   redoStack.length = 0;
   syncFlags();
@@ -281,7 +288,7 @@ function record(path: string, before: string | null, after: string | null, origi
     && last.files.size === 1 && last.files.has(path) && now - last.time < 900 && now - last.start < 5000;
   if (last && (now - last.time < 120 || typing)) add(last);
   else {
-    undoStack.push({ files: new Map([[path, { before, after }]]), origin, start: now, time: now });
+    undoStack.push({ id: ++lastId, files: new Map([[path, { before, after }]]), origin, start: now, time: now });
     if (undoStack.length > 500) undoStack.shift();
   }
   redoStack.length = 0;
@@ -290,7 +297,7 @@ function record(path: string, before: string | null, after: string | null, origi
 
 /** Runs several changes as one step. */
 export async function transact<T>(fn: () => Promise<T> | T): Promise<T> {
-  if (groupDepth++ === 0) group = { files: new Map(), origin: 'transact', start: Date.now(), time: Date.now() };
+  if (groupDepth++ === 0) group = { id: ++lastId, files: new Map(), origin: 'transact', start: Date.now(), time: Date.now() };
   try {
     return await fn();
   } finally {
