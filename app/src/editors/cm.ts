@@ -1,5 +1,5 @@
 // Basic CodeMirror setup for all text editors of the app.
-import { EditorView, keymap, highlightActiveLine, drawSelection, placeholder as ph } from '@codemirror/view';
+import { EditorView, keymap, type Command, type KeyBinding, highlightActiveLine, drawSelection, placeholder as ph } from '@codemirror/view';
 import { EditorState, Compartment, Prec, type Extension } from '@codemirror/state';
 import { acceptCompletion } from '@codemirror/autocomplete';
 import { watch } from 'vue';
@@ -7,9 +7,10 @@ import { vimSettings } from '../core/commands';
 import { vimExtension } from './vim';
 import { lineNumbersFor, type NumbersKind } from './lineNumbers';
 import { getSetting } from '../core/settings';
-import { defaultKeymap, indentWithTab } from '@codemirror/commands';
-import { syntaxHighlighting, HighlightStyle, indentOnInput, bracketMatching } from '@codemirror/language';
+import { defaultKeymap, indentWithTab, indentMore, indentLess } from '@codemirror/commands';
+import { syntaxHighlighting, syntaxTree, HighlightStyle, indentOnInput, bracketMatching } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
+import type { SyntaxNode } from '@lezer/common';
 import { html } from '@codemirror/lang-html';
 import { css } from '@codemirror/lang-css';
 import { javascript } from '@codemirror/lang-javascript';
@@ -116,6 +117,17 @@ export function setLineNumbersHidden(view: EditorView, hidden: boolean) {
   view.dispatch({ effects: numbers.reconfigure(numbersExt(view)) });
 }
 
+// Markdown: Tab indents only in lists and code blocks; elsewhere it returns false so the browser moves the focus.
+// Vim mode keeps indenting everywhere.
+const inListOrCode = (state: EditorState) => {
+  for (let n: SyntaxNode | null = syntaxTree(state).resolveInner(state.doc.lineAt(state.selection.main.head).to, -1); n; n = n.parent) {
+    if (n.name === 'ListItem' || n.name === 'FencedCode' || n.name === 'CodeBlock') return true;
+  }
+  return false;
+};
+const mdIndent = (cmd: Command): Command => (view) => (vimSettings.on || inListOrCode(view.state)) && cmd(view);
+export const markdownTab: KeyBinding = { key: 'Tab', run: mdIndent(indentMore), shift: mdIndent(indentLess) };
+
 /** A plain code editor; `set()` applies external changes without the cursor jumping. */
 export function codeEditor(o: CodeEditorOptions) {
   let silent = false;
@@ -133,9 +145,9 @@ export function codeEditor(o: CodeEditorOptions) {
         indentOnInput(),
         bracketMatching(),
         EditorView.lineWrapping,
-        // Tab accepts an open suggestion (like Enter, as in VS Code); without a suggestion list it indents
+        // Tab accepts an open suggestion (like Enter, as in VS Code); without a suggestion list see markdownTab / indentWithTab
         Prec.high(keymap.of([{ key: 'Tab', run: acceptCompletion }])),
-        keymap.of([...defaultKeymap, indentWithTab]),
+        keymap.of([...defaultKeymap, o.lang === 'md' ? markdownTab : indentWithTab]),
         syntaxHighlighting(highlight),
         baseTheme,
         langExt(o.lang),
