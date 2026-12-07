@@ -3,7 +3,7 @@ import { isTrusted } from '../core/trust';
 import { setTrusted } from '../core/trustPrefs';
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, subscribe, flushAll, brokenLinks, undo, redo, createFile } from '../core/store';
-import { nav, top, openFile, hashOf, pushViz, pushPlugin, popTo, pop, entryLabel, validateStack } from './nav';
+import { nav, top, openFile, hashOf, pushViz, pushPlugin, popTo, pop, entryLabel, entryFile, validateStack } from './nav';
 import { useCommands, runCommand, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, bindingsOf, shortcut } from '../core/commands';
 import { setRevealKey } from './treeContext';
 import JumpOverlay from './JumpOverlay.vue';
@@ -311,7 +311,7 @@ onMounted(async () => {
   await loadComponents();
   warmUp();   // build the search index in the background
   await loadTheme();
-  connectEvents();
+  connectEvents((p) => nav.stack.some((e) => entryFile(e) === p));
   installLinkWatch();
   ready.value = true;
   routeFromHash();

@@ -69,6 +69,7 @@ export const en = {
   storeSaveFailed: 'Saving failed: {path}: {message}',
   storeRenameFailed: 'Renaming failed: {message}',
   storeChangedOutside: '{path} was changed outside and reloaded.',
+  storeChangedOutsideOthers: { one: '{path} was changed outside and reloaded.', other: '{n} files were changed outside and reloaded.' },
   storeErrorStatus: 'Error {status}',
 } satisfies Messages;
 
@@ -138,5 +139,6 @@ export const de: Translation<typeof en> = {
   storeSaveFailed: 'Speichern fehlgeschlagen: {path}: {message}',
   storeRenameFailed: 'Umbenennen fehlgeschlagen: {message}',
   storeChangedOutside: '{path} wurde außerhalb geändert und neu geladen.',
+  storeChangedOutsideOthers: { one: '{path} wurde außerhalb geändert und neu geladen.', other: '{n} Dateien wurden außerhalb geändert und neu geladen.' },
   storeErrorStatus: 'Fehler {status}',
 };

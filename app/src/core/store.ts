@@ -374,8 +374,11 @@ export function onFsEvent(fn: FsListener): () => void {
   return () => fsListeners.delete(fn);
 }
 
-export function connectEvents() {
+/** `isOpen`: whether the file is shown right now; changes to other files are counted in one notice. */
+export function connectEvents(isOpen: (path: string) => boolean) {
   let listTimer = 0;
+  const others = new Set<string>();
+  let othersNotice = '';
   const onEvent = async ({ event, path, own }: { event: string; path: string; own: boolean }) => {
     for (const l of fsListeners) l(event, path, own);
     if (event === 'add' || event === 'unlink' || event === 'addDir' || event === 'unlinkDir') {
@@ -391,7 +394,12 @@ export function connectEvents() {
         for (const rr of ranges) if (rr.file === path) rr.valid = false;
         clearHistory();
         texts.set(path, fresh);
-        state.notice = t('content.storeChangedOutside', { path });
+        if (isOpen(path)) state.notice = t('content.storeChangedOutside', { path });
+        else {
+          if (state.notice !== othersNotice) others.clear();
+          others.add(path);
+          state.notice = othersNotice = t('content.storeChangedOutsideOthers', { n: others.size, path });
+        }
         notify(path, 'external');
       }
     }
