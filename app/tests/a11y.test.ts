@@ -272,8 +272,8 @@ try {
       await page.mouse.click(700, 500);
       await menu.waitFor({ state: 'detached' });
     });
-    await check('header bar at 1024px with the side panel open: page column at least 420px, nothing cut off, the rest in "…"', async () => {
-      await page.setViewportSize({ width: 1024, height: 800 });
+    await check('header bar at 1100px with the side panel open: page column at least 420px, nothing cut off, the rest in "…"', async () => {
+      await page.setViewportSize({ width: 1100, height: 800 });
       await page.keyboard.press('Control+Shift+F');
       await page.locator('.app.with-chat').waitFor();
       const bar = page.locator('main .crumbs');
@@ -291,6 +291,30 @@ try {
       await page.keyboard.press('Escape');
       await page.locator('.srp').getByRole('button', { name: 'Schließen (Esc)' }).click();
       await page.locator('.app.with-chat').waitFor({ state: 'detached' });
+      await page.setViewportSize({ width: 1400, height: 900 });
+    });
+    await check('below 1100px the side panel overlays the page: no sideways scrolling, bar stays whole, Esc closes it', async () => {
+      for (const width of [1024, 900]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.keyboard.press('Control+Shift+F');
+        const panel = page.locator('.srp');
+        await panel.waitFor();
+        const m = await page.evaluate(() => {
+          const main = document.querySelector('main')!.getBoundingClientRect();
+          const srp = document.querySelector('.srp')!.getBoundingClientRect();
+          const bar = document.querySelector('main .crumbs')!;
+          const cut = [...bar.querySelectorAll('button')].filter((b) => b.offsetWidth && b.getBoundingClientRect().right > bar.getBoundingClientRect().right + 1);
+          return { scroll: document.documentElement.scrollWidth, main: main.right, srp: srp.right, top: srp.top, bar: bar.getBoundingClientRect().bottom, cut: cut.length };
+        });
+        assert.ok(m.scroll <= width, `${width}px: window scrolls sideways (${m.scroll}px)`);
+        assert.equal(m.main, width, `${width}px: the page keeps the full width under the panel`);
+        assert.equal(m.srp, width, `${width}px: panel at the right edge`);
+        assert.ok(m.top >= m.bar - 1, `${width}px: panel leaves the header bar free`);
+        assert.equal(m.cut, 0, `${width}px: no bar button outside the bar`);
+        await page.keyboard.press('Escape');
+        await page.locator('.app.with-chat').waitFor({ state: 'detached' });
+        assert.ok(await page.evaluate(() => !!document.activeElement?.closest('main')), `${width}px: focus back on the page`);
+      }
       await page.setViewportSize({ width: 1400, height: 900 });
     });
     await check('line numbers: off by default, relative follow the cursor, hidden in read mode, absolute when on', async () => {

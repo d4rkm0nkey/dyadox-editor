@@ -442,6 +442,13 @@ onBeforeUnmount(() => {
 .which-head { color: var(--ui-muted); font-size: 12px; margin-bottom: 6px; }
 .which-row { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
 
+/* Medium windows (761–1099px, the threshold lives only here; the phone one is narrowQuery): no room for three columns,
+   so a side panel overlays the page from the right, below the header bar (46px), which stays usable. */
+@media (min-width: 761px) and (max-width: 1099px) {
+  .app.with-chat { grid-template-columns: 252px minmax(0, 1fr); }
+  .app > :is(.srp, .blp, .chat) { position: fixed; z-index: 40; top: 46px; bottom: 0; right: 0; width: 400px; box-shadow: var(--ui-shadow-3); }
+}
+
 /* Phones: one column. The sidebar is a drawer (hidden, so it takes no focus while closed), a side panel
    (chat, search and replace, broken links) takes the place of the page, the bar keeps only what fits. */
 .app.narrow, .app.narrow.with-chat { grid-template-columns: minmax(0, 1fr); }
