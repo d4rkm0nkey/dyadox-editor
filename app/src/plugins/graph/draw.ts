@@ -60,6 +60,8 @@ export function elkLayoutOptions(layout: GraphLayout | undefined, direction: 'DO
     'elk.separateConnectedComponents': 'false',
     'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
     'elk.layered.considerModelOrder.components': 'MODEL_ORDER',
+    'elk.layered.cycleBreaking.strategy': 'GREEDY_MODEL_ORDER',
+    'elk.layered.feedbackEdges': 'true',
     'elk.edgeRouting': 'ORTHOGONAL',
     'elk.edgeLabels.inline': 'false',
     'elk.layered.edgeLabels.sideSelection': 'SMART_DOWN',
@@ -231,11 +233,15 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   const nid = (id: string) => `n:${id}`;
   // Swimlanes: ELK arranges everything flat (without groups) along the flow, layoutLanes sets the lanes
   if (!lanesOn) for (const g of model.groups.values()) elkNodes.set(gid(g.id), { id: gid(g.id), children: [], layoutOptions: { 'elk.padding': '[top=34,left=16,bottom=16,right=16]' } });
-  if (!lanesOn) for (const g of model.groups.values()) {
-    const node = elkNodes.get(gid(g.id))!;
-    if (g.parent && elkNodes.has(gid(g.parent))) elkNodes.get(gid(g.parent))!.children!.push(node);
-    else rootChildren.push(node);
-  }
+  // ELK follows the order of the children (model order): a group takes the place of its first element,
+  // so the order matches the text
+  const placed = new Set<string>();
+  const attach = (node: ElkNode, group: string | undefined) => {
+    const parent = group === undefined ? undefined : elkNodes.get(gid(group));
+    if (!parent) { rootChildren.push(node); return; }
+    if (!placed.has(group!)) { placed.add(group!); attach(parent, model.groups.get(group!)!.parent); }
+    parent.children!.push(node);
+  };
   for (const n of model.nodes.values()) {
     const s = size.get(n.id)!;
     const node: ElkNode = { id: nid(n.id), width: s.w, height: s.h };
@@ -245,9 +251,9 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       // ELK keeps other boxes out of the label, but not lines passing by: they keep their distance from the box only
       node.layoutOptions = { 'elk.spacing.individual': `spacing.edgeNode:${Math.round((style.direction === 'RIGHT' ? loop.h : loop.w) + 10)}` };
     }
-    if (n.group && elkNodes.has(gid(n.group))) elkNodes.get(gid(n.group))!.children!.push(node);
-    else rootChildren.push(node);
+    attach(node, n.group);
   }
+  for (const g of model.groups.values()) if (!placed.has(g.id) && elkNodes.has(gid(g.id))) { placed.add(g.id); attach(elkNodes.get(gid(g.id))!, g.parent); }
   if (!lanesOn) for (const g of model.groups.values()) {
     const node = elkNodes.get(gid(g.id))!;
     if (!node.children!.length) { node.width = 160; node.height = 60; delete node.children; }
