@@ -4,7 +4,7 @@ import type { ELK as ElkApi } from 'elkjs';
 import type { GraphModel, GNode, GEdge } from './model';
 import { nodePart } from './model';
 import type { Positions } from '../../core/store';
-import { orthoRoute, bends, placeLabels, labelSize } from './route';
+import { orthoRoute, bends, segmentHits, placeLabels, labelSize, selfLoop, loopArea } from './route';
 import { layoutLanes, laneAt } from './lanes';
 import { splitStep } from './steps';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
@@ -211,7 +211,20 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   }
 
   // ELK layout (groups as compound nodes)
-  type ElkNode = { id: string; width?: number; height?: number; x?: number; y?: number; children?: ElkNode[]; layoutOptions?: Record<string, string>; labels?: { text: string; width: number; height: number }[] };
+  type ElkNode = { id: string; width?: number; height?: number; x?: number; y?: number; children?: ElkNode[]; layoutOptions?: Record<string, string>; labels?: { text: string; width: number; height: number; layoutOptions?: Record<string, string> }[] };
+  const labelText = (e: GEdge) => [e.label, ...e.tags.map((t) => `[${t}]`)].filter(Boolean).join(' ');
+  // Room for self-loops beside their box, reserved in the layout as an invisible label outside the box
+  const loopLabels = new Map<string, { w: number; h: number }[]>();
+  for (const e of model.edges) if (e.from === e.to && model.nodes.has(e.from)) {
+    const t = labelText(e);
+    loopLabels.set(e.from, [...loopLabels.get(e.from) ?? [], t ? labelSize(t) : { w: 0, h: 0 }]);
+  }
+  /** Reserved room of a box's self-loops at its current position. */
+  const loopsOf = (id: string): Rect[] => {
+    const r = rects.get(id), ls = loopLabels.get(id);
+    return r && ls ? [loopArea(r, style.direction, ls)] : [];
+  };
+  const loopAreas = () => [...loopLabels.keys()].flatMap(loopsOf);
   const elkNodes = new Map<string, ElkNode>();
   const rootChildren: ElkNode[] = [];
   const gid = (id: string) => `g:${id}`;
@@ -226,6 +239,12 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   for (const n of model.nodes.values()) {
     const s = size.get(n.id)!;
     const node: ElkNode = { id: nid(n.id), width: s.w, height: s.h };
+    const ls = loopLabels.get(n.id), loop = ls && loopArea({ x: 0, y: 0, ...s }, style.direction, ls);
+    if (loop) {
+      node.labels = [{ text: '', width: loop.w, height: loop.h, layoutOptions: { 'elk.nodeLabels.placement': style.direction === 'RIGHT' ? 'OUTSIDE V_TOP H_CENTER' : 'OUTSIDE V_CENTER H_RIGHT' } }];
+      // ELK keeps other boxes out of the label, but not lines passing by: they keep their distance from the box only
+      node.layoutOptions = { 'elk.spacing.individual': `spacing.edgeNode:${Math.round((style.direction === 'RIGHT' ? loop.h : loop.w) + 10)}` };
+    }
     if (n.group && elkNodes.has(gid(n.group))) elkNodes.get(gid(n.group))!.children!.push(node);
     else rootChildren.push(node);
   }
@@ -233,7 +252,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const node = elkNodes.get(gid(g.id))!;
     if (!node.children!.length) { node.width = 160; node.height = 60; delete node.children; }
   }
-  const labelText = (e: GEdge) => [e.label, ...e.tags.map((t) => `[${t}]`)].filter(Boolean).join(' ');
+  // Self-loops are drawn by selfLoop (ELK's own are tiny, and the radial layout fails on them)
   const elkEdges = model.edges
     .filter((e) => e.from !== e.to && model.nodes.has(e.from) && model.nodes.has(e.to))
     .map((e) => {
@@ -311,7 +330,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       const lane = laneRects.get(g.id);
       if (lane && !g.parent) { groupRects.set(g.id, { ...lane }); continue; }
       const inner: Rect[] = [];
-      for (const n of model.nodes.values()) if (n.group === g.id && rects.has(n.id)) inner.push(rects.get(n.id)!);
+      for (const n of model.nodes.values()) if (n.group === g.id && rects.has(n.id)) inner.push(rects.get(n.id)!, ...loopsOf(n.id));
       for (const sub of model.groups.values()) if (sub.parent === g.id && groupRects.has(sub.id)) inner.push(groupRects.get(sub.id)!);
       if (!inner.length) { groupRects.set(g.id, { x: PAD, y: PAD, w: 160, h: 60 }); continue; }
       const x1 = Math.min(...inner.map((r) => r.x)) - 16, y1 = Math.min(...inner.map((r) => r.y)) - 34;
@@ -324,7 +343,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   // The topmost or leftmost element (or the group around it) determines the margin: no empty space top/left,
   // even if everything was moved down/right by hand. Saved without this shift
   // (norm), so pinned and newly saved positions stay in the same coordinate system.
-  const all = [...rects.values(), ...groupRects.values()];
+  const all = [...rects.values(), ...groupRects.values(), ...loopAreas()];
   const normX = all.length ? PAD - Math.min(...all.map((r) => r.x)) : 0;
   const normY = all.length ? PAD - Math.min(...all.map((r) => r.y)) : 0;
   if (normX || normY) {
@@ -352,7 +371,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       const r = groupRects.get(id)!;
       Object.assign(el.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
     }
-    const everything = [...rects.values(), ...groupRects.values(),
+    const everything = [...rects.values(), ...groupRects.values(), ...loopAreas(),
       ...[...routes.values()].flatMap((r) => r.pts.map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 })))];
     const W = Math.max(...everything.map((r) => r.x + r.w), 100) + PAD;
     const H = Math.max(...everything.map((r) => r.y + r.h), 40) + PAD;
@@ -368,14 +387,21 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const pairCount = new Map<string, number>();
     type Route = { pts: P[]; label?: P };
     const items: { e: GEdge; a: Rect; b: Rect; k: number; rt: Route }[] = [];
+    const loops = loopAreas();
+    const crossesLoop = (pts: P[]) => pts.slice(0, -1).some((p, i) => loops.some((o) => segmentHits(p, pts[i + 1], o, 0)));
     for (const e of model.edges) {
       const a = rects.get(e.from), b = rects.get(e.to);
-      if (!a || !b || e.from === e.to) continue;
+      if (!a || !b) continue;
       const key = [e.from, e.to].sort().join('→');
       const k = pairCount.get(key) ?? 0;
       pairCount.set(key, k + 1);
+      if (e.from === e.to) {
+        const { w, h } = labelSize(labelText(e));
+        items.push({ e, a, b, k, rt: selfLoop(a, style.direction, k, w, h) });
+        continue;
+      }
       // ELK route only as long as no end was moved by hand. Otherwise – or when ELK makes detours
-      // (edges leaving groups) – a simple route around the other boxes.
+      // (edges leaving groups) or runs through the room of a self-loop – a simple route around the other boxes.
       // Radial (mind map): straight from center to center; the boxes lie on top and cover the end,
       // so the line also meets rounded shapes exactly at the border
       if (style.layout === 'radial') {
@@ -383,11 +409,11 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
         continue;
       }
       let rt: Route | undefined = manual.has(e.from) || manual.has(e.to) ? undefined : routes.get(e.line);
-      if (!rt || bends(rt.pts) > 0) {
-        const obstacles = [...rects].filter(([id]) => id !== e.from && id !== e.to).map(([, r]) => r);
+      if (!rt || bends(rt.pts) > 0 || crossesLoop(rt.pts)) {
+        const obstacles = [...[...rects].filter(([id]) => id !== e.from && id !== e.to).map(([, r]) => r), ...loops];
         const off = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 14;
         const simple = orthoRoute(a, b, obstacles, style.direction, off);
-        if (simple && (!rt || bends(simple) < bends(rt.pts))) rt = { pts: simple };
+        if (simple && (!rt || bends(simple) < bends(rt.pts) || crossesLoop(rt.pts))) rt = { pts: simple };
       }
       items.push({ e, a, b, k, rt: rt ? { pts: rt.pts.map((p) => ({ ...p })), label: rt.label && { ...rt.label } } : { pts: straight(a, b, k) } });
     }
@@ -396,7 +422,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const spots = placeLabels(labelled.map((it) => {
       const { w, h } = labelSize(labelText(it.e));
       // In mind maps the line ends lie under the boxes: only offer the free part in between
-      const pts = style.layout === 'radial' ? [{ x: clip(it.a, it.rt.pts[1].x, it.rt.pts[1].y)[0], y: clip(it.a, it.rt.pts[1].x, it.rt.pts[1].y)[1] }, { x: clip(it.b, it.rt.pts[0].x, it.rt.pts[0].y)[0], y: clip(it.b, it.rt.pts[0].x, it.rt.pts[0].y)[1] }] : it.rt.pts;
+      const pts = style.layout === 'radial' && it.a !== it.b ? [{ x: clip(it.a, it.rt.pts[1].x, it.rt.pts[1].y)[0], y: clip(it.a, it.rt.pts[1].x, it.rt.pts[1].y)[1] }, { x: clip(it.b, it.rt.pts[0].x, it.rt.pts[0].y)[0], y: clip(it.b, it.rt.pts[0].x, it.rt.pts[0].y)[1] }] : it.rt.pts;
       return { pts, w, h, preferred: it.rt.label };
     }), [...rects.values()]);
     labelled.forEach((it, i) => { it.rt.label = spots[i]; });
@@ -557,7 +583,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
         computeGroups();
         // Something sticks out at the top/left: shift the whole area and compensate the scroll position,
         // so nothing jumps and new room appears above/left
-        const all = [...rects.values(), ...groupRects.values()];
+        const all = [...rects.values(), ...groupRects.values(), ...loopAreas()];
         const gx = Math.max(0, PAD - Math.min(...all.map((r) => r.x)));
         const gy = Math.max(0, PAD - Math.min(...all.map((r) => r.y)));
         if (!lanesOn && (gx || gy)) {

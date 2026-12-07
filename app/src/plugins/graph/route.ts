@@ -106,6 +106,42 @@ export function orthoRoute(a: Rect, b: Rect, obstacles: Rect[], direction: 'DOWN
   return all[0].pts;
 }
 
+/**
+ * How far a self-loop reaches out of its box and how far apart its ends are; each further loop on the same
+ * box is LOOP_STEP larger in both.
+ */
+const LOOP = 32, LOOP_SPAN = 32, LOOP_STEP = 12;
+
+/**
+ * Connection from a box to itself (`k` = how many loops on this box came before): a loop on the side that
+ * the main direction leaves free, right when the diagram runs downwards, on top when it runs to the right.
+ * `label` is the preferred center for a label of size lw × lh, just outside the loop.
+ */
+export function selfLoop(r: Rect, direction: 'DOWN' | 'RIGHT', k: number, lw: number, lh: number): { pts: P[]; label: P } {
+  // Distance between both ends fixed, so the loop looks the same on small and large boxes
+  const d = LOOP + k * LOOP_STEP, half = (len: number) => Math.min(len / 2 - 4, (LOOP_SPAN + k * LOOP_STEP) / 2);
+  if (direction === 'RIGHT') {
+    const cx = r.x + r.w / 2, y = r.y - d;
+    return { pts: [{ x: cx - half(r.w), y: r.y }, { x: cx - half(r.w), y }, { x: cx + half(r.w), y }, { x: cx + half(r.w), y: r.y }], label: { x: cx, y: y - 4 - lh / 2 } };
+  }
+  const cy = r.y + r.h / 2, x = r.x + r.w + d;
+  return { pts: [{ x: r.x + r.w, y: cy - half(r.h) }, { x, y: cy - half(r.h) }, { x, y: cy + half(r.h) }, { x: r.x + r.w, y: cy + half(r.h) }], label: { x: x + 4 + lw / 2, y: cy } };
+}
+
+/**
+ * Room beside box r that its self-loops (their label sizes, w = 0 without label) need, where selfLoop
+ * draws them; the layout keeps it free of other boxes.
+ */
+export function loopArea(r: Rect, direction: 'DOWN' | 'RIGHT', labels: { w: number; h: number }[]): Rect {
+  const reach = LOOP + (labels.length - 1) * LOOP_STEP + 4, span = LOOP_SPAN + (labels.length - 1) * LOOP_STEP;
+  if (direction === 'RIGHT') {
+    const w = Math.max(span, ...labels.map((l) => l.w)), h = labels.reduce((s, l) => s + l.h, 0);
+    return { x: r.x + r.w / 2 - w / 2, y: r.y - reach - h, w, h: reach + h };
+  }
+  const w = Math.max(0, ...labels.map((l) => l.w)), h = Math.max(span, labels.reduce((s, l) => s + l.h, 0));
+  return { x: r.x + r.w, y: r.y + r.h / 2 - h / 2, w: reach + w, h };
+}
+
 /** Number of bends of a route. */
 export function bends(pts: P[]): number {
   return Math.max(0, pts.length - 2);

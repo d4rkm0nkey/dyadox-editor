@@ -188,6 +188,7 @@ Ein Übergang hat die Form `Von -> Nach: Ereignis [Bedingung] / Aktion`, jeder T
   Bezahlt -> Versendet: [verpackt] / Mail an Kunde
   Versendet -> Klärung [fehler]: Adresse falsch
   Versendet -> Zugestellt
+  Klärung -> Klärung: Rückfrage
   Klärung --> Storniert: nicht erreichbar
   Zugestellt -> Ende [ende]
   Storniert -> Ende

@@ -187,6 +187,7 @@ A transition has the form `From -> To: event [condition] / action`, every part i
   Paid -> Shipped: [packed] / mail to customer
   Shipped -> Clarification [error]: wrong address
   Shipped -> Delivered
+  Clarification -> Clarification: follow-up
   Clarification --> Cancelled: not reachable
   Delivered -> End [end]
   Cancelled -> End

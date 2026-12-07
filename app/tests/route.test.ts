@@ -68,3 +68,32 @@ console.log('route: ok', JSON.stringify(z));
   assert.deepEqual(labelSize('ok'), { w: 24.4, h: 19 });
   assert.equal(labelSize('x'.repeat(60)).h, 49);   // three lines
 }
+
+// Self-loops: the loop and its label stay inside the box and the room reserved beside it, so a neighbour
+// that the layout keeps out of that room is not crossed; a second loop on the same box reaches further out
+{
+  const { selfLoop, loopArea, labelSize } = await import('../src/plugins/graph/route');
+  const box: Rect = { x: 100, y: 100, w: 120, h: 48 };
+  const inside = (p: P, a: Rect) => p.x >= a.x - 0.01 && p.x <= a.x + a.w + 0.01 && p.y >= a.y - 0.01 && p.y <= a.y + a.h + 0.01;
+  for (const dir of ['DOWN', 'RIGHT'] as const) {
+    const labels = [labelSize('Notiz ergänzen'), { w: 0, h: 0 }];
+    const area = loopArea(box, dir, labels);
+    const all: Rect = { x: Math.min(box.x, area.x), y: Math.min(box.y, area.y), w: 0, h: 0 };
+    all.w = Math.max(box.x + box.w, area.x + area.w) - all.x;
+    all.h = Math.max(box.y + box.h, area.y + area.h) - all.y;
+    labels.forEach((l, k) => {
+      const loop = selfLoop(box, dir, k, l.w, l.h);
+      assert.equal(loop.pts.length, 4, dir);
+      assert.ok(loop.pts.every((p) => inside(p, all)), `${dir} loop ${k} inside the reserved room: ${JSON.stringify(loop.pts)}`);
+      // starts and ends on the border of the box, on the side the main direction leaves free
+      for (const p of [loop.pts[0], loop.pts[3]]) assert.equal(dir === 'DOWN' ? p.x : p.y, dir === 'DOWN' ? box.x + box.w : box.y);
+      if (l.w) for (const c of [[-1, -1], [1, 1]]) assert.ok(inside({ x: loop.label.x + c[0] * l.w / 2, y: loop.label.y + c[1] * l.h / 2 }, all), `${dir} label inside`);
+    });
+    const [l0, l1] = [selfLoop(box, dir, 0, 0, 0).pts[1], selfLoop(box, dir, 1, 0, 0).pts[1]];
+    assert.ok(dir === 'DOWN' ? l1.x > l0.x : l1.y < l0.y, `${dir} second loop further out`);
+    // a neighbour right next to the reserved room (DOWN: to the right, RIGHT: above) is not crossed
+    const next: Rect = dir === 'DOWN' ? { x: area.x + area.w + 1, y: box.y, w: 100, h: box.h } : { x: box.x, y: area.y - box.h - 1, w: box.w, h: box.h };
+    const pts = selfLoop(box, dir, 0, labels[0].w, labels[0].h).pts;
+    assert.ok(pts.slice(0, -1).every((p, i) => !segmentHits(p, pts[i + 1], next, 0)), `${dir} neighbour not crossed`);
+  }
+}
