@@ -23,7 +23,7 @@ Im Editor wählst du, wie du die Seite siehst (auch über die Befehlspalette, St
 
 Die Ansicht gilt nur für das Fenster, in dem du sie wechselst, und bleibt beim Neuladen erhalten. Andere Fenster und Projekte behalten ihre Ansicht. Mit welcher Ansicht neue Fenster starten, legst du in den Einstellungen unter „Standard-Ansicht“ fest.
 
-Die Seitenbreite (Lesbar, Breit, Voll) stellst du über die Befehlspalette ein: <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>P</kbd>, dann „Seitenbreite“.
+Die Seitenbreite (Lesbar, Breit, Voll) stellst du über die Befehlspalette ein: <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>P</kbd>, dann „Seitenbreite“. Standard ist „Lesbar“: Der Text steht in einer Spalte mit gut lesbarer Zeilenlänge, Tabellen und Diagramme dürfen breiter werden, so weit das Fenster Platz hat. Dieselbe Aufteilung hat die mit `dyadox build` gebaute Seite.
 
 ## Speichern
 

@@ -23,7 +23,7 @@ In the editor you choose how you see the page (also via the command palette, key
 
 The view applies only to the window in which you switch it and stays when you reload. Other windows and projects keep their view. Which view new windows start with is set in the settings under “Default view”.
 
-You set the page width (Readable, Wide, Full) via the command palette: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, then “page width”.
+You set the page width (Readable, Wide, Full) via the command palette: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, then “page width”. The default is “Readable”: the text stands in a column with a comfortable line length, while tables and diagrams may grow wider as far as the window has room. The site built with `dyadox build` uses the same layout.
 
 ## Saving
 

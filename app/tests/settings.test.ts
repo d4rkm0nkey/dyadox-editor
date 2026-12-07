@@ -63,6 +63,12 @@ setSetting('editor.mode', 'raw');
 assert.equal(getViewMode(), 'raw');
 resetSetting('editor.mode');
 
+// Page width: readable by default; a stored choice stays, resetting it removes it from the file
+assert.equal(SETTINGS['editor.pageWidth'].default, 'readable');
+resetSetting('editor.pageWidth');
+assert.equal(getSetting('editor.pageWidth'), 'readable');
+assert.ok(isDefault('editor.pageWidth'));
+
 // Wrong values are refused
 assert.throws(() => setSetting('ui.theme', 'blue' as never), /Unknown value "blue" for setting ui.theme/);
 assert.throws(() => setSetting('editor.toolbar', 'yes' as never), /expects true or false/);

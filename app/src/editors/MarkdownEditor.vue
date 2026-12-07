@@ -75,15 +75,14 @@ const MOVED_TO_MENU = ['md.diagram', 'app.print', 'app.shortcuts', 'app.settings
 const picker = ref(false);
 const headMenu = ref(false);
 type Width = 'readable' | 'wide' | 'full';
-const WIDTHS: Record<Width, string> = { readable: '760px', wide: '1120px', full: '100%' };
+// Page column (text plus 40px padding on each side) and, for readable, how far tables and diagrams may stick out
+const WIDTHS: Record<Width, { page: string; wide?: string }> = { readable: { page: '740px', wide: '1160px' }, wide: { page: '1120px' }, full: { page: '100%' } };
 const WIDTH_LABEL: Record<Width, string> = { readable: t('editor.widthReadable'), wide: t('editor.widthWide'), full: t('editor.widthFull') };
 const width = computed<Width>(() => getSetting('editor.pageWidth'));
 function setWidth(w: Width) {
   moreMenu.value = false;
   setSetting('editor.pageWidth', w);
 }
-/** Renderings break out sideways in the reading width, as far as there is room. */
-const bleed = computed(() => width.value === 'readable' ? 'clamp(0px, calc((100cqw - 760px) / 2 - 24px), 220px)' : '0px');
 const mode = new Compartment();
 const readonly = new Compartment();
 const readExt = () => viewMode.value === 'read' ? [EditorView.editable.of(false), EditorView.editorAttributes.of({ class: 'sd-read' }), readRole()] : [];
@@ -305,7 +304,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
       <CmdButton cmd="md.rule" class="tb" keep-focus><Icon name="minus" /></CmdButton>
       <CmdButton cmd="md.insertFile" class="tb" keep-focus><Icon name="paperclip" /></CmdButton>
     </div>
-    <div ref="host" class="host" :style="{ '--sd-page-width': WIDTHS[width], '--sd-bleed': bleed }" />
+    <div ref="host" class="host" :style="{ '--sd-page-width': WIDTHS[width].page, '--sd-wide-width': WIDTHS[width].wide }" />
     <DiagramPicker v-if="picker" :modes="['inline', 'file']" :hint="t('editor.pickerHint', { dir: pageDir(file) })" @choose="onPick" @close="picker = false; ed?.view.focus()" />
   </div>
 </template>

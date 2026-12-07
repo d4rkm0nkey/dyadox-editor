@@ -20,7 +20,9 @@ const chain = (n: number) => `<flow>\n  Chain:\n${Array.from({ length: n - 1 }, 
 const h = await startHarness(dist, path.resolve('fixtures/handbuch'));
 try {
   fs.writeFileSync(path.join(h.root, 'Wide.viz'), chain(24));
-  fs.writeFileSync(path.join(h.root, 'Wide.md'), `# Wide\n\n${chain(3)}\n\n${chain(10)}\n\n${chain(24)}\n\n![Embedded](Wide.viz)\n`);
+  // A wide table at the end: on narrow screens it scrolls in its own box, the page does not
+  const table = `| ${Array.from({ length: 12 }, (_, i) => `Column ${i + 1}`).join(' | ')} |\n|${'---|'.repeat(12)}\n| ${Array.from({ length: 12 }, () => 'Some cell text').join(' | ')} |`;
+  fs.writeFileSync(path.join(h.root, 'Wide.md'), `# Wide\n\n${chain(3)}\n\n${chain(10)}\n\n${chain(24)}\n\n![Embedded](Wide.viz)\n\n${table}\n`);
   const page = await h.open('#/Wide.md', { mode: 'read' });
   await page.waitForTimeout(1500);
   const blocks = page.locator('main .cm-lp-block');
@@ -58,6 +60,31 @@ try {
   await page.waitForTimeout(100);
   assert.ok(await blocks.nth(2).locator('.cm-lp-more').isHidden(), 'no fade at the right end');
   await blocks.nth(2).locator('.cm-lp-body').evaluate((b) => { b.scrollLeft = 0; });
+
+  // Readable width (the default): text column of 660px; wide diagrams stick out of it, narrow ones stay at its left edge
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(500);
+  const text = await page.locator('main .cm-line').first().evaluate((l) => {
+    const r = l.getBoundingClientRect(); const s = getComputedStyle(l);
+    return { left: r.left + parseFloat(s.paddingLeft), right: r.right - parseFloat(s.paddingRight) };
+  });
+  assert.equal(Math.round(text.right - text.left), 660, 'text column at 1440px');
+  const graphBox = (i: number) => blocks.nth(i).evaluate((b) => b.querySelector('sd-flow')!.shadowRoot!.querySelector('.sd-graph')!.getBoundingClientRect().toJSON() as DOMRect);
+  const [small, big] = [await graphBox(0), await graphBox(2)];
+  assert.ok(small.left >= text.left && small.left - text.left < 20 && small.right < text.right, `narrow diagram at the text edge (${small.left} at ${text.left})`);
+  assert.ok(big.left < text.left - 100 && big.right > text.right + 100, `wide diagram sticks out on both sides (${big.left}..${big.right} at ${text.left}..${text.right})`);
+  assert.ok((await measure(2)).col > text.right - text.left + 200, 'diagrams shrink to the wider area, not to the text column');
+  for (const width of [1024, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(500);
+    const over = await page.evaluate(() => {
+      const s = document.querySelector<HTMLElement>('main .cm-scroller')!;
+      return Math.max(s.scrollWidth - s.clientWidth, document.documentElement.scrollWidth - innerWidth);
+    });
+    assert.ok(over <= 0, `no sideways scrolling at ${width}px (${over}px)`);
+  }
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.waitForTimeout(500);
 
   // A click in the shrunk diagram hits the element under the pointer
   const flow = blocks.nth(2).locator('sd-flow');

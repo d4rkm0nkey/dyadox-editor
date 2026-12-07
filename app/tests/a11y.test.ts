@@ -256,10 +256,12 @@ try {
     await axe(h, 'settings dialog, de, dark (forced)', page);
     await check('settings: page width changes the open page right away', async () => {
       const w = () => page.locator('main .host').evaluate((el) => getComputedStyle(el).getPropertyValue('--sd-page-width').trim());
-      // Default is the full width (settings.ts)
+      // Default is the readable width (settings.ts, MarkdownEditor.vue)
+      assert.equal(await w(), '740px');
+      await dialog.getByRole('radio', { name: 'Voll' }).check();
       assert.equal(await w(), '100%');
       await dialog.getByRole('radio', { name: 'Lesbar' }).check();
-      assert.equal(await w(), '760px');
+      assert.equal(await w(), '740px');
     });
     await check('settings: Esc closes and returns the focus; the choice survives a reload', async () => {
       await page.keyboard.press('Escape');

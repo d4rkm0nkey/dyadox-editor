@@ -2,7 +2,7 @@
 import { api } from './base';
 import MarkdownIt from 'markdown-it';
 import { segment, findElements, readOpenTag, readElement, escapeAttr, findParts } from './scan';
-import { pluginFor, isPluginTag, onPluginRegistered, typeRestore, type PluginCtx } from './registry';
+import { pluginFor, isPluginTag, isWide, onPluginRegistered, typeRestore, type PluginCtx } from './registry';
 import { resolveLink, ext, dirname } from './paths';
 import { getText, getCached, subscribe, readLayout, ensureLayoutLoaded, layoutPath, writeLayout, replaceRange, hasFile, hasDir } from './store';
 import { headingSlug } from './linkCheck';
@@ -94,7 +94,7 @@ md.renderer.rules.image = (tokens, idx, _opts, env: { file: string; depth: numbe
   if (target && ext(target) === '.viz') {
     if (missing(target)) return missingVizHtml(target);
     const params = tok.attrGet('title') ?? '';
-    return `<sd-viz src="${escapeAttr(target)}" data-title="${escapeAttr(alt)}" data-params="${escapeAttr(params)}" data-sd-depth="${env.depth + 1}"${env.editable ? ' data-sd-editable="1"' : ''}></sd-viz>`;
+    return `<sd-viz src="${escapeAttr(target)}" data-title="${escapeAttr(alt)}" data-params="${escapeAttr(params)}" data-sd-depth="${env.depth + 1}" data-sd-wide${env.editable ? ' data-sd-editable="1"' : ''}></sd-viz>`;
   }
   // Image, PDF or attachment card, width from the title ("=400"); small inside a sentence (core/mediaRender.ts)
   const inline = tokens.some((x, i) => i !== idx && !(x.type === 'softbreak' || (x.type === 'text' && !x.content.trim())));
@@ -176,7 +176,7 @@ function pluginMarkup(text: string, start: number, innerStart: number, innerEnd:
   const abs = toAbs(ctx, start);
   const absInner = toAbs(ctx, innerStart);
   void outerEnd;
-  return `<${def.name}${attrs} data-sd-file="${escapeAttr(ctx.file)}" data-sd-start="${abs}" data-sd-inner="${absInner}" data-sd-depth="${ctx.depth}"${ctx.editable ? ' data-sd-editable="1"' : ''}><script type="text/x-sd">${raw.replace(/<\/script/gi, '<\\/script')}</script></${def.name}>`;
+  return `<${def.name}${attrs} data-sd-file="${escapeAttr(ctx.file)}" data-sd-start="${abs}" data-sd-inner="${absInner}" data-sd-depth="${ctx.depth}"${isWide(def) ? ' data-sd-wide' : ''}${ctx.editable ? ' data-sd-editable="1"' : ''}><script type="text/x-sd">${raw.replace(/<\/script/gi, '<\\/script')}</script></${def.name}>`;
 }
 
 function toAbs(ctx: RenderCtx, p: number): number {

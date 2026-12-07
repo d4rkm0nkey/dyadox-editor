@@ -41,7 +41,7 @@
 
   --doc-font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --doc-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --doc-font-size: 15px;
+  --doc-font-size: 16px;
 
   --doc-radius: 12px;
   --doc-node-radius: 10px;

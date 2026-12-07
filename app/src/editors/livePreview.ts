@@ -264,6 +264,7 @@ class BlockWidget extends WidgetType {
       btnEdit.onclick = (e) => { e.preventDefault(); openViz(this.vizPath!); };
       const v = document.createElement('sd-viz');
       v.setAttribute('src', this.vizPath!);
+      v.dataset.sdWide = '';
       const params = /"([^"]*)"\s*\)\s*$/.exec(this.text)?.[1];
       if (params) v.dataset.params = params;
       body.appendChild(v);
@@ -605,6 +606,10 @@ function blockField(file: string) {
 // ---------------------------------------------------------------------------------------------
 
 export const livePreviewTheme = EditorView.theme({
+  // How far tables and wide renderings may stick out of the text column on each side: up to --sd-wide-width,
+  // as far as the pane has room (100cqw: the editor's .host). --sd-bleed is registered as a length (app.css),
+  // so it is resolved here and not again inside .cm-lp-body, which is a container of its own.
+  '&': { '--sd-bleed': 'clamp(0px, calc((100cqw - var(--sd-page-width)) / 2 - 24px), calc((var(--sd-wide-width, var(--sd-page-width)) - var(--sd-page-width)) / 2))' },
   '.cm-content': { fontFamily: 'var(--doc-font)', fontSize: 'var(--doc-font-size)', lineHeight: '1.7', padding: '40px 0 40vh', maxWidth: 'var(--sd-page-width, 760px)', margin: '0 auto' },
   // With line numbers (lineNumbers.ts) numbers and text are centered together, the numbers right next to the text
   '&.sd-numbers .cm-gutters': { marginLeft: 'auto', paddingRight: '14px' },
@@ -636,12 +641,16 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-quote': { borderLeft: '2px solid var(--doc-border)', color: 'var(--doc-muted)', paddingLeft: '52px !important' },
   '.cm-lp-codeblock': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em', background: 'var(--doc-surface)' },
   '.cm-lp-table': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em' },
-  '.cm-lp-tablewrap': { whiteSpace: 'normal', margin: '0 40px', cursor: 'text', fontFamily: 'var(--doc-font)', overflowX: 'auto' },
+  // contain: a wide table scrolls here instead of widening the page on narrow screens
+  '.cm-lp-tablewrap': { whiteSpace: 'normal', margin: '0 calc(40px - var(--sd-bleed))', cursor: 'text', fontFamily: 'var(--doc-font)', overflowX: 'auto', contain: 'inline-size' },
   '.cm-lp-hr': { borderBottom: '1px solid var(--doc-border)', color: 'transparent' },
-  // Renderings may break out sideways in the reading width (--sd-bleed is set by the editor)
   // Space above/below lies in the wrapper (blockSpace.ts), not as margin
-  '.cm-lp-block': { whiteSpace: 'normal', margin: '0 calc(40px - var(--sd-bleed, 0px))', border: '1px solid transparent', borderRadius: '14px',
+  '.cm-lp-block': { whiteSpace: 'normal', margin: '0 40px', border: '1px solid transparent', borderRadius: '14px',
     padding: '12px 14px', position: 'relative', fontFamily: 'var(--doc-font)', transition: 'border-color var(--ui-fast), box-shadow var(--ui-fast)' },
+  // Tables and wide renderings: the wrapper takes the bleed; the content is at least as wide as the text column and
+  // centered, so a narrow one stays at the text edge and a wider one sticks out evenly on both sides
+  '.cm-lp-block:has(> .cm-lp-body > [data-sd-wide])': { margin: '0 calc(40px - var(--sd-bleed))' },
+  '.cm-lp-body > [data-sd-wide], .cm-lp-tablewrap > div': { width: 'fit-content', minWidth: 'calc(100% - 2 * var(--sd-bleed))', maxWidth: '100%', marginInline: 'auto' },
   '.cm-lp-block:hover': { borderColor: 'var(--ui-border-strong)' },
   '.cm-lp-bar': { position: 'absolute', top: '-17px', right: '12px', zIndex: '40', display: 'flex', gap: '2px', alignItems: 'center', fontSize: '12.5px',
     color: 'var(--ui-muted)', opacity: '0', transform: 'translateY(2px)', transition: 'opacity var(--ui-fast), transform var(--ui-fast)',
