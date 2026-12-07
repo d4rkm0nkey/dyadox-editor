@@ -29,7 +29,7 @@ Braucht eine Seite mehr Platz, z. B. für ein großes Board, stellst du ihre Bre
 
 ## Speichern
 
-Du musst nichts tun. Dyadox speichert nach einer kurzen Pause selbst. <kbd>Strg</kbd>+<kbd>S</kbd> speichert sofort. Ändert jemand die Datei außerhalb (Git, VS Code), lädt Dyadox sie neu.
+Du musst nichts tun. Dyadox speichert nach einer kurzen Pause selbst. <kbd>Strg</kbd>+<kbd>S</kbd> speichert sofort. Ändert jemand die Datei außerhalb (Git, VS Code), lädt Dyadox sie neu. Löscht jemand die offene Seite außerhalb, zeigt Dyadox einen Hinweis. Du kannst sie dann mit deinem letzten Text wieder anlegen.
 
 ## Rückgängig
 

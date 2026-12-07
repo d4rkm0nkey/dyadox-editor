@@ -2,7 +2,7 @@
 import { isTrusted } from '../core/trust';
 import { setTrusted } from '../core/trustPrefs';
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
-import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, subscribe, flushAll, brokenLinks, undo, redo, createFile } from '../core/store';
+import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, getCached, subscribe, flushAll, brokenLinks, undo, redo, createFile } from '../core/store';
 import { nav, top, openFile, hashOf, pushViz, pushPlugin, popTo, pop, entryLabel, entryFile, validateStack } from './nav';
 import { useCommands, runCommand, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, bindingsOf, shortcut } from '../core/commands';
 import { setRevealKey } from './treeContext';
@@ -151,22 +151,23 @@ function onOpen(e: Event) {
   else openFile(req.file);
 }
 
-/** Address of a file that does not exist: shown instead of the editor, the address stays so it can be corrected. */
-const missing = ref('');
-const missingSimilar = computed(() => (missing.value ? suggestTargets(missing.value, state.files.filter((f) => f.type === 'file').map((f) => f.path)).slice(0, 3) : []));
+/** Address of a file that does not exist (nav.missing): shown instead of the editor, the address stays so it can be corrected. */
+const missingSimilar = computed(() => (nav.missing ? suggestTargets(nav.missing.file, state.files.filter((f) => f.type === 'file').map((f) => f.path)).slice(0, 3) : []));
 
 function routeFromHash() {
   const p = decodeURI(location.hash.replace(/^#\/?/, ''));
-  missing.value = '';
+  nav.missing = null;
   if (p && hasFile(p)) openFile(p);
-  else if (p) { popTo(-1); missing.value = p; }
+  else if (p) { popTo(-1); nav.missing = { file: p, deleted: false }; }
   else if (hasFile(START_FILE)) openFile(START_FILE);
 }
+/** Deleted outside: create it again with the last text the editor had (the watch below opens it). */
 async function createMissing() {
-  const p = missing.value;
-  await createFile(p, `# ${stem(p)}\n\n`);
-  await openFile(p);
+  const { file, deleted } = nav.missing!;
+  await createFile(file, (deleted && getCached(file)) || `# ${stem(file)}\n\n`);
 }
+// The missing file exists (again): created here or from outside (git checkout back and forth)
+watch(() => nav.missing && hasFile(nav.missing.file), (back) => { if (back) openFile(nav.missing!.file); });
 
 // Links in rendered content (also in shadow DOM)
 function onClick(e: MouseEvent) {
@@ -395,15 +396,16 @@ onBeforeUnmount(() => {
         <PluginWorkshop v-else-if="editorKind === 'workshop'" :key="current.id" :entry="current" />
         <FileView v-else :key="current.id" :entry="current" />
       </div>
-      <div v-else-if="missing" class="empty">
+      <div v-else-if="nav.missing" class="empty">
         <Icon name="warn" :size="28" />
         <h2>{{ t('ui.notFoundTitle') }}</h2>
-        <p>{{ t('ui.notFoundText', { path: missing }) }}</p>
+        <p>{{ t('ui.notFoundText', { path: nav.missing.file }) }}</p>
+        <p v-if="nav.missing.deleted">{{ t('ui.notFoundDeleted') }}</p>
         <p v-if="missingSimilar.length">{{ t('ui.notFoundSimilar') }}
           <template v-for="(f, i) in missingSimilar" :key="f">{{ i ? ' · ' : '' }}<a :href="hashOf(f)" :title="f">{{ pageTitle(f) }}</a></template>
         </p>
         <p class="actions">
-          <button v-if="ext(missing) === '.md'" class="btn primary" @click="createMissing">{{ t('tools.linkCreatePage') }}</button>
+          <button v-if="nav.missing.deleted || ext(nav.missing.file) === '.md'" class="btn primary" @click="createMissing">{{ nav.missing.deleted ? t('ui.notFoundRestore') : t('tools.linkCreatePage') }}</button>
           <a v-if="hasFile(START_FILE)" :href="hashOf(START_FILE)">{{ t('ui.crumbHome') }}</a>
         </p>
       </div>

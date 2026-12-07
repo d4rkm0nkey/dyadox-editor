@@ -29,7 +29,7 @@ If a page needs more room, e.g. for a large board, you set its width in the â€œâ
 
 ## Saving
 
-You don't have to do anything. Dyadox saves by itself after a short pause. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves immediately. If someone changes the file outside (Git, VS Code), Dyadox reloads it.
+You don't have to do anything. Dyadox saves by itself after a short pause. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves immediately. If someone changes the file outside (Git, VS Code), Dyadox reloads it. If someone deletes the open page outside, Dyadox shows a notice. You can then create it again with your last text.
 
 ## Undo
 

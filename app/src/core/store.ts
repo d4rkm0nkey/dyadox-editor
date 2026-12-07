@@ -50,6 +50,8 @@ const listeners = new Map<string, Set<Listener>>();
 const anyListeners = new Set<(file: string) => void>();
 const ranges = new Set<RangeRef>();
 const saveTimers = new Map<string, number>();
+/** Files deleted outside the app: saving does not write them again until they come back or are created anew (createFile). */
+const deletedOutside = new Set<string>();
 
 export const TEXT_EXT = new Set(['.md', '.viz', '.css', '.json', '.txt', '.html', '.js']);
 
@@ -172,7 +174,7 @@ export async function saveNow(path: string) {
   clearTimeout(saveTimers.get(path));
   saveTimers.delete(path);
   const body = texts.get(path);
-  if (body === undefined) return;
+  if (body === undefined || deletedOutside.has(path)) return;
   state.saving++;
   try {
     const r = await fetch(api(`/api/file?path=${encodeURIComponent(path)}`), { method: 'PUT', body });
@@ -190,6 +192,7 @@ export async function flushAll() {
 }
 
 export async function createFile(path: string, text: string) {
+  deletedOutside.delete(path);
   record(path, null, text, 'create');
   texts.set(path, text);
   await saveNow(path);
@@ -388,6 +391,8 @@ export function connectEvents(isOpen: (path: string) => boolean) {
   let othersNotice = '';
   const onEvent = async ({ event, path, own }: { event: string; path: string; own: boolean }) => {
     for (const l of fsListeners) l(event, path, own);
+    if (event === 'unlink' && !own) deletedOutside.add(path);
+    else deletedOutside.delete(path);
     if (event === 'add' || event === 'unlink' || event === 'addDir' || event === 'unlinkDir') {
       clearTimeout(listTimer);
       listTimer = window.setTimeout(loadFiles, 150);

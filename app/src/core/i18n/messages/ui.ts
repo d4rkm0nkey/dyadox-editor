@@ -39,6 +39,8 @@ export const en = {
   notFoundTitle: 'This page does not exist',
   notFoundText: 'There is no file {path} in this documentation.',
   notFoundSimilar: 'Similar pages:',
+  notFoundDeleted: 'It was deleted outside Dyadox. You can create it again with your last text.',
+  notFoundRestore: 'Create again',
   toastNoThanks: 'No, thanks',
   whichContinue: '… continue with',
   // Kbd.vue, DiffView.vue, HintBar.vue
@@ -352,6 +354,8 @@ export const de: Translation<typeof en> = {
   notFoundTitle: 'Diese Seite gibt es nicht',
   notFoundText: 'Die Datei {path} gibt es in dieser Doku nicht.',
   notFoundSimilar: 'Ähnliche Seiten:',
+  notFoundDeleted: 'Sie wurde außerhalb von Dyadox gelöscht. Du kannst sie mit deinem letzten Text wieder anlegen.',
+  notFoundRestore: 'Wieder anlegen',
   toastNoThanks: 'Nein, danke',
   whichContinue: '… weiter mit',
   // Kbd.vue, DiffView.vue, HintBar.vue
