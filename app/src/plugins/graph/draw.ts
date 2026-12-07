@@ -4,7 +4,7 @@ import type { ELK as ElkApi, ElkNode as ElkGraph, ElkExtendedEdge } from 'elkjs'
 import type { GraphModel, GNode, GEdge } from './model';
 import { nodePart } from './model';
 import type { Positions } from '../../core/store';
-import { orthoRoute, segmentHits, placeLabels, labelSize, selfLoop, loopArea, isBackEdge, separateRoutes, layerRoutes, type Crossing } from './route';
+import { orthoRoute, segmentHits, placeLabels, labelSize, selfLoop, loopArea, isBackEdge, separateRoutes, layerRoutes, LABEL_FONT, type Crossing, type Measure } from './route';
 import { layoutLanes, laneAt } from './lanes';
 import { splitStep } from './steps';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
@@ -176,6 +176,22 @@ function scrollParent(el: Element): HTMLElement | null {
   return null;
 }
 
+let canvas: CanvasRenderingContext2D | null | undefined;
+const widths = new Map<string, number>();
+/** Text width in a CSS font, measured on a canvas and cached per font and text; undefined without a canvas. */
+function measureIn(font: string): Measure | undefined {
+  canvas ??= document.createElement('canvas').getContext('2d');
+  const ctx = canvas;
+  return ctx ? (s) => {
+    const key = `${font}\n${s}`;
+    let w = widths.get(key);
+    if (w === undefined) { ctx.font = font; widths.set(key, w = ctx.measureText(s).width); }
+    return w;
+  } : undefined;
+}
+
+type LabelLayout = ReturnType<typeof labelSize>;
+
 function childrenWith(container: ParentNode, cls: string): Element[] {
   return Array.from(container.children).filter((c) => c.classList.contains(cls));
 }
@@ -247,8 +263,24 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     groupEls.set(g.id, el);
   }
 
-  // measure sizes (wait for images in parts)
-  await Promise.all(Array.from(nodeLayer.querySelectorAll('img')).map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; }))));
+  // measure sizes (wait for images in parts and for the font of the labels: measured on a canvas, which does not load it)
+  const labelText = (e: GEdge) => [e.label, ...e.tags.map((t) => `[${t}]`)].filter(Boolean).join(' ');
+  const family = getComputedStyle(wrap).fontFamily, textFont = `${LABEL_FONT}px ${family}`, stepFont = `600 ${textFont}`;
+  await Promise.all([...Array.from(nodeLayer.querySelectorAll('img')).map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; }))),
+    ...[textFont, stepFont].map((f) => document.fonts?.load(f, model.edges.map(labelText).join('')).catch(() => null))]);
+  const measure = measureIn(textFont), measureStep = measureIn(stepFont);
+  const layouts = new Map<string, LabelLayout>();
+  /** Lines and size of an edge's label (circle of a step number: at least 20 px, 5 px gap to the text). */
+  const labelOf = (e: GEdge): LabelLayout => {
+    const t = labelText(e);
+    let l = layouts.get(t);
+    if (!l) {
+      const s = style.numbered ? splitStep(t) : { text: t };
+      const lead = s.step ? Math.max(20, (measureStep?.(s.step) ?? 0) + 10) + (s.text ? 5 : 0) : 0;
+      layouts.set(t, l = labelSize(s.text, measure, lead));
+    }
+    return l;
+  };
   const size = new Map<string, { w: number; h: number }>();
   // Measure exactly (getBoundingClientRect has decimals; offsetWidth also rounds down, then the last
   // character wraps). A scaled ancestor (fullscreen zoom) is factored out via the measuring area.
@@ -265,12 +297,10 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
 
   // ELK layout (groups as compound nodes)
   type ElkNode = { id: string; width?: number; height?: number; x?: number; y?: number; children?: ElkNode[]; layoutOptions?: Record<string, string>; labels?: { text: string; width: number; height: number; layoutOptions?: Record<string, string> }[] };
-  const labelText = (e: GEdge) => [e.label, ...e.tags.map((t) => `[${t}]`)].filter(Boolean).join(' ');
   // Room for self-loops beside their box, reserved in the layout as an invisible label outside the box
   const loopLabels = new Map<string, { w: number; h: number }[]>();
   for (const e of model.edges) if (e.from === e.to && model.nodes.has(e.from)) {
-    const t = labelText(e);
-    loopLabels.set(e.from, [...loopLabels.get(e.from) ?? [], t ? labelSize(t) : { w: 0, h: 0 }]);
+    loopLabels.set(e.from, [...loopLabels.get(e.from) ?? [], labelText(e) ? labelOf(e) : { w: 0, h: 0 }]);
   }
   /** Reserved room of a box's self-loops at its current position. */
   const loopsOf = (id: string): Rect[] => {
@@ -316,7 +346,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   const elkEdges = model.edges
     .filter((e) => e.from !== e.to && model.nodes.has(e.from) && model.nodes.has(e.to))
     .map((e) => {
-      const t = labelText(e), { w, h } = labelSize(t);
+      const t = labelText(e), { w, h } = labelOf(e);
       return { id: `e${e.line}`, sources: [nid(e.from)], targets: [nid(e.to)], labels: t ? [{ text: t, width: w, height: h, layoutOptions: { 'elk.edgeLabels.inline': 'true' } }] : [] };
     });
   // Wrapping into rows: only flat left-to-right flows. Top to bottom it would put columns side by side (wider),
@@ -402,26 +432,30 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     }
   };
   computeGroups();
-  /** Everything that takes room: boxes, groups, self-loops and the ELK routes still in use (they may run around the outside). */
-  const occupied = (): Rect[] => [...rects.values(), ...groupRects.values(), ...loopAreas(),
+  /** Lines and labels as last drawn (labels are placed while drawing). */
+  let drawn: Rect[] = [];
+  /** Everything that takes room: boxes, groups, self-loops, the ELK routes still in use (they may run around the outside), lines and labels as drawn. */
+  const occupied = (): Rect[] => [...rects.values(), ...groupRects.values(), ...loopAreas(), ...drawn,
     ...model.edges.filter((e) => !manual.has(e.from) && !manual.has(e.to))
       .flatMap((e) => routes.get(e.line) ?? []).map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 }))];
 
   // The topmost or leftmost element (or the group around it) determines the margin: no empty space top/left,
   // even if everything was moved down/right by hand. Saved without this shift
   // (norm), so pinned and newly saved positions stay in the same coordinate system.
-  const all = occupied();
-  const normX = all.length ? PAD - Math.min(...all.map((r) => r.x)) : 0;
-  const normY = all.length ? PAD - Math.min(...all.map((r) => r.y)) : 0;
-  if (normX || normY) {
-    for (const r of rects.values()) { r.x += normX; r.y += normY; }
-    for (const r of laneRects.values()) { r.x += normX; r.y += normY; }
-    for (const p of [...routes.values()].flat()) { p.x += normX; p.y += normY; }
+  let normX = 0, normY = 0;
+  const normalize = () => {
+    const all = occupied();
+    const dx = all.length ? PAD - Math.min(...all.map((r) => r.x)) : 0;
+    const dy = all.length ? PAD - Math.min(...all.map((r) => r.y)) : 0;
+    if (!dx && !dy) return false;
+    for (const r of rects.values()) { r.x += dx; r.y += dy; }
+    for (const r of laneRects.values()) { r.x += dx; r.y += dy; }
+    for (const p of [...routes.values()].flat()) { p.x += dx; p.y += dy; }
+    normX += dx; normY += dy;
     computeGroups();
-  }
-  // For editors that compute positions from the display themselves (Alt+arrow in the graph editor)
-  wrap.dataset.normX = String(normX);
-  wrap.dataset.normY = String(normY);
+    return true;
+  };
+  normalize();
   /** Displayed position → saved position. */
   const stored = (x: number, y: number) => ({ x: Math.round(x - normX), y: Math.round(y - normY) });
 
@@ -435,7 +469,8 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       const r = groupRects.get(id)!;
       Object.assign(el.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
     }
-    const everything = [...rects.values(), ...groupRects.values(), ...loopAreas(), ...drawEdges()];
+    drawn = drawEdges();
+    const everything = [...rects.values(), ...groupRects.values(), ...loopAreas(), ...drawn];
     const W = Math.max(...everything.map((r) => r.x + r.w), 100) + PAD;
     const H = Math.max(...everything.map((r) => r.y + r.h), 40) + PAD;
     wrap.style.width = `${W}px`;
@@ -460,7 +495,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       const k = pairCount.get(key) ?? 0;
       pairCount.set(key, k + 1);
       if (e.from === e.to) {
-        const { w, h } = labelSize(labelText(e));
+        const { w, h } = labelOf(e);
         items.push({ e, a, b, k, rt: selfLoop(a, style.direction, k, w, h) });
         continue;
       }
@@ -487,7 +522,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     // Place labels together: on their own line, not on boxes, not on top of each other. A self-loop's label stays beside its arc.
     const labelled = items.filter((it) => labelText(it.e));
     const onLine = labelled.filter((it) => it.e.from !== it.e.to);
-    const labelBox = (it: typeof items[number]) => { const { w, h } = labelSize(labelText(it.e)), c = it.rt.label!; return { x: c.x - w / 2, y: c.y - h / 2, w, h }; };
+    const labelBox = (it: typeof items[number]) => { const { w, h } = labelOf(it.e), c = it.rt.label!; return { x: c.x - w / 2, y: c.y - h / 2, w, h }; };
     // Group titles as drawn (lanes: the whole title column or row), measured relative to their group
     const titles = [...groupEls].map(([id, el]): Rect => {
       const r = groupRects.get(id)!, g = el.getBoundingClientRect(), t = el.firstElementChild!.getBoundingClientRect(), z = g.width / r.w || 1;
@@ -495,7 +530,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     });
     const outlines = [...groupRects.values()].map((r) => [{ x: r.x, y: r.y }, { x: r.x + r.w, y: r.y }, { x: r.x + r.w, y: r.y + r.h }, { x: r.x, y: r.y + r.h }, { x: r.x, y: r.y }]);
     const spots = placeLabels(onLine.map((it) => {
-      const { w, h } = labelSize(labelText(it.e));
+      const { w, h } = labelOf(it.e);
       // In mind maps the line ends lie under the boxes: only offer the free part in between
       const pts = style.layout === 'radial' && it.a !== it.b ? [{ x: clip(it.a, it.rt.pts[1].x, it.rt.pts[1].y)[0], y: clip(it.a, it.rt.pts[1].x, it.rt.pts[1].y)[1] }, { x: clip(it.b, it.rt.pts[0].x, it.rt.pts[0].y)[0], y: clip(it.b, it.rt.pts[0].x, it.rt.pts[0].y)[1] }] : it.rt.pts;
       return { pts, w, h, line: items.indexOf(it) };
@@ -503,7 +538,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     onLine.forEach((it, i) => { it.rt.label = spots[i]; });
     // Shorter lines on top; where one crosses a line below it, a halo in the background colour cuts a gap into that line
     const { order, over } = layerRoutes(items.map((it) => it.rt.pts));
-    for (const n of order) { const it = items[n]; drawEdge(svg, it.e, it.a, it.b, it.k, style, opts.interaction, it.rt, it.back ? BACK_RADIUS : undefined, over[n]); }
+    for (const n of order) { const it = items[n]; drawEdge(svg, it.e, it.a, it.b, it.k, style, opts.interaction, it.rt, it.back ? BACK_RADIUS : undefined, over[n], labelOf(it.e)); }
     // Put labels above all lines, so no other connection strikes through them
     for (const fo of [...svg.querySelectorAll('foreignObject')]) svg.appendChild(fo);
     // Room the lines and labels take
@@ -512,6 +547,11 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   };
 
   place();
+  // Labels are placed while drawing: one wider than the room beside its line (left of a line at the left edge) moves everything again
+  if (normalize()) place();
+  // For editors that compute positions from the display themselves (Alt+arrow in the graph editor)
+  wrap.dataset.normX = String(normX);
+  wrap.dataset.normY = String(normY);
   describeGraph(wrap, [groupLayer, svg, nodeLayer], model, nodeEls, opts.label);
   wrap.style.visibility = '';
   wrap.style.position = 'relative';
@@ -799,7 +839,7 @@ function straight(a: Rect, b: Rect, k: number): { x: number; y: number }[] {
   return [{ x: x1 + nx * off, y: y1 + ny * off }, { x: x2 + nx * off, y: y2 + ny * off }];
 }
 
-function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, style: GraphStyle, it?: Interaction, route?: { pts: { x: number; y: number }[]; label?: { x: number; y: number } }, radius?: number, halo: Crossing[] = []) {
+function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, style: GraphStyle, it?: Interaction, route?: { pts: { x: number; y: number }[]; label?: { x: number; y: number } }, radius?: number, halo: Crossing[] = [], lab?: LabelLayout) {
   const st = style.edge(e.arrow);
   const ac = [a.x + a.w / 2, a.y + a.h / 2], bc = [b.x + b.w / 2, b.y + b.h / 2];
   // Offset several edges between the same nodes sideways
@@ -837,13 +877,13 @@ function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, sty
     g.insertBefore(h, p);
   }
   const label = [e.label, ...e.tags.map((t) => `[${t}]`)].filter(Boolean).join(' ');
-  if (label) {
-    const mx = lx, my = ly;
+  if (label && lab) {
+    // A margin around the label's size, so a slightly different rendering is not clipped
     const fo = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
-    fo.setAttribute('x', String(mx - 90));
-    fo.setAttribute('y', String(my - 30));
-    fo.setAttribute('width', '180');
-    fo.setAttribute('height', '60');
+    fo.setAttribute('x', String(lx - lab.w / 2 - 10));
+    fo.setAttribute('y', String(ly - lab.h / 2 - 10));
+    fo.setAttribute('width', String(lab.w + 20));
+    fo.setAttribute('height', String(lab.h + 20));
     fo.setAttribute('data-line', String(e.line));
     fo.setAttribute('data-from', e.from);
     fo.setAttribute('data-to', e.to);
@@ -858,8 +898,8 @@ function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, sty
       num.className = 'sd-step';
       num.textContent = step.step;
       span.append(num);
-      if (step.text) span.append(document.createTextNode(step.text));
-    } else span.textContent = label;
+      if (step.text) span.append(document.createTextNode(lab.lines.join('\n')));
+    } else span.textContent = lab.lines.join('\n');
     div.appendChild(span);
     fo.appendChild(div);
     g.appendChild(fo);
@@ -979,9 +1019,9 @@ export const GRAPH_CSS = `
 .sd-mk-fill { fill: var(--doc-muted); }
 .sd-mk-open { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: 1.2; }
 .sd-mk-line { fill: none; stroke: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-bg)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.sd-edge-label-wrap { width: 180px; height: 60px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.sd-edge-label { background: var(--doc-bg); color: var(--doc-muted); font: 11.5px/1.3 var(--doc-font);
-  padding: 2px 4px; border-radius: 5px; text-align: center; max-width: 170px; }
+.sd-edge-label-wrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.sd-edge-label { background: var(--doc-bg); color: var(--doc-muted); font: ${LABEL_FONT}px/1.3 var(--doc-font);
+  padding: 2px 4px; border-radius: 5px; text-align: center; white-space: pre; }
 .sd-edge-label-step { display: inline-flex; align-items: center; gap: 5px; color: var(--doc-text); }
 .sd-step { flex: none; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px;
   background: var(--doc-primary); color: var(--doc-bg); font: 600 11.5px/20px var(--doc-font); text-align: center; }

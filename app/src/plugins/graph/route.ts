@@ -230,11 +230,64 @@ export function bends(pts: P[]): number {
   return Math.max(0, pts.length - 2);
 }
 
-/** Approximate size of an edge label (11.5 px, at most 170 px wide, then wraps). */
-export function labelSize(text: string): { w: number; h: number } {
-  const raw = text.length * 6.2 + 12;
-  const lines = Math.max(1, Math.ceil(raw / 170));
-  return { w: Math.min(170, raw), h: lines * 15 + 4 };
+/** Font size of edge labels in px (line height 1.3, padding 2px 4px: see .sd-edge-label). */
+export const LABEL_FONT = 11.5;
+/** Widest edge label in px, padding included. */
+export const LABEL_MAX = 220;
+/** Width of a text in px. */
+export type Measure = (s: string) => number;
+/** Rough width where no canvas measures (tests). */
+const estimate: Measure = (s) => s.length * 6.2;
+
+/** Pieces of a label that stay on one line: a bracket group, a number with its unit, a word with a lone mark or slash after it. */
+function chunks(text: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  for (const w of text.split(/\s+/).filter(Boolean)) {
+    const last = out[out.length - 1];
+    if (last !== undefined && (depth > 0 || /^[\p{P}\p{S}]+$/u.test(w) || (/\d$/.test(last) && /^(%|‰|[\p{L}µ]{1,3}\.?)$/u.test(w)))) out[out.length - 1] += ' ' + w;
+    else out.push(w);
+    depth = Math.max(0, depth + (w.match(/[([]/g)?.length ?? 0) - (w.match(/[)\]]/g)?.length ?? 0));
+  }
+  return out;
+}
+
+/**
+ * Lines of a label at most `max` px wide, as even as possible: the fewest lines, then the narrowest width that still
+ * needs no more. A piece wider than a line breaks at its spaces, a word wider than a line anywhere.
+ */
+export function wrapLabel(text: string, measure: Measure, max: number): string[] {
+  const cut = (w: string) => [...w].reduce((out, ch) => {
+    if (out[out.length - 1] && measure(out[out.length - 1] + ch) > max) out.push('');
+    out[out.length - 1] += ch;
+    return out;
+  }, ['']);
+  const pieces = chunks(text).flatMap((c) => (measure(c) <= max ? [c] : c.split(' ').flatMap((w) => (measure(w) <= max ? [w] : cut(w)))));
+  /** Greedy lines at most `width` wide, undefined if a piece does not fit. */
+  const fill = (width: number) => {
+    const lines: string[] = [];
+    for (const p of pieces) {
+      const joined = lines.length ? `${lines[lines.length - 1]} ${p}` : '';
+      if (joined && measure(joined) <= width) lines[lines.length - 1] = joined;
+      else if (measure(p) <= width) lines.push(p);
+      else return undefined;
+    }
+    return lines;
+  };
+  const n = fill(max)!.length;
+  let lo = 0, hi = max;
+  while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if ((fill(mid)?.length ?? Infinity) <= n) hi = mid; else lo = mid; }
+  return fill(hi)!;
+}
+
+/**
+ * Size and lines of an edge label as drawn (LABEL_FONT, at most LABEL_MAX wide). `lead` is the room before the text
+ * (step number: a circle 20 px high).
+ */
+export function labelSize(text: string, measure: Measure = estimate, lead = 0): { w: number; h: number; lines: string[] } {
+  const lines = text ? wrapLabel(text, measure, LABEL_MAX - 8 - lead) : [];
+  const h = Math.max(lead && 20, lines.length * LABEL_FONT * 1.3);
+  return { w: Math.ceil(lead + Math.max(0, ...lines.map(measure))) + 8, h: Math.ceil(h) + 4, lines };
 }
 
 export interface LabelItem {

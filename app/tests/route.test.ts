@@ -82,8 +82,9 @@ console.log('route: ok', JSON.stringify(z));
   // Clear of the arrowhead: a short end segment after the longest one still counts towards the distance from the end
   const [end] = placeLabels([{ pts: at([{ x: 0, y: 0 }, { x: 0, y: 40 }, { x: 4, y: 40 }, { x: 4, y: 42 }]), w: 30, h: 19 }], [{ x: 180, y: 200, w: 40, h: 12 }]);
   assert.ok(end.x === 200 && end.y - 9.5 >= 212 && end.y + 9.5 <= 246 - 10 + 0.01, JSON.stringify(end));
-  assert.deepEqual(labelSize('ok'), { w: 24.4, h: 19 });
-  assert.equal(labelSize('x'.repeat(60)).h, 49);   // three lines
+  // Without a canvas: estimated width, padding 4 px each side, lines of 11.5 × 1.3 px and 2 px padding top and bottom
+  assert.deepEqual(labelSize('ok'), { w: 21, h: 19, lines: ['ok'] });
+  assert.equal(labelSize('x'.repeat(60)).h, 34);   // two lines, cut inside the word
 
   // Other lines, group borders and titles are obstacles too: the label moves along its own line, which is no obstacle
   const own = [{ x: 0, y: 100 }, { x: 400, y: 100 }];
@@ -100,6 +101,34 @@ console.log('route: ok', JSON.stringify(z));
   const comb = Array.from({ length: 9 }, (_, i) => [{ x: 40 + i * 40, y: 0 }, { x: 40 + i * 40, y: 200 }]);
   const [p5] = placeLabels([{ pts: own, w: 80, h: 18, line: 0 }], [{ x: 0, y: 60, w: 60, h: 80 }], [own, ...comb]);
   assert.ok(p5.y === 100 && p5.x > 60, `on its line, off the box, crossing lines instead: ${JSON.stringify(p5)}`);
+}
+
+// Label lines: measured, not counted; as even as possible within the width; bracket groups, number and unit and a
+// lone mark or slash stay with their neighbour; a word wider than a line is cut
+{
+  const { wrapLabel, labelSize, LABEL_MAX } = await import('../src/plugins/graph/route');
+  const measure = (s: string) => [...s].reduce((w, c) => w + (/[il ]/.test(c) ? 3 : /[WM]/.test(c) ? 10 : 6), 0);
+  const fits = (lines: string[], max: number) => lines.every((l) => measure(l) <= max);
+  assert.ok(labelSize('illil', measure).w < labelSize('WMWM', measure).w, 'narrow letters take less room than wide ones');
+
+  const even = wrapLabel('one two three four five six seven', measure, 120);
+  assert.deepEqual(even, ['one two three four', 'five six seven']);
+  const widths = even.map(measure);
+  assert.ok(Math.max(...widths) - Math.min(...widths) < 30, `balanced: ${widths}`);
+
+  const money = wrapLabel('Betrag über 5.000 € [Freigabe nötig]', measure, 110);
+  assert.ok(fits(money, 110), JSON.stringify(money));
+  assert.ok(money.some((l) => l.includes('5.000 €')) && money.some((l) => l.includes('[Freigabe nötig]')), JSON.stringify(money));
+  const wait = wrapLabel('wartet 30 s (Timeout)', measure, 60);
+  assert.ok(wait.some((l) => l.includes('30 s')) && wait.some((l) => l.includes('(Timeout)')), JSON.stringify(wait));
+  const guard = wrapLabel('[Betrag geprüft] / Freigabe anfordern', measure, 120);
+  assert.ok(guard.every((l) => !l.startsWith('/')), JSON.stringify(guard));
+  assert.deepEqual(wrapLabel('a b · c d', measure, 30), ['a b ·', 'c d']);
+
+  const long = wrapLabel('Donaudampfschifffahrtsgesellschaftskapitänsmütze', measure, 100);
+  assert.ok(long.length > 1 && fits(long, 100) && long.join('') === 'Donaudampfschifffahrtsgesellschaftskapitänsmütze', JSON.stringify(long));
+  const size = labelSize('x '.repeat(80), measure);
+  assert.ok(size.w <= LABEL_MAX && size.lines.length > 1, JSON.stringify(size));
 }
 
 // Self-loops: the loop and its label stay inside the box and the room reserved beside it, so a neighbour

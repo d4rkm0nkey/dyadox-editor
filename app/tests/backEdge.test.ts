@@ -89,6 +89,26 @@ try {
   const halos = await p4.locator('.sd-graph-edges').evaluateAll((ss) => ss.map((s) => s.querySelectorAll('.sd-edge-halo').length));
   assert.ok(halos[0] > 0, 'halo where lines cross');
   assert.equal(halos[1], 0, 'no halo at a fork');
+
+  // Labels are measured in the real font and broken into lines by the layout: what is drawn has the size the layout reserved
+  fs.writeFileSync(path.join(h.root, 'Beschriftung.md'), '# Beschriftung\n\n<flow>\n  Antrag -> Freigabe: Betrag über 5.000 € [Freigabe nötig] nach Prüfung durch die Buchhaltung\n  Freigabe -> Ende: wartet 30 s (Timeout)\n</flow>\n');
+  const p5 = await h.open('#/Beschriftung.md');
+  await p5.locator('.sd-edge-label').nth(1).waitFor();
+  const labels = await p5.locator('foreignObject').evaluateAll((fos) => fos.map((fo) => {
+    const l = fo.querySelector<HTMLElement>('.sd-edge-label')!;
+    return { w: +fo.getAttribute('width')! - 20, h: +fo.getAttribute('height')! - 20, dw: l.offsetWidth, dh: l.offsetHeight, lines: l.textContent!.split('\n') };
+  }));
+  assert.ok(labels[0].lines.length > 1 && labels[0].lines.some((l) => l.includes('5.000 €')), JSON.stringify(labels[0]));
+  for (const l of labels) assert.ok(Math.abs(l.w - l.dw) <= 1.5 && Math.abs(l.h - l.dh) <= 1.5, `computed and drawn size agree: ${JSON.stringify(l)}`);
+  // A label wider than the boxes on a line at the left edge stays inside the drawing area
+  fs.writeFileSync(path.join(h.root, 'Breit.md'), '# Breit\n\n<flow direction="tb">\n  Neu -> Bezahlt: Zahlung eingegangen [Betrag über 5.000 €] / Lager und Buchhaltung informieren\n</flow>\n');
+  const p6 = await h.open('#/Breit.md');
+  await p6.locator('.sd-edge-label').first().waitFor();
+  const out = await p6.locator('.sd-graph').first().evaluate((g) => {
+    const b = g.getBoundingClientRect(), l = g.querySelector('.sd-edge-label')!.getBoundingClientRect();
+    return { left: l.left - b.left, top: l.top - b.top, right: b.right - l.right, bottom: b.bottom - l.bottom };
+  });
+  assert.ok(Object.values(out).every((d) => d >= 0), `label inside the drawing area: ${JSON.stringify(out)}`);
   console.log('backEdge: ok');
 } finally {
   await h.close();
