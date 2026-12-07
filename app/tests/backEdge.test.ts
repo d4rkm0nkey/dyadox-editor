@@ -1,6 +1,9 @@
 // A back edge keeps ELK's route around the outside: in the handbook's flow the way there (Prüfung → Klärung)
 // and the way back (Klärung → Prüfung) share no stretch of line. Routes around the outside and their labels
 // stay within the drawing area (state diagram of the address service example, loops left and right).
+// Every edge keeps ELK's route, which keeps lines apart: in the class diagram of the example docs Bestellung → Rechnung
+// and Bestellung → Bestellstatus share no stretch (our own router laid them on one line). Once an end is pinned
+// (layout.json) the edge takes our own route to the box at its new place.
 // Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -51,6 +54,31 @@ try {
       .map(({ el }) => el.closest('[data-line]')!.getAttribute('data-from') + ' → ' + el.closest('[data-line]')!.getAttribute('data-to')))];
   });
   assert.deepEqual(outside, [], 'lines and labels within the drawing area');
+
+  fs.copyFileSync(path.resolve('fixtures/beispiel-doku/Architektur/Bestellservice/domaenenmodell.viz'), path.join(h.root, 'modell.viz'));
+  fs.writeFileSync(path.join(h.root, 'Modell.md'), '# Modell\n\n![Modell](modell.viz)\n');
+  /** Sample points of the line from → to lying on the line from → other, and the line's end relative to the box `to`. */
+  const measureModel = async (other: string) => {
+    const p3 = await h.open('#/Modell.md');
+    const g = p3.locator('.sd-edge[data-from="Bestellung"][data-to="Rechnung"]').first();
+    await g.waitFor();
+    return g.evaluate((g, other) => {
+      const svg = g.closest('svg')!;
+      const [a, b] = [g, svg.querySelector(`.sd-edge[data-from="Bestellung"][data-to="${other}"]`)!]
+        .map((e) => { const p = e.querySelector<SVGPathElement>('.sd-edge-line')!; return Array.from({ length: 201 }, (_, i) => p.getPointAtLength(p.getTotalLength() * i / 200)); });
+      const box = (svg.getRootNode() as ShadowRoot).querySelector<HTMLElement>('.sd-node[data-id="Rechnung"]')!.style;
+      const end = a[a.length - 1], [x, y, w, h] = [box.left, box.top, box.width, box.height].map(parseFloat);
+      return { shared: a.filter((p) => b.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 2)).length,
+        box: [x, y], endOnBox: end.x >= x - 2 && end.x <= x + w + 2 && end.y >= y - 2 && end.y <= y + h + 2 };
+    }, other);
+  };
+  const model = await measureModel('Bestellstatus');
+  assert.ok(model.shared <= 2, `Bestellung → Rechnung and Bestellung → Bestellstatus share ${model.shared} sample points`);
+  fs.mkdirSync(path.join(h.root, 'modell'));
+  fs.writeFileSync(path.join(h.root, 'modell/layout.json'), JSON.stringify({ modell: { Rechnung: { x: 700, y: 0 } } }));
+  const pinned = await measureModel('Bestellstatus');
+  assert.notDeepEqual(pinned.box, model.box, 'Rechnung pinned elsewhere');
+  assert.ok(pinned.endOnBox, 'route to the pinned box ends at its new place');
   console.log('backEdge: ok');
 } finally {
   await h.close();

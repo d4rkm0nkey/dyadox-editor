@@ -1,6 +1,5 @@
 // Simple orthogonal edge routes around boxes: straight, L-shaped or Z-shaped.
-// Used when ELK delivers no route (one end was moved by hand) or ELK's route makes
-// needless detours (edges leaving groups run along the group border there).
+// Used where ELK delivers no route: one end was moved by hand, swimlanes, tree layout.
 // Pure computation, so it can be tested.
 
 export interface Rect { x: number; y: number; w: number; h: number }

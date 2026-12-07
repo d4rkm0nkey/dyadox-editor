@@ -4,7 +4,7 @@ import type { ELK as ElkApi, ElkNode as ElkGraph, ElkExtendedEdge } from 'elkjs'
 import type { GraphModel, GNode, GEdge } from './model';
 import { nodePart } from './model';
 import type { Positions } from '../../core/store';
-import { orthoRoute, bends, segmentHits, placeLabels, labelSize, selfLoop, loopArea, isBackEdge } from './route';
+import { orthoRoute, segmentHits, placeLabels, labelSize, selfLoop, loopArea, isBackEdge } from './route';
 import { layoutLanes, laneAt } from './lanes';
 import { splitStep } from './steps';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
@@ -362,8 +362,9 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const l = e.labels?.[0];
     routes.set(Number(e.id.slice(1)), { pts, label: l && l.x !== undefined ? { x: l.x + o.x + PAD + l.width / 2, y: l.y! + o.y + PAD + l.height / 2 } : undefined });
   }
-  // Mind maps draw straight lines from center to center, ELK's routes are not used
-  if (style.layout === 'radial') routes.clear();
+  // ELK's routes only in the layered layout: tree draws diagonal lines, mind maps are drawn from center to center,
+  // swimlanes move the boxes afterwards
+  if (lanesOn || (style.layout ?? 'layered') !== 'layered') routes.clear();
   const manual = new Set<string>();
 
   // Swimlanes: position in the flow from ELK, lane from the text. Our own router lays routes around the boxes.
@@ -378,7 +379,6 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const res = layoutLanes(laneNodes, order, laneDir, { x: PAD, y: PAD });
     for (const [id, r] of res.rects) rects.set(id, r);
     laneRects = res.lanes;
-    routes.clear();
   }
 
   // Apply pinned positions (not for swimlanes: there lane and flow determine the position)
@@ -471,22 +471,21 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
         items.push({ e, a, b, k, rt: selfLoop(a, style.direction, k, w, h) });
         continue;
       }
-      // ELK route only as long as no end was moved by hand. Otherwise – or when ELK makes detours
-      // (edges leaving groups) or runs through the room of a self-loop – a simple route around the other boxes.
       // Radial (mind map): straight from center to center; the boxes lie on top and cover the end,
       // so the line also meets rounded shapes exactly at the border
       if (style.layout === 'radial') {
         items.push({ e, a, b, k, rt: { pts: [{ x: a.x + a.w / 2, y: a.y + a.h / 2 }, { x: b.x + b.w / 2, y: b.y + b.h / 2 }] } });
         continue;
       }
-      // Back edges keep ELK's route around the outside (feedbackEdges), so the main flow stays straight
       const back = !lanesOn && style.layout !== 'tree' && isBackEdge(a, b, style.direction);
+      // ELK's route whenever there is one (it keeps lines apart, our router only avoids boxes): our own route when
+      // an end was moved by hand (pinned or dragged), ELK has no routes (see above) or runs through a self-loop's room
       let rt: Route | undefined = manual.has(e.from) || manual.has(e.to) ? undefined : routes.get(e.line);
-      if (!rt || (!back && bends(rt.pts) > 0) || crossesLoop(rt.pts)) {
+      if (!rt || crossesLoop(rt.pts)) {
         const obstacles = [...[...rects].filter(([id]) => id !== e.from && id !== e.to).map(([, r]) => r), ...loops];
         const off = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 14;
         const simple = orthoRoute(a, b, obstacles, style.direction, off);
-        if (simple && (!rt || bends(simple) < bends(rt.pts) || crossesLoop(rt.pts))) rt = { pts: simple };
+        if (simple) rt = { pts: simple };
       }
       items.push({ e, a, b, k, back, rt: rt ? { pts: rt.pts.map((p) => ({ ...p })), label: rt.label && { ...rt.label } } : { pts: straight(a, b, k) } });
     }
