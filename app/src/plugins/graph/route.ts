@@ -142,6 +142,11 @@ export function loopArea(r: Rect, direction: 'DOWN' | 'RIGHT', labels: { w: numb
   return { x: r.x + r.w, y: r.y + r.h / 2 - h / 2, w: reach + w, h };
 }
 
+/** Does the edge a → b run against the main direction (target lies entirely before the source)? */
+export function isBackEdge(a: Rect, b: Rect, direction: 'DOWN' | 'RIGHT'): boolean {
+  return direction === 'RIGHT' ? b.x + b.w <= a.x : b.y + b.h <= a.y;
+}
+
 /** Number of bends of a route. */
 export function bends(pts: P[]): number {
   return Math.max(0, pts.length - 2);

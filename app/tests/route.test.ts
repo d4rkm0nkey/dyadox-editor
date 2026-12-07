@@ -1,6 +1,6 @@
 // Edge routes around boxes (plugins/graph/route.ts). Sizes from the system context example.
 import assert from 'node:assert/strict';
-import { orthoRoute, segmentHits, labelPoint, bends, type Rect, type P } from '../src/plugins/graph/route';
+import { orthoRoute, segmentHits, labelPoint, bends, isBackEdge, type Rect, type P } from '../src/plugins/graph/route';
 
 const webShop: Rect = { x: 126, y: 245, w: 182, h: 70 };
 const orders: Rect = { x: 208, y: 383, w: 167, h: 69 };
@@ -96,4 +96,15 @@ console.log('route: ok', JSON.stringify(z));
     const pts = selfLoop(box, dir, 0, labels[0].w, labels[0].h).pts;
     assert.ok(pts.slice(0, -1).every((p, i) => !segmentHits(p, pts[i + 1], next, 0)), `${dir} neighbour not crossed`);
   }
+}
+
+// Back edges: the target lies entirely before the source in the main direction
+{
+  const top: Rect = { x: 0, y: 0, w: 100, h: 40 }, below: Rect = { x: 200, y: 90, w: 100, h: 40 }, beside: Rect = { x: 200, y: 10, w: 100, h: 30 };
+  assert.ok(isBackEdge(below, top, 'DOWN'), 'DOWN: upwards is back');
+  assert.ok(!isBackEdge(top, below, 'DOWN'), 'DOWN: downwards is forward');
+  assert.ok(!isBackEdge(beside, top, 'DOWN'), 'DOWN: same layer is not back');
+  assert.ok(isBackEdge(beside, top, 'RIGHT'), 'RIGHT: leftwards is back');
+  assert.ok(!isBackEdge(top, beside, 'RIGHT'), 'RIGHT: rightwards is forward');
+  assert.ok(!isBackEdge(below, { x: 150, y: 0, w: 100, h: 40 }, 'RIGHT'), 'RIGHT: overlapping in x is not back');
 }

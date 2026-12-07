@@ -4,7 +4,7 @@ import type { ELK as ElkApi } from 'elkjs';
 import type { GraphModel, GNode, GEdge } from './model';
 import { nodePart } from './model';
 import type { Positions } from '../../core/store';
-import { orthoRoute, bends, segmentHits, placeLabels, labelSize, selfLoop, loopArea } from './route';
+import { orthoRoute, bends, segmentHits, placeLabels, labelSize, selfLoop, loopArea, isBackEdge } from './route';
 import { layoutLanes, laneAt } from './lanes';
 import { splitStep } from './steps';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
@@ -314,6 +314,8 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const l = e.labels?.[0];
     routes.set(Number(e.id.slice(1)), { pts, label: l && l.x !== undefined ? { x: l.x + o.x + PAD + l.width / 2, y: l.y! + o.y + PAD + l.height / 2 } : undefined });
   }
+  // Mind maps draw straight lines from center to center, ELK's routes are not used
+  if (style.layout === 'radial') routes.clear();
   const manual = new Set<string>();
 
   // Swimlanes: position in the flow from ELK, lane from the text. Our own router lays routes around the boxes.
@@ -356,11 +358,15 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     }
   };
   computeGroups();
+  /** Everything that takes room: boxes, groups, self-loops and the ELK routes still in use (they may run around the outside). */
+  const occupied = (): Rect[] => [...rects.values(), ...groupRects.values(), ...loopAreas(),
+    ...model.edges.filter((e) => !manual.has(e.from) && !manual.has(e.to))
+      .flatMap((e) => routes.get(e.line)?.pts ?? []).map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 }))];
 
   // The topmost or leftmost element (or the group around it) determines the margin: no empty space top/left,
   // even if everything was moved down/right by hand. Saved without this shift
   // (norm), so pinned and newly saved positions stay in the same coordinate system.
-  const all = [...rects.values(), ...groupRects.values(), ...loopAreas()];
+  const all = occupied();
   const normX = all.length ? PAD - Math.min(...all.map((r) => r.x)) : 0;
   const normY = all.length ? PAD - Math.min(...all.map((r) => r.y)) : 0;
   if (normX || normY) {
@@ -388,22 +394,20 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       const r = groupRects.get(id)!;
       Object.assign(el.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
     }
-    const everything = [...rects.values(), ...groupRects.values(), ...loopAreas(),
-      ...[...routes.values()].flatMap((r) => r.pts.map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 })))];
+    const everything = [...rects.values(), ...groupRects.values(), ...loopAreas(), ...drawEdges()];
     const W = Math.max(...everything.map((r) => r.x + r.w), 100) + PAD;
     const H = Math.max(...everything.map((r) => r.y + r.h), 40) + PAD;
     wrap.style.width = `${W}px`;
     wrap.style.height = `${H}px`;
     svg.setAttribute('width', String(W));
     svg.setAttribute('height', String(H));
-    drawEdges();
   };
 
   const drawEdges = () => {
     svg.innerHTML = MARKER_DEFS;
     const pairCount = new Map<string, number>();
     type Route = { pts: P[]; label?: P };
-    const items: { e: GEdge; a: Rect; b: Rect; k: number; rt: Route }[] = [];
+    const items: { e: GEdge; a: Rect; b: Rect; k: number; rt: Route; back?: boolean }[] = [];
     const loops = loopAreas();
     const crossesLoop = (pts: P[]) => pts.slice(0, -1).some((p, i) => loops.some((o) => segmentHits(p, pts[i + 1], o, 0)));
     for (const e of model.edges) {
@@ -425,14 +429,16 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
         items.push({ e, a, b, k, rt: { pts: [{ x: a.x + a.w / 2, y: a.y + a.h / 2 }, { x: b.x + b.w / 2, y: b.y + b.h / 2 }] } });
         continue;
       }
+      // Back edges keep ELK's route around the outside (feedbackEdges), so the main flow stays straight
+      const back = !lanesOn && style.layout !== 'tree' && isBackEdge(a, b, style.direction);
       let rt: Route | undefined = manual.has(e.from) || manual.has(e.to) ? undefined : routes.get(e.line);
-      if (!rt || bends(rt.pts) > 0 || crossesLoop(rt.pts)) {
+      if (!rt || (!back && bends(rt.pts) > 0) || crossesLoop(rt.pts)) {
         const obstacles = [...[...rects].filter(([id]) => id !== e.from && id !== e.to).map(([, r]) => r), ...loops];
         const off = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 14;
         const simple = orthoRoute(a, b, obstacles, style.direction, off);
         if (simple && (!rt || bends(simple) < bends(rt.pts) || crossesLoop(rt.pts))) rt = { pts: simple };
       }
-      items.push({ e, a, b, k, rt: rt ? { pts: rt.pts.map((p) => ({ ...p })), label: rt.label && { ...rt.label } } : { pts: straight(a, b, k) } });
+      items.push({ e, a, b, k, back, rt: rt ? { pts: rt.pts.map((p) => ({ ...p })), label: rt.label && { ...rt.label } } : { pts: straight(a, b, k) } });
     }
     // Place labels together: on their own line, not on boxes, not on top of each other
     const labelled = items.filter((it) => labelText(it.e));
@@ -443,9 +449,12 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       return { pts, w, h, preferred: it.rt.label };
     }), [...rects.values()]);
     labelled.forEach((it, i) => { it.rt.label = spots[i]; });
-    for (const it of items) drawEdge(svg, it.e, it.a, it.b, it.k, style, opts.interaction, it.rt);
+    for (const it of items) drawEdge(svg, it.e, it.a, it.b, it.k, style, opts.interaction, it.rt, it.back ? BACK_RADIUS : undefined);
     // Put labels above all lines, so no other connection strikes through them
     for (const fo of [...svg.querySelectorAll('foreignObject')]) svg.appendChild(fo);
+    // Room the lines and labels take
+    return [...items.flatMap((it) => it.rt.pts.map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 }))),
+      ...labelled.map((it, i) => { const { w, h } = labelSize(labelText(it.e)); return { x: spots[i].x - w / 2, y: spots[i].y - h / 2, w, h }; })];
   };
 
   place();
@@ -600,7 +609,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
         computeGroups();
         // Something sticks out at the top/left: shift the whole area and compensate the scroll position,
         // so nothing jumps and new room appears above/left
-        const all = [...rects.values(), ...groupRects.values(), ...loopAreas()];
+        const all = occupied();
         const gx = Math.max(0, PAD - Math.min(...all.map((r) => r.x)));
         const gy = Math.max(0, PAD - Math.min(...all.map((r) => r.y)));
         if (!lanesOn && (gx || gy)) {
@@ -739,7 +748,7 @@ function straight(a: Rect, b: Rect, k: number): { x: number; y: number }[] {
   return [{ x: x1 + nx * off, y: y1 + ny * off }, { x: x2 + nx * off, y: y2 + ny * off }];
 }
 
-function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, style: GraphStyle, it?: Interaction, route?: { pts: { x: number; y: number }[]; label?: { x: number; y: number } }) {
+function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, style: GraphStyle, it?: Interaction, route?: { pts: { x: number; y: number }[]; label?: { x: number; y: number } }, radius?: number) {
   const st = style.edge(e.arrow);
   const ac = [a.x + a.w / 2, a.y + a.h / 2], bc = [b.x + b.w / 2, b.y + b.h / 2];
   // Offset several edges between the same nodes sideways
@@ -756,7 +765,7 @@ function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, sty
   const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   let lx = (x1 + x2) / 2 + nx * off, ly = (y1 + y2) / 2 + ny * off;
   if (route) {
-    p.setAttribute('d', roundedPath(route.pts));
+    p.setAttribute('d', roundedPath(route.pts, radius));
     if (route.label) { lx = route.label.x; ly = route.label.y; }
     else { const m = Math.floor((route.pts.length - 1) / 2); lx = (route.pts[m].x + route.pts[m + 1].x) / 2; ly = (route.pts[m].y + route.pts[m + 1].y) / 2; }
   } else {
@@ -801,13 +810,16 @@ function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, sty
   svg.appendChild(g);
 }
 
-/** Orthogonal path with slightly rounded corners. */
-function roundedPath(pts: { x: number; y: number }[]): string {
+/** Corner radius of back edges: a wider arc sets the loop apart from the main flow. */
+const BACK_RADIUS = 20;
+
+/** Orthogonal path with rounded corners (radius r, at most half of each adjoining segment). */
+function roundedPath(pts: { x: number; y: number }[], radius = 8): string {
   if (pts.length < 3) return `M${pts[0].x},${pts[0].y} L${pts[pts.length - 1].x},${pts[pts.length - 1].y}`;
   let d = `M${pts[0].x},${pts[0].y}`;
   for (let i = 1; i < pts.length - 1; i++) {
     const p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1];
-    const r = Math.min(8, Math.hypot(p1.x - p0.x, p1.y - p0.y) / 2, Math.hypot(p2.x - p1.x, p2.y - p1.y) / 2);
+    const r = Math.min(radius, Math.hypot(p1.x - p0.x, p1.y - p0.y) / 2, Math.hypot(p2.x - p1.x, p2.y - p1.y) / 2);
     const a = { x: p1.x - Math.sign(p1.x - p0.x) * r, y: p1.y - Math.sign(p1.y - p0.y) * r };
     const b = { x: p1.x + Math.sign(p2.x - p1.x) * r, y: p1.y + Math.sign(p2.y - p1.y) * r };
     d += ` L${a.x},${a.y} Q${p1.x},${p1.y} ${b.x},${b.y}`;
