@@ -230,7 +230,7 @@ export function inlineMedia(file: string): Extension {
 }
 
 export const mediaTheme = EditorView.theme({
-  '.cm-lp-media': { whiteSpace: 'normal', margin: '0 40px', fontFamily: 'var(--doc-font)', lineHeight: '1.5' },
+  '.cm-lp-media': { whiteSpace: 'normal', margin: '0 var(--sd-gutter)', fontFamily: 'var(--doc-font)', lineHeight: '1.5' },
   '.cm-lp-media-image': { lineHeight: '0' },
   '.cm-lp-inline-media img': { maxHeight: '2.4em', maxWidth: '12em', verticalAlign: 'middle', cursor: 'zoom-in', borderRadius: '3px' },
   '.cm-lp-inline-media a': { color: 'var(--doc-primary)', textDecorationThickness: '1px', textUnderlineOffset: '2px' },

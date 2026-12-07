@@ -157,15 +157,15 @@ export function pageProperties(file: string): Extension {
     destroy() { this.unsub(); clearTimeout(this.timer); }
   });
   const theme = EditorView.theme({
-    // The arrow hangs into the left margin like a <details> head, the label is roughly aligned with the text
-    '.cm-lp-props': { margin: '0 40px 0 21px', whiteSpace: 'normal', fontFamily: 'var(--doc-font)' },
+    // The arrow hangs into the left margin like a <details> head, the label starts on the text edge (23px: padding, arrow, gap)
+    '.cm-lp-props': { margin: '0 var(--sd-gutter) 0 calc(var(--sd-gutter) - 23px)', whiteSpace: 'normal', fontFamily: 'var(--doc-font)' },
     '.cm-lp-props-toggle': { display: 'inline-flex', alignItems: 'center', gap: '5px', border: '0', background: 'transparent', color: 'var(--doc-muted)',
       font: '500 .82em var(--doc-font)', padding: '2px 8px 2px 4px', borderRadius: '6px', cursor: 'pointer' },
     '.cm-lp-props-toggle:hover': { background: 'var(--ui-hover)' },
     '.cm-lp-props-toggle svg': { flex: 'none' },
     '.cm-lp-props-meta': { fontWeight: '400', marginLeft: '2px' },
-    '.cm-lp-props-body': { cursor: 'pointer', margin: '4px 0 0 19px' },
-    '.cm-lp-backlinks': { margin: '24px 40px 0', whiteSpace: 'normal', fontFamily: 'var(--doc-font)' },
+    '.cm-lp-props-body': { cursor: 'pointer', margin: '4px 0 0 23px' },
+    '.cm-lp-backlinks': { margin: '24px var(--sd-gutter) 0', whiteSpace: 'normal', fontFamily: 'var(--doc-font)' },
   });
   return [field, watch, theme];
 }

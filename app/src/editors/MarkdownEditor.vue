@@ -76,7 +76,7 @@ watch(moreMenu, (open) => {
 const MOVED_TO_MENU = ['md.diagram', 'app.print', 'app.shortcuts', 'app.settings'];
 const picker = ref(false);
 const headMenu = ref(false);
-// Page column (text plus 40px padding on each side) and, for readable, how far tables and diagrams may stick out
+// Page column (text plus --sd-gutter on each side, livePreview.ts) and, for readable, how far tables and diagrams may stick out
 const WIDTHS: Record<PageWidth, { page: string; wide?: string }> = { readable: { page: '740px', wide: '1160px' }, wide: { page: '1120px' }, full: { page: '100%' } };
 const WIDTH_LABEL: Record<PageWidth, string> = { readable: t('editor.widthReadable'), wide: t('editor.widthWide'), full: t('editor.widthFull') };
 // `width:` in the front matter of this page wins over the setting

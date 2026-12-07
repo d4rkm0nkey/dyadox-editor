@@ -609,7 +609,13 @@ export const livePreviewTheme = EditorView.theme({
   // How far tables and wide renderings may stick out of the text column on each side: up to --sd-wide-width,
   // as far as the pane has room (100cqw: the editor's .host). --sd-bleed is registered as a length (app.css),
   // so it is resolved here and not again inside .cm-lp-body, which is a container of its own.
-  '&': { '--sd-bleed': 'clamp(0px, calc((100cqw - var(--sd-page-width)) / 2 - 24px), calc((var(--sd-wide-width, var(--sd-page-width)) - var(--sd-page-width)) / 2))' },
+  // --sd-gutter is the one content edge: text starts on it, and so does the surface of a block that has one (code, card,
+  // table, diagram), with its text indented inside. The frame of a rendering that shows on hover sticks out by --sd-outdent,
+  // wide renderings and tables by --sd-bleed.
+  '&': { '--sd-bleed': 'clamp(0px, calc((100cqw - var(--sd-page-width)) / 2 - 24px), calc((var(--sd-wide-width, var(--sd-page-width)) - var(--sd-page-width)) / 2))',
+    '--sd-gutter': '40px', '--sd-outdent': '15px' },
+  // Phones: a narrower edge (as in app.css; inside an @-block only descendants can be addressed)
+  '@media (max-width: 760px)': { '.cm-content': { '--sd-gutter': '20px' } },
   '.cm-content': { fontFamily: 'var(--doc-font)', fontSize: 'var(--doc-font-size)', lineHeight: '1.7', padding: '40px 0 40vh', maxWidth: 'var(--sd-page-width, 760px)', margin: '0 auto' },
   // With line numbers (lineNumbers.ts) numbers and text are centered together, the numbers right next to the text
   '&.sd-numbers .cm-gutters': { marginLeft: 'auto', paddingRight: '14px' },
@@ -619,7 +625,7 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lineNumbers .cm-gutterElement.cm-gutH1': { paddingBottom: '.55em' },
   '.cm-lineNumbers .cm-gutterElement.cm-gutH2': { paddingBottom: '.2em' },
   '.cm-lineNumbers .cm-gutterElement.cm-gutH3': { paddingBottom: '.1em' },
-  '.cm-line': { padding: '0 40px' },
+  '.cm-line': { padding: '0 var(--sd-gutter)' },
   // No active line highlight in the live preview: the page should look like a document, not like code
   '.cm-activeLine': { backgroundColor: 'transparent !important' },
   '.cm-lp-h': { fontWeight: '650', lineHeight: '1.25', letterSpacing: '-.015em' },
@@ -638,18 +644,18 @@ export const livePreviewTheme = EditorView.theme({
     borderBottomWidth: '2px', borderRadius: '5px', background: 'var(--doc-surface)', whiteSpace: 'nowrap' },
   '.cm-lp-done': { color: 'var(--doc-muted)' },
   '.cm-lp-bullet': { color: 'var(--doc-muted)', padding: '0 4px 0 2px' },
-  '.cm-lp-quote': { borderLeft: '2px solid var(--doc-border)', color: 'var(--doc-muted)', paddingLeft: '52px !important' },
+  '.cm-lp-quote': { borderLeft: '2px solid var(--doc-border)', color: 'var(--doc-muted)', paddingLeft: 'calc(var(--sd-gutter) + 12px) !important' },
   '.cm-lp-codeblock': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em', background: 'var(--doc-surface)' },
   '.cm-lp-table': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em' },
   // contain: a wide table scrolls here instead of widening the page on narrow screens
-  '.cm-lp-tablewrap': { whiteSpace: 'normal', margin: '0 calc(40px - var(--sd-bleed))', cursor: 'text', fontFamily: 'var(--doc-font)', overflowX: 'auto', contain: 'inline-size' },
-  '.cm-lp-hr': { borderBottom: '1px solid var(--doc-border)', color: 'transparent' },
+  '.cm-lp-tablewrap': { whiteSpace: 'normal', margin: '0 calc(var(--sd-gutter) - var(--sd-bleed))', cursor: 'text', fontFamily: 'var(--doc-font)', overflowX: 'auto', contain: 'inline-size' },
+  '.cm-lp-hr': { background: 'linear-gradient(var(--doc-border), var(--doc-border)) bottom / 100% 1px no-repeat content-box', color: 'transparent' },
   // Space above/below lies in the wrapper (blockSpace.ts), not as margin
-  '.cm-lp-block': { whiteSpace: 'normal', margin: '0 40px', border: '1px solid transparent', borderRadius: '14px',
-    padding: '12px 14px', position: 'relative', fontFamily: 'var(--doc-font)', transition: 'border-color var(--ui-fast), box-shadow var(--ui-fast)' },
+  '.cm-lp-block': { whiteSpace: 'normal', margin: '0 calc(var(--sd-gutter) - var(--sd-outdent))', border: '1px solid transparent', borderRadius: '14px',
+    padding: '12px calc(var(--sd-outdent) - 1px)', position: 'relative', fontFamily: 'var(--doc-font)', transition: 'border-color var(--ui-fast), box-shadow var(--ui-fast)' },
   // Tables and wide renderings: the wrapper takes the bleed; the content is at least as wide as the text column and
   // centered, so a narrow one stays at the text edge and a wider one sticks out evenly on both sides
-  '.cm-lp-block:has(> .cm-lp-body > [data-sd-wide])': { margin: '0 calc(40px - var(--sd-bleed))' },
+  '.cm-lp-block:has(> .cm-lp-body > [data-sd-wide])': { margin: '0 calc(var(--sd-gutter) - var(--sd-outdent) - var(--sd-bleed))' },
   '.cm-lp-body > [data-sd-wide], .cm-lp-tablewrap > div': { width: 'fit-content', minWidth: 'calc(100% - 2 * var(--sd-bleed))', maxWidth: '100%', marginInline: 'auto' },
   '.cm-lp-block:hover': { borderColor: 'var(--ui-border-strong)' },
   '.cm-lp-bar': { position: 'absolute', top: '-17px', right: '12px', zIndex: '40', display: 'flex', gap: '2px', alignItems: 'center', fontSize: '12.5px',
