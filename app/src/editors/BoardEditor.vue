@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { iconEl } from '../ui/iconDom';
+import Icon from '../ui/Icon.vue';
+import { OTHER, groupOf, groupLabel, comparePlugins } from '../ui/pluginGroups';
 // Board editor: move elements freely, resize them, add them from the palette.
 import { onMounted, onBeforeUnmount, ref, watch, computed } from 'vue';
 import { usePluginEntry } from './usePluginEntry';
@@ -24,7 +26,19 @@ let boardEl: HTMLElement | null = null;
 const selected = ref<Set<string>>(new Set());
 let itemEls: { key: string; el: HTMLElement }[] = [];
 function markSelection() { itemEls.forEach((x) => x.el.classList.toggle('sel', selected.value.has(x.key))); }
-const palette = computed(() => allPlugins().filter((x) => x.editor !== 'board'));
+const filter = ref('');
+/** Palette grouped by category like the diagram picker, filtered by name; groups without a match disappear. */
+const palette = computed(() => {
+  const f = filter.value.trim().toLowerCase();
+  const entries = [
+    ...[...allPlugins()].filter((x) => x.editor !== 'board').sort(comparePlugins)
+      .map((d) => ({ key: d.name, icon: d.icon, title: d.title, group: groupOf(d), template: () => d.template })),
+    { key: 'html', icon: 'code', title: t('diagramEditor.boardHtmlBlock'), group: OTHER, template: htmlBlock },
+  ].filter((x) => x.title.toLowerCase().includes(f));
+  const groups = new Map<string, typeof entries>();
+  for (const e of entries) groups.set(e.group, [...(groups.get(e.group) ?? []), e]);
+  return [...groups].map(([g, list]) => ({ key: g, label: groupLabel(g), list }));
+});
 
 function innerStart() { return p.el.value?.innerStart ?? 0; }
 
@@ -359,19 +373,32 @@ const EDIT_CSS = `
 <template>
   <div class="be" data-scope="editor.board">
     <div class="toolbar">
-      <span class="hint">{{ t('diagramEditor.boardAdd') }}</span>
-      <button v-for="pl in palette" :key="pl.name" class="btn small" @click="add(pl.template)">{{ pl.icon }} {{ pl.title }}</button>
-      <button class="btn small" @click="add(htmlBlock())">⟨/⟩ {{ t('diagramEditor.boardHtmlBlock') }}</button>
-      <span class="spacer" />
       <span class="hint">{{ t('diagramEditor.boardHint') }}</span>
     </div>
     <div v-if="!p.isViz.value" class="banner">{{ t('diagramEditor.boardInlineBanner') }}</div>
-    <div ref="canvas" class="canvas" tabindex="-1" data-focus-default />
+    <div class="work">
+      <nav class="palette" :aria-label="t('diagramEditor.boardAdd')">
+        <input v-model="filter" type="search" :placeholder="t('diagramEditor.boardSearch')" :aria-label="t('diagramEditor.boardSearch')" />
+        <template v-for="g in palette" :key="g.key">
+          <div class="group">{{ g.label }}</div>
+          <button v-for="e in g.list" :key="e.key" class="item" @click="add(e.template())"><Icon :name="e.icon" />{{ e.title }}</button>
+        </template>
+        <p v-if="!palette.length" class="hint">{{ t('ui.paletteNothingFound') }}</p>
+      </nav>
+      <div ref="canvas" class="canvas" tabindex="-1" data-focus-default />
+    </div>
     <SourcePane ref="source" :value="p.raw.value" lang="html" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
   </div>
 </template>
 
 <style scoped>
 .be { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.work { flex: 1; display: flex; min-height: 0; }
 .canvas { flex: 1; overflow: auto; padding-top: 24px; background: var(--doc-bg); }
+.palette { width: 200px; flex: none; overflow: auto; padding: 8px; border-right: 1px solid var(--ui-border); background: var(--ui-side); display: flex; flex-direction: column; gap: 1px; }
+.palette input { width: 100%; box-sizing: border-box; margin-bottom: 4px; }
+.group { padding: 10px 8px 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ui-muted); }
+.item { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border: 0; border-radius: var(--ui-r-m); background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.item:hover, .item:focus-visible { background: var(--ui-hover); }
+.item .sd-icon { flex: none; color: var(--ui-muted); }
 </style>

@@ -1,7 +1,7 @@
 <script lang="ts">
 // One icon set for the whole app (Lucide). `name` is a Lucide name in kebab-case ("file-text")
 // or an emoji/character from older plugin files ("📊", "🧱") that is mapped to a Lucide icon here.
-// Unknown characters are shown as text so that custom plugins lose nothing.
+// Unknown characters are shown as text so that custom plugins lose nothing; unknown names get a neutral icon.
 // Own icons for diagram types (diagramIcons.ts) in the same style take precedence over Lucide.
 import type { Component } from 'vue';
 import { DIAGRAM_ICONS } from './diagramIcons';
@@ -63,7 +63,8 @@ export function diagramIconFor(name: string | undefined): string | null {
 import { computed } from 'vue';
 const props = withDefaults(defineProps<{ name?: string; size?: number }>(), { size: 16 });
 const own = computed(() => diagramIconFor(props.name));
-const comp = computed(() => (own.value ? null : iconFor(props.name)));
+// An unknown icon name ("rocket") would read like a word, so it gets a neutral icon instead of text
+const comp = computed(() => (own.value ? null : iconFor(props.name) ?? (/^[a-z][a-z0-9-]+$/.test(props.name ?? '') ? Puzzle : null)));
 </script>
 
 <template>

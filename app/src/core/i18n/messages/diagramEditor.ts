@@ -112,7 +112,8 @@ export const en = {
   boardEditTitle: 'Edit (also double-click)',
   boardPositionsReason: 'Positions on the board are saved in a layout.json next to the view.',
   boardHtmlBlock: 'HTML block',
-  boardAdd: 'Add:',
+  boardAdd: 'Add',
+  boardSearch: 'Search views …',
   boardHint: 'Drag bar = move · corner = size · double-click = edit · Shift+click or frame = several',
   boardInlineBanner: 'This board is written directly in the text. To move elements, it is moved into its own file.',
 
@@ -337,7 +338,8 @@ export const de: Translation<typeof en> = {
   boardEditTitle: 'Bearbeiten (auch Doppelklick)',
   boardPositionsReason: 'Positionen auf dem Board werden in einer layout.json neben der Darstellung gespeichert.',
   boardHtmlBlock: 'HTML-Block',
-  boardAdd: 'Hinzufügen:',
+  boardAdd: 'Hinzufügen',
+  boardSearch: 'Darstellung suchen …',
   boardHint: 'Leiste ziehen = verschieben · Ecke = Größe · Doppelklick = bearbeiten · Umschalt+Klick oder Rahmen = mehrere',
   boardInlineBanner: 'Dieses Board steht direkt im Text. Zum Verschieben wird es in eine eigene Datei ausgelagert.',
 
