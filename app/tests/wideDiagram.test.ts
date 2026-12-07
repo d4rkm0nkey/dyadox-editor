@@ -103,6 +103,39 @@ try {
   await fs_.waitFor();
   assert.equal(await fs_.locator('.sd-graph').evaluate((g) => getComputedStyle(g).transform), 'none', 'no shrinking in the full screen');
   await page.context().close();
+
+  // `width:` in the front matter wins over the setting; the menu "…" writes and removes it, read mode leaves the file alone
+  const body = '# Own width\n\nSome text that is long enough to fill a whole line of the text column, and then some more words to be sure it wraps.\n';
+  fs.writeFileSync(path.join(h.root, 'Full.md'), `---\nwidth: full\n---\n${body}`);
+  fs.writeFileSync(path.join(h.root, 'Plain.md'), body);
+  const column = async (hash: string, mode: 'edit' | 'read') => {
+    const p = await h.open(hash, { mode });
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await p.waitForTimeout(300);
+    const w = await p.locator('main .cm-content').evaluate((c) => c.getBoundingClientRect().width);
+    return { p, w };
+  };
+  const full = await column('#/Full.md', 'read');
+  const plainRead = await column('#/Plain.md', 'read');
+  assert.ok(full.w > plainRead.w + 300, `width: full gives a wider column (${full.w} > ${plainRead.w})`);
+  // Read mode: the entries are off and the file stays unchanged
+  const more = (p: typeof full.p) => p.getByRole('button', { name: 'Weitere Einstellungen' });
+  await more(plainRead.p).click();
+  assert.ok(await plainRead.p.getByRole('menuitemradio', { name: 'Voll' }).isDisabled(), 'disabled in read mode');
+  await full.p.context().close();
+  await plainRead.p.context().close();
+  const plain = await column('#/Plain.md', 'edit');
+  const file = () => fs.readFileSync(path.join(h.root, 'Plain.md'), 'utf8');
+  const until = async (want: string) => { for (let i = 0; i < 40 && file() !== want; i++) await plain.p.waitForTimeout(100); assert.equal(file(), want); };
+  await more(plain.p).click();
+  await plain.p.getByRole('menuitemradio', { name: 'Voll' }).click();
+  await until(`---\nwidth: full\n---\n\n${body}`);
+  assert.ok(await plain.p.locator('main .cm-content').evaluate((c) => c.getBoundingClientRect().width) > plain.w + 300, 'the page widens right away');
+  await more(plain.p).click();
+  assert.equal(await plain.p.getByRole('menuitemradio', { name: 'Voll' }).getAttribute('aria-checked'), 'true');
+  await plain.p.getByRole('menuitemradio', { name: 'Standard (Lesbar)' }).click();
+  await until(body);
+  await plain.p.context().close();
 } finally {
   await h.close();
 }

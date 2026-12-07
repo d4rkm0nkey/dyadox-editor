@@ -349,6 +349,7 @@ This folder is Dyadox documentation: Markdown with embedded diagrams that follow
 
   // checkPages.ts
   frontmatterYaml: 'Front matter is not valid YAML: {error}',
+  pageWidthUnknown: 'Unknown page width "{value}": use readable, wide or full',
   templateWithoutKey: 'Page in templates/ without “template:” in the front matter – it does not appear as a template. Pages of the docs do not belong in templates/',
   supersedesStatus: 'Superseded by {pages}, but the status is “{status}” (dyadox check --fix sets it)',
   supersedesNoStatus: 'Superseded by {pages}, but the status is not set (dyadox check --fix sets it)',
@@ -836,6 +837,7 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
 
   // checkPages.ts
   frontmatterYaml: 'Seitenkopf ist kein gültiges YAML: {error}',
+  pageWidthUnknown: 'Unbekannte Seitenbreite „{value}“: erlaubt sind readable, wide oder full',
   templateWithoutKey: 'Seite in templates/ ohne „template:“ im Seitenkopf – sie erscheint nicht als Vorlage. Seiten der Doku gehören nicht nach templates/',
   supersedesStatus: 'Wird von {pages} abgelöst, Status ist aber „{status}“ (dyadox check --fix setzt ihn)',
   supersedesNoStatus: 'Wird von {pages} abgelöst, Status ist aber nicht gesetzt (dyadox check --fix setzt ihn)',

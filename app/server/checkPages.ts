@@ -5,9 +5,11 @@
 //   template-placeholder  a template placeholder like {{title}} outside templates/ (error)
 //   template-without-key  page in templates/ without `template:` in the front matter (warning)
 //   frontmatter-yaml      front matter is not readable YAML (warning)
+//   page-width            `width:` is not readable, wide or full (warning)
 //   page-list-from        <page-list from="…"> points to a folder that does not exist (error)
 //   page-list-column      column that none of the pages has (warning, with suggestion)
 import { readFrontmatter, asText, frontmatterRange, setFrontmatterValue } from '../src/core/frontmatter';
+import { pageWidth } from '../src/core/properties';
 import { readTemplates, isTemplateFile, leadingNumber, leftoverPlaceholders } from '../src/core/templates';
 import { buildBacklinks, supersededBy } from '../src/core/backlinkIndex';
 import { isClosedStatus, supersededWord } from '../src/core/status';
@@ -62,6 +64,9 @@ export function checkPages(paths: string[], texts: Map<string, string>, only?: s
     if (!report(file)) continue;
     const fm = readFrontmatter(text);
     if (fm.error) issues.push({ file, line: 1, column: 1, severity: 'warning', code: 'frontmatter-yaml', message: t('cli.frontmatterYaml', { error: fm.error }) });
+    if (fm.data.width !== undefined && !pageWidth(fm.data)) {
+      issues.push({ file, line: keyLine(text, 'width'), column: 1, severity: 'warning', code: 'page-width', message: t('cli.pageWidthUnknown', { value: asText(fm.data.width) }) });
+    }
 
     if (isTemplateFile(file)) {
       if (fm.data.template === undefined) {

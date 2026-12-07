@@ -20,7 +20,7 @@ const docs: Record<string, string> = {
   'Prozesse/Retoure.md': '# Retoure & Gutschrift\n\nText.\n',
   'Prozesse/ablauf.viz': '<flow>\n  A -> B\n</flow>\n',
   'Prozesse/bild.png': '',
-  'Lose/Notiz.md': '# Notiz\n',
+  'Lose/Notiz.md': '---\nwidth: breit\n---\n# Notiz\n',
   'components/flow.plugin.yaml': fs.readFileSync('fixtures/handbuch/components/prozesse/flow.plugin.yaml', 'utf8'),
 };
 const paths = [...new Set(Object.keys(docs).flatMap((p) => p.split('/').map((_, i, a) => a.slice(0, i + 1).join('/'))))];
@@ -108,6 +108,9 @@ if (exe && fs.existsSync('dist/index.html')) {
   assert.ok(fs.existsSync(path.join(out, 'Prozesse/bild.png')));
   assert.match(fs.readFileSync(path.join(out, 'Betrieb.html'), 'utf8'), /href="Prozesse\.html#start"/);
   assert.match(fs.readFileSync(path.join(out, 'Prozesse/Retoure.html'), 'utf8'), /href="\.\.\/assets\/doc-/);
+  // Page width from the front matter (German form too)
+  assert.match(fs.readFileSync(path.join(out, 'Lose/Notiz.html'), 'utf8'), /<div class="sd-doc" data-width="wide">/);
+  assert.match(p, /<div class="sd-doc">/);
 } else console.log('build: HTML skipped (no Chromium or frontend not built)');
 fs.rmSync(tmp, { recursive: true, force: true });
 

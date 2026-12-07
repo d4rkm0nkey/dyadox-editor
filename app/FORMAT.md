@@ -58,6 +58,7 @@ Eine Seite ist CommonMark mit Tabellen und HTML. Ein Absatz steht in einer Zeile
 | `status` | freies Wort, z. B. `proposed`, `accepted`, `superseded` (deutsch `vorgeschlagen`, `angenommen`, `abgelöst`). Abgelöste, veraltete und abgelehnte Seiten meldet `dyadox drift` nicht mehr. |
 | `supersedes` | Seite oder Liste von Seiten, die diese ablöst, relativ zur Seite: `supersedes: [0002-kafka.md]` |
 | `properties` | `false` blendet die Eigenschaften-Leiste über der Seite aus |
+| `width` | Breite der Seite, wenn sie von der Einstellung abweicht: `readable`, `wide` oder `full` (deutsch `lesbar`, `breit`, `voll`). Gilt im Editor und in der mit `dyadox build` gebauten Seite, nicht im Druck. Andere Werte meldet `dyadox check` (`page-width`). |
 | `template` | nur in `templates/`: macht die Seite zur Vorlage, siehe unten |
 
 Andere Schlüssel sind erlaubt. Sie erscheinen in der Eigenschaften-Leiste über der Seite und als Spalten in `<page-list>`.

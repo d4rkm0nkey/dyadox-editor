@@ -279,7 +279,7 @@ try {
       await menu.waitFor();
       // Move down slowly from the button through the gap into the menu
       const b = (await more.boundingBox())!;
-      const item = menu.getByRole('menuitemradio', { name: 'Lesbar' });
+      const item = menu.getByRole('menuitemradio', { name: 'Standard (Lesbar)' });
       const target = (await item.boundingBox())!;
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
       await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });

@@ -12,7 +12,14 @@ import { formatDate } from './i18n/docLang';
 import { canonicalKeyword } from './i18n/keywords';
 
 /** Keys that do not appear in the bar */
-export const HIDDEN_PROPERTY_KEYS = new Set(['format', 'order', 'template', 'properties']);
+export const HIDDEN_PROPERTY_KEYS = new Set(['format', 'order', 'template', 'properties', 'width']);
+
+export type PageWidth = 'readable' | 'wide' | 'full';
+
+/** Page width from `width:` in the front matter (German forms too); undefined if missing or unknown. */
+export function pageWidth(data: Record<string, unknown>): PageWidth | undefined {
+  return canonicalKeyword('pageWidth', asText(data.width)) as PageWidth | undefined;
+}
 
 /** Known front matter keys (canonical English forms; German aliases like `datum` in i18n/keywords.ts) → catalog key of the label */
 const LABELS: Record<string, MessageKey> = {

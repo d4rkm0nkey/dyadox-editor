@@ -225,6 +225,7 @@ const SPECS: CommandSpec[] = [
   { id: 'md.exportSvg', category: 'view', scope: 'editor.md' },
   { id: 'md.exportPng', category: 'view', scope: 'editor.md' },
   { id: 'md.exportJpg', category: 'view', scope: 'editor.md' },
+  { id: 'md.width.default', category: 'view', key: 'cmdMdWidthDefault', scope: 'editor.md' },
   { id: 'md.width.readable', category: 'view', key: 'cmdMdWidthReadable', scope: 'editor.md' },
   { id: 'md.width.wide', category: 'view', key: 'cmdMdWidthWide', scope: 'editor.md' },
   { id: 'md.width.full', category: 'view', key: 'cmdMdWidthFull', scope: 'editor.md' },

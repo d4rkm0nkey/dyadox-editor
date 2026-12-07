@@ -20,6 +20,7 @@ import { START_FILE, START_DIR, START_TITLE } from '../src/core/start';
 import { COMPONENTS_DIR } from '../src/core/typePaths';
 import { TEMPLATES_DIR } from '../src/core/templates';
 import { readFrontmatter, asText } from '../src/core/frontmatter';
+import { pageWidth, type PageWidth } from '../src/core/properties';
 import { t, translate } from '../src/core/i18n/index';
 import { PROJECT_CONFIG_FILE, compareText, detectLang, docLang, parseProjectConfig, resolveDocLang, setDocLang } from '../src/core/i18n/docLang';
 import { projectDocLang } from './agentDocs';
@@ -179,12 +180,16 @@ main { padding: 24px 32px 64px; min-width: 0; }
 .sd-doc { max-width: 1080px; overflow-x: auto; container: sd-column / inline-size; }
 .sd-doc > div > :not(table, [data-sd-wide]) { max-width: 660px; }
 .sd-doc > div > [data-sd-wide] { width: fit-content; min-width: min(100%, 660px); max-width: 100%; }
+/* width: wide or full in the front matter: as in the editor, the text takes the whole column */
+.sd-doc[data-width] > div > :not(table, [data-sd-wide]) { max-width: none; }
+.sd-doc[data-width="wide"] { max-width: 1040px; }
+.sd-doc[data-width="full"] { max-width: none; }
 @media (max-width: 760px) { body { display: block; } .sd-nav { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--doc-border, #8884); } main { padding: 16px; } }
 @media print { .sd-nav { display: none; } body { display: block; } }
 `;
 
 /** HTML of a page; `lang` and the label of the navigation follow the current document language. */
-function pageHtml(o: { page: string; title: string; site: string; nav: NavNode[]; body: string; theme: string; css: string[] }): string {
+function pageHtml(o: { page: string; title: string; site: string; nav: NavNode[]; body: string; theme: string; css: string[]; width?: PageWidth }): string {
   const lang = docLang();
   const own = htmlName(o.page);
   const links = o.css.map((c) => `<link rel="stylesheet" href="${esc(relHref(own, c))}">`).join('\n');
@@ -200,7 +205,7 @@ ${links}
 </head>
 <body>
 <nav class="sd-nav" aria-label="${esc(translate(lang, 'cli.buildPages'))}">${navHtml(o.nav, o.page)}</nav>
-<main><div class="sd-doc">${o.body}</div></main>
+<main><div class="sd-doc"${o.width && o.width !== 'readable' ? ` data-width="${o.width}"` : ''}>${o.body}</div></main>
 </body>
 </html>
 `;
@@ -314,7 +319,7 @@ export async function runBuild(root: string, distDir: string, o: BuildOptions): 
         if (!copy(target) && !copied.has(target)) result.problems.push({ page, message: t('cli.buildFileMissing', { file: target }) });
         return esc(relHref(own, target) + anchor);
       });
-      const html = pageHtml({ page, title: ex.title, site, nav, body, theme, css: [pageCss, siteCss] });
+      const html = pageHtml({ page, title: ex.title, site, nav, body, theme, css: [pageCss, siteCss], width: pageWidth(readFrontmatter(read(page)).data) });
       fs.mkdirSync(path.dirname(path.join(out, own)), { recursive: true });
       fs.writeFileSync(path.join(out, own), html);
       result.pages.push(own);

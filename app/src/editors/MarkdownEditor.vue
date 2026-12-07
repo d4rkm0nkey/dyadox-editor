@@ -31,6 +31,8 @@ import DiagramPicker, { type PickMode } from '../ui/DiagramPicker.vue';
 import CmdButton from '../ui/CmdButton.vue';
 import Icon from '../ui/Icon.vue';
 import type { PluginDef } from '../core/registry';
+import { readFrontmatter, frontmatterEdit, frontmatterRemoveEdit } from '../core/frontmatter';
+import { pageWidth, type PageWidth } from '../core/properties';
 import { t } from '../core/i18n';
 
 /** What is at the cursor that can be opened? */
@@ -74,15 +76,22 @@ watch(moreMenu, (open) => {
 const MOVED_TO_MENU = ['md.diagram', 'app.print', 'app.shortcuts', 'app.settings'];
 const picker = ref(false);
 const headMenu = ref(false);
-type Width = 'readable' | 'wide' | 'full';
 // Page column (text plus 40px padding on each side) and, for readable, how far tables and diagrams may stick out
-const WIDTHS: Record<Width, { page: string; wide?: string }> = { readable: { page: '740px', wide: '1160px' }, wide: { page: '1120px' }, full: { page: '100%' } };
-const WIDTH_LABEL: Record<Width, string> = { readable: t('editor.widthReadable'), wide: t('editor.widthWide'), full: t('editor.widthFull') };
-const width = computed<Width>(() => getSetting('editor.pageWidth'));
-function setWidth(w: Width) {
+const WIDTHS: Record<PageWidth, { page: string; wide?: string }> = { readable: { page: '740px', wide: '1160px' }, wide: { page: '1120px' }, full: { page: '100%' } };
+const WIDTH_LABEL: Record<PageWidth, string> = { readable: t('editor.widthReadable'), wide: t('editor.widthWide'), full: t('editor.widthFull') };
+// `width:` in the front matter of this page wins over the setting
+const ownWidth = ref<PageWidth | undefined>();
+const readOwnWidth = (text: string) => { ownWidth.value = pageWidth(readFrontmatter(text).data); };
+const width = computed<PageWidth>(() => ownWidth.value ?? getSetting('editor.pageWidth'));
+/** Writes `width:` into the front matter of the page (undefined removes it); an edit that Ctrl+Z undoes. */
+function setWidth(w: PageWidth | undefined) {
   moreMenu.value = false;
-  setSetting('editor.pageWidth', w);
+  if (!ed || viewMode.value === 'read') return;
+  const text = ed.view.state.doc.toString();
+  const changes = w ? frontmatterEdit(text, 'width', w) : frontmatterRemoveEdit(text, 'width');
+  if (changes) ed.view.dispatch({ changes, userEvent: 'input' });
 }
+const widthCmd = (w: PageWidth | undefined) => ({ run: () => setWidth(w), enabled: () => viewMode.value !== 'read' });
 const mode = new Compartment();
 const readonly = new Compartment();
 const readExt = () => viewMode.value === 'read' ? [EditorView.editable.of(false), EditorView.editorAttributes.of({ class: 'sd-read' }), readRole()] : [];
@@ -113,13 +122,15 @@ onMounted(() => {
     lang: 'md',
     lineNumbers: 'page',
     placeholder: t('editor.placeholder'),
-    onChange: (doc) => setText(file, doc, ORIGIN),
+    onChange: (doc) => { setText(file, doc, ORIGIN); readOwnWidth(doc); },
     extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), attachments(file), langAttr.of(langExt())],
   });
   setLineNumbersHidden(ed.view, viewMode.value === 'read');
+  readOwnWidth(ed.view.state.doc.toString());
   unsub = subscribe(file, (text, origin) => {
     if (origin === ORIGIN || !ed) return;
     ed.set(text);
+    readOwnWidth(text);
   });
   // Only take the focus if it is nowhere else (e.g. it stays in the file tree when working there)
   const a = document.activeElement;
@@ -212,9 +223,10 @@ useCommands({
   'md.mode.read': () => setMode('read'),
   'md.mode.raw': () => setMode('raw'),
   'md.toggleToolbar': () => toggleToolbar(),
-  'md.width.readable': () => setWidth('readable'),
-  'md.width.wide': () => setWidth('wide'),
-  'md.width.full': () => setWidth('full'),
+  'md.width.default': widthCmd(undefined),
+  'md.width.readable': widthCmd('readable'),
+  'md.width.wide': widthCmd('wide'),
+  'md.width.full': widthCmd('full'),
   'md.gotoLine': (n) => gotoLine(Number(n)),
   'md.clearSearch': { run: clearHighlight, enabled: () => searchHighlight.file === file && !!searchHighlight.find },
   // Without a target Ctrl+Enter stays with CodeMirror (insert blank line)
@@ -264,8 +276,11 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
         <button class="icon-btn" :class="{ on: moreMenu }" :title="t('editor.moreSettings')" aria-haspopup="menu" :aria-expanded="moreMenu" @click="moreMenu = !moreMenu"><Icon name="more" /></button>
         <div v-if="moreMenu" class="more-menu" role="menu">
           <div class="mm-title">{{ t('editor.pageWidth') }}</div>
-          <button v-for="(_, w) in WIDTHS" :key="w" role="menuitemradio" :aria-checked="width === w" @click="setWidth(w)">
-            <span>{{ WIDTH_LABEL[w] }}</span><Icon v-if="width === w" name="check" :size="15" />
+          <button role="menuitemradio" :aria-checked="!ownWidth" :disabled="viewMode === 'read'" @click="setWidth(undefined)">
+            <span>{{ t('editor.widthDefault', { width: WIDTH_LABEL[getSetting('editor.pageWidth')] }) }}</span><Icon v-if="!ownWidth" name="check" :size="15" />
+          </button>
+          <button v-for="(_, w) in WIDTHS" :key="w" role="menuitemradio" :aria-checked="ownWidth === w" :disabled="viewMode === 'read'" @click="setWidth(w)">
+            <span>{{ WIDTH_LABEL[w] }}</span><Icon v-if="ownWidth === w" name="check" :size="15" />
           </button>
           <hr />
           <button role="menuitemcheckbox" :aria-checked="showToolbar" @click="toggleToolbar">
@@ -337,7 +352,8 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
   border-radius: var(--ui-r-l); padding: 4px; box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-med); }
 .more-menu button { border: 0; background: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: var(--ui-r-s);
   cursor: pointer; text-align: left; }
-.more-menu button:hover { background: var(--ui-hover); }
+.more-menu button:hover:not(:disabled) { background: var(--ui-hover); }
+.more-menu button:disabled { color: var(--ui-faint); cursor: default; }
 .more-menu .sd-icon { color: var(--ui-accent); }
 .mm-title { font-size: 11.5px; font-weight: 500; color: var(--ui-faint); padding: 6px 8px 2px; }
 /* Tight bar (App.vue, not phones): the commands in MOVED_TO_MENU move from the bar into this menu, the mode switch gets narrower */

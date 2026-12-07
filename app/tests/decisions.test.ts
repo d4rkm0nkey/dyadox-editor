@@ -5,12 +5,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { frontmatterRange, readFrontmatter, setFrontmatterValue, frontmatterEdit, removeFrontmatterKey, frontmatterLinks, keyLines } from '../src/core/frontmatter';
+import { frontmatterRange, readFrontmatter, setFrontmatterValue, frontmatterEdit, removeFrontmatterKey, frontmatterRemoveEdit, frontmatterLinks, keyLines } from '../src/core/frontmatter';
 import { linksIn, relinkText, mover, checkLinks } from '../src/core/linkCheck';
 import { parseTemplate, instantiate, nextNumber, leadingNumber, fillPlaceholders, leftoverPlaceholders, readTemplates } from '../src/core/templates';
 import { statusLook, isClosedStatus, supersededWord, statusClass, statusChoices, canonicalStatus } from '../src/core/status';
 import { buildPageList, pageListHtml, bodyFallback, fromDirs, parseWhere } from '../src/plugins/pageList/model';
-import { propertiesHtml, pageLabel, backlinksMarkdown, keyLabel } from '../src/core/properties';
+import { propertiesHtml, pageLabel, backlinksMarkdown, keyLabel, pageWidth } from '../src/core/properties';
 import { initDocs } from '../server/init';
 import { buildBacklinks, supersededBy, countPages } from '../src/core/backlinkIndex';
 import { runCheck } from '../server/check';
@@ -65,6 +65,19 @@ Siehe [Kafka](0001-kafka.md).
   assert.equal(page.slice(e.from, e.to), 'status: angenommen # gilt seit November');
   assert.ok(!removeFrontmatterKey(page, 'also').includes('kein-link'));
   assert.equal(removeFrontmatterKey('---\ntemplate:\n  title: X\n---\n# A\n', 'template'), '# A\n');
+
+  // Page width (`width:`): read with German forms, set and remove; an empty front matter goes away entirely
+  assert.equal(pageWidth(readFrontmatter('---\nwidth: full\n---\n').data), 'full');
+  assert.equal(pageWidth(readFrontmatter('---\nwidth: Breit\n---\n').data), 'wide');
+  assert.equal(pageWidth(readFrontmatter('---\nwidth: huge\n---\n').data), undefined);
+  assert.equal(pageWidth({}), undefined);
+  const plain = '# A\n\nText\n';
+  const wide = setFrontmatterValue(plain, 'width', 'wide');
+  assert.equal(wide, '---\nwidth: wide\n---\n\n# A\n\nText\n');
+  assert.equal(removeFrontmatterKey(wide, 'width'), plain);
+  assert.equal(removeFrontmatterKey(setFrontmatterValue(page, 'width', 'full'), 'width'), page);
+  assert.deepEqual(frontmatterRemoveEdit(page, 'width'), null);
+  assert.ok(!propertiesHtml('A.md', '---\nwidth: full\nowner: X\n---\n', { titleOf: () => undefined }).includes('width'), 'width is not shown in the bar');
 
   // Paths in the front matter: single, flow list, block list; covers is not a link
   assert.deepEqual(frontmatterLinks(page).map((l) => [l.key, l.raw, page.slice(l.start, l.end)]),
@@ -298,9 +311,11 @@ const list = (attrs: Record<string, string>, file = 'Architektur/Entscheidungen.
   // Check: column with a typo, duplicate number, status, placeholder
   put('Architektur/Entscheidungen/0002-doppelt.md', '# 2. Doppelt {{titel}}\n');
   put(a.path, read(a.path).replace('status: abgelöst', 'status: angenommen'));
+  put('Architektur/Breit.md', '---\nwidth: riesig\n---\n# Breit\n');
   const r = runCheck(root);
   const codes = r.issues.map((i) => `${i.file} ${i.code}`).sort();
   assert.deepEqual(codes, [
+    'Architektur/Breit.md page-width',
     'Architektur/Entscheidungen.md page-list-column',
     'Architektur/Entscheidungen/0001-kafka-für-alles.md supersedes-status',
     'Architektur/Entscheidungen/0002-doppelt.md template-placeholder',

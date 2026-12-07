@@ -152,6 +152,12 @@ export const KEYWORDS = {
     participants: { de: ['teilnehmende'] },
     author: { de: ['autor'] },
   },
+  /** Front matter `width:` of a page; wins over the setting editor.pageWidth */
+  pageWidth: {
+    readable: { de: ['lesbar'] },
+    wide: { de: ['breit'] },
+    full: { de: ['voll'] },
+  },
 } satisfies Record<string, KeywordGroup>;
 
 export type KeywordGroupName = keyof typeof KEYWORDS;
