@@ -198,15 +198,13 @@ function codeDecorations(state: EditorState): DecorationSet {
       }
     }
 
-    if (raw) {
-      if (f.closeFrom >= 0) out.push(Decoration.line({ class: 'cm-lp-codeblock cm-lp-codefence cm-lp-codeclose' }).range(f.closeFrom));
-    } else if (collapsed) {
+    if (collapsed) {
       out.push(Decoration.replace({ widget: new FoldWidget(n - visible), block: true }).range(f.lineStarts[visible], f.to));
-    } else {
-      // The closing fence stays as an empty footer line instead of being hidden: on a click
-      // into the block it appears at the same place with the same height, and nothing shifts
-      out.push(Decoration.line({ class: 'cm-lp-codeblock cm-lp-codeclose' }).range(f.closeFrom));
-      if (f.to > f.closeFrom) out.push(Decoration.replace({}).range(f.closeFrom, f.to));
+    } else if (f.closeFrom >= 0) {
+      // The closing fence line shrinks to the bottom padding (a line decoration, so the height map stays right)
+      // and only opens when the cursor or selection reaches it: a click into the code does not shift anything
+      const open = touching(f.closeFrom, f.to);
+      out.push(Decoration.line({ class: `cm-lp-codeblock cm-lp-codeclose ${open ? 'cm-lp-codefence' : 'cm-lp-codeshut'}` }).range(f.closeFrom));
     }
   }
   return Decoration.set(out, true);
@@ -257,6 +255,7 @@ export const codeBlockTheme = EditorView.theme({
   '.cm-line.cm-lp-codeopen': { boxSizing: 'border-box', minHeight: '37px', borderTop: '6px solid transparent', backgroundClip: 'padding-box !important',
     paddingTop: '4px', paddingBottom: '4px', borderRadius: '16px 16px 0 0' },
   '.cm-line.cm-lp-codeclose': { borderRadius: '0 0 10px 10px' },
+  '.cm-line.cm-lp-codeshut': { height: '6px', fontSize: '0', lineHeight: '0', overflow: 'hidden' },
   // Selection above the opaque background (see selectionDecorations)
   '.cm-line.cm-lp-codeblock .cm-lp-sel, .cm-lp-code .cm-lp-sel': { background: 'var(--ui-selection)' },
   '.cm-lp-sel .cm-lp-code, .cm-lp-code.cm-lp-sel': { backgroundImage: 'linear-gradient(var(--ui-selection), var(--ui-selection))' },
