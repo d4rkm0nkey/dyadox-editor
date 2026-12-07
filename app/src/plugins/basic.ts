@@ -8,6 +8,9 @@ import { findElements, attr } from '../core/scan';
 
 
 // ---------------------------------------------------------------------------------------------
+// Columns narrower than this wrap into the next row instead of breaking words; four still fit the readable width (660px)
+const COLUMN_MIN = 144;
+
 registerPlugin({
   name: 'sd-columns',
   alias: 'columns',
@@ -29,9 +32,9 @@ registerPlugin({
   get template() { return translate(docLang(), 'graph.columnsTemplate'); },
   css: `
 :host { display: block; }
-.cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, ${COLUMN_MIN}px), 1fr)); align-items: start; }
 .cols > * { min-width: 0; margin-top: 0; margin-bottom: 0; }
-@media (max-width: 700px) { .cols { grid-auto-flow: row; grid-template-columns: 1fr !important; } }
+@media (max-width: 700px) { .cols { grid-template-columns: 1fr !important; } }
 `,
   render(ctx) {
     const box = document.createElement('div');

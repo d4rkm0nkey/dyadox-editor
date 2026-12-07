@@ -136,6 +136,25 @@ try {
   await plain.p.getByRole('menuitemradio', { name: 'Standard (Lesbar)' }).click();
   await until(body);
   await plain.p.context().close();
+
+  // Columns wrap into rows in a narrow page column instead of breaking words; four still fit the readable width
+  const kpi = '<kpi label="Darstellungsarten" value="13"></kpi>';
+  fs.writeFileSync(path.join(h.root, 'Cols.md'), `# Cols\n\n<columns>\n${kpi.repeat(3)}\n</columns>\n\n<columns>\n${'<card>A</card>'.repeat(4)}\n</columns>\n`);
+  const cp = await h.open('#/Cols.md', { mode: 'read' });
+  const rows = (i: number) => cp.locator('main sd-columns').nth(i).evaluate((c) =>
+    new Set([...c.shadowRoot!.querySelector('.cols')!.children].map((e) => Math.round(e.getBoundingClientRect().top))).size);
+  const labelLines = () => cp.locator('main sd-kpi, main kpi').first().evaluate((k) => {
+    const l = (k.shadowRoot ?? k).querySelector<HTMLElement>('.kpi-label')!;
+    return Math.round(l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).lineHeight));
+  });
+  await cp.setViewportSize({ width: 1440, height: 900 });
+  await cp.waitForTimeout(500);
+  assert.deepEqual([await rows(0), await rows(1)], [1, 1], 'three KPIs and four cards in one row at the readable width');
+  await cp.setViewportSize({ width: 768, height: 900 });
+  await cp.waitForTimeout(500);
+  assert.equal(await rows(0), 2, 'KPIs wrap into two rows in a narrow page column');
+  assert.equal(await labelLines(), 1, 'the label stays on one line');
+  await cp.context().close();
 } finally {
   await h.close();
 }
