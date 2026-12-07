@@ -177,11 +177,14 @@ function gotoLine(n: number) {
   setTimeout(again, 350);
 }
 
-/** Apply a command to the editor; afterwards the focus stays in the text. */
+/** Apply a command to the editor; afterwards the focus stays in the text. Off in read mode, which must not change the page. */
 function cmd(fn: (v: EditorView) => void) {
-  return () => {
-    if (ed) { fn(ed.view); ed.view.focus(); }
-    headMenu.value = false;
+  return {
+    run: () => {
+      if (ed) { fn(ed.view); ed.view.focus(); }
+      headMenu.value = false;
+    },
+    enabled: () => viewMode.value !== 'read',
   };
 }
 

@@ -105,7 +105,7 @@ export function insertCodeBlock(view: EditorView) {
 
 function selectionMenu(state: EditorState): readonly Tooltip[] {
   const r = state.selection.main;
-  if (r.empty || state.selection.ranges.length > 1) return [];
+  if (r.empty || state.selection.ranges.length > 1 || !state.facet(EditorView.editable)) return [];
   return [{
     pos: r.from,
     above: true,
@@ -147,7 +147,7 @@ function selectionMenu(state: EditorState): readonly Tooltip[] {
 
 const bubbleField = StateField.define<readonly Tooltip[]>({
   create: selectionMenu,
-  update: (tips, tr) => (tr.docChanged || tr.selection ? selectionMenu(tr.state) : tips),
+  update: (tips, tr) => (tr.docChanged || tr.selection || tr.reconfigured ? selectionMenu(tr.state) : tips),
   provide: (f) => showTooltip.computeN([f], (s) => s.field(f)),
 });
 
