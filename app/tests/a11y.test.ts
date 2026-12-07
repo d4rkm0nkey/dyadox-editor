@@ -6,6 +6,7 @@
 // Known problems are listed below (KNOWN_AXE, gap(); A11Y_VERBOSE=1 shows why each gap fails). The test fails on new problems and also when a known one is
 // gone, so the lists stay true: fix something → remove it from the list. Skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { build } from 'esbuild';
@@ -334,6 +335,30 @@ try {
         assert.ok(await page.evaluate(() => !!document.activeElement?.closest('main')), `${width}px: focus back on the page`);
       }
       await page.setViewportSize({ width: 1400, height: 900 });
+    });
+    await check('390px: "broken links" in the drawer closes it, the panel is not covered, Esc returns the focus to the page', async () => {
+      // The manual has no broken link: one page with one, only for this window
+      const file = path.join(h.root, 'Kaputt.md');
+      fs.writeFileSync(file, '# Kaputt\n\n[x](Fehlt.md)\n');
+      const phone = await h.open('#/Einstieg.md');
+      try {
+        await phone.setViewportSize({ width: 390, height: 844 });
+        await phone.locator('.menu-btn').click();
+        await phone.locator('#sd-side .broken').click();
+        await phone.locator('.blp').waitFor();
+        await phone.locator('#sd-side').waitFor({ state: 'hidden', timeout: 2000 });
+        const shown = await phone.evaluate(() => {
+          const r = document.querySelector('.blp')!.getBoundingClientRect();
+          return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.blp');
+        });
+        assert.ok(shown, 'panel covered by the drawer');
+        await phone.keyboard.press('Escape');
+        await phone.locator('.blp').waitFor({ state: 'detached' });
+        assert.ok(await phone.evaluate(() => !!document.activeElement?.closest('main')), 'focus back on the page');
+      } finally {
+        fs.rmSync(file);
+        await phone.context().close();
+      }
     });
     await check('AI panel: Esc in the input closes it and returns the focus to the page', async () => {
       await page.keyboard.press('Control+Shift+L');

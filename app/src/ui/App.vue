@@ -68,6 +68,12 @@ narrowQuery.addEventListener('change', onNarrowChange);
 onBeforeUnmount(() => narrowQuery.removeEventListener('change', onNarrowChange));
 // Opening a page closes the drawer, so the page is visible right away
 watch(() => current.value?.id, () => { sideOpen.value = false; });
+// So does opening a side panel, which would otherwise open below the scrim. Closing it shows the page again
+// (hidden behind the panel on phones), which then takes the focus.
+watch(() => [chatOpen.value, linkPanel.open, replacePanel.open, replacePanel.seq], () => {
+  if (chatOpen.value || linkPanel.open || replacePanel.open) sideOpen.value = false;
+  else keepFocusInEditor();
+});
 function closeSide() {
   sideOpen.value = false;
   document.querySelector<HTMLElement>('.menu-btn')?.focus();
