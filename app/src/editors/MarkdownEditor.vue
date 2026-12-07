@@ -71,6 +71,8 @@ watch(moreMenu, (open) => {
   if (open) document.addEventListener('pointerdown', closeMoreOutside, true);
   else document.removeEventListener('pointerdown', closeMoreOutside, true);
 });
+// Bar buttons that the tight bar hides (here and in App.vue); the menu shows them instead
+const MOVED_TO_MENU = ['md.diagram', 'app.print', 'app.shortcuts', 'app.settings'];
 const picker = ref(false);
 const headMenu = ref(false);
 type Width = 'readable' | 'wide' | 'full';
@@ -253,7 +255,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 <template>
   <div class="md" :class="{ reading: viewMode === 'read' }" data-scope="editor.md">
     <Teleport to="#sd-bar-tools">
-      <CmdButton cmd="md.diagram" class="icon-btn" :label="t('editor.insertView')" keep-focus><Icon name="plus" /></CmdButton>
+      <CmdButton cmd="md.diagram" class="icon-btn insert-btn" :label="t('editor.insertView')" keep-focus><Icon name="plus" /></CmdButton>
       <div class="modes" role="group" :aria-label="t('editor.viewModes')">
         <CmdButton cmd="md.mode.edit" :label="t('common.edit')" :class="{ on: viewMode === 'edit' }" :aria-pressed="viewMode === 'edit'">{{ t('common.edit') }}</CmdButton>
         <CmdButton cmd="md.mode.read" :label="t('editor.modeRead')" :class="{ on: viewMode === 'read' }" :aria-pressed="viewMode === 'read'">{{ t('editor.modeRead') }}</CmdButton>
@@ -271,6 +273,8 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
           <button role="menuitemcheckbox" :aria-checked="showToolbar" @click="toggleToolbar">
             <span>{{ t('editor.showToolbar') }}</span><Icon v-if="showToolbar" name="check" :size="15" />
           </button>
+          <hr class="moved" />
+          <CmdButton v-for="c in MOVED_TO_MENU" :key="c" :cmd="c" class="moved" role="menuitem" kbd @ran="moreMenu = false" />
         </div>
       </div>
     </Teleport>
@@ -331,13 +335,24 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 .modes button:hover { color: var(--ui-text); }
 .modes button.on { background: var(--ui-raised); color: var(--ui-text); font-weight: 500; box-shadow: var(--ui-shadow-1); }
 .more-wrap { position: relative; }
-.more-menu { position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 50; width: 220px; display: flex; flex-direction: column; background: var(--ui-raised);
+.more-menu { position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 50; min-width: 220px; white-space: nowrap; display: flex; flex-direction: column; background: var(--ui-raised);
   border-radius: var(--ui-r-l); padding: 4px; box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-med); }
 .more-menu button { border: 0; background: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: var(--ui-r-s);
   cursor: pointer; text-align: left; }
 .more-menu button:hover { background: var(--ui-hover); }
 .more-menu .sd-icon { color: var(--ui-accent); }
 .mm-title { font-size: 11.5px; font-weight: 500; color: var(--ui-faint); padding: 6px 8px 2px; }
+/* Tight bar (App.vue, not phones): the commands in MOVED_TO_MENU move from the bar into this menu, the mode switch gets narrower */
+.more-menu .moved { display: none; }
+@container sd-bar (max-width: 600px) {
+  @media (min-width: 761px) {
+    .insert-btn, .print-btn { display: none; }
+    .more-menu .moved { display: flex; }
+    .more-menu hr.moved { display: block; }
+    .modes { margin: 0 2px; }
+    .modes button { padding: 3px 7px; }
+  }
+}
 /* Phones: printing is no task for the phone; the mode switch gets narrower */
 @media (max-width: 760px) {
   .print-btn { display: none; }

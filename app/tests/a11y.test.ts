@@ -272,6 +272,27 @@ try {
       await page.mouse.click(700, 500);
       await menu.waitFor({ state: 'detached' });
     });
+    await check('header bar at 1024px with the side panel open: page column at least 420px, nothing cut off, the rest in "…"', async () => {
+      await page.setViewportSize({ width: 1024, height: 800 });
+      await page.keyboard.press('Control+Shift+F');
+      await page.locator('.app.with-chat').waitFor();
+      const bar = page.locator('main .crumbs');
+      const { main, cut } = await bar.evaluate((el) => {
+        const right = el.getBoundingClientRect().right;
+        const cut = [...el.querySelectorAll('button')].filter((b) => b.offsetWidth && b.getBoundingClientRect().right > right + 1).map((b) => b.title);
+        return { main: el.getBoundingClientRect().width, cut };
+      });
+      assert.ok(main >= 420, `page column ${main}px`);
+      assert.deepEqual(cut, [], 'no bar button outside the bar');
+      assert.ok(await bar.getByRole('button', { name: /^Diagramme/ }).isVisible(), 'the current page stays in the trail');
+      await page.getByRole('button', { name: 'Weitere Einstellungen' }).click();
+      await page.getByRole('menu').getByRole('menuitem', { name: /Einstellungen/ }).click();
+      await page.getByRole('dialog', { name: 'Einstellungen' }).waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('.srp').getByRole('button', { name: 'Schließen (Esc)' }).click();
+      await page.locator('.app.with-chat').waitFor({ state: 'detached' });
+      await page.setViewportSize({ width: 1400, height: 900 });
+    });
     await check('line numbers: off by default, relative follow the cursor, hidden in read mode, absolute when on', async () => {
       const gutter = page.locator('main .cm-lineNumbers');
       assert.equal(await gutter.count(), 0, 'no numbers by default');

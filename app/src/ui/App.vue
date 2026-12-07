@@ -316,7 +316,7 @@ onBeforeUnmount(() => {
         <CmdButton cmd="app.redo" class="icon-btn"><Icon name="redo" /></CmdButton>
         <div id="sd-bar-tools" class="bar-tools" />
         <CmdButton cmd="app.shortcuts" class="icon-btn shortcuts-btn" :label="t('ui.shortcutsButton')"><Icon name="keyboard" /></CmdButton>
-        <CmdButton cmd="app.settings" class="icon-btn" :label="t('settings.title')"><Icon name="settings" /></CmdButton>
+        <CmdButton cmd="app.settings" class="icon-btn settings-btn" :label="t('settings.title')"><Icon name="settings" /></CmdButton>
         <CmdButton cmd="ai.toggleChat" class="icon-btn" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="sparkles" /></CmdButton>
       </nav>
       <div class="editor" v-if="current" data-editor-root data-region="editor">
@@ -373,7 +373,8 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .app { display: grid; grid-template-columns: 252px 1fr; height: 100%; }
-.app.with-chat { grid-template-columns: 252px 1fr minmax(320px, 400px); }
+/* The page column never gets narrower than 420px; below that the window scrolls instead of squeezing it */
+.app.with-chat { grid-template-columns: 252px minmax(420px, 1fr) minmax(320px, 400px); }
 .icon-btn.on { background: var(--ui-active); color: var(--ui-accent); }
 .side { background: var(--ui-side); border-right: 1px solid var(--ui-border); display: flex; flex-direction: column; min-height: 0; padding: 10px 8px 8px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 10px; min-width: 0; }
@@ -391,8 +392,12 @@ onBeforeUnmount(() => {
   border-radius: var(--ui-r-s); cursor: pointer; text-align: left; }
 .broken:hover, .broken.on { background: var(--ui-hover); }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.crumbs { display: flex; align-items: center; gap: 2px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--ui-border); height: 46px; flex: none; }
+.crumbs { display: flex; align-items: center; gap: 2px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--ui-border); height: 46px; flex: none;
+  min-width: 0; overflow-x: clip; container: sd-bar / inline-size; }
 .trail { display: flex; align-items: center; gap: 0; min-width: 0; overflow: hidden; white-space: nowrap; }
+.trail > .crumb { flex: 0 1 auto; min-width: 2.5em; }
+/* Ancestors give way first, the current page only when they are as short as they get */
+.trail > .crumb.anc { flex-shrink: 1000; }
 .crumb { border: 0; background: none; padding: 4px 6px; border-radius: var(--ui-r-s); cursor: pointer; color: var(--ui-muted); max-width: 220px;
   overflow: hidden; text-overflow: ellipsis; transition: background var(--ui-fast), color var(--ui-fast); }
 .crumb:hover { background: var(--ui-hover); color: var(--ui-text); }
@@ -407,6 +412,15 @@ onBeforeUnmount(() => {
 .save.busy::before { background: var(--ui-accent); animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
 .bar-tools { display: contents; }
+/* Tight bar (window with a side panel, not phones): the save state keeps only its dot, only the current page stays in
+   the trail, and where the page editor has its "…" menu, shortcuts and settings move into it (MarkdownEditor.vue) */
+@container sd-bar (max-width: 600px) {
+  @media (min-width: 761px) {
+    .save { font-size: 0; margin: 0 4px; }
+    .crumbs .anc, .crumbs .anc + .sep { display: none; }
+    .crumbs:has(.more-wrap) :is(.shortcuts-btn, .settings-btn) { display: none; }
+  }
+}
 .editor { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ui-muted); text-align: center; padding: 40px; }
 .empty h2 { margin: 10px 0 2px; font-size: 17px; font-weight: 600; color: var(--ui-text); }
