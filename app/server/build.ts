@@ -174,7 +174,8 @@ body { margin: 0; display: grid; grid-template-columns: minmax(200px, 260px) min
 .sd-nav a:hover { background: color-mix(in srgb, var(--doc-text) 8%, transparent); }
 .sd-nav a[aria-current] { background: color-mix(in srgb, var(--doc-primary, #2563eb) 15%, transparent); font-weight: 600; }
 main { padding: 24px 32px 64px; min-width: 0; }
-.sd-doc { max-width: 900px; overflow-x: auto; }
+/* sd-column: diagrams wider than the column shrink to fit (GRAPH_CSS in src/plugins/graph/draw.ts) */
+.sd-doc { max-width: 900px; overflow-x: auto; container: sd-column / inline-size; }
 @media (max-width: 760px) { body { display: block; } .sd-nav { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--doc-border, #8884); } main { padding: 16px; } }
 @media print { .sd-nav { display: none; } body { display: block; } }
 `;

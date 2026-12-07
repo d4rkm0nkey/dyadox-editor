@@ -337,11 +337,32 @@ class BlockWidget extends WidgetType {
     // Vim normal mode: letter per button (badge via CSS, triggered in stopAtBlocks)
     for (const b of [btnEdit, btnSrc, btnFull, btnExport]) b.dataset.key = BLOCK_KEYS[b.dataset.act as keyof typeof BLOCK_KEYS];
     bar.append(label, btnEdit, btnSrc, btnFull, btnExport);
-    wrap.append(bar, body);
-    return spaced(wrap, 16, 16);
+    // Still too wide after shrinking (GRAPH_CSS): fade at the right edge until scrolled to the end, plus "Enlarge"
+    const more = document.createElement('div');
+    more.className = 'cm-lp-more';
+    const btnMore = document.createElement('button');
+    btnMore.textContent = t('editor.blockEnlarge');
+    btnMore.title = btnFull.title;
+    btnMore.onclick = (e) => { e.preventDefault(); btnFull.click(); };
+    more.append(btnMore);
+    wrap.append(bar, body, more);
+    // An embedded .viz scrolls in its own element
+    const scroller = body.querySelector<HTMLElement>(':scope > sd-viz') ?? body;
+    const sync = () => { more.hidden = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 1; };
+    sync();
+    scroller.addEventListener('scroll', sync, { passive: true });
+    // The body changes size when the diagram is drawn and when the column gets wider or narrower
+    const ro = new ResizeObserver(sync);
+    ro.observe(scroller);
+    const dom = spaced(wrap, 16, 16);
+    overflowObservers.set(dom, ro);
+    return dom;
   }
+  destroy(dom: HTMLElement) { overflowObservers.get(dom)?.disconnect(); }
   ignoreEvent() { return true; }
 }
+
+const overflowObservers = new WeakMap<HTMLElement, ResizeObserver>();
 
 /** Fixed size (graph, sequence): the text consists only of such components (plus <style>). */
 function hasFixedSize(text: string): boolean {
@@ -642,7 +663,16 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-bar button.with-text': { display: 'inline-flex', gap: '6px', width: 'auto', padding: '0 10px' },
   '.cm-lp-bar button.primary': { background: 'var(--ui-accent)', color: 'var(--ui-on-accent)' },
   '.cm-lp-bar button.primary:hover': { background: 'var(--ui-accent)', color: 'var(--ui-on-accent)', filter: 'brightness(1.08)' },
-  '.cm-lp-body': { fontSize: 'var(--doc-font-size)', lineHeight: '1.55', overflowX: 'auto' },
+  // sd-column: diagrams wider than the column shrink to fit (GRAPH_CSS in plugins/graph/draw.ts)
+  '.cm-lp-body': { fontSize: 'var(--doc-font-size)', lineHeight: '1.55', overflowX: 'auto', container: 'sd-column / inline-size' },
+  '.cm-lp-more': { position: 'absolute', top: '12px', right: '14px', bottom: '12px', width: '72px', display: 'flex', alignItems: 'flex-end',
+    justifyContent: 'flex-end', padding: '0 4px 18px 0', boxSizing: 'border-box', pointerEvents: 'none', zIndex: '30',
+    background: 'linear-gradient(to right, transparent, var(--doc-bg))' },
+  '.cm-lp-more[hidden]': { display: 'none' },
+  '.cm-lp-more button': { pointerEvents: 'auto', whiteSpace: 'nowrap', font: '500 12px var(--ui-font, var(--doc-font))', cursor: 'pointer',
+    background: 'var(--ui-raised, var(--doc-bg))', color: 'var(--ui-text, var(--doc-text))', border: '1px solid var(--ui-border, var(--doc-border))',
+    borderRadius: '7px', padding: '4px 10px', boxShadow: 'var(--ui-shadow-2)' },
+  '.cm-lp-more button:hover': { color: 'var(--ui-accent, var(--doc-primary))' },
   // Reading: no editing aids
   '&.sd-read .cm-lp-bar, &.sd-read .cm-lp-active::after': { display: 'none' },
   '&.sd-read .cm-lp-block:hover': { borderColor: 'transparent' },

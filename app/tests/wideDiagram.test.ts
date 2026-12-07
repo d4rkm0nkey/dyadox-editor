@@ -1,0 +1,81 @@
+// Diagrams wider than the text column shrink to fit, down to MIN_FIT_SCALE; wider ones show a fade and "Enlarge",
+// which opens the full screen. Narrow diagrams stay at natural size. Clicks still hit the right element.
+// Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { skipReason, startHarness } from './a11y/harness';
+import { MIN_FIT_SCALE } from '../src/plugins/graph/draw';
+
+const dist = path.resolve('dist');
+const skip = skipReason(dist);
+if (skip) {
+  console.log(`wideDiagram: skipped (${skip})`);
+  process.exit(0);
+}
+
+const chain = (n: number) => `<flow>\n${Array.from({ length: n - 1 }, (_, i) => `  Step ${i + 1} -> Step ${i + 2}`).join('\n')}\n</flow>`;
+
+const h = await startHarness(dist, path.resolve('fixtures/handbuch'));
+try {
+  fs.writeFileSync(path.join(h.root, 'Wide.viz'), chain(24));
+  fs.writeFileSync(path.join(h.root, 'Wide.md'), `# Wide\n\n${chain(3)}\n\n${chain(10)}\n\n${chain(24)}\n\n![Embedded](Wide.viz)\n`);
+  const page = await h.open('#/Wide.md', { mode: 'read' });
+  await page.waitForTimeout(1500);
+  const blocks = page.locator('main .cm-lp-block');
+  assert.equal(await blocks.count(), 4, 'four diagrams');
+  const measure = (i: number) => blocks.nth(i).evaluate((b) => {
+    const body = b.querySelector<HTMLElement>('.cm-lp-body')!;
+    const g = b.querySelector('sd-flow')!.shadowRoot!.querySelector<HTMLElement>('.sd-graph')!;
+    return {
+      w: parseFloat(g.style.getPropertyValue('--sd-w')),
+      col: body.clientWidth,
+      scale: g.getBoundingClientRect().width / g.offsetWidth,
+      bottom: body.getBoundingClientRect().bottom - g.getBoundingClientRect().bottom,
+      overflow: body.scrollWidth - body.clientWidth,
+      more: !b.querySelector<HTMLElement>('.cm-lp-more')!.hidden,
+    };
+  });
+  const [narrow, mid, wide] = [await measure(0), await measure(1), await measure(2)];
+  assert.ok(narrow.w < narrow.col, `narrow fits (${narrow.w} < ${narrow.col})`);
+  assert.equal(narrow.scale, 1, 'a narrow diagram is not enlarged');
+  assert.ok(!narrow.more, 'no fade at a narrow diagram');
+  assert.ok(mid.w > mid.col && mid.w * MIN_FIT_SCALE < mid.col, `mid needs a little shrinking (${mid.w} at ${mid.col})`);
+  assert.ok(Math.abs(mid.scale - mid.col / mid.w) < 0.01, `scale ${mid.scale} is column / width`);
+  assert.ok(mid.overflow <= 0, 'the shrunk diagram does not stick out');
+  assert.ok(!mid.more, 'no fade when it fits after shrinking');
+  assert.ok(wide.w * MIN_FIT_SCALE > wide.col, `wide stays too wide (${wide.w} at ${wide.col})`);
+  assert.ok(Math.abs(wide.scale - MIN_FIT_SCALE) < 0.001, 'shrinking stops at the minimum');
+  for (const m of [narrow, mid, wide]) assert.ok(m.bottom < 12, `no empty space below the diagram (${m.bottom}px)`);
+  assert.ok(wide.overflow > 0 && wide.more, 'fade and button while it scrolls');
+
+  // An embedded .viz scrolls in its own element
+  assert.ok(await blocks.nth(3).locator('.cm-lp-more').isVisible(), 'fade at a wide embedded .viz');
+
+  // Scrolled to the end: no fade
+  await blocks.nth(2).locator('.cm-lp-body').evaluate((b) => { b.scrollLeft = b.scrollWidth; });
+  await page.waitForTimeout(100);
+  assert.ok(await blocks.nth(2).locator('.cm-lp-more').isHidden(), 'no fade at the right end');
+  await blocks.nth(2).locator('.cm-lp-body').evaluate((b) => { b.scrollLeft = 0; });
+
+  // A click in the shrunk diagram hits the element under the pointer
+  const flow = blocks.nth(2).locator('sd-flow');
+  await flow.evaluate((f) => f.shadowRoot!.addEventListener('click', (e) => {
+    (window as unknown as { hit?: string }).hit = (e.composedPath()[0] as Element).closest<HTMLElement>('.sd-node')?.dataset.id;
+  }));
+  const node = flow.locator('.sd-node[data-id="Step 3"]');
+  const r = (await node.boundingBox())!;
+  await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+  assert.equal(await page.evaluate(() => (window as unknown as { hit?: string }).hit), 'Step 3', 'the click hits the right element');
+
+  // "Enlarge" (keyboard) opens the full screen at natural size
+  await blocks.nth(2).getByRole('button', { name: 'Vergrößern' }).focus();
+  await page.keyboard.press('Enter');
+  const fs_ = page.locator('.sd-fs');
+  await fs_.waitFor();
+  assert.equal(await fs_.locator('.sd-graph').evaluate((g) => getComputedStyle(g).transform), 'none', 'no shrinking in the full screen');
+  await page.context().close();
+} finally {
+  await h.close();
+}
+console.log('wideDiagram: ok');

@@ -399,6 +399,8 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const H = Math.max(...everything.map((r) => r.y + r.h), 40) + PAD;
     wrap.style.width = `${W}px`;
     wrap.style.height = `${H}px`;
+    wrap.style.setProperty('--sd-w', `${W}px`);
+    wrap.style.setProperty('--sd-h', `${H}px`);
     svg.setAttribute('width', String(W));
     svg.setAttribute('height', String(H));
   };
@@ -865,6 +867,14 @@ function describeGraph(wrap: HTMLElement, layers: Element[], model: GraphModel, 
   wrap.appendChild(sr);
 }
 
+/** Smallest scale for a diagram wider than the text column: below it the text gets too small to read. */
+export const MIN_FIT_SCALE = 0.6;
+
+// Shrinking to the column: only inside a container named sd-column (editor and read mode: .cm-lp-body,
+// built page: .sd-doc), so the graph editor, the full screen, print and `dyadox render` keep the natural size.
+// transform instead of zoom: zoom lays out the text again at the smaller size, and labels wrap differently than
+// measured. The negative margin gives back the height the transform does not shrink.
+// tan(atan2(a, b)) is a / b as a plain number; −1px keeps rounding from causing a scroll bar.
 export const GRAPH_CSS = `
 .sd-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .sd-lanes .sd-lane { border-radius: 0; background: color-mix(in srgb, var(--doc-primary) 3%, transparent); border-color: var(--doc-border); }
@@ -876,6 +886,10 @@ export const GRAPH_CSS = `
 .sd-lanes-lr .sd-lane > .sd-group-label { left: 0; top: 0; bottom: 0; width: 120px; border-right: 1px solid var(--doc-border); }
 .sd-lanes-tb .sd-lane > .sd-group-label { left: 0; top: 0; right: 0; height: 40px; border-bottom: 1px solid var(--doc-border); }
 .sd-graph { position: relative; font-family: var(--doc-font); color: var(--doc-text); margin: 4px 0; }
+@container sd-column (min-width: 0) {
+  .sd-graph { --sd-z: clamp(${MIN_FIT_SCALE}, tan(atan2(100cqi - 1px, var(--sd-w))), 1);
+    transform: scale(var(--sd-z)); transform-origin: 0 0; margin-bottom: calc(var(--sd-h) * (var(--sd-z) - 1) + 4px); }
+}
 .sd-graph-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .sd-graph-edit .sd-graph-edges { pointer-events: auto; }
 .sd-graph-move .sd-graph-edges { pointer-events: none; }
