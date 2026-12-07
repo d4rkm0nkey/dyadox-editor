@@ -121,6 +121,7 @@ const SPECS: CommandSpec[] = [
   { id: 'app.untrust', category: 'file' },
   { id: 'app.print', category: 'file', keys: ['Mod+Alt+P'], forms: true, code: true },
   { id: 'app.searchReplace', category: 'search', keys: ['Mod+Shift+F'], forms: true, code: true },
+  { id: 'editor.find', category: 'search', keys: ['Mod+F'], forms: true, code: true },
   { id: 'app.shortcuts', category: 'help', keys: { all: ['?'], de: ['Mod+#'], us: ['Mod+/'] } },
   { id: 'nav.back', category: 'navigation', keys: ['Escape'], forms: true, code: true },
   { id: 'app.save', category: 'file', keys: ['Mod+S'] },

@@ -18,6 +18,7 @@ import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { htmlBlocks } from './htmlBlocks';
 import { yaml } from '@codemirror/lang-yaml';
 import { codeLanguageWrap } from '../core/codeHighlight';
+import { findInPage } from './find';
 
 export const highlight = HighlightStyle.define([
   { tag: t.heading, fontWeight: '700' },
@@ -145,6 +146,7 @@ export function codeEditor(o: CodeEditorOptions) {
         highlightActiveLine(),
         indentOnInput(),
         bracketMatching(),
+        findInPage(),
         EditorView.lineWrapping,
         // Tab accepts an open suggestion (like Enter, as in VS Code); without a suggestion list see markdownTab / indentWithTab
         Prec.high(keymap.of([{ key: 'Tab', run: acceptCompletion }])),

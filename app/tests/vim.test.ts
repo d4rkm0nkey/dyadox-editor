@@ -42,7 +42,7 @@ for (const d of COMMANDS) {
     if (b.mod && !b.shift && !b.alt && (VIM_CTRL_KEYS as readonly string[]).includes(b.key.toLowerCase())) taken.add(`${k} → ${d.id}`);
   }
 }
-assert.deepEqual([...taken].sort(), ['Mod+B → md.bold', 'Mod+E → md.code', 'Mod+I → md.italic'].sort());
+assert.deepEqual([...taken].sort(), ['Mod+B → md.bold', 'Mod+E → md.code', 'Mod+F → editor.find', 'Mod+I → md.italic'].sort());
 
 // Clipboard: new (foreign) wins, ending with \n = linewise
 const reg = { text: 'from Vim\n', linewise: true };

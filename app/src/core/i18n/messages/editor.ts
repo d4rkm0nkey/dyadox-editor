@@ -112,6 +112,12 @@ export const en = {
   headingMenuTitle: 'Heading or normal text ({from} … {to})',
   paragraph: 'Paragraph',
   pickerHint: 'A separate file goes to "{dir}/".',
+  findPlaceholder: 'Find in page',
+  findCount: '{i} of {n}',
+  findMany: 'more than {n} hits',
+  findPrev: 'Previous hit (Shift+Enter)',
+  findNext: 'Next hit (Enter)',
+  findAllPages: 'Search in all pages',
 } satisfies Messages;
 
 export const de: Translation<typeof en> = {
@@ -221,4 +227,10 @@ export const de: Translation<typeof en> = {
   headingMenuTitle: 'Überschrift oder normaler Text ({from} … {to})',
   paragraph: 'Absatz',
   pickerHint: 'Eigene Datei landet in „{dir}/“.',
+  findPlaceholder: 'In der Seite suchen',
+  findCount: '{i} von {n}',
+  findMany: 'mehr als {n} Treffer',
+  findPrev: 'Vorheriger Treffer (Umschalt+Enter)',
+  findNext: 'Nächster Treffer (Enter)',
+  findAllPages: 'In allen Seiten weitersuchen',
 };

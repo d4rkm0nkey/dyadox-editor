@@ -31,6 +31,15 @@ This handbook writes the shortcuts for Windows and Linux. On the Mac: <kbd>Ctrl<
 
 Two letters like <kbd>G</kbd> <kbd>H</kbd> are pressed one after the other, not at the same time. They work when the cursor is not in the text.
 
+## Searching
+
+| Shortcut | Effect |
+|---|---|
+| <kbd>Ctrl</kbd>+<kbd>F</kbd> | **find in the page.** The bar counts all hits of the page and can replace. Selected text becomes the search term. In read mode it only finds. |
+| <kbd>Enter</kbd> / <kbd>Shift</kbd>+<kbd>Enter</kbd> | next / previous hit |
+| <kbd>Esc</kbd> | close the bar, back to the text |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | search and replace in all pages. “Search in all pages” in the bar takes the search term along. |
+
 ## In the file tree
 
 | Shortcut | Effect |
@@ -48,6 +57,7 @@ For Vim fans: command palette → “Shortcut preset: Vim”. Then:
 
 - In the text a Neovim-like Vim mode. `y` and `p` use the system clipboard. <kbd>Ctrl</kbd>+<kbd>C</kbd> and <kbd>Ctrl</kbd>+<kbd>V</kbd> keep working as usual. Block selection with <kbd>Ctrl</kbd>+<kbd>Q</kbd> or <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd>.
 - In the tree <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd>, <kbd>G</kbd> <kbd>G</kbd> and <kbd>Shift</kbd>+<kbd>G</kbd>.
+- In normal mode <kbd>Ctrl</kbd>+<kbd>F</kbd> scrolls a page down as in Vim; you search with `/`. In insert mode <kbd>Ctrl</kbd>+<kbd>F</kbd> opens the search bar.
 
 You toggle only the Vim mode in the text with “Vim mode in text on/off”.
 

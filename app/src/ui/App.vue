@@ -218,7 +218,8 @@ useCommands({
   'app.trust': { run: () => void setTrusted(true), enabled: () => !isTrusted() },
   'app.untrust': { run: () => void setTrusted(false), enabled: () => isTrusted() },
   'app.print': { run: () => { const e = nav.stack[0]; if (e?.kind === 'page') askPrint({ file: e.file, name: e.file }); }, enabled: () => nav.stack[0]?.kind === 'page' },
-  'app.searchReplace': () => openReplacePanel(window.getSelection()?.toString().split('\n')[0] ?? ''),
+  // The find in the page (editors/find.ts) hands over its search term
+  'app.searchReplace': (find) => openReplacePanel(typeof find === 'string' ? find : window.getSelection()?.toString().split('\n')[0] ?? ''),
 });
 let uninstallKeys: (() => void) | null = null;
 setTipSink((text) => { state.notice = text; });
