@@ -196,6 +196,35 @@ export function separateRoutes(edges: EdgeRoute[], boxes: Map<string, Rect>): vo
   });
 }
 
+/** Point where a route crosses one drawn below it, with the axis along which the upper route runs there. */
+export interface Crossing extends P { along: 'x' | 'y' }
+
+/** Distance a crossing keeps from the ends of both segments: closer, the gap would swallow a corner or an end. */
+const CROSS_MARGIN = 6;
+
+/**
+ * Drawing order and crossings: longer routes first, so the shorter one lies on top. For each route the points where
+ * it crosses a route drawn before it, inside a segment of both: a fork or T-junction (a bend or end on the other
+ * line) and lines that only touch do not count.
+ */
+export function layerRoutes(routes: P[][]): { order: number[]; over: Crossing[][] } {
+  const order = routes.map((_, i) => i).sort((a, b) => length(routes[b]) - length(routes[a]));
+  const inside = (v: number, a: number, b: number) => v > Math.min(a, b) + CROSS_MARGIN && v < Math.max(a, b) - CROSS_MARGIN;
+  const over = routes.map(() => [] as Crossing[]);
+  order.forEach((i, n) => {
+    for (const j of order.slice(0, n)) for (let s = 0; s < routes[i].length - 1; s++) for (let u = 0; u < routes[j].length - 1; u++) {
+      const [p, q, r, t] = [routes[i][s], routes[i][s + 1], routes[j][u], routes[j][u + 1]];
+      const ax = across(p, q);
+      if (!ax || across(r, t) !== (ax === 'x' ? 'y' : 'x')) continue;
+      // ax 'x' = vertical segment of the upper route at p.x, crossing a horizontal one at r.y
+      const c = ax === 'x' ? { x: p.x, y: r.y } : { x: r.x, y: p.y };
+      const along = ax === 'x' ? 'y' : 'x';
+      if (inside(c[along], p[along], q[along]) && inside(c[ax], r[ax], t[ax])) over[i].push({ ...c, along });
+    }
+  });
+  return { order, over };
+}
+
 /** Number of bends of a route. */
 export function bends(pts: P[]): number {
   return Math.max(0, pts.length - 2);

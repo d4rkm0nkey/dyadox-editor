@@ -4,7 +4,7 @@ import type { ELK as ElkApi, ElkNode as ElkGraph, ElkExtendedEdge } from 'elkjs'
 import type { GraphModel, GNode, GEdge } from './model';
 import { nodePart } from './model';
 import type { Positions } from '../../core/store';
-import { orthoRoute, segmentHits, placeLabels, labelSize, selfLoop, loopArea, isBackEdge, separateRoutes } from './route';
+import { orthoRoute, segmentHits, placeLabels, labelSize, selfLoop, loopArea, isBackEdge, separateRoutes, layerRoutes, type Crossing } from './route';
 import { layoutLanes, laneAt } from './lanes';
 import { splitStep } from './steps';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
@@ -501,7 +501,9 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       return { pts, w, h, preferred: it.rt.label };
     }), [...rects.values()]);
     labelled.forEach((it, i) => { it.rt.label = spots[i]; });
-    for (const it of items) drawEdge(svg, it.e, it.a, it.b, it.k, style, opts.interaction, it.rt, it.back ? BACK_RADIUS : undefined);
+    // Shorter lines on top; where one crosses a line below it, a halo in the background colour cuts a gap into that line
+    const { order, over } = layerRoutes(items.map((it) => it.rt.pts));
+    for (const n of order) { const it = items[n]; drawEdge(svg, it.e, it.a, it.b, it.k, style, opts.interaction, it.rt, it.back ? BACK_RADIUS : undefined, over[n]); }
     // Put labels above all lines, so no other connection strikes through them
     for (const fo of [...svg.querySelectorAll('foreignObject')]) svg.appendChild(fo);
     // Room the lines and labels take
@@ -800,7 +802,7 @@ function straight(a: Rect, b: Rect, k: number): { x: number; y: number }[] {
   return [{ x: x1 + nx * off, y: y1 + ny * off }, { x: x2 + nx * off, y: y2 + ny * off }];
 }
 
-function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, style: GraphStyle, it?: Interaction, route?: { pts: { x: number; y: number }[]; label?: { x: number; y: number } }, radius?: number) {
+function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, style: GraphStyle, it?: Interaction, route?: { pts: { x: number; y: number }[]; label?: { x: number; y: number } }, radius?: number, halo: Crossing[] = []) {
   const st = style.edge(e.arrow);
   const ac = [a.x + a.w / 2, a.y + a.h / 2], bc = [b.x + b.w / 2, b.y + b.h / 2];
   // Offset several edges between the same nodes sideways
@@ -831,6 +833,12 @@ function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, sty
   hit.removeAttribute('marker-end');
   hit.removeAttribute('marker-start');
   g.append(hit, p);
+  if (halo.length) {
+    const h = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    h.setAttribute('class', 'sd-edge-halo');
+    h.setAttribute('d', halo.map((c) => c.along === 'x' ? `M${c.x - HALO},${c.y} h${2 * HALO}` : `M${c.x},${c.y - HALO} v${2 * HALO}`).join(' '));
+    g.insertBefore(h, p);
+  }
   const label = [e.label, ...e.tags.map((t) => `[${t}]`)].filter(Boolean).join(' ');
   if (label) {
     const mx = lx, my = ly;
@@ -861,6 +869,9 @@ function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, sty
   }
   svg.appendChild(g);
 }
+
+/** Half the length of a halo along the upper line: enough to cover the lower line and its selection outline. */
+const HALO = 4;
 
 /** Corner radius of back edges: a wider arc sets the loop apart from the main flow. */
 const BACK_RADIUS = 20;
@@ -964,6 +975,7 @@ export const GRAPH_CSS = `
 .sd-group-label { position: absolute; left: 12px; top: 7px; font-size: 11.5px; font-weight: 600; color: var(--doc-muted); }
 .sd-edge-line { fill: none; stroke: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-bg)); stroke-width: var(--doc-line-width); }
 .sd-edge-line.sd-dashed { stroke-dasharray: 5 4; }
+.sd-edge-halo { fill: none; stroke: var(--doc-bg); stroke-width: calc(var(--doc-line-width) + 6px); }
 .sd-edge-hit { fill: none; stroke: transparent; stroke-width: 12; }
 .sd-mk-fill { fill: var(--doc-muted); }
 .sd-mk-open { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: 1.2; }

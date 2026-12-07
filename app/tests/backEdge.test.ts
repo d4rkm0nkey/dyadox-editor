@@ -3,7 +3,8 @@
 // stay within the drawing area (state diagram of the address service example, loops left and right).
 // Every edge keeps ELK's route, which keeps lines apart: in the class diagram of the example docs Bestellung → Rechnung
 // and Bestellung → Bestellstatus share no stretch (our own router laid them on one line). Once an end is pinned
-// (layout.json) the edge takes our own route to the box at its new place.
+// (layout.json) the edge takes our own route to the box at its new place. Where lines cross, the shorter one gets a halo
+// in the background colour that cuts a gap into the line below; forks get none.
 // Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -79,6 +80,15 @@ try {
   const pinned = await measureModel('Bestellstatus');
   assert.notDeepEqual(pinned.box, model.box, 'Rechnung pinned elsewhere');
   assert.ok(pinned.endOnBox, 'route to the pinned box ends at its new place');
+
+  // Crossing lines: the shorter one lies on top with a halo that cuts a gap into the line below; a fork has none
+  fs.writeFileSync(path.join(h.root, 'Kreuzung.md'), '# Kreuzung\n\n<flow>\n' + ['A', 'B', 'C'].flatMap((s) => ['X', 'Y', 'Z'].map((t) => `  ${s} -> ${t}\n`)).join('')
+    + '</flow>\n\n<flow>\n  Start -> Eins\n  Start -> Zwei\n  Eins -> Ende\n  Zwei -> Ende\n</flow>\n');
+  const p4 = await h.open('#/Kreuzung.md');
+  await p4.locator('.sd-graph-edges').nth(1).waitFor();
+  const halos = await p4.locator('.sd-graph-edges').evaluateAll((ss) => ss.map((s) => s.querySelectorAll('.sd-edge-halo').length));
+  assert.ok(halos[0] > 0, 'halo where lines cross');
+  assert.equal(halos[1], 0, 'no halo at a fork');
   console.log('backEdge: ok');
 } finally {
   await h.close();

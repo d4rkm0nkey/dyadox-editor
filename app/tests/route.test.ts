@@ -1,6 +1,6 @@
 // Edge routes around boxes (plugins/graph/route.ts). Sizes from the system context example.
 import assert from 'node:assert/strict';
-import { orthoRoute, segmentHits, labelPoint, bends, isBackEdge, type Rect, type P } from '../src/plugins/graph/route';
+import { orthoRoute, segmentHits, labelPoint, bends, isBackEdge, layerRoutes, type Rect, type P } from '../src/plugins/graph/route';
 
 const webShop: Rect = { x: 126, y: 245, w: 182, h: 70 };
 const orders: Rect = { x: 208, y: 383, w: 167, h: 69 };
@@ -156,4 +156,22 @@ console.log('route: ok', JSON.stringify(z));
   separateRoutes(tight, small);
   assert.deepEqual(tight[1].pts, [{ x: 15, y: 100 }, { x: 15, y: 30 }]);
   console.log('separateRoutes: ok');
+}
+
+{
+  // Crossings: the shorter route is drawn later and gets a halo where it crosses the longer one
+  const long = [{ x: 0, y: 50 }, { x: 300, y: 50 }];
+  const short = [{ x: 100, y: 0 }, { x: 100, y: 100 }];
+  const { order, over } = layerRoutes([short, long]);
+  assert.deepEqual(order, [1, 0]);
+  assert.deepEqual(over, [[{ x: 100, y: 50, along: 'y' }], []]);
+  // Fork, T-junction and a line ending on another one: no crossing
+  const trunk = [{ x: 0, y: 50 }, { x: 200, y: 50 }, { x: 200, y: 300 }];
+  const branch = [{ x: 0, y: 50 }, { x: 100, y: 50 }, { x: 100, y: 120 }];
+  const ends = [{ x: 150, y: 0 }, { x: 150, y: 50 }];
+  assert.deepEqual(layerRoutes([trunk, branch, ends]).over, [[], [], []]);
+  // A route with a bend crossing a straight one: one crossing on the later (shorter) route
+  const bent = [{ x: 20, y: 0 }, { x: 20, y: 80 }, { x: 140, y: 80 }];
+  assert.deepEqual(layerRoutes([bent, [{ x: 60, y: 10 }, { x: 60, y: 300 }]]).over, [[{ x: 60, y: 80, along: 'x' }], []]);
+  console.log('layerRoutes: ok');
 }
