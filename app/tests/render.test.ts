@@ -73,5 +73,37 @@ if (!exe || !fs.existsSync(path.join(dist, 'index.html'))) {
   assert.equal(Math.round(contrastRatio([0, 0, 0], [255, 255, 255])), 21);
   assert.equal(readableOn([240, 112, 48]), '#16181d');   // orange: dark text
   assert.equal(readableOn([30, 60, 140]), '#fff');       // dark blue: white text
+
+  // Every pair --doc-<role>-fill / --doc-<role>-ink of the default theme reaches 4.5 : 1, light and dark, also
+  // under the example themes that only set the base colors (the pairs are derived from them)
+  const vars = (css: string) => new Map([...css.matchAll(/(--doc-[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const split = (file: string) => {
+    const css = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const i = css.indexOf('@media');
+    return i < 0 ? [vars(css), new Map<string, string>()] : [vars(css.slice(0, i)), vars(css.slice(i))];
+  };
+  const color = (v: string, m: Map<string, string>): number[] => {
+    v = v.trim();
+    const ref = v.match(/^var\((--[\w-]+)(?:,\s*(.+))?\)$/);
+    if (ref) return color(m.get(ref[1]) ?? ref[2]!, m);
+    const mix = v.match(/^color-mix\(in srgb,\s*(.+?)\s+(\d+)%,\s*(.+)\)$/);
+    if (mix) { const a = color(mix[1], m), b = color(mix[3], m), p = Number(mix[2]) / 100; return a.map((x, k) => x * p + b[k] * (1 - p)); }
+    const hex = v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    assert.ok(hex, `unknown color ${v}`);
+    const h = hex[1].length === 3 ? hex[1].replace(/./g, '$&$&') : hex[1];
+    return [0, 2, 4].map((k) => parseInt(h.slice(k, k + 2), 16));
+  };
+  const [light, dark] = split('src/theme/theme-default.css');
+  const roles = [...light.keys()].filter((k) => k.endsWith('-fill')).map((k) => k.slice(0, -'-fill'.length));
+  assert.ok(roles.length >= 5 && roles.every((r) => light.has(`${r}-ink`)), roles.join());
+  for (const theme of [null, 'fixtures/handbuch/theme.css', 'fixtures/handbook-en/theme.css', 'fixtures/beispiel-doku/theme.css']) {
+    const [tl, td] = theme ? split(theme) : [new Map<string, string>(), new Map<string, string>()];
+    for (const [scheme, m] of [['light', new Map([...light, ...tl])], ['dark', new Map([...light, ...dark, ...tl, ...td])]] as const) {
+      for (const r of roles) {
+        const ratio = contrastRatio(color(`var(${r}-fill)`, m), color(`var(${r}-ink)`, m));
+        assert.ok(ratio >= 4.5, `${theme ?? 'default'} ${scheme} ${r}: ${ratio.toFixed(2)}`);
+      }
+    }
+  }
 }
 console.log('render: ok');

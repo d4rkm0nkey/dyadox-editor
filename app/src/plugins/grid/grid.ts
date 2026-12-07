@@ -40,7 +40,7 @@ const STATUS: Record<string, { icon: string; label: MessageKey }> = {
 
 const STORY_CSS = BASE_CSS + `
 .sm { display: grid; gap: 0 8px; font: 13px/1.35 var(--doc-font); color: var(--doc-text); min-width: min-content; }
-.act { background: var(--doc-primary); color: var(--doc-on-primary, #fff); border-radius: var(--doc-node-radius, 8px); padding: 7px 10px; font-weight: 650; margin-bottom: 6px; }
+.act { background: var(--doc-primary-fill); color: var(--doc-primary-ink); border-radius: var(--doc-node-radius, 8px); padding: 7px 10px; font-weight: 650; margin-bottom: 6px; }
 .act small, .stp small { display: block; font-weight: 400; opacity: .8; font-size: 11.5px; }
 .stp { background: color-mix(in srgb, var(--doc-primary) 12%, var(--doc-bg)); border: 1px solid color-mix(in srgb, var(--doc-primary) 30%, var(--doc-border));
   border-radius: var(--doc-node-radius, 8px); padding: 6px 9px; font-weight: 600; margin-bottom: 4px; }
@@ -126,10 +126,10 @@ const JOURNEY_CSS = BASE_CSS + `
 .jr { display: grid; font: 13px/1.4 var(--doc-font); color: var(--doc-text); min-width: min-content; border-top: 1px solid var(--doc-border); }
 .jr > div { padding: 8px 10px; border-bottom: 1px solid var(--doc-border); }
 .rh { font-weight: 650; font-size: 12px; color: var(--doc-muted); background: var(--doc-surface); }
-.ph { background: var(--doc-primary); color: var(--doc-on-primary, #fff); font-weight: 650; text-align: center; position: relative;
+.ph { background: var(--doc-primary-fill); color: var(--doc-primary-ink); font-weight: 650; text-align: center; position: relative;
   clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%); padding-left: 18px !important; }
 .ph.first { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); }
-.ph small { display: block; font-weight: 400; font-size: 11.5px; opacity: .85; }
+.ph small { display: block; font-weight: 400; font-size: 11.5px; }
 .c ul { margin: 0; padding-left: 16px; } .c li + li { margin-top: 3px; }
 .c.bad { background: color-mix(in srgb, var(--doc-danger) 8%, var(--doc-bg)); }
 .c.good { background: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); }
@@ -209,7 +209,14 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .q1 { fill: color-mix(in srgb, var(--doc-primary) 8%, var(--doc-bg)); }
 .q2 { fill: var(--doc-surface); }
 .q3 { fill: color-mix(in srgb, var(--doc-danger) 7%, var(--doc-bg)); }
-.ql { font-size: 12px; font-weight: 650; fill: var(--doc-muted); }
+/* On a dark background the light tints would be indistinguishable */
+@media (prefers-color-scheme: dark) {
+  .q0 { fill: color-mix(in srgb, var(--doc-success) 20%, var(--doc-bg)); }
+  .q1 { fill: color-mix(in srgb, var(--doc-primary) 20%, var(--doc-bg)); }
+  .q2 { fill: var(--doc-surface-2); }
+  .q3 { fill: color-mix(in srgb, var(--doc-danger) 20%, var(--doc-bg)); }
+}
+.ql { font-size: 12px; font-weight: 650; fill: color-mix(in srgb, var(--doc-muted) 75%, var(--doc-text)); }
 .ax { stroke: var(--doc-border); stroke-width: 1.5; }
 .at { font-size: 12px; font-weight: 600; fill: var(--doc-text); }
 .tk { font-size: 10.5px; fill: var(--doc-muted); }

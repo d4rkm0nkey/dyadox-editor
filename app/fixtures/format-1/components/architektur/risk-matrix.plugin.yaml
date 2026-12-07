@@ -12,6 +12,11 @@ css: |
   .q1 { fill: color-mix(in srgb, var(--doc-danger) 14%, var(--doc-bg)); }
   .q2 { fill: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); }
   .q3 { fill: color-mix(in srgb, var(--doc-warning) 12%, var(--doc-bg)); }
+  @media (prefers-color-scheme: dark) {
+    .q0, .q3 { fill: color-mix(in srgb, var(--doc-warning) 22%, var(--doc-bg)); }
+    .q1 { fill: color-mix(in srgb, var(--doc-danger) 26%, var(--doc-bg)); }
+    .q2 { fill: color-mix(in srgb, var(--doc-success) 18%, var(--doc-bg)); }
+  }
 
 template: |
   <risk-matrix x="Wahrscheinlichkeit" y="Schaden" quadrants="beobachten, sofort handeln, hinnehmen, vorbeugen">

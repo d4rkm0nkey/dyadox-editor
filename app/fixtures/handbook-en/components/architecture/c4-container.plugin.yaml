@@ -56,7 +56,7 @@ tags:
     label: { en: AI service, de: KI-Dienst }
     kind: { en: AI service (external), de: KI-Dienst (extern) }
     color: external
-    style: "background: repeating-linear-gradient(135deg, var(--doc-external) 0 8px, color-mix(in srgb, var(--doc-external) 85%, #fff) 8px 10px)"
+    style: "background: repeating-linear-gradient(135deg, var(--doc-external-fill) 0 8px, color-mix(in srgb, var(--doc-external-fill) 85%, #fff) 8px 10px); color: var(--doc-external-ink)"
 
 arrows:
   "->":

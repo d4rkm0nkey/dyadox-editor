@@ -20,6 +20,24 @@
   --doc-series-2: #f47230;
   --doc-series-3: #00b894;
   --doc-series-4: #f2a600;
+  /* Pairs for filled areas: --doc-<role>-fill as background, --doc-<role>-ink for text on it (at least 4.5 : 1).
+     Derived from the colors above, so a theme that sets only --doc-primary etc. keeps working. */
+  --doc-primary-fill: var(--doc-primary);
+  --doc-primary-ink: var(--doc-on-primary);
+  --doc-person-fill: var(--doc-person);
+  --doc-person-ink: var(--doc-on-primary);
+  --doc-system-fill: var(--doc-system);
+  --doc-system-ink: var(--doc-on-primary);
+  --doc-external-fill: var(--doc-external);
+  --doc-external-ink: var(--doc-text);
+  --doc-success-fill: var(--doc-success);
+  --doc-success-ink: var(--doc-on-primary);
+  --doc-warning-fill: var(--doc-warning);
+  --doc-warning-ink: var(--doc-on-primary);
+  --doc-danger-fill: var(--doc-danger);
+  --doc-danger-ink: var(--doc-on-primary);
+  --doc-dark-fill: var(--doc-text);
+  --doc-dark-ink: var(--doc-bg);
 
   --doc-font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --doc-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -37,6 +55,8 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --doc-primary: #8b98ff;
+    /* The accent colors are light here: dark text on them */
+    --doc-on-primary: #0e0f12;
     --doc-text: #e8e9ec;
     --doc-muted: #8d93a0;
     --doc-bg: #0e0f12;
@@ -55,5 +75,8 @@
     --doc-series-2: #e76624;
     --doc-series-3: #00a888;
     --doc-series-4: #d28e05;
+    /* Not near-white: a dark gray that still stands out */
+    --doc-dark-fill: color-mix(in srgb, var(--doc-text) 22%, var(--doc-bg));
+    --doc-dark-ink: var(--doc-text);
   }
 }

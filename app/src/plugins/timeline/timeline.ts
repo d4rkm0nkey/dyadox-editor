@@ -263,7 +263,7 @@ export const TIMELINE_CSS = `
 .gl.ql { border-left-color: var(--doc-border); }
 .gl.yl { border-left: 1.5px solid var(--doc-muted); }
 .vl { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--doc-text); opacity: .45; }
-.today { position: absolute; top: -40px; bottom: 0; border-left: 2px solid var(--doc-danger); z-index: 0; opacity: .8; }
+.today { position: absolute; top: -40px; bottom: 0; border-left: 2px solid color-mix(in srgb, var(--doc-danger) 80%, transparent); z-index: 0; }
 .today span { position: absolute; top: 0; left: 3px; white-space: nowrap; font-size: 10.5px; font-weight: 700; color: var(--doc-danger); background: var(--doc-bg); padding: 0 3px; border-radius: 3px; }
 
 .bar { position: absolute; height: ${BAR_H}px; box-sizing: border-box; border-radius: 6px; padding: 0 8px; display: flex; align-items: center;

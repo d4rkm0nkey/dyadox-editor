@@ -4,7 +4,7 @@ Dyadox ist nach oben offen: Wo die eingebauten Typen nicht reichen, schreibst du
 
 ## Direkt in der Seite
 
-<div style="padding: 16px; border-radius: var(--doc-radius); color: #fff; background: linear-gradient(120deg, var(--doc-primary), var(--doc-system));">
+<div style="padding: 16px; border-radius: var(--doc-radius); color: var(--doc-primary-ink); background: linear-gradient(120deg, var(--doc-primary-fill), var(--doc-system-fill));">
   <strong>Freies HTML</strong> geht überall, auch direkt in einer Seite.
 </div>
 

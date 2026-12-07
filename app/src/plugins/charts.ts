@@ -159,22 +159,24 @@ const SEQ_CSS = `
 :host { display: block; }
 .seq { position: relative; overflow-x: auto; font-family: var(--doc-font); color: var(--doc-text); }
 svg { display: block; }
-.p-box { fill: var(--doc-system); stroke: color-mix(in srgb, var(--doc-system) 70%, #000); stroke-width: 1; }
-.p-name { fill: #fff; font-size: 13px; font-weight: 650; }
-.p-desc { fill: #fff; font-size: 11px; opacity: .85; }
-.t-person .p-box { fill: var(--doc-person); stroke: color-mix(in srgb, var(--doc-person) 70%, #000); }
-.t-external .p-box { fill: var(--doc-external); stroke: color-mix(in srgb, var(--doc-external) 70%, #000); }
+.p-box { fill: var(--doc-system-fill); stroke: color-mix(in srgb, var(--doc-system-fill) 70%, #000); stroke-width: 1; }
+.p-name { fill: var(--doc-system-ink); font-size: 13px; font-weight: 650; }
+.p-desc { fill: var(--doc-system-ink); font-size: 11px; }
+.t-person .p-box { fill: var(--doc-person-fill); stroke: color-mix(in srgb, var(--doc-person-fill) 70%, #000); }
+.t-person .p-name, .t-person .p-desc { fill: var(--doc-person-ink); }
+.t-external .p-box { fill: var(--doc-external-fill); stroke: color-mix(in srgb, var(--doc-external-fill) 70%, #000); }
+.t-external .p-name, .t-external .p-desc { fill: var(--doc-external-ink); }
 .t-queue .p-box, .t-db .p-box { fill: var(--doc-surface-2); stroke: var(--doc-muted); }
 .t-queue .p-name, .t-db .p-name { fill: var(--doc-text); }
-.t-queue .p-desc, .t-db .p-desc { fill: var(--doc-muted); opacity: 1; }
+.t-queue .p-desc, .t-db .p-desc { fill: var(--doc-muted); }
 .life { stroke: var(--doc-border); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .act { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: 1; }
 .m-line { stroke: var(--doc-text); stroke-width: 1.5; fill: none; }
 .m-async .m-line { stroke-dasharray: 6 4; stroke: var(--doc-muted); }
 .m-label { fill: var(--doc-text); font-size: 12px; }
 .m-async .m-label { fill: var(--doc-muted); }
-.m-num { fill: var(--doc-primary); }
-.m-num-t { fill: var(--doc-on-primary, #fff); font-size: 10px; font-weight: 700; }
+.m-num { fill: var(--doc-primary-fill); }
+.m-num-t { fill: var(--doc-primary-ink); font-size: 10px; font-weight: 700; }
 .m-hit { stroke: transparent; stroke-width: 14; fill: none; }
 .msg:hover .m-line { stroke: var(--doc-primary); }
 .mk-fill { fill: var(--doc-text); } .m-async .mk-open { stroke: var(--doc-muted); }
@@ -396,7 +398,7 @@ const PIPE_CSS = `
 .sv { font-size: 11px; color: color-mix(in srgb, var(--doc-muted) 55%, var(--doc-text)); font-variant-numeric: tabular-nums; margin-top: 2px; }
 .sv b { color: var(--doc-text); font-weight: 650; }
 .bar { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--doc-series-1, var(--doc-primary)); border-radius: 0 2px 2px 0; }
-.ic { font-size: 10.5px; margin-left: 3px; color: var(--doc-primary); }
+.ic { font-size: 10.5px; margin-left: 3px; color: color-mix(in srgb, var(--doc-primary) 80%, var(--doc-text)); }
 .t-ai { background: color-mix(in srgb, var(--doc-series-3, #00b894) 18%, var(--doc-surface-2)); }
 .t-external .sn::after { content: ''; }
 .lg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11.5px; color: var(--doc-muted); padding-top: 6px; border-top: 1px solid var(--doc-border); }

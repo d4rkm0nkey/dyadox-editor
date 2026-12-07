@@ -23,6 +23,8 @@ This handbook has its own `theme.css`. It only contains the values that differ f
 
 Important variables: `--doc-primary`, `--doc-system`, `--doc-person`, `--doc-external`, `--doc-success`, `--doc-warning`, `--doc-danger`, `--doc-bg`, `--doc-surface`, `--doc-text`, `--doc-muted`, `--doc-border`, `--doc-font`, `--doc-font-mono`, `--doc-radius`, `--doc-node-radius`, `--doc-series-1` … `--doc-series-4`.
 
+For filled areas with text on them (participants in the sequence diagram, story map headers, end nodes) every role has a pair: `--doc-<role>-fill` is the area, `--doc-<role>-ink` the text on it. Roles: `primary`, `person`, `system`, `external`, `success`, `warning`, `danger`, `dark`. Without own values the area is the role's color (`--doc-person-fill` = `--doc-person`) and the text is `--doc-on-primary`: white in the light design, almost black in the dark one, where the colors are light. If a color stays dark in the dark design, set the text there yourself, e.g. `--doc-system-ink: #fff;`. Every pair needs at least 4.5 : 1. Custom HTML uses the pairs the same way: `background: var(--doc-primary-fill); color: var(--doc-primary-ink);`.
+
 <card title="Try it" tone="success">
 Open <code>theme.css</code> in the docs folder with a text editor and set <code>--doc-primary</code> to <code>#c2410c</code>. Dyadox picks up the color immediately, without reloading.
 </card>

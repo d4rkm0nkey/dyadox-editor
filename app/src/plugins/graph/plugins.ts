@@ -63,8 +63,7 @@ function lookCss(l: LookSpec | undefined): string {
   if (!l) return '';
   let css = '';
   const c = l.color;
-  // dark = text color as background, so the text uses the background color (reversed in dark mode)
-  if (c === 'dark') css += 'background:var(--doc-text);color:var(--doc-bg);border-color:var(--doc-text);box-shadow:none;--n-accent:var(--doc-bg);';
+  if (c === 'dark') css += 'background:var(--doc-dark-fill);color:var(--doc-dark-ink);border-color:var(--doc-dark-fill);box-shadow:none;--n-accent:var(--doc-dark-ink);';
   // external systems: dashed border, no color stripe
   else if (c === 'external') css += 'background:var(--doc-bg);color:var(--doc-text);border-style:dashed;border-color:var(--doc-external);box-shadow:none;--n-accent:var(--doc-muted);';
   // theme colors: light node, color as a stripe on the left and for the kind; this fits every company theme

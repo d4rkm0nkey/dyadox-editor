@@ -1024,7 +1024,7 @@ export const GRAPH_CSS = `
   padding: 2px 4px; border-radius: 5px; text-align: center; white-space: pre; }
 .sd-edge-label-step { display: inline-flex; align-items: center; gap: 5px; color: var(--doc-text); }
 .sd-step { flex: none; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px;
-  background: var(--doc-primary); color: var(--doc-bg); font: 600 11.5px/20px var(--doc-font); text-align: center; }
+  background: var(--doc-primary-fill); color: var(--doc-primary-ink); font: 600 11.5px/20px var(--doc-font); text-align: center; }
 .sd-graph-edit .sd-node { cursor: grab; user-select: none; }
 .sd-graph-edit .sd-node.sd-dragging { cursor: grabbing; opacity: .95; box-shadow: 0 12px 28px -8px rgba(16,18,24,.3); z-index: 5; }
 .sd-graph-edit .sd-node.sd-fixed::after { content: ''; position: absolute; right: 5px; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--doc-primary); opacity: .6; }

@@ -45,7 +45,7 @@
     },
     "c4-container": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "architecture/c4-container.plugin.yaml",
         "de": "architektur/c4-container.plugin.yaml"
@@ -54,6 +54,10 @@
         "1": {
           "en": "183864356263c2",
           "de": "11d1ecc3d491d6"
+        },
+        "2": {
+          "en": "09a75fa6aeeebe",
+          "de": "0c9e7028e3a3ca"
         }
       }
     },
@@ -245,7 +249,7 @@
     },
     "kpi": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "numbers/kpi.plugin.yaml",
         "de": "zahlen/kpi.plugin.yaml"
@@ -254,6 +258,10 @@
         "1": {
           "en": "0bbf57e283c490",
           "de": "023e7b20416c61"
+        },
+        "2": {
+          "en": "1a22f05e59ba47",
+          "de": "023356267c8d9a"
         }
       }
     },
@@ -343,7 +351,7 @@
     },
     "risk-matrix": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "architecture/risk-matrix.plugin.yaml",
         "de": "architektur/risk-matrix.plugin.yaml"
@@ -352,6 +360,10 @@
         "1": {
           "en": "090be5540ea20b",
           "de": "14fd754206a1ff"
+        },
+        "2": {
+          "en": "0e30bf3779900c",
+          "de": "0175d56f8ef22e"
         }
       }
     },
