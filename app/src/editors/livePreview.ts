@@ -115,6 +115,11 @@ function inlineDecorations(view: EditorView): DecorationSet {
           }
           return false;
         }
+        // Bare URL (GFM autolink) or <url>: a link as in read mode (markdown-it linkify)
+        if (n === 'URL' && !['Image', 'LinkReference'].includes(node.node.parent?.name ?? '')) {
+          const url = state.doc.sliceString(node.from, node.to);
+          deco.push({ from: node.from, to: node.to, d: Decoration.mark({ class: 'cm-lp-link', attributes: { 'data-href': url.startsWith('www.') ? `https://${url}` : url, title: t('editor.linkOpenHint') } }) });
+        }
         if (n === 'ListMark') {
           // Todo: "- [ ] " becomes a checkbox (editors/tasks.ts), on the cursor line the raw text stays
           const line = state.doc.lineAt(node.to);
@@ -580,6 +585,8 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-code': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em', background: 'var(--doc-surface)', borderRadius: '5px', padding: '1px 4px' },
   '.cm-lp-link': { color: 'var(--doc-primary)', textDecoration: 'underline', textDecorationThickness: '1px', textUnderlineOffset: '3px',
     textDecorationColor: 'color-mix(in srgb, var(--doc-primary) 40%, transparent)', cursor: 'pointer' },
+  // A bare URL is also highlighted as `url` (muted); in a link it takes the link color
+  '.cm-lp-link span': { color: 'inherit' },
   '.cm-lp-kbd': { fontFamily: 'var(--doc-font)', fontSize: '.82em', padding: '1px 6px', margin: '0 1px', border: '1px solid var(--doc-border)',
     borderBottomWidth: '2px', borderRadius: '5px', background: 'var(--doc-surface)', whiteSpace: 'nowrap' },
   '.cm-lp-done': { color: 'var(--doc-muted)' },

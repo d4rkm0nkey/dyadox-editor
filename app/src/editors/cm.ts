@@ -14,7 +14,7 @@ import type { SyntaxNode } from '@lezer/common';
 import { html } from '@codemirror/lang-html';
 import { css } from '@codemirror/lang-css';
 import { javascript } from '@codemirror/lang-javascript';
-import { markdown } from '@codemirror/lang-markdown';
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { htmlBlocks } from './htmlBlocks';
 import { yaml } from '@codemirror/lang-yaml';
 import { codeLanguageWrap } from '../core/codeHighlight';
@@ -77,8 +77,9 @@ export function langExt(lang: Lang): Extension {
     case 'html': return html({ autoCloseTags: true, selfClosingTags: false });
     case 'css': return css();
     case 'js': case 'json': return javascript();
-    // Fenced code with highlighting per language (parsers are loaded on demand)
-    case 'md': return markdown({ extensions: [codeLanguageWrap, htmlBlocks] });
+    // GFM base (strikethrough, tables, task lists, bare URLs) like markdown-it in core/render.ts;
+    // fenced code with highlighting per language (parsers are loaded on demand)
+    case 'md': return markdown({ base: markdownLanguage, extensions: [codeLanguageWrap, htmlBlocks] });
     case 'yaml': return yaml();
     default: return [];
   }
