@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  headingSlug, headingsOf, anchorsOf, linksIn, checkLinks, suggestTarget, suggestAnchor, pairRenames, relinkText, planRelinks,
+  headingSlug, headingsOf, anchorsOf, linksIn, checkLinks, suggestTarget, suggestTargets, suggestAnchor, pairRenames, relinkText, planRelinks,
   renamedHeading, rewriteLinks, rawFor, linkSuffix, editDistance, lineCol, headingAt, headingLink, type FsEvent,
 } from '../src/core/linkCheck';
 import { setLocale } from '../src/core/i18n/index';
@@ -93,6 +93,7 @@ assert.equal(suggestTarget('Gutschrift.md', files), 'Retoure/Gutschrift.md');   
 assert.equal(suggestTarget('Retoure/Gutschr.md', files), 'Retoure/Gutschrift.md');   // abbreviated
 assert.equal(suggestTarget('Retoure/kontxt.viz', files), 'Retoure/kontext.viz');
 assert.equal(suggestTarget('Lager/Inventur.md', files), null);
+assert.deepEqual(suggestTargets('Lager/Inventr.md', ['Inventur.md', 'Lager/Inventur.md', 'Lager/Kasse.md']), ['Lager/Inventur.md', 'Inventur.md']);   // most similar first
 assert.equal(suggestAnchor('ablaf', texts.get('Retoure.md')!), 'ablauf');
 assert.equal(suggestAnchor('zzz', texts.get('Retoure.md')!), null);
 

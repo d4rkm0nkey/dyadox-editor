@@ -2,13 +2,14 @@
 import { isTrusted } from '../core/trust';
 import { setTrusted } from '../core/trustPrefs';
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
-import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, subscribe, flushAll, brokenLinks, undo, redo } from '../core/store';
-import { nav, top, openFile, pushViz, pushPlugin, popTo, pop, entryLabel, validateStack } from './nav';
+import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, subscribe, flushAll, brokenLinks, undo, redo, createFile } from '../core/store';
+import { nav, top, openFile, hashOf, pushViz, pushPlugin, popTo, pop, entryLabel, validateStack } from './nav';
 import { useCommands, runCommand, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, bindingsOf, shortcut } from '../core/commands';
 import { setRevealKey } from './treeContext';
 import JumpOverlay from './JumpOverlay.vue';
-import { dirname, basename } from '../core/paths';
-import { START_FILE, START_TITLE, isStart } from '../core/start';
+import { dirname, basename, ext, stem } from '../core/paths';
+import { START_FILE, START_TITLE, isStart, pageTitle } from '../core/start';
+import { suggestTargets } from '../core/linkCheck';
 import CmdButton from './CmdButton.vue';
 import { askPrint } from './print';
 import Kbd from './Kbd.vue';
@@ -143,10 +144,21 @@ function onOpen(e: Event) {
   else openFile(req.file);
 }
 
+/** Address of a file that does not exist: shown instead of the editor, the address stays so it can be corrected. */
+const missing = ref('');
+const missingSimilar = computed(() => (missing.value ? suggestTargets(missing.value, state.files.filter((f) => f.type === 'file').map((f) => f.path)).slice(0, 3) : []));
+
 function routeFromHash() {
   const p = decodeURI(location.hash.replace(/^#\/?/, ''));
+  missing.value = '';
   if (p && hasFile(p)) openFile(p);
+  else if (p) { popTo(-1); missing.value = p; }
   else if (hasFile(START_FILE)) openFile(START_FILE);
+}
+async function createMissing() {
+  const p = missing.value;
+  await createFile(p, `# ${stem(p)}\n\n`);
+  await openFile(p);
 }
 
 // Links in rendered content (also in shadow DOM)
@@ -373,6 +385,18 @@ onBeforeUnmount(() => {
         <PluginWorkshop v-else-if="editorKind === 'workshop'" :key="current.id" :entry="current" />
         <FileView v-else :key="current.id" :entry="current" />
       </div>
+      <div v-else-if="missing" class="empty">
+        <Icon name="warn" :size="28" />
+        <h2>{{ t('ui.notFoundTitle') }}</h2>
+        <p>{{ t('ui.notFoundText', { path: missing }) }}</p>
+        <p v-if="missingSimilar.length">{{ t('ui.notFoundSimilar') }}
+          <template v-for="(f, i) in missingSimilar" :key="f">{{ i ? ' · ' : '' }}<a :href="hashOf(f)" :title="f">{{ pageTitle(f) }}</a></template>
+        </p>
+        <p class="actions">
+          <button v-if="ext(missing) === '.md'" class="btn primary" @click="createMissing">{{ t('tools.linkCreatePage') }}</button>
+          <a v-if="hasFile(START_FILE)" :href="hashOf(START_FILE)">{{ t('ui.crumbHome') }}</a>
+        </p>
+      </div>
       <div v-else class="empty">
         <Icon name="book" :size="28" />
         <h2>{{ t('ui.emptyTitle') }}</h2>
@@ -475,6 +499,8 @@ onBeforeUnmount(() => {
 .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ui-muted); text-align: center; padding: 40px; }
 .empty h2 { margin: 10px 0 2px; font-size: 17px; font-weight: 600; color: var(--ui-text); }
 .empty p { margin: 2px 0; }
+.empty a { color: var(--ui-accent); }
+.empty .actions { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
 .toasts { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 940; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: min(560px, 90vw); padding: 8px 8px 8px 14px; border-radius: var(--ui-r-l);
   background: var(--ui-text); color: var(--ui-bg); box-shadow: var(--ui-shadow-3); font-size: 13px; cursor: pointer; }

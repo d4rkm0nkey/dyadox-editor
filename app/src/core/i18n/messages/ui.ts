@@ -36,6 +36,9 @@ export const en = {
   emptyChoose: 'Choose a page on the left or open one with',
   emptyAllCommands: 'All commands:',
   emptyAllShortcuts: 'All shortcuts:',
+  notFoundTitle: 'This page does not exist',
+  notFoundText: 'There is no file {path} in this documentation.',
+  notFoundSimilar: 'Similar pages:',
   toastNoThanks: 'No, thanks',
   whichContinue: '… continue with',
   // Kbd.vue, DiffView.vue, HintBar.vue
@@ -346,6 +349,9 @@ export const de: Translation<typeof en> = {
   emptyChoose: 'Wähle links eine Seite aus oder öffne eine mit',
   emptyAllCommands: 'Alle Befehle:',
   emptyAllShortcuts: 'Alle Kürzel:',
+  notFoundTitle: 'Diese Seite gibt es nicht',
+  notFoundText: 'Die Datei {path} gibt es in dieser Doku nicht.',
+  notFoundSimilar: 'Ähnliche Seiten:',
   toastNoThanks: 'Nein, danke',
   whichContinue: '… weiter mit',
   // Kbd.vue, DiffView.vue, HintBar.vue

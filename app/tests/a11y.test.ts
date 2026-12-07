@@ -29,6 +29,7 @@ const KNOWN_AXE: Record<string, string[]> = {
   'command palette, en, light': [],
   'settings dialog, de, light': [],
   'settings dialog, de, dark (forced)': [],
+  'unknown address, de, light': [],
 };
 
 const failures: string[] = [];
@@ -112,6 +113,21 @@ try {
     await page.keyboard.press('Control+Shift+P');
     await page.getByRole('dialog').waitFor();
     await axe(h, 'command palette, en, light', page);
+    await page.context().close();
+  }
+  {
+    // An unknown address (e.g. an old link with a typo) shows a notice with similar pages instead of the start page
+    const page = await h.open('#/Einstieg.md');
+    await page.evaluate(() => { location.hash = '#/Einsteig.md'; });
+    await page.getByRole('heading', { name: 'Diese Seite gibt es nicht' }).waitFor();
+    await axe(h, 'unknown address, de, light', page);
+    await check('unknown address: keeps the address, suggests the similar page, which opens on click', async () => {
+      assert.equal(await page.evaluate(() => location.hash), '#/Einsteig.md');
+      assert.equal(await page.locator('main .cm-content').count(), 0, 'no editor');
+      await page.locator('main .empty').getByRole('link', { name: 'Einstieg', exact: true }).click();
+      await page.locator('main .cm-content').first().waitFor();
+      assert.equal(await page.evaluate(() => location.hash), '#/Einstieg.md');
+    });
     await page.context().close();
   }
 

@@ -29,13 +29,16 @@ function release(e: Entry) {
   if (e.kind === 'plugin' || e.kind === 'fragment') untrackRange(e.ref);
 }
 
+/** Address of a file in the location bar. */
+export const hashOf = (file: string) => `#/${encodeURI(file)}`;
+
 export async function openFile(file: string) {
   nav.stack.forEach(release);
   await getText(file);
   const kind = ext(file) === '.md' ? 'page' : ext(file) === '.viz' ? 'viz' : 'file';
   nav.stack = [{ id: nextId++, kind, file } as Entry];
   noteRecentFile(file);
-  const h = `#/${encodeURI(file)}`;
+  const h = hashOf(file);
   if (location.hash !== h) history.pushState(null, '', h);
 }
 
