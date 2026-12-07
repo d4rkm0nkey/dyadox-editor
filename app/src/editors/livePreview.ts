@@ -644,7 +644,9 @@ export const livePreviewTheme = EditorView.theme({
     borderBottomWidth: '2px', borderRadius: '5px', background: 'var(--doc-surface)', whiteSpace: 'nowrap' },
   '.cm-lp-done': { color: 'var(--doc-muted)' },
   '.cm-lp-bullet': { color: 'var(--doc-muted)', padding: '0 4px 0 2px' },
-  '.cm-lp-quote': { borderLeft: '2px solid var(--doc-border)', color: 'var(--doc-muted)', paddingLeft: 'calc(var(--sd-gutter) + 12px) !important' },
+  // The bar stands on the text edge, not on the line's left side (a pseudo-element, so the line of a details body stays)
+  '.cm-lp-quote': { position: 'relative', color: 'var(--doc-muted)', paddingLeft: 'calc(var(--sd-gutter) + 16px) !important' },
+  '.cm-lp-quote::before': { content: '""', position: 'absolute', inset: '0 auto 0 var(--sd-gutter)', width: '2px', background: 'var(--doc-border)' },
   '.cm-lp-codeblock': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em', background: 'var(--doc-surface)' },
   '.cm-lp-table': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em' },
   // contain: a wide table scrolls here instead of widening the page on narrow screens

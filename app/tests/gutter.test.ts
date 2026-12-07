@@ -20,6 +20,8 @@ status: offen
 
 A paragraph.
 
+> A quote.
+
 \`\`\`js
 const a = 1;
 \`\`\`
@@ -66,6 +68,15 @@ try {
       boxes: { code: '.cm-lp-codeblock', card: '.card', table: 'table', diagram: '.sd-graph' },
     });
     for (const [what, x] of Object.entries(edges)) assert.ok(Math.abs(x - edges.paragraph) <= 1, `${mode}: ${what} on the text edge (${x} at ${edges.paragraph})`);
+    // The quote bar (::before) stands on the text edge, its text 14-16 px to the right of it
+    const quote = await page.evaluate(() => {
+      const line = document.querySelector('main .cm-lp-quote')!;
+      const r = document.createRange();
+      r.selectNodeContents([...line.childNodes].find((n) => n.textContent!.includes('A quote'))!);
+      return { bar: line.getBoundingClientRect().left + parseFloat(getComputedStyle(line, '::before').left), text: r.getClientRects()[0].left };
+    });
+    assert.ok(Math.abs(quote.bar - edges.paragraph) <= 1, `${mode}: quote bar on the text edge (${quote.bar} at ${edges.paragraph})`);
+    assert.ok(quote.text - quote.bar >= 14 && quote.text - quote.bar <= 16, `${mode}: quote text 14-16 px right of the bar (${quote.text - quote.bar})`);
     await page.context().close();
   }
   console.log('gutter: ok');
