@@ -1,6 +1,6 @@
 // Edge routes around boxes (plugins/graph/route.ts). Sizes from the system context example.
 import assert from 'node:assert/strict';
-import { orthoRoute, segmentHits, labelPoint, bends, isBackEdge, layerRoutes, type Rect, type P } from '../src/plugins/graph/route';
+import { orthoRoute, segmentHits, placeLabels, bends, isBackEdge, layerRoutes, type Rect, type P } from '../src/plugins/graph/route';
 
 const webShop: Rect = { x: 126, y: 245, w: 182, h: 70 };
 const orders: Rect = { x: 208, y: 383, w: 167, h: 69 };
@@ -43,7 +43,7 @@ const wall = [{ x: 330, y: 330, w: 200, h: 20 }, { x: 330, y: 450, w: 200, h: 20
 assert.equal(orthoRoute(l, box, wall), null);
 
 // The label covers no box if there is a free spot
-const lp = labelPoint(z, 110, 18, others(webShop, payment));
+const [lp] = placeLabels([{ pts: z, w: 110, h: 18 }], others(webShop, payment));
 assert.ok(!others(webShop, payment).some((o) => lp.x + 55 > o.x && lp.x - 55 < o.x + o.w && lp.y + 9 > o.y && lp.y - 9 < o.y + o.h), JSON.stringify(lp));
 
 // Fast enough for dragging (recomputed every frame)
@@ -53,18 +53,35 @@ assert.ok((performance.now() - t0) / 50 < 5, 'under 5 ms per edge');
 
 console.log('route: ok', JSON.stringify(z));
 
-// Place labels together: two lines running in parallel at the same height do not get
-// the same spot; no label ends up on a box
+// Place labels together: each centered on its own line, never beside it. Two lines running in parallel at the same
+// height do not get the same spot (the second moves along its line), no label ends up on a box
 {
-  const { placeLabels, labelSize } = await import('../src/plugins/graph/route');
+  const { labelSize } = await import('../src/plugins/graph/route');
   const box: Rect = { x: 180, y: 80, w: 60, h: 40 };
   const l1 = [{ x: 0, y: 100 }, { x: 400, y: 100 }];
   const l2 = [{ x: 0, y: 104 }, { x: 400, y: 104 }];
-  const [p1, p2] = placeLabels([{ pts: l1, w: 80, h: 18 }, { pts: l2, w: 80, h: 18, preferred: { x: 200, y: 104 } }], [box]);
+  const [p1, p2] = placeLabels([{ pts: l1, w: 80, h: 18 }, { pts: l2, w: 80, h: 18 }], [box]);
   const r = (p: P) => ({ x: p.x - 40, y: p.y - 9, w: 80, h: 18 });
   const hit = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   assert.ok(!hit(r(p1), r(p2)), `labels apart: ${JSON.stringify([p1, p2])}`);
   assert.ok(!hit(r(p1), box) && !hit(r(p2), box), 'not on the box');
+  assert.equal(p1.y, 100, 'on its line');
+  assert.equal(p2.y, 104, 'moved along its line, not away from it');
+
+  // On the longest segment that holds the label, in its middle; a vertical segment keeps the text horizontal
+  const z3 = [{ x: 0, y: 0 }, { x: 0, y: 40 }, { x: 100, y: 40 }, { x: 100, y: 200 }];
+  assert.deepEqual(placeLabels([{ pts: z3, w: 80, h: 19 }], []), [{ x: 100, y: 115 }]);
+  // The longest segment is too short for a wide label on a horizontal segment, a shorter vertical one holds it
+  // (away from the route's start by the end distance)
+  const at = (pts: P[]) => pts.map((p) => ({ x: p.x + 200, y: p.y + 200 }));
+  const wide = at([{ x: 0, y: 0 }, { x: 0, y: 60 }, { x: 90, y: 60 }, { x: 90, y: 100 }]);
+  assert.deepEqual(placeLabels([{ pts: wide, w: 120, h: 19 }], []), [{ x: 200, y: 235 }]);
+  // No segment holds it: the middle of the longest
+  const short = at([{ x: 0, y: 0 }, { x: 0, y: 20 }, { x: 60, y: 20 }, { x: 60, y: 30 }]);
+  assert.deepEqual(placeLabels([{ pts: short, w: 120, h: 19 }], []), [{ x: 230, y: 220 }]);
+  // Clear of the arrowhead: a short end segment after the longest one still counts towards the distance from the end
+  const [end] = placeLabels([{ pts: at([{ x: 0, y: 0 }, { x: 0, y: 40 }, { x: 4, y: 40 }, { x: 4, y: 42 }]), w: 30, h: 19 }], [{ x: 180, y: 200, w: 40, h: 12 }]);
+  assert.ok(end.x === 200 && end.y - 9.5 >= 212 && end.y + 9.5 <= 246 - 10 + 0.01, JSON.stringify(end));
   assert.deepEqual(labelSize('ok'), { w: 24.4, h: 19 });
   assert.equal(labelSize('x'.repeat(60)).h, 49);   // three lines
 }

@@ -65,9 +65,6 @@ export function elkLayoutOptions(layout: GraphLayout | undefined, direction: 'DO
     'elk.layered.cycleBreaking.strategy': 'GREEDY_MODEL_ORDER',
     'elk.layered.feedbackEdges': 'true',
     'elk.edgeRouting': 'ORTHOGONAL',
-    'elk.edgeLabels.inline': 'false',
-    'elk.layered.edgeLabels.sideSelection': 'SMART_DOWN',
-    'elk.spacing.edgeLabel': '4',
   };
 }
 
@@ -314,12 +311,13 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const node = elkNodes.get(gid(g.id))!;
     if (!node.children!.length) { node.width = 160; node.height = 60; delete node.children; }
   }
-  // Self-loops are drawn by selfLoop (ELK's own are tiny, and the radial layout fails on them)
+  // Self-loops are drawn by selfLoop (ELK's own are tiny, and the radial layout fails on them). An inline label
+  // (an option of the label itself) gets room on its line: the edge runs straight through the label's layer.
   const elkEdges = model.edges
     .filter((e) => e.from !== e.to && model.nodes.has(e.from) && model.nodes.has(e.to))
     .map((e) => {
-      const t = labelText(e);
-      return { id: `e${e.line}`, sources: [nid(e.from)], targets: [nid(e.to)], labels: t ? [{ text: t, width: Math.min(170, t.length * 6.2 + 12), height: 18 }] : [] };
+      const t = labelText(e), { w, h } = labelSize(t);
+      return { id: `e${e.line}`, sources: [nid(e.from)], targets: [nid(e.to)], labels: t ? [{ text: t, width: w, height: h, layoutOptions: { 'elk.edgeLabels.inline': 'true' } }] : [] };
     });
   // Wrapping into rows: only flat left-to-right flows. Top to bottom it would put columns side by side (wider),
   // a row break would cut through groups, and lanes keep the flow in one line.
@@ -327,8 +325,8 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   const laid = await elkLayout(await elk(), {
     id: 'root',
     layoutOptions: lanesOn
-      // Lanes: only the position in the flow counts, labels sit on the routes of our own router
-      ? { ...elkLayoutOptions('layered', style.direction), 'elk.layered.spacing.nodeNodeBetweenLayers': '36', 'elk.edgeLabels.inline': 'true' }
+      // Lanes: only the position in the flow counts
+      ? { ...elkLayoutOptions('layered', style.direction), 'elk.layered.spacing.nodeNodeBetweenLayers': '36' }
       : elkLayoutOptions(style.layout, style.direction),
     children: rootChildren,
     edges: elkEdges,
@@ -344,7 +342,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   for (const c of (laid as ElkNode).children ?? []) walk(c, 0, 0);
 
   // Edge routes from ELK (only as long as neither end was moved by hand)
-  type ElkEdge = { id: string; container?: string; sections?: { startPoint: P; endPoint: P; bendPoints?: P[] }[]; labels?: { x?: number; y?: number; width: number; height: number }[] };
+  type ElkEdge = { id: string; container?: string; sections?: { startPoint: P; endPoint: P; bendPoints?: P[] }[] };
   type P = { x: number; y: number };
   const offsets = new Map<string, P>([['root', { x: 0, y: 0 }]]);
   const walkOff = (n: ElkNode, ox: number, oy: number) => {
@@ -353,14 +351,12 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     for (const c of n.children ?? []) walkOff(c, x, y);
   };
   for (const c of (laid as ElkNode).children ?? []) walkOff(c, 0, 0);
-  const routes = new Map<number, { pts: P[]; label?: P }>();
+  const routes = new Map<number, P[]>();
   for (const e of ((laid as unknown as { edges?: ElkEdge[] }).edges ?? [])) {
     const sec = e.sections?.[0];
     if (!sec) continue;
     const o = offsets.get(e.container ?? 'root') ?? { x: 0, y: 0 };
-    const pts = [sec.startPoint, ...(sec.bendPoints ?? []), sec.endPoint].map((p) => ({ x: p.x + o.x + PAD, y: p.y + o.y + PAD }));
-    const l = e.labels?.[0];
-    routes.set(Number(e.id.slice(1)), { pts, label: l && l.x !== undefined ? { x: l.x + o.x + PAD + l.width / 2, y: l.y! + o.y + PAD + l.height / 2 } : undefined });
+    routes.set(Number(e.id.slice(1)), [sec.startPoint, ...(sec.bendPoints ?? []), sec.endPoint].map((p) => ({ x: p.x + o.x + PAD, y: p.y + o.y + PAD })));
   }
   // ELK's routes only in the layered layout: tree draws diagonal lines, mind maps are drawn from center to center,
   // swimlanes move the boxes afterwards
@@ -409,7 +405,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   /** Everything that takes room: boxes, groups, self-loops and the ELK routes still in use (they may run around the outside). */
   const occupied = (): Rect[] => [...rects.values(), ...groupRects.values(), ...loopAreas(),
     ...model.edges.filter((e) => !manual.has(e.from) && !manual.has(e.to))
-      .flatMap((e) => routes.get(e.line)?.pts ?? []).map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 }))];
+      .flatMap((e) => routes.get(e.line) ?? []).map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 }))];
 
   // The topmost or leftmost element (or the group around it) determines the margin: no empty space top/left,
   // even if everything was moved down/right by hand. Saved without this shift
@@ -420,10 +416,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   if (normX || normY) {
     for (const r of rects.values()) { r.x += normX; r.y += normY; }
     for (const r of laneRects.values()) { r.x += normX; r.y += normY; }
-    for (const rt of routes.values()) {
-      for (const p of rt.pts) { p.x += normX; p.y += normY; }
-      if (rt.label) { rt.label.x += normX; rt.label.y += normY; }
-    }
+    for (const p of [...routes.values()].flat()) { p.x += normX; p.y += normY; }
     computeGroups();
   }
   // For editors that compute positions from the display themselves (Alt+arrow in the graph editor)
@@ -480,27 +473,28 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       const back = !lanesOn && style.layout !== 'tree' && isBackEdge(a, b, style.direction);
       // ELK's route whenever there is one (it keeps lines apart, our router only avoids boxes): our own route when
       // an end was moved by hand (pinned or dragged), ELK has no routes (see above) or runs through a self-loop's room
-      let rt: Route | undefined = manual.has(e.from) || manual.has(e.to) ? undefined : routes.get(e.line);
-      if (!rt || crossesLoop(rt.pts)) {
+      let pts = manual.has(e.from) || manual.has(e.to) ? undefined : routes.get(e.line);
+      if (!pts || crossesLoop(pts)) {
         const obstacles = [...[...rects].filter(([id]) => id !== e.from && id !== e.to).map(([, r]) => r), ...loops];
-        const simple = orthoRoute(a, b, obstacles, style.direction);
-        if (simple) rt = { pts: simple };
+        pts = orthoRoute(a, b, obstacles, style.direction) ?? pts;
       }
-      items.push({ e, a, b, k, back, rt: rt ? { pts: rt.pts.map((p) => ({ ...p })), label: rt.label && { ...rt.label } } : { pts: straight(a, b, k) } });
+      items.push({ e, a, b, k, back, rt: { pts: pts ? pts.map((p) => ({ ...p })) : straight(a, b, k) } });
     }
     // Lines of different edges on top of each other (also several edges between the same boxes): move apart
     const sep = items.map((it) => ({ from: it.e.from, to: it.e.to, pts: it.rt.pts }));
     separateRoutes(sep, rects);
     sep.forEach((s, n) => { items[n].rt.pts = s.pts; });
-    // Place labels together: on their own line, not on boxes, not on top of each other
+    // Place labels together: on their own line, not on boxes, not on top of each other. A self-loop's label stays beside its arc.
     const labelled = items.filter((it) => labelText(it.e));
-    const spots = placeLabels(labelled.map((it) => {
+    const onLine = labelled.filter((it) => it.e.from !== it.e.to);
+    const labelBox = (it: typeof items[number]) => { const { w, h } = labelSize(labelText(it.e)), c = it.rt.label!; return { x: c.x - w / 2, y: c.y - h / 2, w, h }; };
+    const spots = placeLabels(onLine.map((it) => {
       const { w, h } = labelSize(labelText(it.e));
       // In mind maps the line ends lie under the boxes: only offer the free part in between
       const pts = style.layout === 'radial' && it.a !== it.b ? [{ x: clip(it.a, it.rt.pts[1].x, it.rt.pts[1].y)[0], y: clip(it.a, it.rt.pts[1].x, it.rt.pts[1].y)[1] }, { x: clip(it.b, it.rt.pts[0].x, it.rt.pts[0].y)[0], y: clip(it.b, it.rt.pts[0].x, it.rt.pts[0].y)[1] }] : it.rt.pts;
-      return { pts, w, h, preferred: it.rt.label };
-    }), [...rects.values()]);
-    labelled.forEach((it, i) => { it.rt.label = spots[i]; });
+      return { pts, w, h };
+    }), [...rects.values(), ...labelled.filter((it) => it.e.from === it.e.to).map(labelBox)]);
+    onLine.forEach((it, i) => { it.rt.label = spots[i]; });
     // Shorter lines on top; where one crosses a line below it, a halo in the background colour cuts a gap into that line
     const { order, over } = layerRoutes(items.map((it) => it.rt.pts));
     for (const n of order) { const it = items[n]; drawEdge(svg, it.e, it.a, it.b, it.k, style, opts.interaction, it.rt, it.back ? BACK_RADIUS : undefined, over[n]); }
@@ -508,7 +502,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     for (const fo of [...svg.querySelectorAll('foreignObject')]) svg.appendChild(fo);
     // Room the lines and labels take
     return [...items.flatMap((it) => it.rt.pts.map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 }))),
-      ...labelled.map((it, i) => { const { w, h } = labelSize(labelText(it.e)); return { x: spots[i].x - w / 2, y: spots[i].y - h / 2, w, h }; })];
+      ...labelled.map(labelBox)];
   };
 
   place();
@@ -668,10 +662,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
         const gy = Math.max(0, PAD - Math.min(...all.map((r) => r.y)));
         if (!lanesOn && (gx || gy)) {
           for (const r of rects.values()) { r.x += gx; r.y += gy; }
-          for (const rt of routes.values()) {
-            for (const pt of rt.pts) { pt.x += gx; pt.y += gy; }
-            if (rt.label) { rt.label.x += gx; rt.label.y += gy; }
-          }
+          for (const pt of [...routes.values()].flat()) { pt.x += gx; pt.y += gy; }
           for (const st of starts.values()) { st.x += gx; st.y += gy; }
           shiftX += gx; shiftY += gy;
           computeGroups();
@@ -982,7 +973,7 @@ export const GRAPH_CSS = `
 .sd-mk-line { fill: none; stroke: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-bg)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sd-edge-label-wrap { width: 180px; height: 60px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .sd-edge-label { background: var(--doc-bg); color: var(--doc-muted); font: 11.5px/1.3 var(--doc-font);
-  padding: 1px 6px; border-radius: 5px; text-align: center; max-width: 170px; }
+  padding: 2px 4px; border-radius: 5px; text-align: center; max-width: 170px; }
 .sd-edge-label-step { display: inline-flex; align-items: center; gap: 5px; color: var(--doc-text); }
 .sd-step { flex: none; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px;
   background: var(--doc-primary); color: var(--doc-bg); font: 600 11.5px/20px var(--doc-font); text-align: center; }

@@ -230,19 +230,6 @@ export function bends(pts: P[]): number {
   return Math.max(0, pts.length - 2);
 }
 
-/**
- * Center for a label (width w, height h) on the route: first the middle of the longest
- * segment on which the label covers no box.
- */
-export function labelPoint(pts: P[], w: number, h: number, obstacles: Rect[]): P {
-  const segs = pts.slice(0, -1).map((p, i) => ({ p, q: pts[i + 1], len: Math.abs(pts[i + 1].x - p.x) + Math.abs(pts[i + 1].y - p.y) }));
-  segs.sort((s, t) => t.len - s.len);
-  const spots: P[] = [];
-  for (const s of segs) for (const f of [0.5, 0.3, 0.7]) spots.push({ x: s.p.x + (s.q.x - s.p.x) * f, y: s.p.y + (s.q.y - s.p.y) * f });
-  const free = spots.find((c) => !obstacles.some((o) => c.x + w / 2 > o.x && c.x - w / 2 < o.x + o.w && c.y + h / 2 > o.y && c.y - h / 2 < o.y + o.h));
-  return free ?? spots[0] ?? pts[0];
-}
-
 /** Approximate size of an edge label (11.5 px, at most 170 px wide, then wraps). */
 export function labelSize(text: string): { w: number; h: number } {
   const raw = text.length * 6.2 + 12;
@@ -250,39 +237,45 @@ export function labelSize(text: string): { w: number; h: number } {
   return { w: Math.min(170, raw), h: lines * 15 + 4 };
 }
 
-export interface LabelItem { pts: P[]; w: number; h: number; preferred?: P }
+export interface LabelItem { pts: P[]; w: number; h: number }
 
 const overlapArea = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
+/** Distance a label keeps from both ends of its route: off the arrowhead and the border of the box. */
+const LABEL_END = 10;
+/** Room a label keeps from boxes and other labels. */
+const LABEL_GAP = 2;
+
 /**
- * Places all labels of a diagram together: each lies on its own line, if possible
- * not on a box and not on a label placed already. Candidates: the desired spot
- * (e.g. from ELK), then points along the longest segments, finally just next to the line.
- * If no free spot is found, the one with the smallest overlap wins.
+ * Places all labels of a diagram together, each centered on its own line: on the longest segment that holds it
+ * (its extent along the segment, clear of the route's ends), else in the middle of the longest segment. A label
+ * that would cover a box or a label placed already moves along its line: another spot on the segment, then
+ * another segment. If no free spot is found, the one with the smallest overlap wins.
  */
 export function placeLabels(items: LabelItem[], obstacles: Rect[]): P[] {
-  const GAP = 3;
   const placed: Rect[] = [];
   const out: P[] = new Array(items.length);
   // Long labels first: they have the fewest free spots
   const order = items.map((_, i) => i).sort((a, b) => items[b].w * items[b].h - items[a].w * items[a].h);
   for (const i of order) {
-    const { pts, w, h, preferred } = items[i];
-    const cands: P[] = [];
-    if (preferred) cands.push(preferred);
-    const segs = pts.slice(0, -1).map((p, j) => ({ p, q: pts[j + 1], len: Math.abs(pts[j + 1].x - p.x) + Math.abs(pts[j + 1].y - p.y) }))
-      .filter((s) => s.len > 0).sort((s, t) => t.len - s.len);
-    for (const s of segs) for (const f of [0.5, 0.35, 0.65, 0.2, 0.8]) cands.push({ x: s.p.x + (s.q.x - s.p.x) * f, y: s.p.y + (s.q.y - s.p.y) * f });
-    // Next to the line: above/below horizontal, left/right of vertical segments
-    for (const s of segs) for (const f of [0.5, 0.3, 0.7]) {
-      const m = { x: s.p.x + (s.q.x - s.p.x) * f, y: s.p.y + (s.q.y - s.p.y) * f };
-      const horizontal = Math.abs(s.q.y - s.p.y) < Math.abs(s.q.x - s.p.x);
-      for (const d of [1, -1]) cands.push(horizontal ? { x: m.x, y: m.y + d * (h / 2 + 4) } : { x: m.x + d * (w / 2 + 4), y: m.y });
-    }
-    if (!cands.length) cands.push(pts[0]);
-    let best = cands[0], bestCost = Infinity;
+    const { pts, w, h } = items[i];
+    const total = pts.slice(1).reduce((s, q, j) => s + Math.hypot(q.x - pts[j].x, q.y - pts[j].y), 0);
+    let before = 0;
+    const segs = pts.slice(0, -1).map((p, j) => {
+      const q = pts[j + 1], dx = Math.abs(q.x - p.x), dy = Math.abs(q.y - p.y), len = Math.hypot(dx, dy);
+      // Half the label's extent along the segment; the range for its center keeps it inside the segment and clear of the route's ends
+      const half = len && (dx * w + dy * h) / (2 * len), s0 = before;
+      before += len;
+      const at = (d: number): P => ({ x: p.x + (q.x - p.x) * d / len, y: p.y + (q.y - p.y) * d / len });
+      return { len, at, lo: Math.max(half, LABEL_END + half - s0), hi: Math.min(len - half, total - s0 - LABEL_END - half) };
+    }).filter((s) => s.len > 0).sort((s, t) => t.len - s.len);
+    const cands = [
+      ...segs.filter((s) => s.lo <= s.hi).flatMap((s) => [0.5, 0.35, 0.65, 0.2, 0.8, 0, 1].map((f) => s.at(s.lo + (s.hi - s.lo) * f))),
+      ...segs.map((s) => s.at(s.len / 2)),
+    ];
+    let best = cands[0] ?? pts[0], bestCost = Infinity;
     for (const c of cands) {
-      const box = { x: c.x - w / 2 - GAP, y: c.y - h / 2 - GAP, w: w + 2 * GAP, h: h + 2 * GAP };
+      const box = { x: c.x - w / 2 - LABEL_GAP, y: c.y - h / 2 - LABEL_GAP, w: w + 2 * LABEL_GAP, h: h + 2 * LABEL_GAP };
       let cost = 0;
       for (const o of obstacles) cost += overlapArea(box, o) * 2;
       for (const o of placed) cost += overlapArea(box, o) * 3;
