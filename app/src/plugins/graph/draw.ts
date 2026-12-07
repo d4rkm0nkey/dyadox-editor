@@ -4,7 +4,7 @@ import type { ELK as ElkApi, ElkNode as ElkGraph, ElkExtendedEdge } from 'elkjs'
 import type { GraphModel, GNode, GEdge } from './model';
 import { nodePart } from './model';
 import type { Positions } from '../../core/store';
-import { orthoRoute, segmentHits, placeLabels, labelSize, selfLoop, loopArea, isBackEdge } from './route';
+import { orthoRoute, segmentHits, placeLabels, labelSize, selfLoop, loopArea, isBackEdge, separateRoutes } from './route';
 import { layoutLanes, laneAt } from './lanes';
 import { splitStep } from './steps';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
@@ -483,12 +483,15 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       let rt: Route | undefined = manual.has(e.from) || manual.has(e.to) ? undefined : routes.get(e.line);
       if (!rt || crossesLoop(rt.pts)) {
         const obstacles = [...[...rects].filter(([id]) => id !== e.from && id !== e.to).map(([, r]) => r), ...loops];
-        const off = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 14;
-        const simple = orthoRoute(a, b, obstacles, style.direction, off);
+        const simple = orthoRoute(a, b, obstacles, style.direction);
         if (simple) rt = { pts: simple };
       }
       items.push({ e, a, b, k, back, rt: rt ? { pts: rt.pts.map((p) => ({ ...p })), label: rt.label && { ...rt.label } } : { pts: straight(a, b, k) } });
     }
+    // Lines of different edges on top of each other (also several edges between the same boxes): move apart
+    const sep = items.map((it) => ({ from: it.e.from, to: it.e.to, pts: it.rt.pts }));
+    separateRoutes(sep, rects);
+    sep.forEach((s, n) => { items[n].rt.pts = s.pts; });
     // Place labels together: on their own line, not on boxes, not on top of each other
     const labelled = items.filter((it) => labelText(it.e));
     const spots = placeLabels(labelled.map((it) => {

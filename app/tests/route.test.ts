@@ -108,3 +108,52 @@ console.log('route: ok', JSON.stringify(z));
   assert.ok(!isBackEdge(top, beside, 'RIGHT'), 'RIGHT: rightwards is forward');
   assert.ok(!isBackEdge(below, { x: 150, y: 0, w: 100, h: 40 }, 'RIGHT'), 'RIGHT: overlapping in x is not back');
 }
+
+// Lines of different edges on the same corridor are moved apart by SEP; the ends stay on their box side,
+// lines that do not lie on top of each other and forks out of one box stay as they are
+{
+  const { separateRoutes, SEP } = await import('../src/plugins/graph/route');
+  const boxes = new Map<string, Rect>([['A', { x: 0, y: 0, w: 100, h: 40 }], ['B', { x: 0, y: 200, w: 100, h: 40 }],
+    ['C', { x: 300, y: 0, w: 100, h: 40 }], ['D', { x: 300, y: 200, w: 100, h: 40 }]]);
+  // A → D and C → B both run along y = 120 between x = 50 and x = 350
+  const ad = [{ x: 50, y: 40 }, { x: 50, y: 120 }, { x: 350, y: 120 }, { x: 350, y: 200 }];
+  const cb = [{ x: 350, y: 40 }, { x: 350, y: 120 }, { x: 50, y: 120 }, { x: 50, y: 200 }];
+  const edges = [{ from: 'A', to: 'D', pts: ad }, { from: 'C', to: 'B', pts: cb }];
+  separateRoutes(edges, boxes);
+  assert.deepEqual(edges[0].pts, ad, 'the first edge stays');
+  const [p0, p1, p2, p3] = edges[1].pts;
+  assert.equal(Math.abs(p1.y - 120), SEP, `corridor moved apart: ${JSON.stringify(edges[1].pts)}`);
+  assert.ok(p0.y === 40 && p3.y === 200, 'ends stay on the box border');
+  assert.ok(p0.x === 350 && p3.x === 50 && p1.x === p0.x && p1.y === p2.y && p2.x === p3.x, 'still orthogonal');
+
+  // A box just below the corridor: the line moves up instead of into the box
+  boxes.set('E', { x: 150, y: 126, w: 100, h: 30 });
+  const ad2 = ad.map((p) => ({ ...p })), cb2 = cb.map((p) => ({ ...p }));
+  const withBox = [{ from: 'A', to: 'D', pts: ad2 }, { from: 'C', to: 'B', pts: cb2 }];
+  separateRoutes(withBox, boxes);
+  assert.equal(withBox[1].pts[1].y, 120 - SEP, JSON.stringify(withBox[1].pts));
+  boxes.delete('E');
+
+  // Two edges between the same boxes with the same route: the second one is moved as a whole
+  const same = [{ from: 'A', to: 'B', pts: [{ x: 50, y: 40 }, { x: 50, y: 200 }] }, { from: 'A', to: 'B', pts: [{ x: 50, y: 40 }, { x: 50, y: 200 }] }];
+  separateRoutes(same, boxes);
+  assert.deepEqual(same[1].pts, [{ x: 50 + SEP, y: 40 }, { x: 50 + SEP, y: 200 }]);
+
+  // Not moved: parallel lines further apart, a short shared piece, and a fork out of the same box
+  const keep = [
+    { from: 'A', to: 'B', pts: [{ x: 40, y: 40 }, { x: 40, y: 200 }] }, { from: 'C', to: 'D', pts: [{ x: 50, y: 40 }, { x: 50, y: 200 }] },
+    { from: 'A', to: 'C', pts: [{ x: 100, y: 20 }, { x: 300, y: 20 }] }, { from: 'B', to: 'D', pts: [{ x: 290, y: 20 }, { x: 300, y: 20 }] },
+    { from: 'A', to: 'D', pts: [{ x: 60, y: 40 }, { x: 60, y: 100 }, { x: 350, y: 100 }, { x: 350, y: 200 }] },
+    { from: 'A', to: 'B', pts: [{ x: 60, y: 40 }, { x: 60, y: 100 }, { x: 70, y: 100 }, { x: 70, y: 200 }] },
+  ];
+  const before = JSON.stringify(keep);
+  separateRoutes(keep, boxes);
+  assert.equal(JSON.stringify(keep), before);
+
+  // An end never slides past the corner of a small box: then the line stays
+  const small = new Map<string, Rect>([['A', { x: 0, y: 0, w: 30, h: 30 }], ['B', { x: 0, y: 100, w: 30, h: 30 }]]);
+  const tight = [{ from: 'A', to: 'B', pts: [{ x: 15, y: 30 }, { x: 15, y: 100 }] }, { from: 'B', to: 'A', pts: [{ x: 15, y: 100 }, { x: 15, y: 30 }] }];
+  separateRoutes(tight, small);
+  assert.deepEqual(tight[1].pts, [{ x: 15, y: 100 }, { x: 15, y: 30 }]);
+  console.log('separateRoutes: ok');
+}

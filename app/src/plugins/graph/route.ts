@@ -50,9 +50,9 @@ interface Cand { pts: P[]; cost: number }
  * Routes leaving a vertically (top/bottom): straight, Z (vertical–horizontal–vertical)
  * and L (vertical, then horizontal into the side of b).
  */
-function verticalFamily(a: Rect, b: Rect, obstacles: Rect[], off: number): Cand[] {
+function verticalFamily(a: Rect, b: Rect, obstacles: Rect[]): Cand[] {
   const out: Cand[] = [];
-  const acx = a.x + a.w / 2 + off, bcx = b.x + b.w / 2 + off;
+  const acx = a.x + a.w / 2, bcx = b.x + b.w / 2;
   const down = b.y >= a.y + a.h;
   const up = b.y + b.h <= a.y;
   const xa = candidates(a.x + INSET, a.x + a.w - INSET, acx, obstacles, 'x');
@@ -91,11 +91,10 @@ function verticalFamily(a: Rect, b: Rect, obstacles: Rect[], off: number): Cand[
 /**
  * Best orthogonal route from a to b that crosses none of the `obstacles`; null if there is none.
  * `direction` is the main direction of the diagram: routes leaving in this direction are preferred.
- * `off` shifts the connection points (several edges between the same boxes).
  */
-export function orthoRoute(a: Rect, b: Rect, obstacles: Rect[], direction: 'DOWN' | 'RIGHT' = 'DOWN', off = 0): P[] | null {
-  const vert = verticalFamily(a, b, obstacles, off);
-  const horiz = verticalFamily(T(a), T(b), obstacles.map(T), off).map((c) => ({ pts: c.pts.map(TP), cost: c.cost }));
+export function orthoRoute(a: Rect, b: Rect, obstacles: Rect[], direction: 'DOWN' | 'RIGHT' = 'DOWN'): P[] | null {
+  const vert = verticalFamily(a, b, obstacles);
+  const horiz = verticalFamily(T(a), T(b), obstacles.map(T)).map((c) => ({ pts: c.pts.map(TP), cost: c.cost }));
   const all = [
     ...vert.map((c) => ({ ...c, cost: c.cost + (direction === 'DOWN' ? 0 : OFF_AXIS) })),
     ...horiz.map((c) => ({ ...c, cost: c.cost + (direction === 'RIGHT' ? 0 : OFF_AXIS) })),
@@ -144,6 +143,57 @@ export function loopArea(r: Rect, direction: 'DOWN' | 'RIGHT', labels: { w: numb
 /** Does the edge a → b run against the main direction (target lies entirely before the source)? */
 export function isBackEdge(a: Rect, b: Rect, direction: 'DOWN' | 'RIGHT'): boolean {
   return direction === 'RIGHT' ? b.x + b.w <= a.x : b.y + b.h <= a.y;
+}
+
+/** Distance between parallel segments of different edges that would otherwise lie on top of each other. */
+export const SEP = 8;
+/** Length from which two segments on the same line count as lying on top of each other. */
+const MIN_SHARED = 14;
+
+export interface EdgeRoute { from: string; to: string; pts: P[] }
+
+/** Axis along which segment p–q is shifted ('y' for horizontal, 'x' for vertical), null if slanted or empty. */
+const across = (p: P, q: P): 'x' | 'y' | null => {
+  const dx = Math.abs(q.x - p.x), dy = Math.abs(q.y - p.y);
+  return dy < 0.5 && dx >= 0.5 ? 'y' : dx < 0.5 && dy >= 0.5 ? 'x' : null;
+};
+
+/** Do the segments p–q and r–s lie on the same line and share more than MIN_SHARED? */
+function coincide(p: P, q: P, r: P, s: P): boolean {
+  const ax = across(p, q);
+  if (!ax || ax !== across(r, s) || Math.abs(p[ax] - r[ax]) > 1.5) return false;
+  const along = ax === 'y' ? 'x' : 'y';
+  return Math.min(Math.max(p[along], q[along]), Math.max(r[along], s[along])) - Math.max(Math.min(p[along], q[along]), Math.min(r[along], s[along])) > MIN_SHARED;
+}
+
+/**
+ * Moves segments that lie on a segment of an earlier edge by SEP sideways (the neighbouring segments stretch
+ * along, so the route stays orthogonal). Edges that share exactly their source or exactly their target are left
+ * together: a common trunk into one box or out of one box reads as one fork. An end stays on the side of its box
+ * (at least INSET from the corners), and no moved segment enters a box; if no shift fits, the segment stays.
+ */
+export function separateRoutes(edges: EdgeRoute[], boxes: Map<string, Rect>): void {
+  const lies = (pts: P[], i: number, others: EdgeRoute[]) =>
+    others.some((f) => f.pts.slice(0, -1).some((r, m) => coincide(pts[i], pts[i + 1], r, f.pts[m + 1])));
+  const onSide = (p: P, r: Rect | undefined, ax: 'x' | 'y') => !r || (p[ax] >= r[ax] + INSET && p[ax] <= r[ax] + (ax === 'x' ? r.w : r.h) - INSET);
+  edges.forEach((e, j) => {
+    const earlier = edges.slice(0, j).filter((f) => (f.from === e.from) === (f.to === e.to));
+    for (let i = 0; i < e.pts.length - 1; i++) {
+      const ax = across(e.pts[i], e.pts[i + 1]);
+      if (!ax || !lies(e.pts, i, earlier)) continue;
+      for (const d of [SEP, -SEP, 2 * SEP, -2 * SEP]) {
+        const pts = e.pts.map((p, n) => (n === i || n === i + 1 ? { ...p, [ax]: p[ax] + d } : p));
+        const last = pts.length - 1;
+        if ((i === 0 && !onSide(pts[0], boxes.get(e.from), ax)) || (i + 1 === last && !onSide(pts[last], boxes.get(e.to), ax))) continue;
+        // The moved segment and its neighbours must stay outside every box (touching a border is fine)
+        const changed = [i - 1, i, i + 1].filter((n) => n >= 0 && n < last);
+        if (changed.some((n) => [...boxes.values()].some((r) => segmentHits(pts[n], pts[n + 1], r, -1)))) continue;
+        if (lies(pts, i, edges.filter((f) => f !== e))) continue;
+        e.pts = pts;
+        break;
+      }
+    }
+  });
 }
 
 /** Number of bends of a route. */
