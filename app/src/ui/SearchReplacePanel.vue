@@ -18,9 +18,9 @@ const findEl = ref<HTMLInputElement | null>(null);
 const find = ref(replacePanel.find);
 const replace = ref('');
 const within = ref('');
-const caseSensitive = ref(false);
-const wholeWord = ref(false);
-const regex = ref(false);
+const caseSensitive = ref(replacePanel.options?.caseSensitive ?? false);
+const wholeWord = ref(replacePanel.options?.wholeWord ?? false);
+const regex = ref(replacePanel.options?.regex ?? false);
 /** deselected pages and places ("path" or "path:start") */
 const off = ref(new Set<string>());
 const collapsed = ref(new Set<string>());
@@ -157,6 +157,8 @@ const unreg = registerFocuser('search', focusFind);
 onBeforeUnmount(unreg);
 watch(() => replacePanel.seq, async () => {
   if (replacePanel.find) find.value = replacePanel.find;
+  const o = replacePanel.options;
+  if (o) [caseSensitive.value, wholeWord.value, regex.value] = [!!o.caseSensitive, !!o.wholeWord, !!o.regex];
   await nextTick();
   focusFind();
 });

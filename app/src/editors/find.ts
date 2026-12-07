@@ -94,7 +94,10 @@ function findBar(view: EditorView): Panel {
       button('sd-find-icon', t('editor.findNext'), ChevronDown, () => jump(view, findNext)),
       button('sd-find-icon', t('ui.closeEsc'), X, () => closeSearchPanel(view))),
     replaceRow,
-    button('sd-find-link', t('editor.findAllPages'), t('editor.findAllPages'), () => runCommand('app.searchReplace', query().search)),
+    button('sd-find-link', t('editor.findAllPages'), t('editor.findAllPages'), () => {
+      const { search, caseSensitive, wholeWord, regexp } = query();
+      runCommand('app.searchReplace', { find: search, caseSensitive, wholeWord, regex: regexp });
+    }),
   );
   dom.onkeydown = (e) => {
     if (e.key === 'Escape') closeSearchPanel(view);

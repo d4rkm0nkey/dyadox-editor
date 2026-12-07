@@ -38,7 +38,7 @@ Zwei Buchstaben wie <kbd>G</kbd> <kbd>H</kbd> drückst du nacheinander, nicht gl
 | <kbd>Strg</kbd>+<kbd>F</kbd> | **in der Seite suchen.** Die Leiste zählt alle Treffer der Seite und kann ersetzen. Markierter Text wird zum Suchbegriff. Im Lesemodus nur suchen. |
 | <kbd>Enter</kbd> / <kbd>Umschalt</kbd>+<kbd>Enter</kbd> | nächster / vorheriger Treffer |
 | <kbd>Esc</kbd> | Leiste schließen, zurück in den Text |
-| <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>F</kbd> | suchen und ersetzen in allen Seiten. „In allen Seiten weitersuchen“ in der Leiste nimmt den Suchbegriff mit. |
+| <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>F</kbd> | suchen und ersetzen in allen Seiten. „In allen Seiten weitersuchen“ in der Leiste nimmt den Suchbegriff und die Schalter mit. |
 
 ## Im Dateibaum
 

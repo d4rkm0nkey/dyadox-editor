@@ -37,6 +37,7 @@ import PluginWorkshop from '../editors/PluginWorkshop.vue';
 import ChatPanel from './ChatPanel.vue';
 import SearchReplacePanel from './SearchReplacePanel.vue';
 import { replacePanel, openReplacePanel } from './searchJump';
+import type { FindOptions } from '../core/search';
 import BrokenLinksPanel from './BrokenLinksPanel.vue';
 import { linkPanel, toggleLinkPanel, offer, acceptOffer, dismissOffer, problemText } from './linkFix';
 import { installLinkWatch } from './linkWatch';
@@ -236,8 +237,11 @@ useCommands({
   'app.trust': { run: () => void setTrusted(true), enabled: () => !isTrusted() },
   'app.untrust': { run: () => void setTrusted(false), enabled: () => isTrusted() },
   'app.print': { run: () => { const e = nav.stack[0]; if (e?.kind === 'page') askPrint({ file: e.file, name: e.file }); }, enabled: () => nav.stack[0]?.kind === 'page' },
-  // The find in the page (editors/find.ts) hands over its search term
-  'app.searchReplace': (find) => openReplacePanel(typeof find === 'string' ? find : window.getSelection()?.toString().split('\n')[0] ?? ''),
+  // The find in the page (editors/find.ts) hands over its search term and options
+  'app.searchReplace': (arg) => {
+    const from = typeof (arg as { find?: unknown } | undefined)?.find === 'string' ? arg as { find: string } & FindOptions : null;
+    openReplacePanel(from?.find ?? window.getSelection()?.toString().split('\n')[0] ?? '', from);
+  },
 });
 let uninstallKeys: (() => void) | null = null;
 setTipSink((text) => { state.notice = text; });

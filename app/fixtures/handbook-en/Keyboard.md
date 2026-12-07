@@ -38,7 +38,7 @@ Two letters like <kbd>G</kbd> <kbd>H</kbd> are pressed one after the other, not 
 | <kbd>Ctrl</kbd>+<kbd>F</kbd> | **find in the page.** The bar counts all hits of the page and can replace. Selected text becomes the search term. In read mode it only finds. |
 | <kbd>Enter</kbd> / <kbd>Shift</kbd>+<kbd>Enter</kbd> | next / previous hit |
 | <kbd>Esc</kbd> | close the bar, back to the text |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | search and replace in all pages. “Search in all pages” in the bar takes the search term along. |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | search and replace in all pages. “Search in all pages” in the bar takes the search term and the options along. |
 
 ## In the file tree
 

@@ -55,12 +55,26 @@ try {
   assert.ok(last.y > scroller.y && last.y + last.height < scroller.y + scroller.height, 'Enter scrolls the last hit into view');
   await page.keyboard.press('Shift+Enter');
   assert.equal(await count.innerText(), `${hits - 1} von ${hits}`, 'Shift+Enter goes back');
+  const bubble = page.locator('.cm-sd-bubble');
+  assert.equal(await bubble.count(), 0, 'no formatting menu at the selected hit');
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('.sd-find').count(), 0, 'Esc closes the bar');
   assert.equal(await page.evaluate(() => !!document.activeElement?.closest('main .cm-content')), true, 'and the focus is back in the text');
+  assert.equal(await bubble.count(), 1, 'the hit stays selected and gets the formatting menu as any selection');
   await page.keyboard.press('Control+f');
+  for (const option of await page.locator('.sd-find-opt').all()) await option.click();
+  await page.locator('.sd-find input[main-field]').fill('Kunde\\w*');
+  const barHits = Number((await count.innerText()).match(/\d+/)![0]);
+  assert.equal(barHits, before.match(/(?<![\p{L}\p{N}_])Kunde\w*(?![\p{L}\p{N}_])/gu)!.length);
   await page.getByText('In allen Seiten weitersuchen').click();
-  assert.equal(await page.locator('.srp input').first().inputValue(), 'Kunde', 'the search across all pages gets the term');
+  const panel = page.locator('aside.srp');
+  assert.equal(await panel.locator('input').first().inputValue(), 'Kunde\\w*', 'the search across all pages gets the term');
+  assert.equal(await panel.locator('.opts button[aria-pressed="true"]').count(), 3, 'and the options');
+  const row = panel.locator('section.page', { hasText: 'Diagramme' }).locator('.cnt');
+  assert.equal(Number(await row.innerText()), barHits, 'and finds the same hits in the page');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+Shift+F');
+  assert.equal(await panel.locator('.opts button[aria-pressed="true"]').count(), 0, 'opened directly, the options do not stick');
   await page.context().close();
 
   const read = await h.open('#/Darstellungen/Diagramme.md', { mode: 'read' });
