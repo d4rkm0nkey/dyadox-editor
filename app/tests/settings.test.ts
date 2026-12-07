@@ -21,7 +21,7 @@ globalThis.fetch = (async (url: string, init?: RequestInit) => {
 }) as typeof fetch;
 
 const { loadPrefs, flushPrefs } = await import('../src/core/prefs');
-const { SETTINGS, SECTIONS, getSetting, initSettings, isDefault, onSetting, resetSetting, setSetting, settingKeys } = await import('../src/core/settings');
+const { SETTINGS, SECTIONS, getSetting, getViewMode, initSettings, isDefault, onSetting, resetSetting, setSetting, setViewMode, settingKeys } = await import('../src/core/settings');
 const { catalogs } = await import('../src/core/i18n/catalog');
 
 await loadPrefs();
@@ -51,6 +51,17 @@ setSetting('editor.toolbar', true);
 setSetting('vim.enabled', false);
 await flushPrefs();
 assert.deepEqual(posted.at(-1), { 'ui.theme': null, 'editor.toolbar': true, 'vim.enabled': false });
+
+// The view belongs to the window: switching it does not write the setting; changing the default applies here too
+assert.equal(getViewMode(), 'edit');
+setViewMode('read');
+await flushPrefs();
+assert.equal(getViewMode(), 'read');
+assert.equal(getSetting('editor.mode'), 'edit');
+assert.equal(posted.length, 1);
+setSetting('editor.mode', 'raw');
+assert.equal(getViewMode(), 'raw');
+resetSetting('editor.mode');
 
 // Wrong values are refused
 assert.throws(() => setSetting('ui.theme', 'blue' as never), /Unknown value "blue" for setting ui.theme/);

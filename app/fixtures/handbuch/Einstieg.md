@@ -21,6 +21,8 @@ Im Editor wählst du, wie du die Seite siehst (auch über die Befehlspalette, St
 | **Lesen** | Die Seite ohne Bearbeitungshilfen, z. B. zum Vorlesen oder Teilen des Bildschirms. |
 | **Text** | Der reine Markdown-Text, so wie er in der Datei steht. |
 
+Die Ansicht gilt nur für das Fenster, in dem du sie wechselst, und bleibt beim Neuladen erhalten. Andere Fenster und Projekte behalten ihre Ansicht. Mit welcher Ansicht neue Fenster starten, legst du in den Einstellungen unter „Standard-Ansicht“ fest.
+
 Die Seitenbreite (Lesbar, Breit, Voll) stellst du über die Befehlspalette ein: <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>P</kbd>, dann „Seitenbreite“.
 
 ## Speichern

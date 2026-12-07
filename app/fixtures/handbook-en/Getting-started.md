@@ -21,6 +21,8 @@ In the editor you choose how you see the page (also via the command palette, key
 | **Read** | The page without editing aids, e.g. for reading aloud or sharing your screen. |
 | **Text** | The raw Markdown text, exactly as it is in the file. |
 
+The view applies only to the window in which you switch it and stays when you reload. Other windows and projects keep their view. Which view new windows start with is set in the settings under “Default view”.
+
 You set the page width (Readable, Wide, Full) via the command palette: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, then “page width”.
 
 ## Saving

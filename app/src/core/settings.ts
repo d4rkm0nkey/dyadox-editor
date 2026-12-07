@@ -5,7 +5,7 @@
 // Read with getSetting() (reactive in Vue), change with setSetting(). Modules that must react to a change beyond
 // re-rendering (e.g. switching the color scheme) register with onSetting(). The settings dialog
 // (ui/SettingsDialog.vue) is built from SETTINGS, so a new setting appears there without further work.
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import { flushPrefs, getRawPref, setPref } from './prefs';
 
 export type SettingSection = 'appearance' | 'editor' | 'keyboard' | 'ai' | 'media' | 'help';
@@ -38,6 +38,7 @@ const toggle = (section: SettingSection, def: ToggleDef['default'], extra: Parti
 export const SETTINGS = {
   'ui.theme': choice('appearance', ['auto', 'light', 'dark'] as const, 'auto'),
   'ui.language': choice('appearance', ['auto', 'en', 'de'] as const, 'auto', { reload: true }),
+  // Only the default for new windows, the window's own mode: getViewMode()
   'editor.mode': choice('editor', ['edit', 'read', 'raw'] as const, 'edit'),
   // Values stored before 2026-12-03 were German
   'editor.pageWidth': choice('editor', ['readable', 'wide', 'full'] as const, 'full', { legacy: { lesbar: 'readable', breit: 'wide', voll: 'full' } }), // i18n-ok
@@ -132,3 +133,25 @@ export function settingDef(key: SettingKey): SettingDef {
 export function settingKeys(section?: SettingSection): SettingKey[] {
   return (Object.keys(defs) as SettingKey[]).filter((k) => !section || defs[k].section === section);
 }
+
+// The view mode (edit, read, text) belongs to the window: switching it must not switch other windows or projects.
+// It lasts in sessionStorage across a reload of the tab; a window that never switched shows the default.
+export type ViewMode = SettingValue<'editor.mode'>;
+const VIEW_MODE = 'dyadox.viewMode';
+const windowMode = ref<ViewMode | null>(null);
+try {
+  const stored = sessionStorage.getItem(VIEW_MODE) as ViewMode;
+  if (SETTINGS['editor.mode'].options.includes(stored)) windowMode.value = stored;
+} catch { /* no sessionStorage (Node, blocked storage): the window starts with the default */ }
+
+export function getViewMode(): ViewMode {
+  return windowMode.value ?? getSetting('editor.mode');
+}
+
+export function setViewMode(mode: ViewMode) {
+  windowMode.value = mode;
+  try { sessionStorage.setItem(VIEW_MODE, mode); } catch { /* lasts until reload */ }
+}
+
+// Whoever changes the default in the settings dialog wants to see it right away, at least in this window
+onSetting('editor.mode', setViewMode);

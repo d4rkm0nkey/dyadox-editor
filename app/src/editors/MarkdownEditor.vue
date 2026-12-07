@@ -25,7 +25,7 @@ import { resolveLink, join, dirname, stem } from '../core/paths';
 import { pageDir } from '../core/start';
 import { embedLine, createViz } from '../core/ops';
 import { useCommands, commandKeys, shortcut } from '../core/commands';
-import { getSetting, setSetting } from '../core/settings';
+import { getSetting, getViewMode, setSetting, setViewMode, type ViewMode } from '../core/settings';
 import { focusWanted } from '../ui/regions';
 import DiagramPicker, { type PickMode } from '../ui/DiagramPicker.vue';
 import CmdButton from '../ui/CmdButton.vue';
@@ -51,11 +51,10 @@ function enter() {
 const props = defineProps<{ entry: Entry }>();
 const file = (props.entry as { file: string }).file;
 const host = ref<HTMLElement | null>(null);
-// Mode: edit (live preview), read (without editing aids), text (raw text)
-type Mode = 'edit' | 'read' | 'raw';
-// Settings (core/settings.ts): they also change from the settings dialog while the page is open
-const viewMode = computed<Mode>(() => getSetting('editor.mode'));
+// Mode: edit (live preview), read (without editing aids), text (raw text); it belongs to the window (core/settings.ts)
+const viewMode = computed(getViewMode);
 const raw = computed(() => viewMode.value === 'raw');
+// Settings (core/settings.ts): they also change from the settings dialog while the page is open
 const showToolbar = computed(() => getSetting('editor.toolbar'));
 const moreMenu = ref(false);
 const moreWrap = ref<HTMLElement | null>(null);
@@ -144,9 +143,9 @@ watch(() => state.files, () => ed?.view.dispatch({ effects: refreshBlocks.of(nul
 function onPlugins() { ed?.view.dispatch({ effects: refreshBlocks.of(null) }); }
 onBeforeUnmount(() => { if (ed) rememberView(props.entry.id, ed.view); unsub?.(); ed?.destroy(); window.removeEventListener('sd-plugins-changed', onPlugins); document.removeEventListener('pointerdown', closeMoreOutside, true); });
 
-function setMode(m: Mode) {
+function setMode(m: ViewMode) {
   moreMenu.value = false;
-  setSetting('editor.mode', m);
+  setViewMode(m);
   if (m !== 'read') ed?.view.focus();
 }
 // Reconfigure on every change, also when it comes from the settings dialog
