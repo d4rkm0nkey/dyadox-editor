@@ -23,6 +23,7 @@ Dieses Handbuch schreibt die Kürzel für Windows und Linux. Auf dem Mac gilt: <
 | <kbd>G</kbd> <kbd>H</kbd> | Startseite |
 | <kbd>G</kbd> <kbd>P</kbd> | übergeordnete Seite |
 | <kbd>G</kbd> <kbd>T</kbd> / <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>E</kbd> | zum Dateibaum |
+| <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>B</kbd> | Dateibaum aus- und wieder einblenden (Knopf links in der Kopfleiste). Seine Breite ziehst du an der rechten Kante oder stellst sie dort mit <kbd>←</kbd> <kbd>→</kbd> ein. |
 | <kbd>G</kbd> <kbd>E</kbd> | zum Editor |
 | <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> | zurück / vor im Verlauf |
 | <kbd>Strg</kbd>+<kbd>Enter</kbd> | öffnen, was unter dem Cursor steht: Link, Darstellung, Diagramm |

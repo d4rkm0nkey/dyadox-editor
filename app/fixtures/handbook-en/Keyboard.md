@@ -23,6 +23,7 @@ This handbook writes the shortcuts for Windows and Linux. On the Mac: <kbd>Ctrl<
 | <kbd>G</kbd> <kbd>H</kbd> | start page |
 | <kbd>G</kbd> <kbd>P</kbd> | parent page |
 | <kbd>G</kbd> <kbd>T</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> | to the file tree |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> | hide and show the file tree (button on the left of the header bar). Drag its right edge to change its width, or focus the edge and use <kbd>←</kbd> <kbd>→</kbd>. |
 | <kbd>G</kbd> <kbd>E</kbd> | to the editor |
 | <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> | back / forward in the history |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | open what is under the cursor: link, visual, diagram |

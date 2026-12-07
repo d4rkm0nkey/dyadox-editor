@@ -146,6 +146,7 @@ const SPECS: CommandSpec[] = [
   { id: 'settings.media.removeLocation', category: 'settings' },
   { id: 'ai.toggleChat', category: 'ai', keys: ['Mod+Shift+L'], forms: true, code: true },
   { id: 'app.focusTree', category: 'navigation', keys: ['Mod+Shift+E', 'G T'] },
+  { id: 'app.toggleTree', category: 'view', keys: ['Mod+Shift+B'], forms: true, code: true },
   { id: 'app.nextRegion', category: 'navigation', keys: ['F6'] },
   { id: 'app.prevRegion', category: 'navigation', keys: ['Shift+F6'] },
   { id: 'nav.historyBack', category: 'navigation', keys: ['Alt+ArrowLeft'] },

@@ -317,6 +317,46 @@ try {
       }
       await page.setViewportSize({ width: 1400, height: 900 });
     });
+    await check('page tree: width by dragging or arrow keys (200–420px), Ctrl+Shift+B hides it, both survive a reload', async () => {
+      const side = page.locator('#sd-side');
+      const grip = page.getByRole('separator', { name: 'Breite des Dateibaums' });
+      const width = () => side.evaluate((el) => el.getBoundingClientRect().width);
+      assert.equal(await grip.getAttribute('aria-valuenow'), '252');
+      await grip.focus();
+      await page.keyboard.press('End');
+      assert.equal(await width(), 420);
+      await page.keyboard.press('Home');
+      assert.equal(await width(), 200);
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await grip.getAttribute('aria-valuenow'), '216');
+      const drag = async (to: number) => {
+        const b = (await grip.boundingBox())!;
+        await page.mouse.move(b.x + 3, b.y + 100);
+        await page.mouse.down();
+        await page.mouse.move(b.x + 3 + to - await width(), b.y + 100, { steps: 4 });
+        await page.mouse.up();
+      };
+      await drag(300);
+      assert.equal(await width(), 300);
+      const toggle = page.getByRole('button', { name: /^Seiten ausblenden/ });
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+      await page.getByRole('treeitem', { name: 'Einstieg' }).focus();
+      await page.keyboard.press('Control+Shift+B');
+      await side.waitFor({ state: 'hidden' });
+      assert.ok(await page.evaluate(() => !!document.activeElement?.closest('main')), 'focus moves to the page');
+      assert.equal(await page.locator('main').evaluate((el) => el.getBoundingClientRect().left), 0, 'page takes the full width');
+      await page.waitForTimeout(500); // saving is debounced
+      await page.reload();
+      await page.locator('main .cm-content').first().waitFor();
+      assert.ok(await side.isHidden(), 'still hidden after reload');
+      await page.getByRole('button', { name: /^Seiten zeigen/ }).click();
+      assert.equal(await width(), 300, 'width kept');
+      await page.keyboard.press('Control+Shift+B');
+      await page.keyboard.press('Control+Shift+E');
+      assert.ok(await side.evaluate((el) => el.contains(document.activeElement)), '"go to file tree" shows it again');
+      await drag(252);
+      assert.equal(await width(), 252);
+    });
     await check('line numbers: off by default, relative follow the cursor, hidden in read mode, absolute when on', async () => {
       const gutter = page.locator('main .cm-lineNumbers');
       assert.equal(await gutter.count(), 0, 'no numbers by default');

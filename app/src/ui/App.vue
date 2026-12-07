@@ -71,6 +71,44 @@ function closeSide() {
   sideOpen.value = false;
   document.querySelector<HTMLElement>('.menu-btn')?.focus();
 }
+// Wider windows: the tree can be hidden and its width dragged at its right edge (both remembered)
+const TREE_W = { min: 200, def: 252, max: 420 };
+const treeHidden = ref(getPref('state', 'tree.hidden', false));
+const treeWidth = ref(clampTree(getPref('state', 'tree.width', TREE_W.def)));
+const treeOff = computed(() => !narrow.value && treeHidden.value);
+const treeShown = computed(() => (narrow.value ? sideOpen.value : !treeHidden.value));
+function clampTree(w: number) { return Math.round(Math.min(TREE_W.max, Math.max(TREE_W.min, w))); }
+function setTreeWidth(w: number) {
+  treeWidth.value = clampTree(w);
+  setPref('state', 'tree.width', treeWidth.value);
+}
+function toggleTree() {
+  if (narrow.value) { sideOpen.value = !sideOpen.value; return; }
+  treeHidden.value = !treeHidden.value;
+  setPref('state', 'tree.hidden', treeHidden.value);
+  if (treeHidden.value && document.activeElement?.closest('#sd-side')) focusRegion('editor');
+}
+/** Commands that lead into the tree show it first. */
+async function showTree() {
+  if (!treeOff.value) return;
+  toggleTree();
+  await nextTick();
+}
+function onGripDown(e: PointerEvent) {
+  const grip = e.currentTarget as HTMLElement;
+  e.preventDefault();
+  const start = e.clientX - treeWidth.value;
+  grip.setPointerCapture(e.pointerId);
+  const move = (m: PointerEvent) => setTreeWidth(m.clientX - start);
+  grip.addEventListener('pointermove', move);
+  grip.addEventListener('lostpointercapture', () => grip.removeEventListener('pointermove', move), { once: true });
+}
+function onGripKey(e: KeyboardEvent) {
+  const w = { ArrowLeft: treeWidth.value - 16, ArrowRight: treeWidth.value + 16, Home: TREE_W.min, End: TREE_W.max }[e.key];
+  if (w === undefined) return;
+  e.preventDefault();
+  setTreeWidth(w);
+}
 const editorKind = computed(() => {
   const e = current.value;
   if (!e) return null;
@@ -144,11 +182,13 @@ useCommands({
       if (nav.stack.length > 1) { pop(); keepFocusInEditor(); return; }
       if (!runCommand('page.reveal')) focusRegion('tree');
     },
-    enabled: () => !nav.dialog && (nav.stack.length > 1 || (nav.stack.length === 1 && currentRegion()?.dataset.region !== 'tree')),
+    // With the tree hidden (writing without distraction) Esc on the page does not bring it back
+    enabled: () => !nav.dialog && (nav.stack.length > 1 || (nav.stack.length === 1 && !treeOff.value && currentRegion()?.dataset.region !== 'tree')),
   },
   'nav.historyBack': () => history.back(),
   'nav.historyForward': () => history.forward(),
-  'app.focusTree': () => focusRegion('tree'),
+  'app.focusTree': () => void showTree().then(() => focusRegion('tree')),
+  'app.toggleTree': toggleTree,
   'app.nextRegion': () => cycleRegion(1),
   'app.prevRegion': () => cycleRegion(-1),
   'panel.leave': { run: () => focusRegion('editor'), enabled: () => canFocusRegion('editor') },
@@ -244,6 +284,7 @@ const trail = computed<Ancestor[]>(() => {
 async function goAncestor(a: Ancestor) {
   if (a.file) { await openFile(a.file); keepFocusInEditor(); return; }
   setRevealKey(a.folder!);
+  await showTree();
   focusRegion('tree');
 }
 function crumbTitle(i: number): string | undefined {
@@ -276,7 +317,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app" :class="{ 'with-chat': chatOpen || replacePanel.open || linkPanel.open, narrow, 'side-open': sideOpen }" v-if="ready">
+  <div class="app" :class="{ 'with-chat': chatOpen || replacePanel.open || linkPanel.open, narrow, 'side-open': sideOpen, 'tree-off': treeOff }"
+    :style="{ '--tree-w': treeOff ? '0px' : treeWidth + 'px' }" v-if="ready">
     <div v-if="narrow && sideOpen" class="scrim" aria-hidden="true" @click="closeSide" />
     <aside id="sd-side" class="side" data-region="tree" :aria-label="t('ui.sidebarLabel')" @keydown.esc="narrow && sideOpen && (closeSide(), $event.stopPropagation())">
       <div class="brand" :title="state.root">
@@ -293,12 +335,13 @@ onBeforeUnmount(() => {
         <Icon name="warn" :size="15" />
         {{ t('ui.brokenLinks', { n: broken.length }) }}
       </button>
+      <div v-if="!narrow" class="grip" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="sd-side" :aria-label="t('ui.sidebarWidth')"
+        :aria-valuenow="treeWidth" :aria-valuemin="TREE_W.min" :aria-valuemax="TREE_W.max" @pointerdown="onGripDown" @keydown="onGripKey" />
     </aside>
     <main class="main">
       <nav class="crumbs" data-region="crumbs" :aria-label="t('ui.crumbsLabel')" @keydown="onCrumbKey">
-        <button v-if="narrow" class="icon-btn menu-btn" :class="{ on: sideOpen }" aria-controls="sd-side" :aria-expanded="sideOpen"
-          :title="sideOpen ? t('ui.sidebarClose') : t('ui.sidebarOpen')" :aria-label="sideOpen ? t('ui.sidebarClose') : t('ui.sidebarOpen')"
-          @click="sideOpen = !sideOpen"><Icon name="panel-left" /></button>
+        <CmdButton cmd="app.toggleTree" class="icon-btn menu-btn" :class="{ on: narrow && sideOpen }" aria-controls="sd-side" :aria-expanded="treeShown"
+          :label="treeShown ? t('ui.sidebarClose') : t('ui.sidebarOpen')"><Icon name="panel-left" /></CmdButton>
         <div class="trail">
           <template v-for="a in trail" :key="a.file ?? a.folder">
             <button class="crumb anc" :class="{ folder: !!a.folder }" tabindex="-1" :title="a.title" @click="goAncestor(a)">{{ a.label }}</button>
@@ -372,11 +415,17 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.app { display: grid; grid-template-columns: 252px 1fr; height: 100%; }
+.app { display: grid; grid-template-columns: var(--tree-w) 1fr; height: 100%; }
 /* The page column never gets narrower than 420px; below that the window scrolls instead of squeezing it */
-.app.with-chat { grid-template-columns: 252px minmax(420px, 1fr) minmax(320px, 400px); }
+/* A wide tree gives way first, so the three columns fit from 1100px on (420 + 320 for page and panel) */
+.app.with-chat { grid-template-columns: min(var(--tree-w), 100vw - 740px) minmax(420px, 1fr) minmax(320px, 400px); }
+/* Hidden tree: its column shrinks to nothing (--tree-w is 0), the page and the panel keep their columns */
+.app.tree-off > .side { display: none; }
+.app.tree-off > .main { grid-column: 2; }
+.grip { position: absolute; top: 0; bottom: 0; right: -4px; width: 7px; z-index: 5; cursor: col-resize; touch-action: none; }
+.grip:hover, .grip:focus-visible, .grip:active { background: var(--ui-accent); opacity: .5; outline: none; }
 .icon-btn.on { background: var(--ui-active); color: var(--ui-accent); }
-.side { background: var(--ui-side); border-right: 1px solid var(--ui-border); display: flex; flex-direction: column; min-height: 0; padding: 10px 8px 8px; }
+.side { position: relative; background: var(--ui-side); border-right: 1px solid var(--ui-border); display: flex; flex-direction: column; min-height: 0; padding: 10px 8px 8px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 10px; min-width: 0; }
 .mark { width: 26px; height: 26px; border-radius: 8px; background: var(--ui-accent); color: var(--ui-on-accent); display: grid; place-items: center; flex: none;
   box-shadow: inset 0 -1px 0 rgba(0,0,0,.15); }
@@ -445,7 +494,7 @@ onBeforeUnmount(() => {
 /* Medium windows (761–1099px, the threshold lives only here; the phone one is narrowQuery): no room for three columns,
    so a side panel overlays the page from the right, below the header bar (46px), which stays usable. */
 @media (min-width: 761px) and (max-width: 1099px) {
-  .app.with-chat { grid-template-columns: 252px minmax(0, 1fr); }
+  .app.with-chat { grid-template-columns: var(--tree-w) minmax(0, 1fr); }
   .app > :is(.srp, .blp, .chat) { position: fixed; z-index: 40; top: 46px; bottom: 0; right: 0; width: 400px; box-shadow: var(--ui-shadow-3); }
 }
 
