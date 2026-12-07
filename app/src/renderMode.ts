@@ -28,7 +28,8 @@ import { forceTrust } from './core/trust';
 import { propertiesHtml, backlinksMarkdown } from './core/properties';
 import { buildBacklinks, supersededBy } from './core/backlinkIndex';
 import { readFrontmatter } from './core/frontmatter';
-import { t } from './core/i18n';
+import { t, getLocale } from './core/i18n';
+import { applyTheme } from './core/colorScheme';
 import { docLang, setDocLang, resolveDocLang, parseProjectConfig, PROJECT_CONFIG_FILE } from './core/i18n/docLang';
 
 export interface Finding { kind: 'overlap' | 'clipped' | 'too-wide' | 'contrast'; block: number; message: string }
@@ -99,6 +100,48 @@ function backgroundOf(el: Element): number[] | null {
     e = e.parentElement ?? ((e.getRootNode() as ShadowRoot).host ?? null);
   }
   return rgba(getComputedStyle(document.body).backgroundColor);
+}
+
+/** Custom property names declared in the style sheets of the document, also inside @media. */
+function customProps(): Set<string> {
+  const names = new Set<string>();
+  const walk = (rules: CSSRuleList) => {
+    for (const r of Array.from(rules)) {
+      if (r instanceof CSSStyleRule) for (const p of Array.from(r.style)) if (p.startsWith('--')) names.add(p);
+      if ('cssRules' in r) walk((r as CSSGroupingRule).cssRules);
+    }
+  };
+  for (const s of [...Array.from(document.styleSheets), ...document.adoptedStyleSheets]) {
+    try { walk(s.cssRules); } catch { /* other origin */ }
+  }
+  return names;
+}
+
+/** Theme pairs --x-fill / --x-ink (also those of a theme.css) below 4.5 : 1, in both color schemes. */
+function themePairs(): Finding[] {
+  const names = customProps();
+  const pairs = [...names].filter((n) => n.endsWith('-fill') && names.has(n.slice(0, -'fill'.length) + 'ink'));
+  const probe = document.createElement('span');
+  document.body.appendChild(probe);
+  const color = (v: string) => { probe.style.color = `var(${v})`; return rgba(getComputedStyle(probe).color); };
+  const fmt = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const out: Finding[] = [];
+  try {
+    for (const scheme of ['light', 'dark'] as const) {
+      applyTheme(scheme);
+      for (const fill of pairs) {
+        const ink = fill.slice(0, -'fill'.length) + 'ink';
+        const bg = color(fill), fg = color(ink);
+        if (!bg || !fg) continue;
+        const ratio = contrastRatio(fg, bg);
+        if (ratio < 4.5) out.push({ kind: 'contrast', block: 0, message: t('tools.renderThemePair', { ratio: fmt.format(ratio), fill, ink, scheme: t(scheme === 'dark' ? 'tools.renderSchemeDark' : 'tools.renderSchemeLight') }) });
+      }
+    }
+  } finally {
+    applyTheme('auto');
+    probe.remove();
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -334,7 +377,7 @@ async function run(): Promise<RenderOutcome> {
   }
   const single = at !== null || !!block;
   if (mark) for (const c of chosen) applyMark(c, mark);
-  const findings = measure(chosen, width).map((f) => (single ? { ...f, block: num } : f));
+  const findings = [...measure(chosen, width).map((f) => (single ? { ...f, block: num } : f)), ...themePairs()];
   const errors = [...new Set([...deep(single ? chosen[0] : sr)].filter((e) => e.matches(ERROR_SEL)).map((e) => (e.textContent ?? '').trim()).filter(Boolean))];
 
   let exported: Exported | undefined;

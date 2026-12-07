@@ -14,6 +14,7 @@ import { Cdp } from './cdp';
 import { findRenderBrowser } from './browser';
 import { t, getLocale } from '../src/core/i18n/index';
 
+/** block 0: applies to the theme, not to one diagram (pairs --x-fill / --x-ink) */
 export interface Finding { kind: 'overlap' | 'clipped' | 'too-wide' | 'contrast'; block: number; message: string }
 interface Outcome {
   ok: boolean; rect: { x: number; y: number; width: number; height: number }; blocks: number;
@@ -181,7 +182,7 @@ export function formatRender(r: RenderResult, cwd: string): string {
   for (const e of r.errors) lines.push(`  ${error} ${e.replace(/\s+/g, ' ')}`);
   for (const p of r.pending) lines.push(`  ${error} ${t('cli.renderPending', { block: p })}`);
   for (const b of r.broken) lines.push(`  ${error} ${t('cli.renderBroken', { src: b })}`);
-  for (const f of r.findings) lines.push(`  ${t(KIND[f.kind]).padEnd(13)} ${t('cli.renderBlock', { n: f.block })}: ${f.message}`);
+  for (const f of r.findings) lines.push(`  ${t(KIND[f.kind]).padEnd(13)} ${f.block ? `${t('cli.renderBlock', { n: f.block })}: ` : ''}${f.message}`);
   if (lines.length === 1) lines.push(`  ${t('cli.renderNoFindings')}`);
   return lines.join('\n') + '\n';
 }

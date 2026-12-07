@@ -289,7 +289,7 @@ export class DocsTools {
     for (const e of r.errors) lines.push(`error: ${e.replace(/\s+/g, ' ')}`);
     for (const b of r.pending) lines.push(`error: diagram ${b} did not finish drawing`);
     for (const b of r.broken) lines.push(`error: image not found: ${b}`);
-    for (const f of r.findings) lines.push(`${f.kind} (diagram ${f.block}): ${f.message}`);
+    for (const f of r.findings) lines.push(`${f.kind}${f.block ? ` (diagram ${f.block})` : ' (theme)'}: ${f.message}`);
     if (lines.length === 1) lines.push('No layout findings.');
     const content: Content[] = [{ type: 'text', text: lines.join('\n') }];
     if (r.png && fs.existsSync(r.png)) content.push({ type: 'image', data: fs.readFileSync(r.png).toString('base64'), mimeType: 'image/png' });

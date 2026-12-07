@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { defaultPng, formatRender, renderPage, type RenderResult } from '../server/render';
+import { defaultPng, formatRender, renderPage, openRenderer, type RenderResult } from '../server/render';
 import { findRenderBrowser } from '../server/browser';
 import { setLocale } from '../src/core/i18n/index';
 
@@ -22,6 +22,7 @@ const bad = formatRender({ ...base, blocks: 2, errors: ['Unbekannt'], findings: 
 assert.match(bad, /2 Darstellungen/);
 assert.match(bad, /Fehler {8}Unbekannt/);
 assert.match(bad, /Überlappung {3}Block 1: „A“ und „B“/);
+assert.match(formatRender({ ...base, findings: [{ kind: 'contrast', block: 0, message: 'zu schwach' }] }, '/d'), /\n {2}Kontrast {6}zu schwach\n$/);
 setLocale('en');
 assert.match(formatRender(base, '/d'), /\(948 × 400 px, 1 diagram\)\n {2}no findings\n$/);
 assert.match(formatRender({ ...base, blocks: 2, errors: ['Unknown'] }, '/d'), /2 diagrams\)\n {2}Error {9}Unknown/);
@@ -59,6 +60,26 @@ if (!exe || !fs.existsSync(path.join(dist, 'index.html'))) {
   assert.deepEqual([c.findings, c.errors, c.pending, c.broken], [[], [], [], []]);
   assert.ok(c.png.endsWith('C.md-block1-dark.png'));
   await assert.rejects(renderPage(root, dist, { file: 'C.md', block: 5 }), /Block 5 gibt es nicht/);
+
+  // Theme pairs --x-fill / --x-ink: the default theme (C.md above) and the example themes reach 4.5 : 1 in both
+  // schemes; a bad pair is reported once per run, with both names and the scheme
+  const renderer = await openRenderer(dist);
+  try {
+    const withTheme = async (name: string, css: string) => {
+      const r = path.join(root, name);
+      fs.mkdirSync(r);
+      fs.writeFileSync(path.join(r, 'theme.css'), css);
+      fs.writeFileSync(path.join(r, 'A.md'), '# A\n');
+      return (await renderer.render(r, { file: 'A.md' })).findings;
+    };
+    for (const theme of ['handbuch', 'handbook-en', 'beispiel-doku']) {
+      assert.deepEqual(await withTheme(theme, fs.readFileSync(`fixtures/${theme}/theme.css`, 'utf8')), [], theme);
+    }
+    const broken = await withTheme('broken', '@media (prefers-color-scheme: dark) { :root { --doc-system-ink: #cccccc; } }');
+    assert.equal(broken.length, 1, JSON.stringify(broken));
+    assert.equal(broken[0].block, 0);
+    assert.match(broken[0].message, /^Kontrast \d,\d : 1 zwischen --doc-system-fill und --doc-system-ink \(dunkel\), mindestens 4,5 : 1$/);
+  } finally { renderer.close(); }
   fs.rmSync(root, { recursive: true, force: true });
 }
 
@@ -74,36 +95,5 @@ if (!exe || !fs.existsSync(path.join(dist, 'index.html'))) {
   assert.equal(readableOn([240, 112, 48]), '#16181d');   // orange: dark text
   assert.equal(readableOn([30, 60, 140]), '#fff');       // dark blue: white text
 
-  // Every pair --doc-<role>-fill / --doc-<role>-ink of the default theme reaches 4.5 : 1, light and dark, also
-  // under the example themes that only set the base colors (the pairs are derived from them)
-  const vars = (css: string) => new Map([...css.matchAll(/(--doc-[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
-  const split = (file: string) => {
-    const css = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const i = css.indexOf('@media');
-    return i < 0 ? [vars(css), new Map<string, string>()] : [vars(css.slice(0, i)), vars(css.slice(i))];
-  };
-  const color = (v: string, m: Map<string, string>): number[] => {
-    v = v.trim();
-    const ref = v.match(/^var\((--[\w-]+)(?:,\s*(.+))?\)$/);
-    if (ref) return color(m.get(ref[1]) ?? ref[2]!, m);
-    const mix = v.match(/^color-mix\(in srgb,\s*(.+?)\s+(\d+)%,\s*(.+)\)$/);
-    if (mix) { const a = color(mix[1], m), b = color(mix[3], m), p = Number(mix[2]) / 100; return a.map((x, k) => x * p + b[k] * (1 - p)); }
-    const hex = v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-    assert.ok(hex, `unknown color ${v}`);
-    const h = hex[1].length === 3 ? hex[1].replace(/./g, '$&$&') : hex[1];
-    return [0, 2, 4].map((k) => parseInt(h.slice(k, k + 2), 16));
-  };
-  const [light, dark] = split('src/theme/theme-default.css');
-  const roles = [...light.keys()].filter((k) => k.endsWith('-fill')).map((k) => k.slice(0, -'-fill'.length));
-  assert.ok(roles.length >= 5 && roles.every((r) => light.has(`${r}-ink`)), roles.join());
-  for (const theme of [null, 'fixtures/handbuch/theme.css', 'fixtures/handbook-en/theme.css', 'fixtures/beispiel-doku/theme.css']) {
-    const [tl, td] = theme ? split(theme) : [new Map<string, string>(), new Map<string, string>()];
-    for (const [scheme, m] of [['light', new Map([...light, ...tl])], ['dark', new Map([...light, ...dark, ...tl, ...td])]] as const) {
-      for (const r of roles) {
-        const ratio = contrastRatio(color(`var(${r}-fill)`, m), color(`var(${r}-ink)`, m));
-        assert.ok(ratio >= 4.5, `${theme ?? 'default'} ${scheme} ${r}: ${ratio.toFixed(2)}`);
-      }
-    }
-  }
 }
 console.log('render: ok');
