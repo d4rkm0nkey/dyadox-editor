@@ -112,6 +112,21 @@ try {
   assert.equal(await fs_.locator('.sd-graph').evaluate((g) => getComputedStyle(g).transform), 'none', 'no shrinking in the full screen');
   await page.context().close();
 
+  // A journey is an HTML grid: it shrinks the same way, then fades, and its row names stay when scrolled
+  fs.writeFileSync(path.join(h.root, 'Journey.md'), `# Journey\n\n<journey>\n${Array.from({ length: 12 }, (_, i) => `  Phase ${i + 1}\n    Do: something`).join('\n')}\n</journey>\n`);
+  const jp = await h.open('#/Journey.md', { mode: 'read' });
+  const jb = jp.locator('main .cm-lp-block').first();
+  const grid = () => jb.evaluate((b) => {
+    const body = b.querySelector<HTMLElement>('.cm-lp-body')!;
+    const jr = b.querySelector('sd-journey, journey')!.shadowRoot!.querySelector<HTMLElement>('.jr')!;
+    return { zoom: Number(getComputedStyle(jr).zoom), shift: jr.querySelector('.rh')!.getBoundingClientRect().left - body.getBoundingClientRect().left };
+  });
+  assert.equal((await grid()).zoom, MIN_FIT_SCALE, 'the journey shrinks down to the minimum');
+  assert.ok(await jb.locator('.cm-lp-more').isVisible(), 'fade at a journey that is still too wide');
+  await jb.locator('.cm-lp-body').evaluate((b) => { b.scrollLeft = 300; });
+  assert.ok(Math.abs((await grid()).shift) < 1, 'the row names stay at the left edge');
+  await jp.context().close();
+
   // `width:` in the front matter wins over the setting; the menu "…" writes and removes it, read mode leaves the file alone
   const body = '# Own width\n\nSome text that is long enough to fill a whole line of the text column, and then some more words to be sure it wraps.\n';
   fs.writeFileSync(path.join(h.root, 'Full.md'), `---\nwidth: full\n---\n${body}`);

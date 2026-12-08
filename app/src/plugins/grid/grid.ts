@@ -10,6 +10,7 @@ import { docLang, formatNumber } from '../../core/i18n/docLang';
 import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, NO_RELEASE, type Problem, type DecisionTable, type MatrixItem } from './model';
 import { parseNumber, textWidth } from '../charts';
 import { symbolSvg } from '../../ui/diagramIcons';
+import { MIN_FIT_SCALE } from '../graph/draw';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const fmt = (n: number) => formatNumber(n, { maximumFractionDigits: 1 });
@@ -23,6 +24,16 @@ const BASE_CSS = `
 .sd-err { color: var(--doc-danger); font: 12px var(--doc-font-mono); margin-top: 8px; }
 .empty { color: var(--doc-muted); font: 13px var(--doc-font); }
 .scroll { overflow-x: auto; padding-bottom: 4px; }
+`;
+
+// Story map and journey: wider than the column, they shrink like graphs (fitToColumn in graph/draw.ts), down to
+// MIN_FIT_SCALE; beyond that the block around them scrolls and fades (editor: .cm-lp-more, built page: build.ts),
+// with the first column standing still. zoom instead of transform: the grid lays out its text again anyway, and
+// zoom also shrinks the space it takes. --sd-w is the natural width (fixed first column and minimum columns).
+const fitGrid = (sel: string, first: string) => `@container sd-column (min-width: 0) {
+  ${sel} { zoom: clamp(${MIN_FIT_SCALE}, tan(atan2(100cqi - 1px, var(--sd-w))), 1); }
+}
+${first} { position: sticky; left: 0; z-index: 1; }
 `;
 
 /** Registers a type with text content. Object.assign keeps the getters of `def` (texts are read lazily). */
@@ -46,7 +57,8 @@ const STORY_CSS = BASE_CSS + `
 .act small, .stp small { display: block; font-weight: 400; opacity: .8; font-size: 11.5px; }
 .stp { background: color-mix(in srgb, var(--doc-primary) 12%, var(--doc-bg)); border: 1px solid color-mix(in srgb, var(--doc-primary) 30%, var(--doc-border));
   border-radius: var(--doc-node-radius, 8px); padding: 6px 9px; font-weight: 600; margin-bottom: 4px; }
-.rl { font-size: 11.5px; font-weight: 650; color: var(--doc-muted); padding: 10px 4px 0 0; text-transform: uppercase; letter-spacing: .03em; }
+.rl { font-size: 11.5px; font-weight: 650; color: var(--doc-muted); padding: 10px 4px 0 0; text-transform: uppercase; letter-spacing: .03em;
+  background: var(--doc-bg); box-shadow: 8px 0 var(--doc-bg); }
 .rl.cut, .cell.cut { border-top: 2px dashed var(--doc-border); }
 .cell { display: flex; flex-direction: column; gap: 5px; padding: 8px 0 4px; }
 .st { background: var(--doc-warning-bg, #fff7e0); border: 1px solid color-mix(in srgb, var(--doc-warning) 35%, var(--doc-border)); border-radius: var(--doc-radius-s);
@@ -57,7 +69,7 @@ const STORY_CSS = BASE_CSS + `
 .st.t-done .ic { color: var(--doc-success); }
 .st.t-risk { border-color: var(--doc-danger); } .st.t-risk .ic { color: var(--doc-danger); }
 .chip { display: inline-block; font-size: 10.5px; color: var(--doc-muted); border: 1px solid var(--doc-border); border-radius: 999px; padding: 0 6px; margin: 3px 3px 0 0; }
-`;
+${fitGrid('.sm', '.rl')}`;
 
 function renderStoryMap(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
   const m = parseStoryMap(raw, attrs);
@@ -93,8 +105,8 @@ function renderStoryMap(root: ShadowRoot, raw: string, attrs: Record<string, str
     }).join('');
     return `<div class="rl${cut}" style="grid-column: 1; grid-row: ${row}">${esc(r.label)}</div>${cells}`;
   }).join('');
-  root.innerHTML = `<div class="scroll"><div class="sm" style="grid-template-columns: 92px repeat(${cols}, minmax(130px, 1fr))">`
-    + `<div style="grid-column:1;grid-row:1"></div>${acts}${stepRow}${bands}</div></div>${errBox(m.errors)}`;
+  root.innerHTML = `<div class="sm" style="grid-template-columns: 92px repeat(${cols}, minmax(130px, 1fr)); --sd-w: ${92 + cols * 138}px">`
+    + `<div class="rl" style="grid-column: 1; grid-row: 1 / span 2"></div>${acts}${stepRow}${bands}</div>${errBox(m.errors)}`;
 }
 
 textPlugin({
@@ -146,7 +158,7 @@ const JOURNEY_CSS = BASE_CSS + `
 .dot { position: absolute; transform: translate(-50%, -50%); font-size: 20px; line-height: 0; background: var(--doc-bg); border-radius: 50%; }
 /* mood faces in the signal colors, from bad to good */
 .f0 { color: var(--doc-danger); } .f1 { color: var(--doc-warning); } .f2 { color: var(--doc-muted); } .f3, .f4 { color: var(--doc-success); }
-`;
+${fitGrid('.jr', '.rh')}`;
 
 /** Former class names of the row tones, documented for own CSS in the description file (journey.plugin.yaml). */
 const TONE_CLASS = { neutral: '', good: 'gut', bad: 'schlecht' } as const; // i18n-ok
@@ -179,7 +191,7 @@ function renderJourney(root: ShadowRoot, raw: string) {
       + `<path class="area" d="${area}"/><path d="${d}"/></svg>`
       + `<div class="dots">${pts.map((p) => `<span class="dot f${level(p.v)}" style="left:${p.x}%; top:${p.y}%" title="${fmt(p.v)}">${FACES[level(p.v)]}</span>`).join('')}</div></div>`;
   }).join('');
-  root.innerHTML = `<div class="scroll"><div class="jr" style="grid-template-columns: 110px repeat(${n}, minmax(140px, 1fr))">${head}${rows}</div></div>${errBox(j.errors)}`;
+  root.innerHTML = `<div class="jr" style="grid-template-columns: 110px repeat(${n}, minmax(140px, 1fr)); --sd-w: ${110 + n * 140}px">${head}${rows}</div>${errBox(j.errors)}`;
 }
 
 textPlugin({
