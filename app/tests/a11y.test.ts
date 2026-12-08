@@ -311,7 +311,7 @@ try {
       const bar = page.locator('main .crumbs');
       const { main, cut } = await bar.evaluate((el) => {
         const right = el.getBoundingClientRect().right;
-        const cut = [...el.querySelectorAll('button')].filter((b) => b.offsetWidth && b.getBoundingClientRect().right > right + 1).map((b) => b.title);
+        const cut = [...el.querySelectorAll('button')].filter((b) => b.offsetWidth && b.getBoundingClientRect().right > right + 1).map((b) => b.ariaLabel ?? b.title);
         return { main: el.getBoundingClientRect().width, cut };
       });
       assert.ok(main >= 420, `page column ${main}px`);
