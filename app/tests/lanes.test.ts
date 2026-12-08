@@ -1,6 +1,7 @@
-// Swimlanes: position of steps and lanes (plugins/graph/lanes.ts) and moving to another lane (edit.ts).
+// Swimlanes: position of steps and lanes (plugins/graph/lanes.ts), labels off lane borders (route.ts) and moving to another lane (edit.ts).
 import assert from 'node:assert/strict';
 import { layoutLanes, laneAt, LANE_HEAD } from '../src/plugins/graph/lanes';
+import { placeLabels } from '../src/plugins/graph/route';
 import { parseGraph } from '../src/plugins/graph/model';
 import * as G from '../src/plugins/graph/edit';
 
@@ -31,6 +32,27 @@ const box = (id: string, lane: string, flow: number) => ({ id, w: 100, h: 40, la
   const a = rects.get('a')!, b = rects.get('b')!;
   assert.ok(a.y + a.h <= b.y || b.y + b.h <= a.y, 'tracks do not overlap');
   assert.ok(lanes.get('X')!.h > one.h);
+}
+
+// Lane thickness fits the content and lanes with as many tracks are equal: a taller box makes its peers as tall,
+// a lane with a second track stays taller, but not more than its tracks need
+{
+  const tall = { ...box('t', 'B', 0), h: 60 };
+  const { lanes } = layoutLanes([box('a', 'A', 0), tall, box('c', 'C', 0), box('d', 'C', 20)], ['A', 'B', 'C'], 'lr');
+  const [a, b, c] = ['A', 'B', 'C'].map((l) => lanes.get(l)!.h);
+  assert.equal(a, b);
+  assert.equal(b, 60 + 44, 'one track: box plus padding');
+  assert.equal(c, 40 + 18 + 40 + 44, 'two tracks: boxes, gap and padding');
+}
+
+// A label on a line close beside a lane border moves off center rather than onto the border; its line still runs through it
+{
+  const lane = { x: 0, y: 0, w: 160, h: 300 };
+  const outline = [{ x: 0, y: 0 }, { x: 160, y: 0 }, { x: 160, y: 300 }, { x: 0, y: 300 }, { x: 0, y: 0 }];
+  const line = [{ x: 50, y: 40 }, { x: 50, y: 260 }];
+  const [p] = placeLabels([{ pts: line, w: 120, h: 19, line: 0 }], [], [line, outline]);
+  assert.ok(p.x - 60 > lane.x && p.x + 60 < lane.x + lane.w, `inside the lane: ${JSON.stringify(p)}`);
+  assert.ok(p.x - 60 < 50 && p.x + 60 > 50, 'on its line');
 }
 
 // Flow downwards: lanes side by side, header on top

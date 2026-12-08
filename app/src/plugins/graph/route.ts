@@ -305,13 +305,15 @@ const LABEL_END = 10;
 const LABEL_GAP = 2;
 /** Half the width of a line as an obstacle for labels. */
 const LINE_HALF = 1;
+/** Distance its line keeps from the side of a label moved off center. */
+const LABEL_SIDE = 12;
 
 /**
  * Places all labels of a diagram together, each centered on its own line: on the longest segment that holds it
  * (its extent along the segment, clear of the route's ends), else in the middle of the longest segment. A label
  * that would cover an obstacle (box, group title), a label placed already or one of the `lines` (other routes, group
- * borders) moves along its line: another spot on the segment, then another segment. If no free spot is found, the
- * one with the smallest overlap wins.
+ * borders) moves along its line: another spot on the segment, then another segment, then off center with the line
+ * still running through it. If no free spot is found, the one with the smallest overlap wins.
  */
 export function placeLabels(items: LabelItem[], obstacles: Rect[], lines: P[][] = []): P[] {
   const strokes = lines.map((pts) => pts.slice(0, -1).map((p, j): Rect => {
@@ -332,12 +334,17 @@ export function placeLabels(items: LabelItem[], obstacles: Rect[], lines: P[][] 
       // Half the label's extent along the segment; the range for its center keeps it inside the segment and clear of the route's ends
       const half = len && (dx * w + dy * h) / (2 * len), s0 = before;
       before += len;
-      const at = (d: number): P => ({ x: p.x + (q.x - p.x) * d / len, y: p.y + (q.y - p.y) * d / len });
-      return { len, at, lo: Math.max(half, LABEL_END + half - s0), hi: Math.min(len - half, total - s0 - LABEL_END - half) };
+      // `off` moves the center across the segment
+      const at = (d: number, off = 0): P => ({ x: p.x + ((q.x - p.x) * d - (q.y - p.y) * off) / len, y: p.y + ((q.y - p.y) * d + (q.x - p.x) * off) / len });
+      const side = len && Math.max(0, (dx * h + dy * w) / (2 * len) - LABEL_SIDE);
+      return { len, at, side, lo: Math.max(half, LABEL_END + half - s0), hi: Math.min(len - half, total - s0 - LABEL_END - half) };
     }).filter((s) => s.len > 0).sort((s, t) => t.len - s.len);
+    const along = segs.filter((s) => s.lo <= s.hi).flatMap((s) => [0.5, 0.35, 0.65, 0.2, 0.8, 0, 1].map((f) => (off: number) => s.at(s.lo + (s.hi - s.lo) * f, off * s.side)));
     const cands = [
-      ...segs.filter((s) => s.lo <= s.hi).flatMap((s) => [0.5, 0.35, 0.65, 0.2, 0.8, 0, 1].map((f) => s.at(s.lo + (s.hi - s.lo) * f))),
+      ...along.map((c) => c(0)),
       ...segs.map((s) => s.at(s.len / 2)),
+      // Last resort: off center, its line still runs through it (a narrow lane, a group border close beside the line)
+      ...along.flatMap((c) => [1, -1, 0.5, -0.5].map(c)),
     ];
     let best = cands[0] ?? pts[0], bestCost = Infinity;
     for (const c of cands) {
