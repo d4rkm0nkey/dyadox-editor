@@ -264,7 +264,7 @@ In der Vorlage gilt:
 
 - `board`, `columns`: In `<columns>` ist jedes Element eine Spalte. Steht darin mindestens ein `<column>`, ist stattdessen jedes `<column>` eine Spalte, sein Inhalt ist Markdown und HTML. Text außerhalb von `<column>` wird dann nicht angezeigt. Attribute `widths`, `gap`, `align`.
 - `sequence`, `pipeline`, `bars`, `timeline` (Abhängigkeit zwischen Balken als eigene Zeile `A -> B` ohne Doppelpunkt, rot und von `dyadox check` als Warnung gemeldet, wenn B vor dem Ende von A beginnt; `scale="month|quarter|year"` für die Einteilung der Achse)
-- `story-map`, `journey`, `matrix`, `risk-matrix` (die Kurzschreibweise der Matrix als Raster 5 × 5), `decisions`
+- `story-map`, `kanban` (eine Karte je Zeile, die Art in `[ ]` ist die Spalte, `@name` die zuständige Person, `columns="…"` legt Reihenfolge und Namen der Spalten fest), `journey`, `matrix`, `risk-matrix` (die Kurzschreibweise der Matrix als Raster 5 × 5), `decisions`
 - `page-list`: Übersicht über die Seiten eines Ordners mit Werten aus ihrem Seitenkopf (Attribute `from`, `columns`, `sort`, `where`, `group`, `view` mit `table`, `list`, `cards` oder `board` als Kanban mit einer Spalte je Gruppe, `depth`, `empty`). Der Typ `<page-list>` wird mitgeliefert.
 
 **Was ein einzelner Typ kann**, also Attribute, Werte und Beispiel, steht in seiner Beschreibungsdatei. `dyadox docs` erzeugt daraus die Übersicht in `AGENTS.md`.

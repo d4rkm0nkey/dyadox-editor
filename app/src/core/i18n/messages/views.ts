@@ -100,6 +100,24 @@ export const en = {
       PayPal [r2, risk]: contract still open
 </story-map>`,
 
+  // kanban
+  kanbanTitle: 'Kanban',
+  kanbanDescription: 'Tasks as cards in columns by status, with assignees',
+  kanbanUseWhen: 'See at a glance what is open, in progress and done, and who is working on what.',
+  kanbanAttrColumns: 'Columns',
+  kanbanAttrColumnsHelp: 'Order and names, e.g. "todo=To do, doing=Doing, done=Done". Empty: order in the text',
+  kanbanSyntaxCard: 'Task [doing] @anna: description',
+  kanbanSyntaxCardText: 'one card per line; the status in [ ] is the column, @name the assignee; without a status the card is in the first column',
+  kanbanSyntaxColumns: 'columns="todo=To do, doing=Doing, done=Done"',
+  kanbanSyntaxColumnsText: 'order and names of the columns; other tags appear on the card',
+  kanbanEmpty: 'No card yet. Example: "Write tests [doing] @anna".',
+  kanbanTemplate: `<kanban columns="todo=To do, doing=Doing, done=Done">
+  Plan the release [todo]
+  Write tests [doing] @anna
+  Fix login [doing, risk] @ben: waits for the API
+  Set up CI [done] @anna
+</kanban>`,
+
   // customer journey
   journeyTitle: 'Customer Journey',
   journeyDescription: 'Phases of a customer journey with actions, pain points, opportunities and a mood curve',
@@ -475,6 +493,24 @@ export const de: Translation<typeof en> = {
       Rechnung [mvp]
       PayPal [r2, risiko]: Vertrag noch offen
 </story-map>`,
+
+  // kanban
+  kanbanTitle: 'Kanban',
+  kanbanDescription: 'Aufgaben als Karten in Spalten nach Status, mit Zuständigen',
+  kanbanUseWhen: 'Auf einen Blick sehen, was offen, in Arbeit und fertig ist, und wer woran arbeitet.',
+  kanbanAttrColumns: 'Spalten',
+  kanbanAttrColumnsHelp: 'Reihenfolge und Namen, z. B. „offen=Offen, in-arbeit=In Arbeit, fertig=Fertig“. Ohne Angabe: Reihenfolge im Text',
+  kanbanSyntaxCard: 'Aufgabe [in-arbeit] @anna: Beschreibung',
+  kanbanSyntaxCardText: 'eine Karte je Zeile; der Status in [ ] ist die Spalte, @name die zuständige Person; ohne Status steht die Karte in der ersten Spalte',
+  kanbanSyntaxColumns: 'columns="offen=Offen, in-arbeit=In Arbeit, fertig=Fertig"',
+  kanbanSyntaxColumnsText: 'Reihenfolge und Namen der Spalten; andere Arten erscheinen auf der Karte',
+  kanbanEmpty: 'Noch keine Karte. Beispiel: „Tests schreiben [in-arbeit] @anna“.',
+  kanbanTemplate: `<kanban columns="offen=Offen, in-arbeit=In Arbeit, fertig=Fertig">
+  Release planen [offen]
+  Tests schreiben [in-arbeit] @anna
+  Login reparieren [in-arbeit, risiko] @ben: wartet auf die API
+  CI einrichten [fertig] @anna
+</kanban>`,
 
   // customer journey
   journeyTitle: 'Customer Journey',

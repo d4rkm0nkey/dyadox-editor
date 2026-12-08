@@ -38,6 +38,7 @@ Eine Darstellung ist ein Tag wie `<flow>` oder `<kpi>` mitten in der Seite. Zwis
 | Baum | `<tree>` | Gliederung aus eingerücktem Text | [Diagramme](Darstellungen/Diagramme.md) |
 | Dateibaum | `<file-tree>` | Ordner und Dateien eines Projekts | [Diagramme](Darstellungen/Diagramme.md) |
 | User Story Map | `<story-map>` | Stories nach Schritt und Release | [Planung und Regeln](Darstellungen/Planung.md) |
+| Kanban | `<kanban>` | Aufgaben nach Status, mit Zuständigen | [Planung und Regeln](Darstellungen/Planung.md) |
 | Customer Journey | `<journey>` | Phasen, Schmerzpunkte, Stimmungskurve | [Planung und Regeln](Darstellungen/Planung.md) |
 | 2×2-Matrix | `<matrix>` | Nutzen und Aufwand, vier Quadranten | [Planung und Regeln](Darstellungen/Planung.md) |
 | Risikomatrix | `<risk-matrix>` | Wahrscheinlichkeit und Schaden | [Planung und Regeln](Darstellungen/Planung.md) |

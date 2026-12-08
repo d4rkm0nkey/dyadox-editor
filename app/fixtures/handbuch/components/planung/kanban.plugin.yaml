@@ -1,0 +1,12 @@
+# Kanban: Aufgaben als Karten in Spalten nach Status; die Art in [ ] ist die Spalte, @name die zuständige Person.
+# Das Verhalten ist eingebaut; hier lassen sich Texte, Beispiel und Aussehen ändern.
+extends: kanban
+title: Kanban
+icon: kanban
+description: Aufgaben als Karten in Spalten nach Status, mit Zuständigen
+useWhen: Auf einen Blick sehen, was offen, in Arbeit und fertig ist, und wer woran arbeitet.
+
+# Wird nach dem eingebauten CSS angehängt. Klassen: .col (Spalte), h4 (Spaltentitel), .st (Karte), .who (zuständig),
+# .chip (weitere Arten), .t-fertig / .t-risiko / .t-in-arbeit (Status)
+css: |
+  /* z. B. .col { background: #f4f4f4; } */

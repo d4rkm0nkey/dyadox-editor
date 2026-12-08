@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseCond, NO_RELEASE, rowTone } from '../src/plugins/grid/model';
+import { parseStoryMap, parseKanban, parseJourney, parseMatrix, parseDecisions, parseCond, NO_RELEASE, rowTone } from '../src/plugins/grid/model';
 import { setLocale } from '../src/core/i18n/index';
 import { setDocLang, parseNumber } from '../src/core/i18n/docLang';
 import { placeLabels, riskLevel } from '../src/plugins/grid/grid';
@@ -30,6 +30,13 @@ assert.equal(sm.activities[0].steps[0].stories[1].release, 'r2');
 const sm2 = parseStoryMap('A:\n  S\n    x [r2]\n    y [mvp]', { releases: 'mvp=Erste Version, r2=Später' });
 assert.deepEqual(sm2.releases, [{ key: 'mvp', label: 'Erste Version' }, { key: 'r2', label: 'Später' }]);
 assert.match(parseStoryMap('  nur eingerückt\nA:').errors[0]?.message ?? '', /Aktivität/);
+
+// Kanban: the status tag is the column (moving a card changes one tag in one line), @name the assignees,
+// columns="…" sets order and empty columns, cards without a known status go to the first column
+const kb = parseKanban('Plan [offen]\nTests [in-arbeit, risiko] @anna @ben: wartet\nSo @carl\nMail an a@b.de [fertig]', { columns: 'offen=Offen, in-arbeit=In Arbeit, review=Review, fertig=Fertig' });
+assert.deepEqual(kb.map((c) => [c.label, c.cards.map((k) => k.name)]), [['Offen', ['Plan', 'So']], ['In Arbeit', ['Tests']], ['Review', []], ['Fertig', ['Mail an a@b.de']]]);
+assert.deepEqual(kb[1].cards[0], { name: 'Tests', desc: 'wartet', tags: ['in-arbeit', 'risiko'], who: ['anna', 'ben'], column: 'in-arbeit', line: 1 });
+assert.deepEqual(parseKanban('a [doing]\nb [todo]\nc').map((c) => [c.key, c.cards.map((k) => k.name)]), [['doing', ['a', 'c']], ['todo', ['b']]]);
 
 // Journey: rows in order, number row detected, tone from the row name
 const j = parseJourney(`

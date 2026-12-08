@@ -28,6 +28,24 @@ Oben das Rückgrat: Aktivitäten, darunter ihre Schritte. Darunter die Stories, 
 | `[fertig]`, `[in-arbeit]`, `[risiko]` | Status ✓ ◐ ⚠, zählt nicht als Release |
 | `Story: Text` | Beschreibung unter der Story |
 
+## Kanban
+
+Aufgaben als Karten in Spalten nach Status. Jede Zeile ist eine Karte, die Art in `[ ]` ist ihre Spalte. Eine Karte wandert also, indem sich ein Wort in ihrer Zeile ändert. `columns="…"` legt Reihenfolge und Namen der Spalten fest, so erscheint auch eine leere Spalte.
+
+<kanban columns="offen=Offen, in-arbeit=In Arbeit, fertig=Fertig">
+  Release planen [offen]
+  Tests schreiben [in-arbeit] @anna
+  Login reparieren [in-arbeit, risiko] @ben: wartet auf die API
+  CI einrichten [fertig] @anna
+</kanban>
+
+| Schreibweise | Bedeutung |
+|---|---|
+| `Aufgabe [in-arbeit]` | Spalte der Karte; ohne Status steht sie in der ersten Spalte |
+| `@anna` | zuständige Person, auch mehrere |
+| `[fertig]`, `[in-arbeit]`, `[risiko]` | Status ✓ ◐ ⚠ wie in der Story Map, weitere Arten stehen als Marke auf der Karte |
+| `Aufgabe: Text` | Beschreibung unter der Aufgabe |
+
 ## Customer Journey
 
 Phasen ohne Einrückung, darunter Zeilen als `Zeile: Inhalt`. Die Zeilen heißen, wie du willst.

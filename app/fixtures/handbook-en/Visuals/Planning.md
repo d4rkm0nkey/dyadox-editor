@@ -28,6 +28,24 @@ At the top the backbone: activities, below them their steps. Below that the stor
 | `[done]`, `[in-progress]`, `[risk]` | status ✓ ◐ ⚠, does not count as a release |
 | `Story: text` | description below the story |
 
+## Kanban
+
+Tasks as cards in columns by status. Every line is a card, the kind in `[ ]` is its column. So a card moves by changing one word in its line. `columns="…"` sets order and names of the columns, so an empty column shows too.
+
+<kanban columns="todo=To do, doing=Doing, done=Done">
+  Plan the release [todo]
+  Write tests [doing] @anna
+  Fix login [doing, risk] @ben: waits for the API
+  Set up CI [done] @anna
+</kanban>
+
+| Syntax | Meaning |
+|---|---|
+| `Task [doing]` | column of the card; without a status it is in the first column |
+| `@anna` | assignee, several are fine |
+| `[done]`, `[in-progress]`, `[risk]` | status ✓ ◐ ⚠ as in the story map, other kinds show as a label on the card |
+| `Task: text` | description below the task |
+
 ## Customer journey
 
 Phases without indentation, below them rows as `Row: content`. Name the rows however you like. Rows with “pain” or “problem” in their name get a red background, with “opportunity” or “idea” a green one. A row with only numbers becomes a curve with faces (scale 1 to 5 or your own).

@@ -1,5 +1,5 @@
 // Drawing the grid views (reading in model.ts):
-//   <story-map>  user story map    <journey>  customer journey
+//   <story-map>  user story map    <journey>  customer journey    <kanban> cards by status
 //   <matrix>     2×2 matrix        <decisions> decision table with check
 //   <risk-matrix> the matrix shorthand as a 5×5 grid
 // All of them only read text (editing in the source or the properties editor) and use the theme variables.
@@ -7,7 +7,7 @@
 import { registerPlugin, type PluginDef } from '../../core/registry';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang, formatNumber, parseNumber } from '../../core/i18n/docLang';
-import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, NO_RELEASE, type Problem, type DecisionTable, type MatrixItem } from './model';
+import { parseStoryMap, parseKanban, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, NO_RELEASE, type Problem, type DecisionTable, type MatrixItem } from './model';
 import { textWidth } from '../charts';
 import { symbolSvg } from '../../ui/diagramIcons';
 import { MIN_FIT_SCALE } from '../graph/draw';
@@ -51,6 +51,18 @@ const STATUS: Record<string, { icon: string; label: MessageKey }> = {
   risk: { icon: symbolSvg('triangle-alert'), label: 'views.storyMapStatusRisk' },
 };
 
+/** Cards of story map and Kanban: .st with status classes .t-done, .t-risk …, other tags as .chip */
+const CARD_CSS = `
+.st { background: var(--doc-warning-bg, #fff7e0); border: 1px solid color-mix(in srgb, var(--doc-warning) 35%, var(--doc-border)); border-radius: var(--doc-radius-s);
+  padding: 6px 8px; font-size: 12.5px; box-shadow: 0 1px 2px rgba(16,18,24,.06); }
+.st small { display: block; color: color-mix(in srgb, var(--doc-muted) 75%, var(--doc-text)); font-size: 11.5px; margin-top: 2px; }
+.st .ic { float: right; margin-left: 4px; font-size: 14px; line-height: 1; }
+.st.t-done { color: var(--doc-muted); background: color-mix(in srgb, var(--doc-warning-bg) 50%, var(--doc-bg)); border-color: var(--doc-border); box-shadow: none; }
+.st.t-done .ic { color: var(--doc-success); }
+.st.t-risk { border-color: var(--doc-danger); } .st.t-risk .ic { color: var(--doc-danger); }
+.chip { display: inline-block; font-size: 10.5px; color: var(--doc-muted); border: 1px solid var(--doc-border); border-radius: 999px; padding: 0 6px; margin: 3px 3px 0 0; }
+`;
+
 const STORY_CSS = BASE_CSS + `
 .sm { display: grid; gap: 0 8px; font: 13px/1.35 var(--doc-font); color: var(--doc-text); min-width: min-content; }
 .act { background: var(--doc-primary-fill); color: var(--doc-primary-ink); border-radius: var(--doc-node-radius, 8px); padding: 7px 10px; font-weight: 650; margin-bottom: 6px; }
@@ -61,15 +73,22 @@ const STORY_CSS = BASE_CSS + `
   background: var(--doc-bg); box-shadow: 8px 0 var(--doc-bg); }
 .rl.cut, .cell.cut { border-top: 2px dashed var(--doc-border); }
 .cell { display: flex; flex-direction: column; gap: 5px; padding: 8px 0 4px; }
-.st { background: var(--doc-warning-bg, #fff7e0); border: 1px solid color-mix(in srgb, var(--doc-warning) 35%, var(--doc-border)); border-radius: var(--doc-radius-s);
-  padding: 6px 8px; font-size: 12.5px; box-shadow: 0 1px 2px rgba(16,18,24,.06); }
-.st small { display: block; color: color-mix(in srgb, var(--doc-muted) 75%, var(--doc-text)); font-size: 11.5px; margin-top: 2px; }
-.st .ic { float: right; margin-left: 4px; font-size: 14px; line-height: 1; }
-.st.t-done { color: var(--doc-muted); background: color-mix(in srgb, var(--doc-warning-bg) 50%, var(--doc-bg)); border-color: var(--doc-border); box-shadow: none; }
-.st.t-done .ic { color: var(--doc-success); }
-.st.t-risk { border-color: var(--doc-danger); } .st.t-risk .ic { color: var(--doc-danger); }
-.chip { display: inline-block; font-size: 10.5px; color: var(--doc-muted); border: 1px solid var(--doc-border); border-radius: 999px; padding: 0 6px; margin: 3px 3px 0 0; }
-${fitGrid('.sm', '.rl')}`;
+${CARD_CSS}${fitGrid('.sm', '.rl')}`;
+
+/** A story or Kanban card: status look from its tags, the other tags (except `hide`) as chips, `after` at the end. */
+function card(c: { name: string; desc: string; tags: string[] }, hide: string, after = ''): string {
+  // a status besides the hidden tag says more (a risk in the column "in progress")
+  const tag = c.tags.find((x) => x !== hide && STATUS[storyStatus(x) ?? '']) ?? c.tags.find((x) => STATUS[storyStatus(x) ?? '']);
+  const status = tag ? storyStatus(tag)! : undefined;
+  const extra = c.tags.filter((x) => x !== hide && !STATUS[storyStatus(x) ?? '']);
+  const label = status ? dt(STATUS[status].label) : '';
+  // canonical class for the built-in CSS, the written form too (documented for own CSS, e.g. German aliases)
+  const cls = status ? ` t-${status}${tag!.toLowerCase() !== status ? ` t-${esc(tag!.toLowerCase())}` : ''}` : '';
+  return `<div class="st${cls}" title="${esc([c.name, c.desc, label].filter(Boolean).join(' – '))}">`
+    + (status ? `<span class="ic" aria-label="${esc(label)}">${STATUS[status].icon}</span>` : '')
+    + esc(c.name) + (c.desc ? `<small>${esc(c.desc)}</small>` : '')
+    + extra.map((x) => `<span class="chip">${esc(x)}</span>`).join('') + after + '</div>';
+}
 
 function renderStoryMap(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
   const m = parseStoryMap(raw, attrs);
@@ -89,18 +108,7 @@ function renderStoryMap(root: ShadowRoot, raw: string, attrs: Record<string, str
     const row = ri + 3;
     const cut = ri > 0 ? ' cut' : '';
     const cells = steps.map(({ s }, i) => {
-      const cards = s.stories.filter((st) => st.release === r.key).map((st) => {
-        const tag = st.tags.find((x) => STATUS[storyStatus(x) ?? '']);
-        const status = tag ? storyStatus(tag)! : undefined;
-        const extra = st.tags.filter((x) => x !== st.release && !STATUS[storyStatus(x) ?? '']);
-        const label = status ? dt(STATUS[status].label) : '';
-        // canonical class for the built-in CSS, the written form too (documented for own CSS, e.g. German aliases)
-        const cls = status ? ` t-${status}${tag!.toLowerCase() !== status ? ` t-${esc(tag!.toLowerCase())}` : ''}` : '';
-        return `<div class="st${cls}" title="${esc([st.name, st.desc, label].filter(Boolean).join(' – '))}">`
-          + (status ? `<span class="ic" aria-label="${esc(label)}">${STATUS[status].icon}</span>` : '')
-          + esc(st.name) + (st.desc ? `<small>${esc(st.desc)}</small>` : '')
-          + extra.map((x) => `<span class="chip">${esc(x)}</span>`).join('') + '</div>';
-      }).join('');
+      const cards = s.stories.filter((st) => st.release === r.key).map((st) => card(st, st.release)).join('');
       return `<div class="cell${cut}" style="grid-column: ${i + 2}; grid-row: ${row}">${cards}</div>`;
     }).join('');
     return `<div class="rl${cut}" style="grid-column: 1; grid-row: ${row}">${esc(r.label)}</div>${cells}`;
@@ -132,6 +140,46 @@ textPlugin({
   css: STORY_CSS,
   render(ctx) { renderStoryMap(ctx.root, ctx.raw, ctx.attrs); },
   validate: (raw, attrs) => parseStoryMap(raw, attrs).errors,
+});
+
+// ---------------------------------------------------------------------------------------------
+// Kanban
+
+const KANBAN_CSS = BASE_CSS + CARD_CSS + `
+.kb { display: grid; gap: 8px; font: 13px/1.35 var(--doc-font); color: var(--doc-text); align-items: start; }
+.col { background: var(--doc-surface); border-radius: var(--doc-radius, 8px); padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 48px; }
+.col h4 { margin: 0 2px 2px; font-size: 11.5px; font-weight: 650; color: var(--doc-muted); text-transform: uppercase; letter-spacing: .03em; }
+.col h4 span { font-weight: 400; margin-left: 4px; }
+.who { display: inline-block; font-size: 10.5px; color: var(--doc-primary-ink); background: var(--doc-primary-fill); border-radius: 999px; padding: 0 6px; margin: 3px 3px 0 0; }
+`;
+
+function renderKanban(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+  const cols = parseKanban(raw, attrs);
+  if (!cols.some((c) => c.cards.length) && !attrs.columns) { root.innerHTML = `<div class="empty">${esc(t('views.kanbanEmpty'))}</div>`; return; }
+  const html = cols.map((c) => `<div class="col">${c.label ? `<h4>${esc(c.label)}<span>${c.cards.length}</span></h4>` : ''}`
+    + c.cards.map((k) => card(k, c.key, k.who.map((w) => ` <span class="who">@${esc(w)}</span>`).join(''))).join('') + '</div>').join('');
+  root.innerHTML = `<div class="scroll"><div class="kb" style="grid-template-columns: repeat(${cols.length}, minmax(160px, 1fr))">${html}</div></div>`;
+}
+
+textPlugin({
+  name: 'sd-kanban',
+  alias: 'kanban',
+  get title() { return t('views.kanbanTitle'); },
+  icon: 'kanban',
+  get description() { return t('views.kanbanDescription'); },
+  get useWhen() { return t('views.kanbanUseWhen'); },
+  get attributes() {
+    return { columns: { label: t('views.kanbanAttrColumns'), type: 'text' as const, help: t('views.kanbanAttrColumnsHelp') } };
+  },
+  get syntax() {
+    return [
+      { code: t('views.kanbanSyntaxCard'), text: t('views.kanbanSyntaxCardText') },
+      { code: t('views.kanbanSyntaxColumns'), text: t('views.kanbanSyntaxColumnsText') },
+    ];
+  },
+  get template() { return dt('views.kanbanTemplate'); },
+  css: KANBAN_CSS,
+  render(ctx) { renderKanban(ctx.root, ctx.raw, ctx.attrs); },
 });
 
 // ---------------------------------------------------------------------------------------------

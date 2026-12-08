@@ -1,5 +1,5 @@
 {
-  "revision": 3,
+  "revision": 4,
   "types": {
     "bars": {
       "since": 1,
@@ -382,6 +382,20 @@
         "1": {
           "en": "0c09546dd5086b",
           "de": "1f0ca14babc159"
+        }
+      }
+    },
+    "kanban": {
+      "since": 4,
+      "version": 1,
+      "files": {
+        "en": "planning/kanban.plugin.yaml",
+        "de": "planung/kanban.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "1cd6c7faaa81a4",
+          "de": "04d4dda42ae901"
         }
       }
     },

@@ -43,6 +43,8 @@ export const DIAGRAM_ICONS: Record<string, string> = {
   'file-tree': '<path d="M3 3h5l1.5 2H13v4H3z"/><path d="M6 9v11M6 14h4M6 20h4"/><rect x="11" y="12" width="9" height="4" rx="1"/><rect x="11" y="18" width="9" height="4" rx="1"/>',
   // Backbone at the top, stories below
   'story-map': '<rect x="2" y="3" width="5" height="4" rx="1"/><rect x="9.5" y="3" width="5" height="4" rx="1"/><rect x="17" y="3" width="5" height="4" rx="1"/><rect x="2" y="10" width="5" height="4" rx="1"/><rect x="2" y="17" width="5" height="4" rx="1"/><rect x="9.5" y="10" width="5" height="4" rx="1"/><rect x="17" y="10" width="5" height="4" rx="1"/><rect x="17" y="17" width="5" height="4" rx="1"/>',
+  // Three columns with fewer cards from left to right
+  kanban: '<path d="M2 3h5M9.5 3h5M17 3h5"/><rect x="2" y="6" width="5" height="4" rx="1"/><rect x="2" y="12" width="5" height="4" rx="1"/><rect x="2" y="18" width="5" height="4" rx="1"/><rect x="9.5" y="6" width="5" height="4" rx="1"/><rect x="9.5" y="12" width="5" height="4" rx="1"/><rect x="17" y="6" width="5" height="4" rx="1"/>',
   // Mood curve across phases
   journey: `<path d="M2 15c3 0 4-8 7-8s4 11 7 11 3-6 6-6"/><circle cx="9" cy="7" r="1.5" ${DOT}/><circle cx="16" cy="18" r="1.5" ${DOT}/><path d="M2 21h20" stroke-dasharray="2 2.5"/>`,
   // Four quadrants with entries

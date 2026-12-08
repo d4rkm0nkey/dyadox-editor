@@ -1,5 +1,6 @@
 // Grid views: reading the shorthand without DOM (testable, also for `dyadox check`).
 //   <story-map>  activity → step → story, releases as rows
+//   <kanban>     cards by status in columns, status and assignees in the text
 //   <journey>    phases as columns, any rows, number rows as mood curve
 //   <matrix>     items with two values on two axes with four quadrants
 //   <decisions>  decision table with a check for overlaps and gaps
@@ -87,6 +88,38 @@ export function parseStoryMap(raw: string, attrs: Record<string, string> = {}): 
   map.releases = [...declared, ...seen.filter((k) => !known.has(k)).map((k) => parseKeyList(k)[0])];
   if (map.activities.some((a) => a.steps.some((s) => s.stories.some((st) => st.release === NO_RELEASE)))) map.releases.push({ key: NO_RELEASE, label: translate(docLang(), 'views.storyMapNoRelease') });
   return map;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Kanban
+
+export interface KanbanCard { name: string; desc: string; tags: string[]; who: string[]; column: string; line: number }
+export interface KanbanColumn { key: string; label: string; cards: KanbanCard[] }
+
+const WHO_RE = /(?:^|\s)@([^\s@[\]:,]+)/gu;
+
+/**
+ * One card per line: "Card [status] @who: description". The status picks the column, so moving a card changes
+ * only its tag. `columns="…"` sets order and names; without it the columns follow the text. Cards without a
+ * known status go to the first column.
+ */
+export function parseKanban(raw: string, attrs: Record<string, string> = {}): KanbanColumn[] {
+  const declared = parseKeyList(attrs.columns);
+  const known = new Set(declared.map((c) => c.key));
+  const cards: KanbanCard[] = [];
+  for (const l of contentLines(raw)) {
+    const ci = l.text.indexOf(':');
+    const head = ci >= 0 ? l.text.slice(0, ci) : l.text;
+    const who = [...head.matchAll(WHO_RE)].map((m) => m[1]);
+    const e = splitTags(head.replace(WHO_RE, ''));
+    const column = e.tags.find((x) => !known.size || known.has(x)) ?? '';
+    cards.push({ name: e.text, desc: ci >= 0 ? l.text.slice(ci + 1).trim() : '', tags: e.tags, who, column, line: l.line });
+  }
+  const seen = [...new Set(cards.map((c) => c.column))].filter((k) => k && !known.has(k));
+  const columns: KanbanColumn[] = [...declared, ...seen.map((k) => parseKeyList(k)[0])].map((c) => ({ ...c, cards: [] }));
+  if (!columns.length) columns.push({ key: '', label: '', cards: [] });
+  for (const c of cards) (columns.find((x) => x.key === c.column) ?? columns[0]).cards.push(c);
+  return columns;
 }
 
 // ---------------------------------------------------------------------------------------------
