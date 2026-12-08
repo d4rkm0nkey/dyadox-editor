@@ -14,6 +14,7 @@ Roadmaps sind in Dyadox eine ganz normale Seite mit einer `<timeline>`. Kein eig
   Neue Scanner [geplant]: Q3
   Umzug Halle 2 [risiko]: Jun–Nov
     Bauamt hat noch nicht freigegeben
+  Neuer Checkout -> Suche
 </timeline>
 
 Fahr mit der Maus über einen Balken: Die eingerückten Zeilen erscheinen als Tooltip.
@@ -27,9 +28,13 @@ Fahr mit der Maus über einen Balken: Die eingerückten Zeilen erscheinen als To
 | `Vorhaben [läuft]: Q2` | Status: `geplant`, `läuft`, `fertig`, `risiko` |
 | eingerückte Zeile | Detail im Tooltip |
 | `◆ Meilenstein: Jun` | Meilenstein (auch `* Name: Jun`); vor dem ersten Bereich gilt er für alle |
+| `Neuer Checkout -> Suche` | Abhängigkeit, auch als Kette `A -> B -> C` |
 | `year="2026"` | Jahr für Angaben ohne Jahr |
 | `from="2026-01" to="2027-06"` | sichtbarer Zeitraum |
 | `today="aus"` | Heute-Linie ausblenden, oder fester Monat wie `2026-06` |
+| `scale="quartal"` | Einteilung der Achse: `monat`, `quartal` oder `jahr`; ohne Angabe nach der Breite |
+
+Eine Abhängigkeit erscheint als Linie vom Ende des einen zum Anfang des anderen Balkens. Beginnt der zweite, bevor der erste endet, wird die Linie rot und `dyadox check` meldet es.
 
 ## Mit der Maus
 

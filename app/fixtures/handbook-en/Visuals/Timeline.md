@@ -14,6 +14,7 @@ In Dyadox, roadmaps are a perfectly normal page with a `<timeline>`. No separate
   New scanners [planned]: Q3
   Move to hall 2 [risk]: Jun–Nov
     Building authority has not approved yet
+  New checkout -> Search
 </timeline>
 
 Hover over a bar: the indented lines appear as a tooltip.
@@ -27,9 +28,13 @@ Hover over a bar: the indented lines appear as a tooltip.
 | `Initiative [in-progress]: Q2` | status: `planned`, `in-progress`, `done`, `risk` |
 | indented line | detail in the tooltip |
 | `◆ Milestone: Jun` | milestone (also `* Name: Jun`); before the first area it applies to all |
+| `New checkout -> Search` | dependency, also as a chain `A -> B -> C` |
 | `year="2026"` | year for dates without a year |
 | `from="2026-01" to="2027-06"` | visible period |
 | `today="off"` | hide the today line, or a fixed month like `2026-06` |
+| `scale="quarter"` | division of the axis: `month`, `quarter` or `year`; without it, it follows the width |
+
+A dependency is drawn as a line from the end of one bar to the start of the other. If the second one starts before the first one ends, the line turns red and `dyadox check` reports it.
 
 ## With the mouse
 

@@ -260,7 +260,7 @@ In der Vorlage gilt:
 **Eingebautes Verhalten** (`extends:`): Ein fester Typ mit Code bekommt eigene Texte, ein eigenes Beispiel und eigenes CSS, auf Wunsch unter eigenem `name`. Erlaubt sind nur die gemeinsamen Felder. Verhalten gibt es für:
 
 - `board`, `columns`: In `<columns>` ist jedes Element eine Spalte. Steht darin mindestens ein `<column>`, ist stattdessen jedes `<column>` eine Spalte, sein Inhalt ist Markdown und HTML. Text außerhalb von `<column>` wird dann nicht angezeigt. Attribute `widths`, `gap`, `align`.
-- `sequence`, `pipeline`, `bars`, `timeline`
+- `sequence`, `pipeline`, `bars`, `timeline` (Abhängigkeit zwischen Balken als eigene Zeile `A -> B` ohne Doppelpunkt, rot und von `dyadox check` gemeldet, wenn B vor dem Ende von A beginnt; `scale="month|quarter|year"` für die Einteilung der Achse)
 - `story-map`, `journey`, `matrix`, `risk-matrix` (die Kurzschreibweise der Matrix als Raster 5 × 5), `decisions`
 - `page-list`: Übersicht über die Seiten eines Ordners mit Werten aus ihrem Seitenkopf (Attribute `from`, `columns`, `sort`, `where`, `group`, `view` mit `table`, `list`, `cards` oder `board` als Kanban mit einer Spalte je Gruppe, `depth`, `empty`). Der Typ `<page-list>` wird mitgeliefert.
 
@@ -283,6 +283,7 @@ Die Sprache der Oberfläche ist davon unabhängig und eine Einstellung der Perso
 |---|---|---|
 | Zeitachse: Monate | `Jan` … `Dec`, `January` … | `Mär`/`Mrz`, `Mai`, `Okt`, `Dez`, `Januar`, `März` … |
 | Zeitachse: Zeitraum, Tag | `Jan to Mar`, `15 Jun`, `Jun 15` | `Jan bis Mär`, `15. Jun` |
+| Zeitachse: Einteilung (`scale`) | `month`, `quarter`, `year` | `monat`, `quartal`, `jahr` |
 | Zeitachse: Status | `planned`, `in-progress`, `done`, `risk`, `critical`, `blocked`, `idea`, `open` | `geplant`, `läuft`/`in-arbeit`, `fertig`/`erledigt`, `risiko`, `kritisch`, `blockiert`, `idee`, `offen` |
 | Story Map: Status | `done`, `in-progress`, `risk` | `fertig`, `in-arbeit`, `risiko` |
 | Journey: Zeilen | `Pain`, `Problem`, `Opportunity`, `Idea` (auch als Teil des Namens) | `Schmerz`, `Problem`, `Chance`, `Idee` |

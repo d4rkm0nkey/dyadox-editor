@@ -27,6 +27,12 @@ export const KEYWORDS = {
     idea: { de: ['idee'] },
     open: { de: ['offen'] },
   },
+  /** Timeline: attribute `scale`, the division of the axis. */
+  timelineScale: {
+    month: { de: ['monat'] },
+    quarter: { de: ['quartal'] },
+    year: { de: ['jahr'] },
+  },
   /** Timeline: short month names. Identical forms (Jan, Feb …) have no alias. */
   month: {
     Jan: {}, Feb: {}, Mar: { de: ['Mär', 'Mrz'] }, Apr: {}, May: { de: ['Mai'] }, Jun: {},

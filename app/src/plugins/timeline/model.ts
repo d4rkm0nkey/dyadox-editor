@@ -5,6 +5,7 @@
 //     Ad-hoc support at peaks           indented below: details (one line per point)
 //   Campaign: 15 Jun – 15 Jul           day precision works too
 //   ◆ Portal go-live: Jun               milestone (also "* Name: Jun")
+//   Call center pilot -> Campaign       dependency (chains like "A -> B -> C" too)
 //
 // Months: 3, 03, Mar, March, 2027-03, Mar 2027, Q2, 2027-Q2 (German aliases from core/i18n/keywords.ts).
 // Days: 15 Jun, Jun 15, 15. Jun, 15 June 2027, Jun 15, 2027, 15.06., 15.06.2027, 2026-06-15.
@@ -37,9 +38,13 @@ export interface TlItem {
 
 export interface TlLane { name: string; line: number }
 
+/** Dependency "A -> B" between items (indexes); `late` if B starts before A ends. */
+export interface TlDep { from: number; to: number; line: number; late: boolean }
+
 export interface TlModel {
   lanes: TlLane[];
   items: TlItem[];
+  deps: TlDep[];
   /** `message` with line prefix for display, `text` without it (for `validate`) */
   errors: { line: number; message: string; text: string }[];
   baseYear: number;
@@ -312,6 +317,8 @@ function takeTags(s: string): { text: string; tags: string[] } {
 const indentOf = (l: string) => /^\s*/.exec(l)![0].replace(/\t/g, '  ').length;
 const MILESTONE_RE = /^(◆|\*|<>)\s+/;
 const LANE_RE = /^==+\s*(.*?)\s*=*$/;
+/** Time where an item begins or ends; a milestone is a point in the middle of its span. */
+const edge = (it: TlItem, end: boolean) => (it.kind === 'milestone' ? (it.start + it.end) / 2 : end ? it.end : it.start);
 
 export function defaultBaseYear(attrs: Record<string, string>, now = new Date()): number {
   const y = attrs.year ?? attrs.from ?? '';
@@ -321,11 +328,13 @@ export function defaultBaseYear(attrs: Record<string, string>, now = new Date())
 
 export function parseTimeline(raw: string, baseYear: number): TlModel {
   const lines = raw.split('\n');
-  const model: TlModel = { lanes: [], items: [], errors: [], baseYear };
+  const model: TlModel = { lanes: [], items: [], deps: [], errors: [], baseYear };
   const error = (line: number, text: string) => model.errors.push({ line, text, message: t('views.atLine', { line: line + 1, text }) });
   const langs = new Map<string, number>();
   const vote = (lang: string | undefined) => { if (lang) langs.set(lang, (langs.get(lang) ?? 0) + 1); };
   let cur: TlItem | null = null;
+  // dependencies may name items further down, so they are resolved after all items are read
+  const chains: { names: string[]; line: number }[] = [];
   lines.forEach((l, i) => {
     const tx = l.trim();
     if (!tx || tx.startsWith('#') || tx.startsWith('//')) return;
@@ -337,6 +346,7 @@ export function parseTimeline(raw: string, baseYear: number): TlModel {
     cur = null;
     let m: RegExpExecArray | null;
     if ((m = LANE_RE.exec(tx))) { model.lanes.push({ name: m[1], line: i }); return; }
+    if (tx.includes('->') && !tx.includes(':')) { chains.push({ names: tx.split(/\s*->\s*/), line: i }); return; }
     const ms = MILESTONE_RE.exec(tx);
     const body = ms ? tx.slice(ms[0].length) : tx;
     const ci = body.lastIndexOf(':');
@@ -363,6 +373,17 @@ export function parseTimeline(raw: string, baseYear: number): TlModel {
     vote(range.style.lang);
     for (const tag of cur.tags) { const c = timelineStatus(tag); if (c) vote(wordLang('timelineStatus', c, tag)); }
   });
+  for (const { names, line } of chains) {
+    const idx = names.map((n) => model.items.findIndex((x) => x.name === n));
+    const missing = names.find((_, k) => idx[k] < 0);
+    if (missing !== undefined) { error(line, missing ? t('views.timelineUnknownItem', { name: missing }) : t('views.timelineMissingName')); continue; }
+    for (let k = 1; k < idx.length; k++) {
+      const a = model.items[idx[k - 1]], b = model.items[idx[k]];
+      const late = edge(a, true) > edge(b, false) + EPS;
+      model.deps.push({ from: idx[k - 1], to: idx[k], line, late });
+      if (late) error(line, t('views.timelineLate', { from: a.name, to: b.name }));
+    }
+  }
   // the language most keywords of the block are written in
   let best = 0;
   for (const [lang, n] of langs) if (n > best) { best = n; model.lang = lang; }
@@ -390,15 +411,16 @@ export function spellStatus(model: TlModel, canonical: string): string {
   return spellKeyword('timelineStatus', canonical, writeLang(model));
 }
 
-/** Visible range: attributes from/to, else the base year or all items (rounded to quarters). */
+/** Visible range: attributes from/to, else the base year or all items (rounded to quarters, to years with scale="year"). */
 export function visibleRange(model: TlModel, attrs: Record<string, string>): { first: number; last: number } {
   const by = model.baseYear;
+  const unit = canonicalKeyword('timelineScale', attrs.scale ?? '') === 'year' ? 12 : 3;
   const from = attrs.from ? parsePoint(attrs.from, by)?.start : undefined;
   const to = attrs.to ? parsePoint(attrs.to, by)?.end : undefined;
   let first = by * 12, last = by * 12 + 11;
   for (const it of model.items) { first = Math.min(first, Math.floor(it.start + EPS)); last = Math.max(last, Math.ceil(it.end - EPS) - 1); }
-  first = from !== undefined ? Math.floor(from + EPS) : first - (((first % 3) + 3) % 3);
-  last = to !== undefined ? Math.ceil(to - EPS) - 1 : last + (2 - (((last % 3) + 3) % 3));
+  first = from !== undefined ? Math.floor(from + EPS) : first - (((first % unit) + unit) % unit);
+  last = to !== undefined ? Math.ceil(to - EPS) - 1 : last + (unit - 1 - (((last % unit) + unit) % unit));
   if (last < first) last = first;
   return { first, last };
 }
