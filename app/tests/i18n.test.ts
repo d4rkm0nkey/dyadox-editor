@@ -6,6 +6,8 @@
 //    or identifiers (umlauts or typical German words). User-facing texts belong in the catalogs
 //    (src/core/i18n/messages/), format aliases in src/core/i18n/keywords.ts.
 //    A line may opt out with the marker `i18n-ok` (e.g. a German test case in a regular expression).
+// 3. No CLI messages in the browser: the browser build gets an empty `cli` catalog (package.json "imports"),
+//    so code under src/ must not use `cli.*` keys.
 //
 // Usage: npx tsx tests/i18n.test.ts [path …]   (with paths: only scan those files or folders)
 import assert from 'node:assert/strict';
@@ -126,4 +128,12 @@ if (german.length) {
   if (german.length > 200) console.log(`… ${german.length - 200} more`);
 }
 assert.equal(german.length, 0, `${german.length} lines with German in code`);
+
+// --- 3. no CLI messages in the browser -----------------------------------------------------------
+
+const srcFiles: string[] = [];
+walk('src', srcFiles);
+const cliKeys = srcFiles.flatMap((f) => fs.readFileSync(f, 'utf8').split('\n')
+  .flatMap((line, i) => (/['"`]cli\.\w/.test(line) ? [`${f}:${i + 1}: ${line.trim().slice(0, 120)}`] : [])));
+assert.deepEqual(cliKeys, [], 'cli.* keys in browser code (src/): these texts are only in the CLI build');
 console.log('i18n: ok');
