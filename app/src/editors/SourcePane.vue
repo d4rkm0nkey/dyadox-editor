@@ -6,7 +6,7 @@
 // Opening an editor puts the focus here: keyboard users write code rather than drag boxes, and a mouse
 // user clicks wherever they want anyway. `toSource` (Mod+J) switches between canvas and source, Esc goes back.
 import { onMounted, onBeforeUnmount, ref, watch, nextTick } from 'vue';
-import { StateEffect, StateField, RangeSetBuilder } from '@codemirror/state';
+import { Annotation, StateEffect, StateField, RangeSetBuilder } from '@codemirror/state';
 import { EditorView, Decoration, type DecorationSet } from '@codemirror/view';
 import { codeEditor } from './cm';
 import { diagramCompletion } from './diagramComplete';
@@ -25,6 +25,8 @@ const host = ref<HTMLElement | null>(null);
 let ed: ReturnType<typeof codeEditor> | null = null;
 
 const setLines = StateEffect.define<number[]>();
+/** Marks cursor jumps made by this component (reveal), which are not reported back as a cursor move. */
+const ownJump = Annotation.define<boolean>();
 const hlField = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(deco, tr) {
@@ -53,10 +55,11 @@ onMounted(() => {
       diagramCompletion(() => (props.plugin ? pluginFor(props.plugin) : undefined)),
       hlField,
       hlTheme,
-      // Only report real cursor movements by the user (not our own highlights)
+      // Report cursor movements of the user, not our own jumps. Vim motions (hjkl, w, G …) set the selection
+      // without a user event, so every explicit selection counts unless reveal() made it.
       EditorView.updateListener.of((u) => {
         if (!u.selectionSet || !u.view.hasFocus) return;
-        if (!u.transactions.some((t) => t.isUserEvent('select') || t.isUserEvent('input') || t.isUserEvent('delete'))) return;
+        if (!u.transactions.some((t) => (t.selection && !t.annotation(ownJump)) || t.isUserEvent('input') || t.isUserEvent('delete'))) return;
         emit('cursor', u.state.doc.lineAt(u.state.selection.main.head).number - 1);
       }),
       // Entering the source with nothing selected above (opening, Mod+J, F6): select the element at the
@@ -116,7 +119,7 @@ async function reveal(line: number) {
   if (!ed) return;
   const doc = ed.view.state.doc;
   const l = doc.line(Math.max(1, Math.min(doc.lines, line + 1)));
-  ed.view.dispatch({ selection: { anchor: l.from + (/^\s*/.exec(l.text)?.[0].length ?? 0) }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }) });
+  ed.view.dispatch({ selection: { anchor: l.from + (/^\s*/.exec(l.text)?.[0].length ?? 0) }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }), annotations: ownJump.of(true) });
   ed.view.focus();
 }
 /** On opening: expand, wait until the editor has selected e.g. a search hit, then put the cursor there. */
