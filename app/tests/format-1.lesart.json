@@ -6,7 +6,8 @@
       "file": "components/eigene/abhaengigkeiten.plugin.yaml",
       "attributes": [
         "direction",
-        "layout"
+        "layout",
+        "legend"
       ]
     },
     {
@@ -41,7 +42,8 @@
       "file": "components/architektur/c4-component.plugin.yaml",
       "attributes": [
         "direction",
-        "layout"
+        "layout",
+        "legend"
       ]
     },
     {
@@ -49,7 +51,8 @@
       "file": "components/architektur/c4-container.plugin.yaml",
       "attributes": [
         "direction",
-        "layout"
+        "layout",
+        "legend"
       ]
     },
     {
@@ -57,7 +60,8 @@
       "file": "components/architektur/c4-context.plugin.yaml",
       "attributes": [
         "direction",
-        "layout"
+        "layout",
+        "legend"
       ]
     },
     {
@@ -73,7 +77,8 @@
       "file": "components/modelle/classes.plugin.yaml",
       "attributes": [
         "direction",
-        "layout"
+        "layout",
+        "legend"
       ]
     },
     {
@@ -98,7 +103,8 @@
       "file": "components/architektur/context-map.plugin.yaml",
       "attributes": [
         "direction",
-        "layout"
+        "layout",
+        "legend"
       ]
     },
     {
@@ -113,7 +119,8 @@
       "file": "components/architektur/deployment.plugin.yaml",
       "attributes": [
         "direction",
-        "layout"
+        "layout",
+        "legend"
       ]
     },
     {
@@ -121,7 +128,8 @@
       "file": "components/modelle/erd.plugin.yaml",
       "attributes": [
         "direction",
-        "layout"
+        "layout",
+        "legend"
       ]
     },
     {
@@ -129,7 +137,8 @@
       "file": "components/prozesse/flow.plugin.yaml",
       "attributes": [
         "direction",
-        "layout"
+        "layout",
+        "legend"
       ]
     },
     {
@@ -137,7 +146,8 @@
       "file": "components/planung/impact-map.plugin.yaml",
       "attributes": [
         "direction",
-        "layout"
+        "layout",
+        "legend"
       ]
     },
     {
@@ -179,7 +189,8 @@
       "file": "components/architektur/messaging.plugin.yaml",
       "attributes": [
         "direction",
-        "layout"
+        "layout",
+        "legend"
       ]
     },
     {
@@ -187,7 +198,8 @@
       "file": "components/planung/mindmap.plugin.yaml",
       "attributes": [
         "direction",
-        "layout"
+        "layout",
+        "legend"
       ]
     },
     {
@@ -234,7 +246,8 @@
       "file": "components/prozesse/states.plugin.yaml",
       "attributes": [
         "direction",
-        "layout"
+        "layout",
+        "legend"
       ]
     },
     {
@@ -249,7 +262,8 @@
       "file": "components/prozesse/swimlane.plugin.yaml",
       "attributes": [
         "direction",
-        "layout"
+        "layout",
+        "legend"
       ]
     },
     {

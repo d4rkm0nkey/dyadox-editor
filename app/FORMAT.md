@@ -156,6 +156,8 @@ Gleicher Name heißt gleiches Element. Soll derselbe Name mehrmals als eigenes E
 
 **Eigenes HTML in einem Element:** `<part for="Name">…</part>` im Inhalt ersetzt das Innere eines Kastens, `<part for="$kennung">` das eines Elements mit Kennung. `<part name="…">` ist für benannte Bereiche eines Typs reserviert.
 
+**Legende:** Nutzt ein Graph zwei oder mehr Pfeilarten oder drei oder mehr Arten von Elementen, steht darunter eine Legende mit dem `label` aus der Beschreibung des Typs, in der Doku-Sprache. Es zählen nur Pfeile und Arten, die im Diagramm vorkommen. Arten mit `kind` oder `badge` zählen nicht, ihr Name steht schon im Kasten. Die Mindmap hat keine Legende. `legend="no"` (`nein`) schaltet sie ab.
+
 ### Code aus dem Repo
 
 ```html

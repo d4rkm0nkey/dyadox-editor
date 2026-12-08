@@ -41,6 +41,8 @@ export interface GraphStyle {
   groupKind?(tags: string[]): string | undefined;
   /** Member row at which an edge to `other` attaches (ERD: the foreign key), marked with data-row in the node */
   row?(n: GNode, other: GNode): number | undefined;
+  /** Names for the legend below the drawing: arrows, and kinds whose boxes do not name them. Without it no legend. */
+  legend?: { arrows: Record<string, string>; kinds: Record<string, string> };
 }
 
 /**
@@ -719,6 +721,10 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   describeGraph(wrap, [groupLayer, svg, nodeLayer], model, nodeEls, opts.label);
   wrap.style.visibility = '';
   wrap.style.position = 'relative';
+  childrenWith(container, 'sd-legend').forEach((o) => o.remove());
+  // A mind map shows depth and branch by place and colour, its kinds and lines would not match the samples
+  const legend = mind ? undefined : drawLegend(model, style);
+  if (legend) wrap.after(legend);
   // Preview: take over the focus if the old area had it or it is nowhere (e.g. after the dialog),
   // so Delete/Enter keep acting on the selected element
   const focused = container instanceof ShadowRoot ? container.activeElement : document.activeElement;
@@ -1008,6 +1014,70 @@ function straight(a: Rect, b: Rect, k: number): { x: number; y: number }[] {
   return [{ x: x1 + nx * off, y: y1 + ny * off }, { x: x2 + nx * off, y: y2 + ny * off }];
 }
 
+/** Line style and arrowheads of an edge, also for its sample in the legend. */
+function lineLook(p: SVGPathElement, st: ReturnType<GraphStyle['edge']>) {
+  p.setAttribute('class', 'sd-edge-line' + (st.dashed ? ' sd-dashed' : ''));
+  // a dashed arrow is asynchronous or optional: open angle instead of the filled triangle
+  const mk = (m: Marker) => `url(#m-${m}${m === 'arrow' && st.dashed ? '-open' : ''})`;
+  if (st.end && st.end !== 'none') p.setAttribute('marker-end', mk(st.end));
+  if (st.start && st.start !== 'none') p.setAttribute('marker-start', mk(st.start));
+}
+
+/** What the legend explains: the arrows used, if two or more, and the kinds used, if three or more. */
+export function legendEntries(model: GraphModel, legend: GraphStyle['legend']): { arrows: string[]; kinds: string[] } {
+  if (!legend) return { arrows: [], kinds: [] };
+  const nodes = [...model.nodes.values()];
+  const arrows = Object.keys(legend.arrows).filter((a) => model.edges.some((e) => e.arrow === a));
+  const kinds = Object.keys(legend.kinds).filter((k) => nodes.some((n) => n.tags.includes(k)));
+  return { arrows: arrows.length >= 2 ? arrows : [], kinds: kinds.length >= 3 ? kinds : [] };
+}
+
+/** Size a shape's outline is computed for in the legend, scaled down there (only its line keeps its width). */
+const SAMPLE = { w: 84, h: 60 };
+
+/** Legend below the drawing: each sample is drawn like the diagram (same classes, outline, line and arrowheads), only small. */
+function drawLegend(model: GraphModel, style: GraphStyle): HTMLElement | undefined {
+  const { arrows, kinds } = legendEntries(model, style.legend);
+  if (!arrows.length && !kinds.length) return undefined;
+  const NS = 'http://www.w3.org/2000/svg';
+  const box = document.createElement('div');
+  box.className = 'sd-legend';
+  const entry = (sample: Element, text: string) => {
+    sample.setAttribute('aria-hidden', 'true');
+    const s = document.createElement('span');
+    s.append(sample, text);
+    box.append(s);
+  };
+  for (const k of kinds) {
+    const n: GNode = { id: k, label: '', tags: [k], desc: '', members: [], memberLines: [] };
+    const el = document.createElement('span');
+    el.className = `sd-node ${style.nodeClass(n)}`;
+    const shape = style.shape?.(n);
+    if (shape && NODE_SHAPES[shape]) {
+      el.dataset.shape = shape;
+      const s = document.createElementNS(NS, 'svg');
+      s.classList.add('sd-shape');
+      s.setAttribute('viewBox', `0 0 ${SAMPLE.w} ${SAMPLE.h}`);
+      s.setAttribute('preserveAspectRatio', 'none');
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', NODE_SHAPES[shape].path(SAMPLE.w, SAMPLE.h));
+      s.append(p);
+      el.append(s);
+    }
+    entry(el, style.legend!.kinds[k]);
+  }
+  for (const a of arrows) {
+    const s = document.createElementNS(NS, 'svg');
+    s.classList.add('sd-legend-line');
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', 'M2,8 H46');
+    lineLook(p, style.edge(a));
+    s.append(p);
+    entry(s, style.legend!.arrows[a]);
+  }
+  return box;
+}
+
 function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, style: GraphStyle, it?: Interaction, route?: { pts: { x: number; y: number }[]; label?: { x: number; y: number }; curve?: boolean }, radius?: number, halo: Crossing[] = [], lab?: LabelLayout) {
   const st = style.edge(e.arrow);
   const ac = [a.x + a.w / 2, a.y + a.h / 2], bc = [b.x + b.w / 2, b.y + b.h / 2];
@@ -1032,11 +1102,7 @@ function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, sty
   } else {
     p.setAttribute('d', `M${x1 + nx * off},${y1 + ny * off} L${x2 + nx * off},${y2 + ny * off}`);
   }
-  p.setAttribute('class', 'sd-edge-line' + (st.dashed ? ' sd-dashed' : ''));
-  // a dashed arrow is asynchronous or optional: open angle instead of the filled triangle
-  const mk = (m: Marker) => `url(#m-${m}${m === 'arrow' && st.dashed ? '-open' : ''})`;
-  if (st.end && st.end !== 'none') p.setAttribute('marker-end', mk(st.end));
-  if (st.start && st.start !== 'none') p.setAttribute('marker-start', mk(st.start));
+  lineLook(p, st);
   const hit = p.cloneNode() as SVGPathElement;
   hit.setAttribute('class', 'sd-edge-hit');
   hit.removeAttribute('marker-end');
@@ -1210,9 +1276,16 @@ ${fitToColumn('.sd-graph')}
   border: var(--doc-node-line-width) solid var(--doc-border); background: var(--doc-bg); padding: 9px 14px;
   font-size: ${FONT.title.size}px; line-height: 1.35; text-align: center; overflow: hidden; z-index: 2;
   display: flex; flex-direction: column; justify-content: center; }
-.sd-graph .sd-node[data-shape] { background: none; border: 0; border-radius: 0; box-shadow: none; }
+:is(.sd-graph, .sd-legend) .sd-node[data-shape] { background: none; border: 0; border-radius: 0; box-shadow: none; }
 .sd-shape { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; }
 .sd-shape path { fill: var(--n-fill, var(--doc-bg)); stroke: var(--n-line, var(--doc-border)); stroke-width: var(--doc-node-line-width); }
+/* Legend: small samples with the classes of the drawing; a kind may still set its own proportion (circle) and margin (ring) */
+.sd-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 2px 0 8px; font: 11.5px/1.4 var(--doc-font); color: var(--doc-muted); }
+.sd-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.sd-legend .sd-node { position: relative; flex: none; width: auto; height: 16px; min-width: 0; max-width: none; padding: 0; }
+.sd-legend :where(.sd-node) { aspect-ratio: 7 / 5; margin: 0; }
+.sd-legend .sd-shape path { vector-effect: non-scaling-stroke; }
+.sd-legend-line { width: 48px; height: 16px; overflow: visible; flex: none; }
 .sd-graph:not(.sd-graph-edit) .sd-node { position: absolute; }
 .sd-node .sd-title { font-weight: ${FONT.title.weight}; letter-spacing: -.005em; }
 .sd-node .sd-kind { font-size: ${FONT.kind.size}px; font-weight: ${FONT.kind.weight}; color: color-mix(in srgb, var(--n-accent, var(--doc-muted)) 70%, var(--doc-text)); letter-spacing: .03em; }

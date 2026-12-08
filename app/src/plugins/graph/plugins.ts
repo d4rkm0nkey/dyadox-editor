@@ -4,7 +4,7 @@
 import { registerPlugin, type PluginCtx, type PluginDef } from '../../core/registry';
 import { parseGraph, isRef, splitColumn, keyRow, type Dialect, type GNode, type GraphModel } from './model';
 import { drawGraph, GRAPH_CSS, type GraphLayout, type GraphStyle, type Interaction } from './draw';
-import { GRAPH_LAYOUTS, graphDialect, graphAttributes, graphSyntax, graphTemplate, fillHtml, type GraphSpec, type LookSpec } from './spec';
+import { GRAPH_LAYOUTS, graphDialect, graphAttributes, graphSyntax, graphTemplate, fillHtml, textIn, type GraphSpec, type LookSpec } from './spec';
 // Reading and checking descriptions lives in spec.ts (no DOM, also for the command line)
 export * from './spec';
 import * as G from './edit';
@@ -13,6 +13,8 @@ import type { bindCommand } from '../../core/commands';
 import { openNodeDialog } from '../../ui/nodeDialog';
 import { setHtml } from '../../core/trust';
 import { t } from '../../core/i18n';
+import { docLang } from '../../core/i18n/docLang';
+import { canonicalKeyword } from '../../core/i18n/keywords';
 
 export interface GraphPluginDef extends PluginDef {
   dialect: Dialect;
@@ -196,6 +198,11 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
     edge(arrow) {
       const a = arrows[arrow] ?? {};
       return { dashed: !!a.dashed, start: a.start, end: a.end ?? (a.start ? 'none' : 'arrow') };
+    },
+    // names in the document language; a kind with `kind` or `badge` already names itself in its box
+    legend: canonicalKeyword('yesNo', attrs.legend ?? '') === 'no' ? undefined : {
+      arrows: Object.fromEntries(arrowKeys.map((a) => [a, textIn(arrows[a] ?? {}, 'label', docLang()) ?? a])),
+      kinds: Object.fromEntries(Object.entries(tags).filter(([, l]) => !l?.kind && !l?.badge).map(([k, l]) => [k, textIn(l ?? {}, 'label', docLang()) ?? k])),
     },
   });
 

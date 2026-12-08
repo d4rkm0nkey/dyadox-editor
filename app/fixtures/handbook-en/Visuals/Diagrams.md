@@ -375,6 +375,10 @@ You add more roles such as QA or UX in `components/organization/org-chart.plugin
 
 Every diagram with boxes and arrows knows the attribute `layout`: `layered` (layers, the default), `tree` (compact tree) and `radial` (branches right and left of the center, as in the mindmap). For example `<flow layout="tree">`. A diagram type sets its default with `layout:` in its description.
 
+## Legend
+
+When a diagram uses two or more arrow kinds or three or more kinds of elements, a small legend appears below it. It shows each arrow kind and element kind as drawn in the diagram, with its name from the diagram type. Kinds that already carry their name in the box (like "Person" in the C4 context) are left out, and the mindmap has no legend. `<flow legend="no">` leaves it out.
+
 ## Same name, two elements
 
 Otherwise the same name means the same element. If you need a name twice, give it a key:

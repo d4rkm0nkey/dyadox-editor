@@ -376,6 +376,10 @@ Weitere Rollen wie QA oder UX ergänzt man in `components/organisation/org-chart
 
 Jedes Diagramm mit Kästen und Pfeilen kennt das Attribut `layout`: `layered` (Schichten, Standard), `tree` (kompakter Baum) und `radial` (Äste rechts und links der Mitte, wie bei der Mindmap). Zum Beispiel `<flow layout="tree">`. Ein Diagrammtyp legt seinen Standard mit `layout:` in der Beschreibung fest.
 
+## Legende
+
+Nutzt ein Diagramm zwei oder mehr Pfeilarten oder drei oder mehr Arten von Elementen, steht darunter eine kleine Legende. Sie zeigt jede Pfeilart und Art so, wie sie im Diagramm gezeichnet ist, mit ihrem Namen aus dem Diagrammtyp. Arten, die ihren Namen schon im Kasten tragen (wie „Person“ im C4-Kontext), erscheinen nicht, die Mindmap hat keine Legende. `<flow legend="nein">` lässt sie weg.
+
 ## Gleicher Name, zwei Elemente
 
 Gleicher Name heißt sonst gleiches Element. Brauchst du einen Namen zweimal, gib ihm eine Kennung:

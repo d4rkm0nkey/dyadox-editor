@@ -206,14 +206,14 @@ export function pickText(v: LocalText | undefined, lang: string): string | undef
   return v[lang] ?? v.en ?? Object.values(v)[0];
 }
 
-/** Original examples per language, kept by parse*Spec (key: the parsed spec object). */
-const examples = new WeakMap<object, LocalText>();
+/** Original texts per language, kept by localizeFields (key: the object holding the fields). */
+const originals = new WeakMap<object, Record<string, LocalText>>();
 
 type Fail = (msg: string, path: (string | number)[]) => never;
 
 /**
  * Resolves the text fields `fields` of `obj` in place to plain strings in `lang`. A value that is neither
- * a text nor an object of texts per language is an error. `template` is kept per language (exampleFor).
+ * a text nor an object of texts per language is an error. The texts per language are kept (textIn, exampleFor).
  */
 export function localizeFields(obj: object, fields: readonly string[], lang: string, fail: Fail, path: (string | number)[] = []): void {
   const o = obj as Record<string, unknown>;
@@ -222,7 +222,8 @@ export function localizeFields(obj: object, fields: readonly string[], lang: str
     if (v === undefined || v === null) continue;
     if (typeof v === 'number' || typeof v === 'boolean') { o[f] = String(v); continue; }
     if (!isLocalText(v)) fail(t('graph.specTextOrLanguages', { field: f }), [...path, f]);
-    if (f === 'template' && path.length === 0) examples.set(obj, v);
+    if (!originals.has(obj)) originals.set(obj, {});
+    originals.get(obj)![f] = v;
     o[f] = pickText(v, lang);
   }
 }
@@ -237,10 +238,14 @@ export function localizeSyntax(obj: { syntax?: unknown }, lang: string, fail: Fa
   });
 }
 
+/** Text field of a parsed object in `lang`, e.g. an arrow label in the document language. */
+export function textIn(obj: object, field: string, lang: string): string | undefined {
+  return pickText(originals.get(obj)?.[field] ?? (obj as Record<string, string | undefined>)[field], lang);
+}
+
 /** Example of a parsed description in `lang` (document language), or undefined if it has none. */
 export function exampleFor(spec: object, lang: string): string | undefined {
-  const v = examples.get(spec) ?? (spec as { template?: string }).template;
-  return pickText(v, lang);
+  return textIn(spec, 'template', lang);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -371,9 +376,11 @@ export function graphDialect(spec: GraphSpec): Dialect {
 
 /** Attributes every graph type understands in the document. */
 export function graphAttributes(spec: GraphSpec): Record<string, AttrSpec> {
+  const yes = spellKeyword('yesNo', 'yes', docLang());
   return {
     direction: { label: t('graph.attrDirection'), type: 'enum', values: ['tb', 'lr'], default: spec.direction ?? 'tb', help: t('graph.attrDirectionHelp') },
     layout: { label: t('graph.attrLayout'), type: 'enum', values: GRAPH_LAYOUTS, default: spec.layout ?? 'layered', help: t('graph.attrLayoutHelp') },
+    legend: { label: t('graph.attrLegend'), type: 'enum', values: [yes, spellKeyword('yesNo', 'no', docLang())], default: yes, help: t('graph.attrLegendHelp') },
   };
 }
 
