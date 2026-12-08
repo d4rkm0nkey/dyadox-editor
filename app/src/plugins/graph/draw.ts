@@ -764,6 +764,20 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   // so Delete/Enter keep acting on the selected element
   const focused = container instanceof ShadowRoot ? container.activeElement : document.activeElement;
   const hadFocus = childrenWith(container, 'sd-graph').some((o) => o !== wrap && !!focused && (o === focused || o.contains(focused)));
+  // Editor: boxes and groups slide from their old place to the new one, so a new layout does not take away the picture;
+  // the lines are hidden meanwhile and appear once the boxes are there
+  const before = opts.interaction && !matchMedia('(prefers-reduced-motion: reduce)').matches ? childrenWith(container, 'sd-graph').find((o) => o !== wrap) : undefined;
+  if (before) {
+    let moved = false;
+    for (const el of [...nodeEls.values(), ...groupEls.values()]) {
+      const was = before.querySelector<HTMLElement>(`:scope > div > .${el.classList[0]}[data-id="${CSS.escape(el.dataset.id!)}"]`);
+      const dx = was ? parseFloat(was.style.left) - parseFloat(el.style.left) : 0, dy = was ? parseFloat(was.style.top) - parseFloat(el.style.top) : 0;
+      if (!dx && !dy) continue;
+      moved = true;
+      el.animate({ transform: [`translate(${dx}px, ${dy}px)`, 'none'] }, { duration: 200, easing: 'ease-out' });
+    }
+    if (moved) svg.animate({ opacity: [0, 0, 1], offset: [0, 0.8, 1] }, { duration: 260 });
+  }
   childrenWith(container, 'sd-graph').forEach((o) => { if (o !== wrap) o.remove(); });
   if (opts.interaction?.moveOnly && (opts.interaction.selectedNodes.length || opts.interaction.selected) && (hadFocus || document.activeElement === document.body || !document.activeElement)) {
     wrap.tabIndex = -1;
