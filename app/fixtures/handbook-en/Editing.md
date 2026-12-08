@@ -47,6 +47,8 @@ In the editor the cursor starts in the source below the canvas, so you can start
 
 Positions are stored in `layout.json` next to a `.viz` file. The first time you move something in a visual that sits directly in the text (like the diagram above), Dyadox asks: **Move to its own file?** With **Move out** the visual moves into the page's folder, and only `![Title](Page/name.viz)` stays in the text. From then on positions are saved.
 
+If a `.viz` file holds exactly one diagram, **✎ Edit** opens its editor right away, even with a legend or CSS next to it. A bar at the top then offers **Edit the whole file**: it leads to the HTML editor for the whole file. There **✎ Edit …** on a diagram opens its own editor again.
+
 <card title="Try it" tone="success">
 Drag a box in the diagram above somewhere else and confirm moving it out. Afterwards this page has a folder in the tree with the new file (<kbd>.</kbd> in the tree shows it).
 </card>

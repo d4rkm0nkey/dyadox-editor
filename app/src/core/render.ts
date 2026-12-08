@@ -515,8 +515,11 @@ function showError(root: ShadowRoot, e: unknown) {
 const CHROME_CSS = `
   .sd-edit-btn { position: absolute; top: 6px; right: 6px; z-index: 20; opacity: 0; transition: opacity .12s;
     font: 500 12px var(--ui-font, var(--doc-font)); background: var(--ui-raised, var(--doc-bg)); color: var(--ui-text, var(--doc-text)); border: 0;
-    border-radius: var(--ui-r-m); padding: 4px 10px; cursor: pointer; box-shadow: var(--ui-shadow-2, 0 2px 8px rgba(0,0,0,.15)); }
+    border-radius: var(--ui-r-m); padding: 4px 10px; cursor: pointer; box-shadow: var(--ui-shadow-2, 0 2px 8px rgba(0,0,0,.15));
+    border: 1px solid var(--ui-accent, var(--doc-primary)); }
   .sd-edit-btn:hover { color: var(--ui-accent, var(--doc-primary)); }
+  /* Only shown in an editable preview (file editor): visible right away, so the way into the diagram editor is clear */
+  .sd-edit-btn { opacity: .85; }
   :host(:hover) > .sd-edit-btn, .sd-edit-btn:focus { opacity: 1; }
   .sd-error { color: var(--doc-danger); font: 13px var(--doc-font-mono); white-space: pre-wrap;
     border: 1px dashed var(--doc-danger); border-radius: var(--doc-radius); padding: 8px; margin: 4px 0; }
@@ -527,7 +530,7 @@ pluginChromeSheet.replaceSync(`:host { display: block; position: relative; }` + 
 function addEditButton(root: ShadowRoot, title: string, onClick: () => void) {
   const b = document.createElement('button');
   b.className = 'sd-edit-btn';
-  b.textContent = title;
+  b.textContent = `✎ ${t('content.renderEditTitle', { title })}`;
   b.title = t('content.renderEditTitle', { title });
   b.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
   root.appendChild(b);

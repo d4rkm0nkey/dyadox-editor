@@ -3,7 +3,7 @@ import { isTrusted } from '../core/trust';
 import { setTrusted } from '../core/trustPrefs';
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, getCached, subscribe, flushAll, brokenLinks, undo, redo, createFile } from '../core/store';
-import { nav, top, openFile, hashOf, pushViz, pushPlugin, popTo, pop, entryLabel, entryFile, validateStack, pageNameOf } from './nav';
+import { nav, top, openFile, hashOf, pushViz, pushPlugin, popTo, backIndex, hasMoreThanDiagram, entryLabel, entryFile, validateStack, pageNameOf } from './nav';
 import { useCommands, runCommand, canRun, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, bindingsOf } from '../core/commands';
 import { setRevealKey } from './treeContext';
 import JumpOverlay from './JumpOverlay.vue';
@@ -62,6 +62,15 @@ function setChat(open: boolean) {
 
 const ready = ref(false);
 const current = computed(() => top());
+
+// Diagram editor of a viz file that holds more than the diagram: the way to the file editor (one level up)
+const fileLevel = computed(() => {
+  void state.version;
+  const e = current.value;
+  if (e?.kind !== 'plugin') return -1;
+  const i = nav.stack.findIndex((x) => x.kind === 'viz' && x.file === e.ref.file);
+  return i >= 0 && hasMoreThanDiagram(getCached(e.ref.file) ?? '') ? i : -1;
+});
 
 // Narrow screens (phones): the sidebar becomes a drawer over the page, opened from the bar
 const narrowQuery = window.matchMedia('(max-width: 760px)');
@@ -206,17 +215,20 @@ useCommands({
   'settings.lineNumbers.on': () => setSetting('editor.lineNumbers', 'on'),
   'settings.lineNumbers.relative': () => setSetting('editor.lineNumbers', 'relative'),
   'app.save': () => flushAll(),
+  'viz.editFile': { run: () => { popTo(fileLevel.value); keepFocusInEditor(); }, enabled: () => fileLevel.value >= 0 },
   // In regular form fields the browser's undo stays (see forms: false in the definitions)
   'app.undo': { run: () => undo().then(validateStack), enabled: () => state.canUndo },
   'app.redo': { run: () => redo().then(validateStack), enabled: () => state.canRedo },
   // Esc: one level out. On the page itself the next level is the navigation (open page in the tree).
   'nav.back': {
     run: () => {
-      if (nav.stack.length > 1) { pop(); keepFocusInEditor(); return; }
+      // A viz file only passed through on the way to its diagram is skipped (backIndex)
+      const i = backIndex();
+      if (i >= 0) { popTo(i); keepFocusInEditor(); return; }
       if (!runCommand('page.reveal')) focusRegion('tree');
     },
     // With the tree hidden (writing without distraction) Esc on the page does not bring it back
-    enabled: () => !nav.dialog && (nav.stack.length > 1 || (nav.stack.length === 1 && !treeOff.value && currentRegion()?.dataset.region !== 'tree')),
+    enabled: () => !nav.dialog && (backIndex() >= 0 || (nav.stack.length > 0 && !treeOff.value && currentRegion()?.dataset.region !== 'tree')),
   },
   'nav.historyBack': () => history.back(),
   'nav.historyForward': () => history.forward(),
@@ -406,6 +418,10 @@ onBeforeUnmount(() => {
         </div>
       </nav>
       <div class="editor" v-if="current" data-editor-root data-region="editor">
+        <div v-if="fileLevel >= 0" class="file-bar">
+          <span>{{ t('ui.fileBarText', { file: entryLabel(nav.stack[fileLevel]) }) }}</span>
+          <CmdButton cmd="viz.editFile" class="btn">{{ t('ui.fileBarButton') }}</CmdButton>
+        </div>
         <MarkdownEditor v-if="editorKind === 'page'" :key="current.id" :entry="current" />
         <HtmlEditor v-else-if="editorKind === 'viz' || editorKind === 'fragment'" :key="current.id" :entry="current" />
         <GraphEditor v-else-if="editorKind === 'graph'" :key="current.id" :entry="current" />
@@ -538,6 +554,9 @@ onBeforeUnmount(() => {
   }
 }
 .editor { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.editor > * { min-height: 0; }
+.file-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 4px 12px; font-size: 12.5px; color: var(--ui-muted); background: var(--ui-side); border-bottom: 1px solid var(--ui-border); }
+.file-bar .btn { padding: 2px 10px; font-size: 12.5px; }
 .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ui-muted); text-align: center; padding: 40px; }
 .empty h2 { margin: 10px 0 2px; font-size: 17px; font-weight: 600; color: var(--ui-text); }
 .empty p { margin: 2px 0; }

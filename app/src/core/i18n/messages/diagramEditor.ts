@@ -225,6 +225,8 @@ export const en = {
   htmlJsPlaceholder: '// JavaScript. `root` is the view, document.querySelector searches inside it.',
   htmlMixHint: 'Markdown, HTML and component tags can be mixed',
   htmlPreviewHint: 'Diagrams: drag, double-click edits, dot on the selected element connects',
+  htmlFileTitle: 'File {file}',
+  htmlDiagramHint: '“Edit” on a diagram opens its own editor',
 
   // PropsEditor
   propsContentTitle: '{title} – content',
@@ -454,6 +456,8 @@ export const de: Translation<typeof en> = {
   htmlJsPlaceholder: '// JavaScript. `root` ist die Darstellung, document.querySelector sucht darin.',
   htmlMixHint: 'Markdown, HTML und Komponenten-Tags mischbar',
   htmlPreviewHint: 'Diagramme: ziehen, Doppelklick bearbeitet, Punkt am markierten Element verbindet',
+  htmlFileTitle: 'Datei {file}',
+  htmlDiagramHint: '„Bearbeiten“ an einem Diagramm öffnet seinen eigenen Editor',
 
   propsContentTitle: '{title} – Inhalt',
   propsId: 'id (für Verweise und Layout)',

@@ -47,6 +47,8 @@ Im Editor steht der Cursor zuerst im Quelltext unter der Fläche, du kannst also
 
 Positionen stehen in `layout.json` neben einer `.viz`-Datei. Verschiebst du zum ersten Mal etwas in einer Darstellung, die direkt im Text steht (wie das Diagramm oben), fragt Dyadox: **In eigene Datei auslagern?** Mit **Auslagern** wandert die Darstellung in den Ordner der Seite, im Text bleibt nur `![Titel](Seite/name.viz)` stehen. Danach werden Positionen gespeichert.
 
+Enthält eine `.viz`-Datei genau ein Diagramm, öffnet **✎ Bearbeiten** direkt dessen Editor, auch wenn daneben noch eine Legende oder CSS steht. Dann erscheint oben die Leiste **Ganze Datei bearbeiten**: Sie führt in den HTML-Editor für die ganze Datei. Dort öffnet **✎ … bearbeiten** an einem Diagramm wieder dessen eigenen Editor.
+
 <card title="Probier's aus" tone="erfolg">
 Zieh im Diagramm oben einen Kasten woanders hin und bestätige das Auslagern. Danach hat diese Seite im Baum einen Ordner mit der neuen Datei (<kbd>.</kbd> im Baum blendet sie ein).
 </card>

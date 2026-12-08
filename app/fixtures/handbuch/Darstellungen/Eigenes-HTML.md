@@ -8,7 +8,7 @@ Dyadox ist nach oben offen: Wo die eingebauten Typen nicht reichen, schreibst du
   <strong>Freies HTML</strong> geht überall, auch direkt in einer Seite.
 </div>
 
-Fahr darüber und klick **✎ Bearbeiten**: Es öffnet sich der HTML-Editor mit HTML, CSS und Vorschau nebeneinander, ähnlich wie CodePen.
+Fahr darüber und klick **✎ Bearbeiten**: Es öffnet sich der HTML-Editor, oben die Vorschau, unten HTML, CSS und JavaScript, ähnlich wie CodePen.
 
 ## Mit CSS und JavaScript
 

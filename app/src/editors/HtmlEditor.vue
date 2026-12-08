@@ -13,6 +13,7 @@ import { t } from '../core/i18n';
 
 const props = defineProps<{ entry: Entry }>();
 const isViz = props.entry.kind === 'viz';
+// Same layout as the diagram editors: picture on top, text below
 const file = isViz ? (props.entry as { file: string }).file : (props.entry as { ref: { file: string } }).ref.file;
 const ref_ = props.entry.kind === 'fragment' ? props.entry.ref : null;
 
@@ -125,8 +126,13 @@ onBeforeUnmount(() => {
   <div class="he">
     <div v-if="!anyValid" class="banner"><template v-for="(s, i) in t('diagramEditor.htmlOutdated').split(/(\{key\})/)" :key="i"><kbd v-if="s === '{key}'">Esc</kbd><template v-else>{{ s }}</template></template></div>
     <div class="cols">
+      <div class="pv-wrap">
+        <div class="tabs"><span class="pvl">{{ t('diagramEditor.preview') }}</span><span class="spacer" /><span class="hint">{{ isViz ? t('diagramEditor.htmlDiagramHint') : t('diagramEditor.htmlPreviewHint') }}</span></div>
+        <div ref="preview" class="pv-host" data-scope="preview" />
+      </div>
       <div class="code">
         <div class="tabs">
+          <span v-if="isViz" class="pvl">{{ t('diagramEditor.htmlFileTitle', { file: file.split('/').pop() ?? file }) }}</span>
           <button :class="{ on: tab === 'html' }" @click="tab = 'html'">HTML</button>
           <template v-if="isViz">
             <button :class="{ on: tab === 'css' }" @click="tab = 'css'">CSS <span v-if="counts.css" class="dot" /></button>
@@ -139,18 +145,14 @@ onBeforeUnmount(() => {
         <div v-show="tab === 'css'" ref="cssHost" class="pane" />
         <div v-show="tab === 'js'" ref="jsHost" class="pane" />
       </div>
-      <div class="pv-wrap">
-        <div class="tabs"><span class="pvl">{{ t('diagramEditor.preview') }}</span><span class="spacer" /><span class="hint">{{ t('diagramEditor.htmlPreviewHint') }}</span></div>
-        <div ref="preview" class="pv-host" data-scope="preview" />
-      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
 .he { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.cols { flex: 1; display: grid; grid-template-columns: minmax(340px, 1fr) minmax(340px, 1.2fr); min-height: 0; }
-.code { display: flex; flex-direction: column; border-right: 1px solid var(--ui-border); min-height: 0; }
+.cols { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.code { display: flex; flex-direction: column; border-top: 1px solid var(--ui-border); height: 40%; min-height: 160px; }
 .tabs { display: flex; align-items: center; gap: 2px; padding: 6px 10px; border-bottom: 1px solid var(--ui-border); min-height: 38px; }
 .tabs button { border: 0; background: none; padding: 4px 10px; border-radius: var(--ui-r-s); cursor: pointer; color: var(--ui-muted); font-weight: 600; font-size: 12.5px; }
 .tabs button.on { background: var(--ui-active); color: var(--ui-text); }
@@ -158,7 +160,7 @@ onBeforeUnmount(() => {
 .spacer { flex: 1; }
 .pane { flex: 1; min-height: 0; overflow: hidden; }
 .pane :deep(.cm-editor) { height: 100%; }
-.pv-wrap { display: flex; flex-direction: column; min-height: 0; }
+.pv-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .pvl { font-weight: 600; font-size: 12.5px; color: var(--ui-muted); padding: 4px 4px; }
 .pv-host { flex: 1; overflow: auto; padding: 20px 24px; background: var(--doc-bg); }
 </style>
