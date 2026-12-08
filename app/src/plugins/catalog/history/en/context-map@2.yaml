@@ -1,0 +1,94 @@
+name: context-map
+title: Context Map
+icon: context-map
+description:
+  en: Bounded contexts and how they work together in the domain (Domain-Driven Design)
+  de: Bounded Contexts und wie sie fachlich zusammenarbeiten (Domain-Driven Design)
+useWhen:
+  en: Show which business areas exist, who depends on whom and how models are translated – before cutting into services.
+  de: Zeigen, welche fachlichen Bereiche es gibt, wer von wem abhängt und wie Modelle übersetzt werden – vor dem Schnitt in Dienste.
+direction: lr
+
+# The arrow points from upstream (provides the model) to downstream (uses it).
+# The pattern is in the label: OHS, PL, ACL, CF, customer/supplier.
+
+node:
+  kind: Bounded Context
+  color: primary
+  style: "min-width: 150px"
+
+tags:
+  core:
+    aliases: { de: kern }
+    label:
+      en: Core domain
+      de: Kerndomäne
+    kind:
+      en: Core domain
+      de: Kerndomäne
+    color: primary
+    style: "border-width: 3px"
+  supporting:
+    aliases: { de: unterstuetzend }
+    label:
+      en: Supporting
+      de: Unterstützend
+    kind:
+      en: Supporting domain
+      de: Unterstützende Domäne
+    color: system
+  generic:
+    aliases: { de: generisch }
+    label: { en: Generic, de: Generisch }
+    kind:
+      en: Generic domain
+      de: Generische Domäne
+    color: surface
+    style: "border-color: var(--doc-border); --kind: var(--doc-muted)"
+  external:
+    aliases: { de: extern }
+    label: { en: External, de: Extern }
+    kind: { en: External system, de: Fremdsystem }
+    color: external
+  legacy:
+    label: { en: Legacy system, de: Altsystem }
+    kind: { en: Legacy system, de: Altsystem }
+    color: external
+    style: "border-style: dashed"
+
+arrows:
+  "->":  { label: Upstream → Downstream }
+  "<->": { label: { en: Partnership, de: Partnerschaft }, start: arrow, end: arrow }
+  "--":  { label: Shared Kernel, end: none }
+  "..":  { label: { en: separate ways, de: getrennte Wege }, dashed: true, end: none }
+
+css: |
+  .t-generic .sd-kind { color: var(--doc-muted); }
+
+template:
+  en: |
+    Ordering [core]: cart, checkout, status
+    Shipping [supporting]: shipments, parcel services
+    Returns [supporting]
+    Payment [external]
+    Catalog [generic]
+    Ordering -> Shipping: OHS / ACL
+    Catalog -> Ordering: PL
+    Payment -> Ordering: CF
+    Ordering <-> Returns: Partnership
+  de: |
+    Bestellung [kern]: Warenkorb, Kasse, Status
+    Versand [unterstuetzend]: Sendungen, Paketdienste
+    Retoure [unterstuetzend]
+    Zahlung [extern]
+    Katalog [generisch]
+    Bestellung -> Versand: OHS / ACL
+    Katalog -> Bestellung: PL
+    Zahlung -> Bestellung: CF
+    Bestellung <-> Retoure: Partnerschaft
+
+syntax:
+  - code: "Upstream -> Downstream: OHS / ACL"
+    text:
+      en: Dependency with pattern (OHS, PL, ACL, CF, customer/supplier)
+      de: Abhängigkeit mit Muster (OHS, PL, ACL, CF, Kunde/Lieferant)

@@ -15,7 +15,6 @@ tags:
     label: Person
     kind: Person
     color: person
-    shape: rounded
   extern:
     label: Extern
     kind: Externes System

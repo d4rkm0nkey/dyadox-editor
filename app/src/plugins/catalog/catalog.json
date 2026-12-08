@@ -49,7 +49,7 @@
     },
     "c4-container": {
       "since": 1,
-      "version": 3,
+      "version": 4,
       "files": {
         "en": "architecture/c4-container.plugin.yaml",
         "de": "architektur/c4-container.plugin.yaml"
@@ -66,12 +66,16 @@
         "3": {
           "en": "0f346784485816",
           "de": "12d69bbaf27fcf"
+        },
+        "4": {
+          "en": "1e46096bd73948",
+          "de": "1a50d9dc955352"
         }
       }
     },
     "c4-context": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "architecture/c4-context.plugin.yaml",
         "de": "architektur/c4-context.plugin.yaml"
@@ -80,6 +84,10 @@
         "1": {
           "en": "03238a9fcfc217",
           "de": "15843f5ea03701"
+        },
+        "2": {
+          "en": "03096a7137f8bb",
+          "de": "0128969dc1bb65"
         }
       }
     },
@@ -127,7 +135,7 @@
     },
     "context-map": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "architecture/context-map.plugin.yaml",
         "de": "architektur/context-map.plugin.yaml"
@@ -136,6 +144,10 @@
         "1": {
           "en": "06ffa9c903f532",
           "de": "0aaa37c2f086af"
+        },
+        "2": {
+          "en": "11e478055e7b0f",
+          "de": "12fd8fce2d1d1d"
         }
       }
     },
@@ -155,7 +167,7 @@
     },
     "deployment": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "architecture/deployment.plugin.yaml",
         "de": "architektur/deployment.plugin.yaml"
@@ -168,6 +180,10 @@
         "2": {
           "en": "10e2d3c830ce90",
           "de": "12efba4d1abc78"
+        },
+        "3": {
+          "en": "16daaa872111d6",
+          "de": "16fa6d3ebd2682"
         }
       }
     },
@@ -201,7 +217,7 @@
     },
     "eventstorming": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "processes/eventstorming.plugin.yaml",
         "de": "prozesse/eventstorming.plugin.yaml"
@@ -214,12 +230,16 @@
         "2": {
           "en": "18b2075318d56e",
           "de": "0897d493e04959"
+        },
+        "3": {
+          "en": "1ce265a230e7b1",
+          "de": "19af288641b750"
         }
       }
     },
     "flow": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "processes/flow.plugin.yaml",
         "de": "prozesse/flow.plugin.yaml"
@@ -232,12 +252,16 @@
         "2": {
           "en": "142e932874075a",
           "de": "155780331018d4"
+        },
+        "3": {
+          "en": "0b80177cb2169a",
+          "de": "1cbd8db067617f"
         }
       }
     },
     "impact-map": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "planning/impact-map.plugin.yaml",
         "de": "planung/impact-map.plugin.yaml"
@@ -250,6 +274,10 @@
         "2": {
           "en": "0364e73ddcb6ba",
           "de": "0a6c0022876481"
+        },
+        "3": {
+          "en": "13bbdf57cb96af",
+          "de": "079719e7d03966"
         }
       }
     },
@@ -315,7 +343,7 @@
     },
     "mindmap": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "planning/mindmap.plugin.yaml",
         "de": "planung/mindmap.plugin.yaml"
@@ -324,12 +352,16 @@
         "1": {
           "en": "146c3d65aa2057",
           "de": "0186a47e1b540d"
+        },
+        "2": {
+          "en": "16d93fc3a1a65a",
+          "de": "1dc63be77f9330"
         }
       }
     },
     "org-chart": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "organization/org-chart.plugin.yaml",
         "de": "organisation/org-chart.plugin.yaml"
@@ -342,6 +374,10 @@
         "2": {
           "en": "1a40c306e01dde",
           "de": "1594c0b14c6321"
+        },
+        "3": {
+          "en": "1e8020637d6d09",
+          "de": "169f15c192aece"
         }
       }
     },
@@ -407,7 +443,7 @@
     },
     "states": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "processes/states.plugin.yaml",
         "de": "prozesse/states.plugin.yaml"
@@ -420,6 +456,10 @@
         "2": {
           "en": "1e510a43668fb9",
           "de": "08d0479de9fa82"
+        },
+        "3": {
+          "en": "1fdfe6067f0329",
+          "de": "074749616a4f1f"
         }
       }
     },
@@ -451,7 +491,7 @@
     },
     "swimlane": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "processes/swimlane.plugin.yaml",
         "de": "prozesse/swimlane.plugin.yaml"
@@ -464,6 +504,10 @@
         "2": {
           "en": "183dba32130147",
           "de": "0556d9ec14f466"
+        },
+        "3": {
+          "en": "17f1334ee92537",
+          "de": "053a8a90e360b3"
         }
       }
     },

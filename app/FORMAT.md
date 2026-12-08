@@ -227,7 +227,7 @@ Das Aussehen hat die Felder:
 
 - `label`, `kind`, `badge`, `style`
 - `color`: Theme-Farbe `primary`, `system`, `person`, `external`, `success`, `warning`, `danger`, `surface`, `plain`, oder eine CSS-Farbe
-- `shape`: `box`, `rounded`, `pill`, `cylinder` oder `circle`
+- `shape`: `box` (Ecken `--doc-node-radius`), `pill` (ganz rund, nur für Start, Ende und Topics), `cylinder` oder `circle`. `rounded` zeichnet wie `box`.
 - `html`: Vorlage mit `{{name}}`, `{{desc}}`, `{{kind}}`, `{{badge}}` und `{{tags}}`
 
 Spitzen der Pfeile: `arrow`, `triangle-open`, `diamond`, `diamond-open`, `crowfoot`, `none`.
@@ -298,6 +298,6 @@ In den mitgelieferten Diagrammtypen haben Arten englische Namen mit deutschem Al
 | Flächen mit Schrift | je Rolle ein Paar `--doc-<rolle>-fill` (Fläche) und `--doc-<rolle>-ink` (Schrift darauf, mindestens 4,5 : 1) für `primary`, `person`, `system`, `external`, `success`, `warning`, `danger`, `dark` |
 | Datenreihen | `--doc-series-1` bis `--doc-series-4`, `--doc-series-ink` (Schrift der Werte in Balken) |
 | Schrift | `--doc-font`, `--doc-font-mono`, `--doc-font-size`, `--doc-line-width` |
-| Abstände und Ecken | `--doc-space-s`, `--doc-space-m`, `--doc-space-l`, `--doc-radius`, `--doc-radius-s`, `--doc-node-radius` |
+| Abstände und Ecken | `--doc-space-s`, `--doc-space-m`, `--doc-space-l`, `--doc-radius` (Blöcke und Gruppen in Diagrammen), `--doc-radius-s` (kleine Teile wie Inline-Code und Tasten), `--doc-node-radius` (Knoten in Diagrammen) |
 
 Eigenes CSS in Seiten und Diagrammtypen soll diese Variablen nutzen statt fester Farben. `dyadox check` warnt bei festen Farben in Beschreibungsdateien.

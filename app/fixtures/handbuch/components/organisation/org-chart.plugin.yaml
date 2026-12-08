@@ -12,29 +12,24 @@ layout: tree
 
 node:
   color: surface
-  shape: rounded
   style: "min-width: 130px"
 
 tags:
   leitung:
     label: Leitung
     color: primary
-    shape: rounded
   stab:
     label: Stabsstelle
     kind: Stab
     color: system
-    shape: rounded
   vakant:
     label: offene Stelle
     kind: offen
-    shape: rounded
     style: "border-style: dashed; background: var(--doc-bg); color: var(--doc-muted)"
   extern:
     label: Extern
     kind: extern
     color: external
-    shape: rounded
 
   # Rollen einzelner Personen: erscheinen als Kürzel über dem Namen, mehrere mit Komma: [tl, be]
   tl:

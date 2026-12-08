@@ -18,7 +18,6 @@ tags:
     label: Load Balancer
     kind: Load Balancer
     color: surface
-    shape: pill
   db:
     label: Datenbank
     kind: Datenbank
@@ -42,7 +41,6 @@ tags:
     label: Nutzer
     kind: Nutzer
     color: person
-    shape: rounded
   extern:
     label: Extern
     kind: Externes System

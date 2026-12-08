@@ -1,0 +1,49 @@
+name: c4-context
+title:
+  en: C4 context
+  de: C4-Kontext
+icon: c4-context
+description:
+  en: System context – people, your own system and neighboring systems
+  de: Systemkontext – Personen, das eigene System und Nachbarsysteme
+useWhen:
+  en: Who uses the system and which other systems does it talk to? The starting point of any architecture documentation.
+  de: Wer benutzt das System und mit welchen anderen Systemen spricht es? Der Einstieg in jede Architektur-Doku.
+direction: tb
+
+node:
+  kind: { en: Software system, de: Software-System }
+  color: system
+  style: "min-width: 150px"
+
+tags:
+  person:
+    label: Person
+    kind: Person
+    color: person
+  external:
+    aliases: { de: extern }
+    label: { en: External, de: Extern }
+    kind: { en: External system, de: Externes System }
+    color: external
+  db:
+    label: { en: Database, de: Datenbank }
+    kind: { en: Database, de: Datenbank }
+    shape: cylinder
+
+arrows:
+  "->":
+    label: { en: synchronous, de: synchron }
+  "-->":
+    label: { en: asynchronous, de: asynchron }
+    dashed: true
+
+template:
+  en: |
+    Customer [person]: shops online
+    Customer -> Shop: places order
+    Shop -> Payment provider [external]: collects amount
+  de: |
+    Kunde [person]: kauft im Shop
+    Kunde -> Shop: bestellt
+    Shop -> Zahlungsanbieter [extern]: zieht Betrag ein

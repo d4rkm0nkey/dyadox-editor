@@ -16,7 +16,6 @@ layout: tree
 
 node:
   color: surface
-  shape: rounded
   style: "min-width: 130px"
 
 tags:
@@ -24,25 +23,21 @@ tags:
     aliases: { de: leitung }
     label: { en: Lead, de: Leitung }
     color: primary
-    shape: rounded
   staff:
     aliases: { de: stab }
     label: { en: Staff position, de: Stabsstelle }
     kind: { en: Staff, de: Stab }
     color: system
-    shape: rounded
   vacant:
     aliases: { de: vakant }
     label: { en: open position, de: offene Stelle }
     kind: { en: open, de: offen }
-    shape: rounded
     style: "border-style: dashed; background: var(--doc-bg); color: var(--doc-muted)"
   external:
     aliases: { de: extern }
     label: { en: External, de: Extern }
     kind: { en: external, de: extern }
     color: external
-    shape: rounded
 
   # Roles of individual people: shown as an abbreviation above the name, several with commas: [tl, be]
   tl:

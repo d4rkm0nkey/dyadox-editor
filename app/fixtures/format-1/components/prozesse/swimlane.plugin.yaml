@@ -1,4 +1,4 @@
-origin: swimlane@2/de
+origin: swimlane@3/de
 name: swimlane
 title: Swimlane
 icon: swimlane
@@ -9,7 +9,6 @@ lanes: true
 
 node:
   color: surface
-  shape: rounded
 
 tags:
   start: { label: Start, color: success, shape: pill, rank: first }

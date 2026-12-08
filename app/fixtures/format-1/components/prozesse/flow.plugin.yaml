@@ -1,4 +1,4 @@
-origin: flow@2/de
+origin: flow@3/de
 name: flow
 title: Ablauf
 icon: flow
@@ -8,13 +8,12 @@ direction: lr
 
 node:
   color: surface
-  shape: pill
 
 tags:
   start: { label: Start, color: success, shape: pill, rank: first }
   ende: { label: Ende, color: dark, shape: pill, rank: last }
   frage: { label: Entscheidung, color: warning, shape: box }
-  fehler: { label: Fehler, shape: pill, style: "background: color-mix(in srgb, var(--doc-danger) 14%, var(--doc-bg)); border-color: var(--doc-danger)" }
+  fehler: { label: Fehler, style: "background: color-mix(in srgb, var(--doc-danger) 14%, var(--doc-bg)); border-color: var(--doc-danger)" }
 
 arrows:
   "->": { label: Übergang }

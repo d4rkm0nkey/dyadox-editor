@@ -95,7 +95,7 @@ direction: lr
 node: { color: surface, shape: box }
 tags:
   server: { label: Server, color: system }
-  firewall: { label: Firewall, color: danger, shape: pill }
+  firewall: { label: Firewall, color: danger }
 arrows:
   "->": { label: Connection }
   "-->": { label: VPN, dashed: true }

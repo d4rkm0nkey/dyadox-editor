@@ -1,0 +1,44 @@
+name: swimlane
+title: Swimlane
+icon: swimlane
+description: Ablauf über mehrere Beteiligte, je Rolle oder Team eine Bahn
+useWhen: Übergaben zwischen Rollen, Teams oder Systemen zeigen – wer macht welchen Schritt, wo wechselt die Verantwortung?
+direction: lr
+lanes: true
+
+node:
+  color: surface
+
+tags:
+  start: { label: Start, color: success, shape: pill, rank: first }
+  ende: { label: Ende, color: dark, shape: pill, rank: last }
+  frage: { label: Entscheidung, color: warning, shape: box }
+  system: { label: Automatisch, color: system, kind: automatisch }
+
+arrows:
+  "->": { label: Übergang }
+  "-->": { label: Nachricht / Übergabe, dashed: true }
+
+syntax:
+  - { code: "Bahn:\n  Schritt\n  Schritt", text: "Bahn (Rolle, Team, System) mit ihren Schritten, eingerückt" }
+  - { code: "A -> B", text: "Verbindungen darunter auf oberster Ebene – die Bahn ergibt sich aus der Deklaration" }
+
+template: |
+  Mitarbeiterin:
+    Urlaub beantragt [start]
+    Abgelehnt [ende]
+    Urlaub eingetragen [ende]
+  Teamleitung:
+    Vertretung geklärt [frage]
+    Freigeben
+  Personal:
+    Resturlaub buchen [system]
+  Urlaub beantragt -> Vertretung geklärt
+  Vertretung geklärt -> Abgelehnt: nein
+  Vertretung geklärt -> Freigeben: ja
+  Freigeben --> Resturlaub buchen
+  Freigeben --> Urlaub eingetragen
+
+css: |
+  .t-frage .sd-title::before { content: '? '; color: var(--doc-warning); }
+  .t-start, .t-ende { border-color: transparent; }

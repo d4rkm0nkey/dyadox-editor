@@ -1,4 +1,4 @@
-origin: flow@2
+origin: flow@3
 name: flow
 title: { en: Flow, de: Ablauf }
 icon: flow
@@ -12,7 +12,6 @@ direction: lr
 
 node:
   color: surface
-  shape: pill
 
 tags:
   start: { label: Start, color: success, shape: pill, rank: first }
@@ -23,7 +22,6 @@ tags:
     label:
       en: Error
       de: Fehler
-    shape: pill
     style: "background: color-mix(in srgb, var(--doc-danger) 14%, var(--doc-bg)); border-color: var(--doc-danger)"
 
 arrows:

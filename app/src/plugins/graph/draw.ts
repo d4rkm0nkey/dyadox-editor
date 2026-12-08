@@ -1061,7 +1061,7 @@ export const GRAPH_CSS = `
 .sd-node-part { margin-top: 4px; text-align: left; }
 .sd-node-part > :first-child { margin-top: 0; } .sd-node-part > :last-child { margin-bottom: 0; }
 .sd-group { position: absolute; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--doc-primary) 14%, var(--doc-border));
-  background: color-mix(in srgb, var(--doc-primary) 4%, transparent); border-radius: calc(var(--doc-radius) + 2px); z-index: 1; }
+  background: color-mix(in srgb, var(--doc-primary) 4%, transparent); border-radius: var(--doc-radius); z-index: 1; }
 .sd-group-label { position: absolute; left: 12px; top: 7px; font-size: 11.5px; font-weight: 600; color: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-text)); }
 .sd-edge-line { fill: none; stroke: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-bg)); stroke-width: var(--doc-line-width); }
 .sd-edge-line.sd-dashed { stroke-dasharray: 5 4; }

@@ -22,7 +22,6 @@ tags:
     label: Load Balancer
     kind: Load Balancer
     color: surface
-    shape: pill
   db:
     label: { en: Database, de: Datenbank }
     kind: { en: Database, de: Datenbank }
@@ -47,7 +46,6 @@ tags:
     label: { en: User, de: Nutzer }
     kind: { en: User, de: Nutzer }
     color: person
-    shape: rounded
   external:
     aliases: { de: extern }
     label: { en: External, de: Extern }

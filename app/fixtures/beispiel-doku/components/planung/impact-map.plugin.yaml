@@ -17,13 +17,11 @@ tags:
     label: Ziel (Warum?)
     kind: Ziel
     color: primary
-    shape: pill
     style: "font-size: 14px"
   akteur:
     label: Akteur (Wer?)
     kind: Akteur
     color: person
-    shape: rounded
   wirkung:
     label: Wirkung (Wie?)
     kind: Wirkung

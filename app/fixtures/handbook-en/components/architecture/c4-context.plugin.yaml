@@ -21,7 +21,6 @@ tags:
     label: Person
     kind: Person
     color: person
-    shape: rounded
   external:
     aliases: { de: extern }
     label: { en: External, de: Extern }

@@ -1,0 +1,63 @@
+name: context-map
+title: Context Map
+icon: context-map
+description: Bounded Contexts und wie sie fachlich zusammenarbeiten (Domain-Driven Design)
+useWhen: Zeigen, welche fachlichen Bereiche es gibt, wer von wem abhängt und wie Modelle übersetzt werden – vor dem Schnitt in Dienste.
+direction: lr
+
+# Pfeil zeigt von Upstream (liefert das Modell) zu Downstream (nutzt es).
+# Das Muster steht in der Beschriftung: OHS, PL, ACL, CF, Kunde/Lieferant.
+
+node:
+  kind: Bounded Context
+  color: primary
+  style: "min-width: 150px"
+
+tags:
+  kern:
+    label: Kerndomäne
+    kind: Kerndomäne
+    color: primary
+    style: "border-width: 3px"
+  unterstuetzend:
+    label: Unterstützend
+    kind: Unterstützende Domäne
+    color: system
+  generisch:
+    label: Generisch
+    kind: Generische Domäne
+    color: surface
+    style: "border-color: var(--doc-border); --kind: var(--doc-muted)"
+  extern:
+    label: Extern
+    kind: Fremdsystem
+    color: external
+  legacy:
+    label: Altsystem
+    kind: Altsystem
+    color: external
+    style: "border-style: dashed"
+
+arrows:
+  "->":  { label: Upstream → Downstream }
+  "<->": { label: Partnerschaft, start: arrow, end: arrow }
+  "--":  { label: Shared Kernel, end: none }
+  "..":  { label: getrennte Wege, dashed: true, end: none }
+
+css: |
+  .t-generisch .sd-kind { color: var(--doc-muted); }
+
+template: |
+  Bestellung [kern]: Warenkorb, Kasse, Status
+  Versand [unterstuetzend]: Sendungen, Paketdienste
+  Retoure [unterstuetzend]
+  Zahlung [extern]
+  Katalog [generisch]
+  Bestellung -> Versand: OHS / ACL
+  Katalog -> Bestellung: PL
+  Zahlung -> Bestellung: CF
+  Bestellung <-> Retoure: Partnerschaft
+
+syntax:
+  - code: "Upstream -> Downstream: OHS / ACL"
+    text: Abhängigkeit mit Muster (OHS, PL, ACL, CF, Kunde/Lieferant)

@@ -8,7 +8,6 @@ lanes: true
 
 node:
   color: surface
-  shape: rounded
 
 tags:
   start: { label: Start, color: success, shape: pill, rank: first }

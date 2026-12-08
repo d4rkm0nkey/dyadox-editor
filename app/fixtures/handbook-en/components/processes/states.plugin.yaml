@@ -1,4 +1,4 @@
-origin: states@2
+origin: states@3
 name: states
 title: { en: State machine, de: Zustandsautomat }
 icon: states
@@ -16,7 +16,6 @@ direction: tb
 
 node:
   color: plain
-  shape: rounded
   style: "min-width: 110px"
 
 tags:

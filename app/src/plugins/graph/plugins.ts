@@ -81,10 +81,11 @@ function lookCss(l: LookSpec | undefined): string {
   }
   switch (l.shape) {
     // round shapes: a border in the accent color, no shadow
-    case 'rounded': css += 'border-radius:22px;box-shadow:none;border-color:var(--n-accent, var(--doc-border));'; break;
     case 'pill': css += 'border-radius:999px;padding:8px 18px;box-shadow:none;border-color:var(--n-accent, var(--doc-border));'; break;
     case 'cylinder': css += 'border-radius:50% / 16%;padding-top:16px;box-shadow:none;border-color:var(--n-accent, var(--doc-border));'; break;
     case 'circle': css += 'border-radius:50%;aspect-ratio:1;min-width:64px;box-shadow:none;border-color:var(--n-accent, var(--doc-border));'; break;
+    // rounded is kept for existing types; there are only three roundings, so it draws a box
+    case 'rounded':
     case 'box': css += 'border-radius:var(--doc-node-radius);'; break;
   }
   if (l.style) css += l.style.trim().replace(/;?$/, ';');

@@ -189,13 +189,13 @@ css: |
   .sechseck { clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); padding: 8px 24px; }
 
   /* Read model: table with header and lines */
-  .tabelle { padding: 0 0 6px; border: 1.5px solid color-mix(in srgb, var(--c) 55%, #000); border-radius: 4px;
+  .tabelle { padding: 0 0 6px; border: 1.5px solid color-mix(in srgb, var(--c) 55%, #000); border-radius: var(--doc-node-radius);
     background: repeating-linear-gradient(transparent 0 15px, color-mix(in srgb, var(--c) 70%, #000) 15px 16px) 0 22px / 100% calc(100% - 22px) no-repeat, color-mix(in srgb, var(--c) 45%, #fff); }
   .tabelle .kopf { background: var(--c); padding: 3px 10px; opacity: 1; border-bottom: 1.5px solid color-mix(in srgb, var(--c) 55%, #000); }
   .tabelle .name, .tabelle .desc { padding: 4px 10px 0; }
 
   /* External system: server with vents on the left */
-  .server { border-radius: 4px; padding-left: 26px; border: 1.5px solid color-mix(in srgb, var(--c) 55%, #000);
+  .server { border-radius: var(--doc-node-radius); padding-left: 26px; border: 1.5px solid color-mix(in srgb, var(--c) 55%, #000);
     background: repeating-linear-gradient(color-mix(in srgb, var(--c) 55%, #000) 0 2px, transparent 2px 6px) 7px 8px / 10px calc(100% - 16px) no-repeat, var(--c); }
 
   /* Hotspot: tilted warning note with dashed border */

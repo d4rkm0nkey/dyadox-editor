@@ -22,14 +22,12 @@ tags:
     label: { en: Goal (Why?), de: Ziel (Warum?) }
     kind: { en: Goal, de: Ziel }
     color: primary
-    shape: pill
     style: "font-size: 14px"
   actor:
     aliases: { de: akteur }
     label: { en: Actor (Who?), de: Akteur (Wer?) }
     kind: { en: Actor, de: Akteur }
     color: person
-    shape: rounded
   impact:
     aliases: { de: wirkung }
     label: { en: Impact (How?), de: Wirkung (Wie?) }

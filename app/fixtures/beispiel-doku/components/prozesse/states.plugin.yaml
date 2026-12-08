@@ -1,4 +1,4 @@
-origin: states@2/de
+origin: states@3/de
 name: states
 title: Zustandsautomat
 icon: states
@@ -12,7 +12,6 @@ direction: tb
 
 node:
   color: plain
-  shape: rounded
   style: "min-width: 110px"
 
 tags:
