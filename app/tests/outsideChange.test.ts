@@ -99,6 +99,15 @@ try {
   await page.waitForFunction(() => document.querySelector('main .cm-content')?.textContent?.includes('Theirs.'), null, { timeout: 3000 });
   assert.ok(!(await editor.innerText()).includes('Mine.'), 'the text from outside replaces the own one');
 
+  // Written twice from outside in quick succession (formatter, git): the page shows the second text
+  for (const gap of [0, 20]) {
+    await page.waitForTimeout(300);   // past the check after the save before
+    fs.writeFileSync(schreiben, `# Schreiben\n\nFirst ${gap}.\n`);
+    await new Promise((r) => setTimeout(r, gap));
+    fs.writeFileSync(schreiben, `# Schreiben\n\nSecond ${gap}.\n`);
+    await page.waitForFunction((s) => document.querySelector('main .cm-content')?.textContent?.includes(s), `Second ${gap}.`, { timeout: 3000 });
+  }
+
   // Typing over several seconds with short pauses around the autosave delay (350 ms), so that saves follow each other
   // closely: no reload, no notice, the text arrives complete
   const words = ' Typing in bursts, every keystroke lands where the cursor was before it, saves follow each other.'.split(/(?= )/);

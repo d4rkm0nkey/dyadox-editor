@@ -86,29 +86,29 @@ export function docsHandler(storage: Storage) {
     const key = normalizePath(p), now = Date.now();
     ownWrites.set(key, [...(ownWrites.get(key) ?? []).filter((w) => w.time > now - OWN_MS), { hash: content === null ? null : hash(content), time: now }]);
   };
-  /** undefined: the file is gone (add/change only). */
-  async function isOwn(event: string, rel: string): Promise<boolean | undefined> {
+  /** disk: hash of the file for add/change, undefined if it is gone. */
+  function isOwn(event: string, rel: string, disk: string | undefined): boolean {
     const recent = (ownWrites.get(rel) ?? []).filter((w) => w.time > Date.now() - OWN_MS);
     if (!recent.length) return false;
     if (event === 'unlink' || event === 'unlinkDir') return recent.some((w) => w.hash === null);
     if (event !== 'add' && event !== 'change') return true;
-    const disk = await storage.readBytes(rel).then(hash, () => undefined);
-    return disk === undefined ? undefined : recent.some((w) => w.hash === disk);
+    return disk !== undefined && recent.some((w) => w.hash === disk);
   }
 
   const listeners = new Set<(e: FsEvent) => void>();
   // Reading the file is asynchronous: one chain keeps the events in order
   let queue = Promise.resolve();
-  function report(event: string, rel: string, again = false) {
+  /** seen: hash reported before; the file is reported again only if it has changed since. */
+  function report(event: string, rel: string, seen?: string) {
     queue = queue.then(async () => {
-      const own = await isOwn(event, rel);
-      if (again && own !== false) return;
-      const e: FsEvent = { event, path: rel, own: !!own };
+      const disk = event === 'add' || event === 'change' ? await storage.readBytes(rel).then(hash, () => undefined) : undefined;
+      if (seen && (disk === undefined || disk === seen)) return;
+      const e: FsEvent = { event, path: rel, own: isOwn(event, rel, disk) };
       const msg = `data: ${JSON.stringify(e)}\n\n`;
       for (const c of clients) c.write(msg);
       for (const l of listeners) l(e);
-      // The watcher drops a change within 50 ms of the previous one: look again after an own write
-      if (own && !again && (event === 'add' || event === 'change')) setTimeout(() => report('change', rel, true), 100);
+      // The watcher drops a change within 50 ms of the previous one: look again whether the file is still as reported
+      if (disk) setTimeout(() => report('change', rel, disk), 100);
     }).catch((err) => console.error('[dyadox] file event:', (err as Error).message));
   }
   const unwatch = storage.watch(({ event, path: rel }) => report(event, rel));
