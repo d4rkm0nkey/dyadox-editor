@@ -3,7 +3,7 @@
 //
 //   Customer [person] -> Order [document]: 1 places      → step 1, label "places"
 //   Order -> Shop [system]: at                           → same sentence, no own number
-import type { GraphModel } from './model';
+import type { GraphModel, GEdge } from './model';
 import type { Measure } from './route';
 
 /** Height of the step circle in px; also the sequence diagram draws its message numbers with it. */
@@ -49,4 +49,19 @@ export function nextStepLabel(m: GraphModel, from: string, continues: readonly s
 export function isStepOnly(label: string): boolean {
   const s = splitStep(label);
   return !!s.step && !s.text;
+}
+
+/**
+ * Step of every connection, for playing the story step by step: its own number, or for a connection without one
+ * the step of the latest connection before it that ends where it starts (the sentence goes on: "Order -> Shop: at").
+ */
+export function edgeSteps(m: GraphModel): Map<GEdge, number> {
+  const steps = new Map<GEdge, number>(), into = new Map<string, number>();
+  for (const e of [...m.edges].sort((a, b) => a.line - b.line)) {
+    const own = splitStep(e.label).step, step = own ? Number(own) : into.get(e.from);
+    if (step === undefined) continue;
+    steps.set(e, step);
+    into.set(e.to, step);
+  }
+  return steps;
 }

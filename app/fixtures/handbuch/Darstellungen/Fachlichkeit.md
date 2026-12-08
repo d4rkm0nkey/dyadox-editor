@@ -107,3 +107,7 @@ numbered:
 ```
 
 Mit `numbered: true` bekommt jeder neue Pfeil die nächste Nummer.
+
+## Schritt für Schritt erzählen
+
+Unter einer Domain Story mit zwei oder mehr Sätzen steht **Schritt für Schritt**. Damit spielst du die Geschichte Satz für Satz ab: Nur der aktuelle Satz mit seinen Akteuren und Arbeitsobjekten ist hervorgehoben, der Rest gedämpft. Weiter und zurück geht es mit ‹ und ›, mit den Pfeiltasten oder mit einem Klick auf eine Nummer, ✕ zeigt wieder alles. Das funktioniert beim Lesen, im Vollbild und in der gebauten Seite, und in jedem Diagrammtyp mit `numbered:`.

@@ -1,0 +1,88 @@
+// Plays a diagram with numbered steps (sequence, domain story) step by step: only the current step stands out, the
+// rest is dimmed. The diagram marks its parts: data-step="3" is step 3 itself (click jumps there), data-steps="1 3"
+// something that takes part in steps 1 and 3 (an actor), data-steps="" something in no step. Under the diagram a bar
+// with start, back, next and end; ← → (also ↑ ↓) step while the bar has the focus.
+// Also in the built site (dyadox build): there the bar arrives as HTML and STEP_PLAYER_SCRIPT wires it up again.
+import { translate } from '../core/i18n';
+import { docLang } from '../core/i18n/docLang';
+
+export const STEP_PLAYER_CSS = `
+.sd-play { display: flex; align-items: center; gap: 4px; margin-top: 6px; font: 12px var(--doc-font); color: var(--doc-muted); }
+.sd-play button { font: inherit; color: inherit; background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: 7px; padding: 2px 9px; cursor: pointer; }
+.sd-play button:hover { color: var(--doc-primary); border-color: var(--doc-primary); }
+.sd-play-at { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+:host(:not(.sd-playing)) .sd-play > :not([data-a="start"]), :host(.sd-playing) .sd-play [data-a="start"] { display: none; }
+:host(.sd-playing) :is([data-step], [data-steps]):not(.sd-on) { opacity: .18; transition: opacity .15s; }
+:host(.sd-playing) [data-step] { pointer-events: auto; cursor: pointer; }
+@media print { .sd-play { display: none; } }
+`;
+
+/** Adds the bar under the diagram in `root` if it has two or more steps (again on every drawing). */
+export function addStepPlayer(root: ShadowRoot) {
+  root.querySelector('.sd-play')?.remove();
+  (root.host as HTMLElement).classList.remove('sd-playing');
+  if (new Set(Array.from(root.querySelectorAll('[data-step]'), (e) => e.getAttribute('data-step'))).size < 2) return;
+  // in the document language, like the diagram: the bar is part of the page, also in the built site
+  const dt = (key: 'playStart' | 'playBack' | 'playNext' | 'playEnd' | 'playLabel') => translate(docLang(), `views.${key}`);
+  const bar = document.createElement('div');
+  bar.className = 'sd-play';
+  bar.setAttribute('role', 'toolbar');
+  bar.setAttribute('aria-label', dt('playLabel'));
+  bar.innerHTML = `<button type="button" data-a="start">▶ ${dt('playStart')}</button><button type="button" data-a="back">‹</button>`
+    + '<span class="sd-play-at" aria-live="polite"></span><button type="button" data-a="next">›</button><button type="button" data-a="end">✕</button>';
+  for (const [a, key] of [['back', 'playBack'], ['next', 'playNext'], ['end', 'playEnd']] as const) {
+    const b = bar.querySelector(`[data-a="${a}"]`)!;
+    b.setAttribute('title', dt(key));
+    b.setAttribute('aria-label', dt(key));
+  }
+  root.append(bar);
+  wireStepPlayer(root);
+}
+
+/**
+ * Makes the bar in `root` work. Uses nothing from outside the function: the built site gets its source text.
+ */
+export function wireStepPlayer(root: ShadowRoot) {
+  const bar = root.querySelector<HTMLElement>('.sd-play');
+  if (!bar) return;
+  const steps = [...new Set(Array.from(root.querySelectorAll('[data-step]'), (e) => Number(e.getAttribute('data-step'))))].sort((a, b) => a - b);
+  let at = -1;
+  const show = (i: number, focus?: string) => {
+    at = Math.max(-1, Math.min(i, steps.length - 1));
+    const n = String(steps[at]);
+    root.host.classList.toggle('sd-playing', at >= 0);
+    root.querySelectorAll('[data-step], [data-steps]').forEach((e) => e.classList.toggle('sd-on', at >= 0
+      && (e.getAttribute('data-step') === n || (e.getAttribute('data-steps') ?? '').split(' ').includes(n))));
+    bar.querySelector('.sd-play-at')!.textContent = at >= 0 ? `${at + 1} / ${steps.length}` : '';
+    if (focus) bar.querySelector<HTMLElement>(`[data-a="${focus}"]`)!.focus();
+  };
+  bar.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest('button')?.getAttribute('data-a');
+    if (a === 'start') show(0, 'next');
+    else if (a === 'back') show(Math.max(0, at - 1));
+    else if (a === 'next') show(at + 1);
+    else if (a === 'end') show(-1, 'start');
+  });
+  bar.addEventListener('keydown', (e) => {
+    const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (at < 0 || !d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    show(Math.max(0, at + d));
+  });
+  // the next drawing brings a new bar: this one's listener on the root goes
+  const onStep = (e: Event) => {
+    if (!bar.isConnected) return root.removeEventListener('click', onStep);
+    const step = at >= 0 && (e.target as Element).closest('[data-step]')?.getAttribute('data-step');
+    if (step) show(steps.indexOf(Number(step)), 'next');
+  };
+  root.addEventListener('click', onStep);
+}
+
+/** Script of the built site: wires every bar on the page, also in diagrams inside diagrams. */
+export const STEP_PLAYER_SCRIPT = `{
+const __name = (f) => f; // added by some TypeScript runners to the source of named functions
+const wire = ${wireStepPlayer};
+const walk = (r) => r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) { wire(e.shadowRoot); walk(e.shadowRoot); } });
+walk(document);
+}`;

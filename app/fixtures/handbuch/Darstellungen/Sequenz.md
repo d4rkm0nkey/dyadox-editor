@@ -32,3 +32,5 @@ Ein Sequenzdiagramm zeigt Nachrichten zwischen Beteiligten in zeitlicher Reihenf
 | `Name [person]` | Beteiligter vorab; die Reihenfolge der ersten Nennung bestimmt die Spalten |
 | `[person]` `[extern]` `[queue]` `[db]` | Art des Beteiligten |
 | `numbered="ja"` | Nachrichten durchnummerieren |
+
+**Schritt für Schritt** unter dem Diagramm spielt die Nachrichten der Reihe nach ab: Nur die aktuelle ist hervorgehoben. Weiter und zurück mit ‹ und ›, den Pfeiltasten oder einem Klick auf eine Nachricht, ✕ zeigt wieder alle.

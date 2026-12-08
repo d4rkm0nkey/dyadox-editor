@@ -13,6 +13,7 @@ import { labelSize, LABEL_FONT, FONT } from './graph/route';
 import { stepLead, STEP_CSS } from './graph/steps';
 import { fitToColumn, ARROW_MARKERS } from './graph/draw';
 import { symbolSvg } from '../ui/diagramIcons';
+import { addStepPlayer, STEP_PLAYER_CSS } from './stepPlayer';
 
 // ---------------------------------------------------------------------------------------------
 // Shared helpers
@@ -182,6 +183,7 @@ foreignObject { overflow: visible; }
 .m-label { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px; font: ${FONT.label.weight} ${LABEL_FONT}px/1.3 var(--doc-font); white-space: pre; }
 .m-async .m-label { color: var(--doc-muted); }
 ${STEP_CSS}
+${STEP_PLAYER_CSS}
 .m-hit { stroke: transparent; stroke-width: 14; fill: none; }
 .msg:hover .m-line { stroke: var(--doc-primary); }
 .sd-mk-head { fill: var(--doc-text); }
@@ -282,14 +284,14 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
         // beside the loop, centred on it; nothing above the loop, so it moves up
         const x0 = cx[a];
         y += Math.max(0, lab.h / 2 - 11) - 14;
-        g = `<g class="${cls}"><path class="m-hit" d="M${x0} ${y} h30 v18 h-30"/><path class="m-line" d="M${x0 + 4} ${y} h30 v18 h-28" marker-end="${mk}"/>`
+        g = `<g class="${cls}" data-step="${s.n}"><path class="m-hit" d="M${x0} ${y} h30 v18 h-30"/><path class="m-line" d="M${x0 + 4} ${y} h30 v18 h-28" marker-end="${mk}"/>`
           + labelEl(lab, s.n, x0 + 40, y + 9 - lab.h / 2) + '</g>';
         y += lab.h / 2 + 40;
       } else {
         // above the line, starting at the sender: 6 px between text and line
         y += Math.max(0, lab.h - 20);
         const x1 = cx[a] + (b > a ? 4 : -4), x2 = cx[b] + (b > a ? -6 : 6);
-        g = `<g class="${cls}"><line class="m-hit" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}"/><line class="m-line" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" marker-end="${mk}"/>`
+        g = `<g class="${cls}" data-step="${s.n}"><line class="m-hit" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}"/><line class="m-line" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" marker-end="${mk}"/>`
           + labelEl(lab, s.n, b > a ? cx[a] + 6 : cx[a] - 6 - lab.w, y - 4 - lab.h) + '</g>';
         y += 38;
       }
@@ -331,6 +333,7 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
     g.addEventListener('mousemove', (ev) => tip.show(m.tip, ev));
     g.addEventListener('mouseleave', () => tip.hide());
   });
+  addStepPlayer(root);
 }
 
 const sequencePlugin: PluginDef = {

@@ -238,6 +238,13 @@ export const en = {
   sequenceEmpty: 'No participants yet. Example: "A -> B: message"',
   sequenceAsync: 'asynchronous (message/event)',
   sequenceSync: 'synchronous (call)',
+
+  // step player (sequence, domain story)
+  playLabel: 'Steps',
+  playStart: 'Step by step',
+  playBack: 'Previous step (←)',
+  playNext: 'Next step (→)',
+  playEnd: 'Show all steps',
   sequenceTemplate: `<sequence numbered="yes">
   Shop [person]
   Shop -> API: POST /orders
@@ -590,6 +597,12 @@ export const de: Translation<typeof en> = {
   sequenceEmpty: 'Noch keine Teilnehmer. Beispiel: „A -> B: Nachricht“',
   sequenceAsync: 'asynchron (Nachricht/Ereignis)',
   sequenceSync: 'synchron (Aufruf)',
+
+  playLabel: 'Schritte',
+  playStart: 'Schritt für Schritt',
+  playBack: 'Vorheriger Schritt (←)',
+  playNext: 'Nächster Schritt (→)',
+  playEnd: 'Alle Schritte zeigen',
   sequenceTemplate: `<sequence numbered="ja">
   Shop [person]
   Shop -> API: POST /orders

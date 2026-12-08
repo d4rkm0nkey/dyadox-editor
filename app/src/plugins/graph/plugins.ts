@@ -8,7 +8,8 @@ import { GRAPH_LAYOUTS, graphDialect, graphAttributes, graphSyntax, graphTemplat
 // Reading and checking descriptions lives in spec.ts (no DOM, also for the command line)
 export * from './spec';
 import * as G from './edit';
-import { nextStepLabel } from './steps';
+import { nextStepLabel, edgeSteps } from './steps';
+import { addStepPlayer, STEP_PLAYER_CSS } from '../stepPlayer';
 import type { bindCommand } from '../../core/commands';
 import { openNodeDialog } from '../../ui/nodeDialog';
 import { setHtml } from '../../core/trust';
@@ -132,6 +133,8 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
   const arrowKeys = Object.keys(arrows);
 
   const css = GRAPH_CSS + MEMBER_CSS
+    // while playing, a click on a label jumps to its step
+    + (spec.numbered ? STEP_PLAYER_CSS + ':host(.sd-playing) [data-step] .sd-edge-label { pointer-events: auto; }\n' : '')
     + `.n{${lookCss(spec.node)}}`
     + Object.entries(tags).map(([k, l]) => `.t-${slug(k)}{${lookCss(l ?? {})}}`).join('\n')
     + '\n.sd-node { max-width: 260px; }\n'
@@ -243,13 +246,32 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
 
 async function renderGraphPlugin(def: GraphPluginDef, ctx: PluginCtx) {
   const model = parseGraph(ctx.raw, def.dialect);
+  const interaction = previewInteraction(def, ctx, model);
   await drawGraph(ctx.root, model, def.style(ctx.attrs), {
     positions: ctx.positions,
     renderPart: (c, html, off) => ctx.renderFragment(c, html, off),
-    interaction: previewInteraction(def, ctx, model),
+    interaction,
     label: def.title,
     link: ctx.linkAttrs,
   });
+  if (def.spec.numbered && !interaction) markSteps(ctx.root, model);
+}
+
+/** Numbered types: marks connections and elements with their steps and adds the step player (plugins/stepPlayer.ts). */
+function markSteps(root: ShadowRoot, model: GraphModel) {
+  const byEdge = new Map<string, number>(), byNode = new Map<string, Set<number>>();
+  for (const [e, n] of edgeSteps(model)) {
+    byEdge.set(`${e.line} ${e.from} ${e.to}`, n);
+    for (const id of [e.from, e.to]) byNode.set(id, (byNode.get(id) ?? new Set()).add(n));
+  }
+  // the line (g.sd-edge) and, above all lines, its label (foreignObject)
+  root.querySelectorAll<SVGElement>('.sd-graph-edges > [data-line]').forEach((g) => {
+    const n = byEdge.get(`${g.dataset.line} ${g.dataset.from} ${g.dataset.to}`);
+    if (n === undefined) g.dataset.steps = '';
+    else g.dataset.step = String(n);
+  });
+  root.querySelectorAll<HTMLElement>('.sd-node[data-id]').forEach((el) => { el.dataset.steps = [...byNode.get(el.dataset.id!) ?? []].join(' '); });
+  addStepPlayer(root);
 }
 
 // ---------------------------------------------------------------------------------------------

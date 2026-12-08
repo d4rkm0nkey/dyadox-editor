@@ -32,3 +32,5 @@ A sequence diagram shows messages between participants in chronological order. G
 | `Name [person]` | declare a participant up front; the order of first mention sets the columns |
 | `[person]` `[external]` `[queue]` `[db]` | kind of participant |
 | `numbered="yes"` | number the messages |
+
+**Step by step** below the diagram plays the messages in order: only the current one stands out. Go on and back with ‹ and ›, the arrow keys or a click on a message, ✕ shows all again.

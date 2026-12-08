@@ -20,7 +20,7 @@ const XHTML_NS = 'http://www.w3.org/1999/xhtml';
 /** Controls and invisible things do not belong in the image. */
 const SKIP = new Set(['SCRIPT', 'STYLE', 'LINK', 'TEMPLATE', 'NOSCRIPT', 'META']);
 // sd-sr: text version for screen readers (visually hidden)
-const SKIP_CLASSES = ['sd-edit-btn', 'sd-connect', 'sd-rubber', 'sd-sr'];
+const SKIP_CLASSES = ['sd-edit-btn', 'sd-connect', 'sd-rubber', 'sd-sr', 'sd-play'];
 /** Properties that have no effect in a still image. */
 const IGNORE_PROP = /^(--|transition|animation|cursor|pointer-events|user-select|-webkit-user-select|will-change|caret-color|scroll-|overscroll|touch-action|-webkit-user-drag|-webkit-tap)/;
 const SVG_DEFS = 'defs, marker, clipPath, mask, linearGradient, radialGradient, pattern, symbol, filter';
