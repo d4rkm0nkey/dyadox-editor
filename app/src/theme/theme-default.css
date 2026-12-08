@@ -3,7 +3,7 @@
    five times its tint (--doc-tone), so the middle steps are tinted most; they follow a theme that changes either. */
 :root {
   --doc-hue: 270;
-  --doc-primary: #3346d3;
+  --doc-primary: #5b6abd;
   --doc-contrast: 0;
   --doc-bg: #ffffff;
   --doc-text: oklch(calc(.21 - .21 * var(--doc-contrast)) .01 var(--doc-hue));
@@ -63,7 +63,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --doc-primary: #8b98ff;
+    --doc-primary: #8192ee;
     --doc-bg: oklch(.17 .006 var(--doc-hue));
     --doc-text: oklch(calc(.93 + .07 * var(--doc-contrast)) .006 var(--doc-hue));
     --doc-system: #4fd1c5;

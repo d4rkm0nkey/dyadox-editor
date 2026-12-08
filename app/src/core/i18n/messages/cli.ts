@@ -236,17 +236,17 @@ Start page of the docs. Every page \`X.md\` may have a folder \`X/\` of the same
    All diagrams only use these variables, so a change takes effect everywhere. */
 :root {
   /* --doc-hue: 270;              tint of the grays (OKLCH hue); the grays are computed from it */
-  /* --doc-primary: #3346d3;      main color: links, highlights, own system */
+  /* --doc-primary: #5b6abd;      main color: links, highlights, own system */
   /* --doc-contrast: 0;           1 = high contrast */
   /* --doc-system: #0e7c86;       systems in architecture diagrams */
-  /* --doc-person: #3346d3;       people (default: like --doc-primary) */
+  /* --doc-person: #5b6abd;       people (default: like --doc-primary) */
   /* --doc-font: "Barlow", system-ui, sans-serif; */
   /* --doc-radius: 12px; */
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* --doc-primary: #8b98ff; */
+    /* --doc-primary: #8192ee; */
   }
 }
 `,
@@ -731,17 +731,17 @@ Startseite der Doku. Jede Seite \`X.md\` darf einen gleichnamigen Ordner \`X/\` 
    Alle Darstellungen nutzen nur diese Variablen, deshalb wirkt eine Änderung überall. */
 :root {
   /* --doc-hue: 270;              Grundton der Grautöne (OKLCH-Farbton), die Grautöne werden daraus errechnet */
-  /* --doc-primary: #3346d3;      Hauptfarbe: Links, Hervorhebungen, eigenes System */
+  /* --doc-primary: #5b6abd;      Hauptfarbe: Links, Hervorhebungen, eigenes System */
   /* --doc-contrast: 0;           1 = hoher Kontrast */
   /* --doc-system: #0e7c86;       Systeme in Architekturdiagrammen */
-  /* --doc-person: #3346d3;       Personen (Standard: wie --doc-primary) */
+  /* --doc-person: #5b6abd;       Personen (Standard: wie --doc-primary) */
   /* --doc-font: "Barlow", system-ui, sans-serif; */
   /* --doc-radius: 12px; */
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* --doc-primary: #8b98ff; */
+    /* --doc-primary: #8192ee; */
   }
 }
 `,

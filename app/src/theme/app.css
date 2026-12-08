@@ -9,7 +9,7 @@
   --ui-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   /* Inputs and grays as in theme-default.css: tint (OKLCH hue), accent, contrast (0 normal, 1 high) */
-  --ui-hue: 270; --ui-accent: #3346d3; --ui-contrast: 0;
+  --ui-hue: 270; --ui-accent: #5b6abd; --ui-contrast: 0;
   --ui-bg: #ffffff; --ui-raised: var(--ui-bg); --ui-editor-bg: var(--ui-bg); --ui-on-accent: var(--ui-bg);
   --ui-text: oklch(calc(.21 - .21 * var(--ui-contrast)) .01 var(--ui-hue));
   --ui-tone: oklch(from var(--ui-text) l calc(c * 5) var(--ui-hue));
@@ -51,7 +51,7 @@
     --ui-text: oklch(calc(.93 + .07 * var(--ui-contrast)) .006 var(--ui-hue));
     --ui-raised: color-mix(in srgb, var(--ui-tone) 8%, var(--ui-bg));
     --ui-side: oklch(from var(--ui-bg) calc(l - .03) c h);
-    --ui-accent: #8b98ff;
+    --ui-accent: #8192ee;
     --ui-warn: #f5b453; --ui-danger: #f87171; --ui-success: #34d399; --ui-badge: #3a3110;
     --ui-shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
     /* Shadows hardly show on dark ground: a light top edge (as if lit from above) lifts popovers and dialogs */
