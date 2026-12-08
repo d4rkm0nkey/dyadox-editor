@@ -297,7 +297,7 @@
     },
     "kpi": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "numbers/kpi.plugin.yaml",
         "de": "zahlen/kpi.plugin.yaml"
@@ -310,6 +310,10 @@
         "2": {
           "en": "1a22f05e59ba47",
           "de": "023356267c8d9a"
+        },
+        "3": {
+          "en": "153fd212088ab3",
+          "de": "097127890eaa9f"
         }
       }
     },

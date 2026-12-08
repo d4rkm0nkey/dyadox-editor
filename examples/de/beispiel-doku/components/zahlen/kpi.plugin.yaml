@@ -22,13 +22,15 @@ html: |
   </div>
 
 css: |
+  /* stretched in a row of columns so that neighbouring tiles share one height; the value scales with the tile width */
+  :host { align-self: stretch; container-type: inline-size; }
   .kpi { --kpi-c: var(--doc-muted); background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: var(--doc-radius);
     padding: 14px 18px; font-family: var(--doc-font); color: var(--doc-text); height: 100%; box-sizing: border-box;
     box-shadow: 0 1px 2px rgba(16, 18, 24, .04); }
-  .kpi-label { font-size: 12.5px; color: var(--doc-muted); display: flex; align-items: center; gap: 7px; }
+  .kpi-label { font-size: 12.5px; color: var(--doc-muted); display: flex; align-items: baseline; gap: 7px; }
   .kpi:not(.neutral) .kpi-label::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--kpi-c); flex: none; }
-  .kpi-value { font-size: 30px; font-weight: 650; letter-spacing: -.02em; line-height: 1.15; margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .kpi-unit { font-size: 15px; font-weight: 500; color: var(--doc-muted); margin-left: 3px; letter-spacing: 0; }
+  .kpi-value { display: flex; align-items: baseline; font-size: clamp(22px, 13cqi, 30px); font-weight: 650; line-height: 1.15; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi-unit { font-size: 15px; font-weight: 500; color: var(--doc-muted); margin-left: 3px; }
   .kpi-trend { display: inline-block; font-size: 12px; font-weight: 600; margin-top: 8px; padding: 1px 8px; border-radius: 99px;
     color: color-mix(in srgb, var(--kpi-c) 80%, var(--doc-text)); background: color-mix(in srgb, var(--kpi-c) 12%, transparent); }
   .kpi-note { font-size: 12px; color: var(--doc-muted); margin-top: 6px; }
