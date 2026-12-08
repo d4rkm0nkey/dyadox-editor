@@ -11,6 +11,7 @@ import { TREE_KEY, type RowApi } from './treeContext';
 import { shortcut } from '../core/commands';
 import Icon from './Icon.vue';
 import StatusDot from './StatusDot.vue';
+import Kbd from './Kbd.vue';
 import { usagesOf } from '../core/usageIndex';
 import { specFileName, COMPONENTS_DIR } from '../core/typePaths';
 import { state } from '../core/store';
@@ -70,6 +71,7 @@ const unreferenced = computed(() => isUnused(props.node));
 /** Pages show their title, the file name is in the tooltip; sorting and renaming stay with the file name */
 const page = computed(() => props.node.kind === 'page' && props.node.file && !props.node.special ? pageNameOf(props.node.file) : null);
 const menu = ref(false);
+const menuPos = ref({ x: 0, y: 0 });
 const menuEl = ref<HTMLElement | null>(null);
 const rowEl = ref<HTMLElement | null>(null);
 const dropHover = ref(false);
@@ -133,13 +135,23 @@ const hasTemplates = computed(() => state.files.some((f) => f.type === 'file' &&
 const canHaveChildren = computed(() => !props.node.special && (props.node.kind === 'page' || props.node.kind === 'folder'));
 
 // --- Keyboard: menu ----------------------------------------------------------------------------
-async function openMenu() {
+/** Floats above the page (outside the scrolling tree): at the pointer, or below the row when opened by keyboard or "…"; flips at the window edge. */
+async function openMenu(at?: MouseEvent) {
+  const r = rowEl.value!.getBoundingClientRect();
+  const x = at ? at.clientX : r.left + 4 + props.depth * 16;
+  menuPos.value = { x, y: at ? at.clientY : r.bottom + 2 };
   menu.value = true;
   await nextTick();
-  menuEl.value?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
-  // The menu opens inline below the row: near the bottom of the tree it would lie outside the scrolled area
-  menuEl.value?.scrollIntoView({ block: 'nearest' });
+  const el = menuEl.value!;
+  const { width, height } = el.getBoundingClientRect();
+  if (x + width > innerWidth - 4) menuPos.value.x = Math.max(4, (at ? x : innerWidth - 4) - width);
+  if (menuPos.value.y + height > innerHeight - 4) menuPos.value.y = Math.max(4, (at ? at.clientY : r.top - 2) - height);
+  el.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
 }
+// A fixed menu would stay behind when the tree scrolls (the tree's keys still apply in it: data-scope)
+watch(menu, (on) => on ? addEventListener('scroll', onScroll, true) : removeEventListener('scroll', onScroll, true));
+function onScroll(e: Event) { if (!menuEl.value?.contains(e.target as Node)) menu.value = false; }
+onBeforeUnmount(() => removeEventListener('scroll', onScroll, true));
 function closeMenu(refocus: boolean) {
   menu.value = false;
   if (refocus) rowEl.value?.focus();
@@ -210,7 +222,7 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
       @drop.prevent.stop="drop"
       @click="click"
       @dblclick="elements.length && toggleElements()"
-      @contextmenu.prevent="openMenu"
+      @contextmenu.prevent="openMenu($event)"
     >
       <span class="chev" :class="{ open, hidden: !hasChildren }" @click.stop="toggle"><Icon name="chevron-right" :size="13" /></span>
       <span class="ic"><Icon :name="icon" /></span>
@@ -226,7 +238,8 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
       <button v-if="usageCount !== null" class="els-count" :class="{ zero: usageCount === 0 }" tabindex="-1" :title="usageTitle" @click.stop="click">{{ usageCount }}</button>
       <button class="more" tabindex="-1" :title="t('ui.treeActions', { key: shortcut('tree.menu') })" @click.stop="menu ? closeMenu(false) : openMenu()"><Icon name="more" :size="15" /></button>
     </div>
-    <div v-if="menu" ref="menuEl" class="menu" role="menu" :style="{ marginLeft: `${4 + depth * 16}px` }"
+    <Teleport to="body">
+    <div v-if="menu" ref="menuEl" class="menu" role="menu" data-scope="tree" :style="{ left: `${menuPos.x}px`, top: `${menuPos.y}px` }"
       @mouseleave="menu = false" @keydown="onMenuKey" @focusout="onMenuFocusOut">
       <template v-if="node.special === 'templates'">
         <button role="menuitem" @click="action('newPage')"><span><Icon name="file-plus" />{{ t('ui.dialogNewTemplate') }}</span></button>
@@ -235,22 +248,23 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
         <button role="menuitem" @click="action('newType')"><span><Icon name="blocks" />{{ t('ui.dialogNewType') }}</span></button>
       </template>
       <template v-else-if="node.special === 'type'">
-        <button role="menuitem" class="danger" @click="action('delete')"><span><Icon name="trash" />{{ t('common.delete') }}</span> <kbd>{{ shortcut('tree.delete') }}</kbd></button>
+        <button role="menuitem" class="danger" @click="action('delete')"><span><Icon name="trash" />{{ t('common.delete') }}</span> <Kbd cmd="tree.delete" /></button>
       </template>
       <template v-else-if="canHaveChildren">
-        <button role="menuitem" @click="action('newPage')"><span><Icon name="file-plus" />{{ node.kind === 'page' ? t('ui.treeNewSubpage') : t('ui.dialogNewPage') }}</span> <kbd>{{ shortcut('tree.newPage') }}</kbd></button>
-        <button role="menuitem" @click="action('newViz')"><span><Icon name="chart" />{{ t('ui.dialogNewViz') }}</span> <kbd>{{ shortcut('tree.newViz') }}</kbd></button>
+        <button role="menuitem" @click="action('newPage')"><span><Icon name="file-plus" />{{ node.kind === 'page' ? t('ui.treeNewSubpage') : t('ui.dialogNewPage') }}</span> <Kbd cmd="tree.newPage" /></button>
+        <button role="menuitem" @click="action('newViz')"><span><Icon name="chart" />{{ t('ui.dialogNewViz') }}</span> <Kbd cmd="tree.newViz" /></button>
         <button v-if="hasTemplates" role="menuitem" @click="action('fromTemplate')"><span><Icon name="file-plus" />{{ t('ui.treeFromTemplate') }}</span></button>
-        <button role="menuitem" @click="action('newFolder')"><span><Icon name="folder-plus" />{{ t('ui.dialogNewFolder') }}</span> <kbd>{{ shortcut('tree.newFolder') }}</kbd></button>
+        <button role="menuitem" @click="action('newFolder')"><span><Icon name="folder-plus" />{{ t('ui.dialogNewFolder') }}</span> <Kbd cmd="tree.newFolder" /></button>
         <button v-if="node.kind === 'folder'" role="menuitem" @click="action('toPage')"><span><Icon name="file-text" />{{ t('ui.treeToPage') }}</span></button>
         <hr />
       </template>
       <template v-if="!node.special">
         <button v-if="canHaveChildren" role="menuitem" @click="printNode"><span><Icon name="printer" />{{ t('ui.treeAsPdf') }}</span></button>
-        <button role="menuitem" @click="action('rename')"><span><Icon name="rename" />{{ t('common.rename') }}</span> <kbd>{{ shortcut('tree.rename') }}</kbd></button>
-        <button role="menuitem" class="danger" @click="action('delete')"><span><Icon name="trash" />{{ t('common.delete') }}</span> <kbd>{{ shortcut('tree.delete') }}</kbd></button>
+        <button role="menuitem" @click="action('rename')"><span><Icon name="rename" />{{ t('common.rename') }}</span> <Kbd cmd="tree.rename" /></button>
+        <button role="menuitem" class="danger" @click="action('delete')"><span><Icon name="trash" />{{ t('common.delete') }}</span> <Kbd cmd="tree.delete" /></button>
       </template>
     </div>
+    </Teleport>
     <Transition name="els">
       <div v-if="showElements" class="els" role="group">
         <div class="els-inner" :style="{ marginLeft: `${22 + depth * 16}px` }">
@@ -301,15 +315,13 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
 .els-enter-from, .els-leave-to { grid-template-rows: 0fr; opacity: 0; }
 .els-enter-from .els-inner, .els-leave-to .els-inner { transform: translateY(-6px); }
 @media (prefers-reduced-motion: reduce) { .els-enter-active, .els-leave-active, .els-enter-active .els-inner, .els-leave-active .els-inner { transition: none; } }
-.menu { display: flex; flex-direction: column; background: var(--ui-raised); border-radius: var(--ui-r-l); padding: 4px; margin: 2px 2px 6px;
-  box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-med); position: relative; z-index: 5; }
+.menu { display: flex; flex-direction: column; background: var(--ui-raised); border-radius: var(--ui-r-l); padding: 4px;
+  box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-med); position: fixed; z-index: 950; }
 .menu button { border: 0; background: none; text-align: left; padding: 6px 8px; border-radius: var(--ui-r-s); cursor: pointer; font-size: 13px;
   display: flex; justify-content: space-between; gap: 16px; align-items: center; white-space: nowrap; }
 .menu button > span { display: inline-flex; align-items: center; gap: 8px; }
 .menu button .sd-icon { color: var(--ui-muted); }
 .menu button:focus-visible { background: var(--ui-active); outline: none; }
-.menu kbd:empty { display: none; }
-.menu kbd { font-size: 10.5px; background: none; color: var(--ui-faint); }
 .menu button:hover { background: var(--ui-hover); }
 .menu .danger, .menu .danger .sd-icon { color: var(--ui-danger); }
 .menu hr { border: 0; border-top: 1px solid var(--ui-border); margin: 4px 0; width: 100%; }
