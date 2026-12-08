@@ -1,5 +1,5 @@
 {
-  "revision": 2,
+  "revision": 3,
   "types": {
     "bars": {
       "since": 1,
@@ -302,6 +302,20 @@
         "7": {
           "en": "1b5b2a48b61257",
           "de": "0efa1536517662"
+        }
+      }
+    },
+    "file-tree": {
+      "since": 3,
+      "version": 1,
+      "files": {
+        "en": "architecture/file-tree.plugin.yaml",
+        "de": "architektur/file-tree.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "00740c95841755",
+          "de": "0d812369ef2956"
         }
       }
     },
@@ -648,6 +662,20 @@
         "1": {
           "en": "106c51f1591324",
           "de": "02e1136e15e589"
+        }
+      }
+    },
+    "tree": {
+      "since": 3,
+      "version": 1,
+      "files": {
+        "en": "planning/tree.plugin.yaml",
+        "de": "planung/tree.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "12ab4a9d20f29e",
+          "de": "04275130243861"
         }
       }
     }

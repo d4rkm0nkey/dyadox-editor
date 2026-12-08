@@ -35,6 +35,8 @@ A visual is a tag like `<flow>` or `<kpi>` right in the middle of the page. Betw
 | Impact map | `<impact-map>` | goal → actor → impact → deliverable | [Diagrams](Visuals/Diagrams.md) |
 | Mindmap | `<mindmap>` | a topic in the center, thoughts around it | [Diagrams](Visuals/Diagrams.md) |
 | Org chart | `<org-chart>` | who reports to whom, open positions | [Diagrams](Visuals/Diagrams.md) |
+| Tree | `<tree>` | an outline from indented text | [Diagrams](Visuals/Diagrams.md) |
+| File tree | `<file-tree>` | folders and files of a project | [Diagrams](Visuals/Diagrams.md) |
 | User story map | `<story-map>` | stories by step and release | [Planning and rules](Visuals/Planning.md) |
 | Customer journey | `<journey>` | phases, pain points, mood curve | [Planning and rules](Visuals/Planning.md) |
 | 2×2 matrix | `<matrix>` | value and effort, four quadrants | [Planning and rules](Visuals/Planning.md) |

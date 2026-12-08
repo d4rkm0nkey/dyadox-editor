@@ -326,7 +326,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     return g?.id ?? '';
   };
   // Tree and mind map: laid out along the solid connections (tree.ts); in a mind map depth and main branch set the look
-  const treeMode = style.layout === 'radial' ? 'both' : style.layout === 'tree' ? (style.direction === 'RIGHT' ? 'right' : 'down') : undefined;
+  const treeMode = style.layout === 'radial' ? 'both' : style.layout === 'list' ? 'list' : style.layout === 'tree' ? (style.direction === 'RIGHT' ? 'right' : 'down') : undefined;
   const tree = treeMode && buildTree([...model.nodes.keys()], model.edges.filter((e) => !style.edge(e.arrow).dashed));
   const mind = treeMode === 'both' ? tree : undefined;
   /** Does element `id` lie in `group`, directly or in a group inside it? */
@@ -378,6 +378,8 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const depth = mind?.depth.get(n.id), branch = mind?.branch.get(n.id);
     if (depth !== undefined) el.dataset.depth = String(Math.min(depth, 2));
     if (branch !== undefined) el.style.setProperty('--sd-branch', BRANCH(branch));
+    // an element with children (folder in a file tree) can look different
+    if (tree && tree.children.has(n.id)) el.classList.add('sd-parent');
     const shape = style.shape?.(n);
     if (shape && NODE_SHAPES[shape]) {
       el.dataset.shape = shape;

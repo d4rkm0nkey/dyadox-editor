@@ -29,8 +29,8 @@ import { getLocale, t, translate, type MessageKey } from '../../core/i18n';
 import { docLang, parseNumber } from '../../core/i18n/docLang';
 import { canonicalKeyword, keywordLang, keywordForms, spellKeyword, type KeywordGroupName } from '../../core/i18n/keywords';
 
-export type GraphLayout = 'layered' | 'tree' | 'radial';
-export const GRAPH_LAYOUTS: GraphLayout[] = ['layered', 'tree', 'radial'];
+export type GraphLayout = 'layered' | 'tree' | 'radial' | 'list';
+export const GRAPH_LAYOUTS: GraphLayout[] = ['layered', 'tree', 'radial', 'list'];
 /** Fixed looks of a graph (attribute `look`, keywords in i18n/keywords.ts): no styling per element. */
 export type GraphLook = 'clear' | 'mono' | 'sketch';
 export const GRAPH_LOOKS: GraphLook[] = ['clear', 'mono', 'sketch'];
@@ -72,7 +72,9 @@ export interface GraphSpec {
   description?: string;
   useWhen?: string;
   direction?: 'tb' | 'lr';
-  layout?: GraphLayout;                  // layered (default), tree, radial
+  layout?: GraphLayout;                  // layered (default), tree, radial, list (indented like a file tree)
+  /** Indentation makes the tree: an indented element hangs below the element above it (outline, file tree). */
+  outline?: boolean;
   lanes?: boolean;                       // top-level groups as swimlanes (bands)
   /** Steps: a number at the start of a connection label is drawn as a circle (Domain Storytelling).
    *  `continue`: kinds from which a new connection keeps the sentence going instead of getting a new number. */
@@ -381,6 +383,7 @@ export function graphDialect(spec: GraphSpec): Dialect {
   return {
     arrows: Object.keys(spec.arrows ?? { '->': {} }),
     members: !!spec.members,
+    outline: !!spec.outline,
     tagAliases,
     spellTag: (kind) => kindTag(spec, kind, docLang()),
   };

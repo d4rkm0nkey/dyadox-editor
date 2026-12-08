@@ -98,7 +98,7 @@ function stripInlineNodeTags(raw: string, d: Dialect, id: string): string {
   const m = parseGraph(raw, d);
   let out = raw;
   for (const e of [...m.edges].reverse()) {
-    if (e.from !== id && e.to !== id) continue;
+    if ((e.from !== id && e.to !== id) || e.implied) continue;
     out = replaceLine(out, e.line, edgeText(indentOfLine(m, e.line), e.from === id ? id : e.fromText, withEnds(e, e.arrow), e.to === id ? id : e.toText, e.label, e.tags));
   }
   return out;
@@ -193,7 +193,8 @@ export function renameNode(raw: string, d: Dialect, oldId: string, newId: string
   // change lines from the back, so that line numbers stay valid
   const changes: { line: number; text: string }[] = [];
   for (const e of m.edges) {
-    if (e.from !== oldId && e.to !== oldId) continue;
+    // an edge written by indentation is the child's own line, renamed below
+    if ((e.from !== oldId && e.to !== oldId) || e.implied) continue;
     changes.push({ line: e.line, text: edgeText(indentOfLine(m, e.line), rename(e.fromText), withEnds(e, e.arrow), rename(e.toText), e.label, e.tags) });
   }
   const n = m.nodes.get(oldId);
@@ -249,7 +250,7 @@ export function addEdge(raw: string, d: Dialect, from: string, to: string, arrow
 export function setEdge(raw: string, d: Dialect, line: number, change: { label?: string; arrow?: string; tags?: string[]; from?: string; to?: string }): string {
   const m = parseGraph(raw, d);
   const e = m.edges.find((x) => x.line === line);
-  if (!e) return raw;
+  if (!e || e.implied) return raw;
   return replaceLine(raw, line, edgeText(indentOfLine(m, line), change.from ?? e.fromText, withEnds(e, change.arrow ?? e.arrow), change.to ?? e.toText, change.label ?? e.label, change.tags ?? e.tags));
 }
 

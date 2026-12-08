@@ -230,7 +230,8 @@ Unbekannte Felder werden bei Graph-Typen und Bausteinen übergangen. Bei `extend
 **Graph-Typ** (ohne `kind`, ohne `extends`):
 
 - `direction`: `tb` oder `lr`
-- `layout`: `layered`, `tree` oder `radial`
+- `layout`: `layered`, `tree`, `radial` oder `list` (eingerückte Liste mit Linien wie ein Dateibaum)
+- `outline`: `true` macht die Einrückung zum Baum: Jede Zeile ist ein Element und hängt unter der nächsten weniger eingerückten Zeile darüber (bei `tree` und `file-tree`). Gruppen gibt es dann nicht. Ein Element mit Kindern hat die Klasse `sd-parent` (Ordner im Dateibaum).
 - `lanes`: Gruppen als Bahnen
 - `transitions`: `true` liest Beschriftungen der Verbindungen als Übergang `Ereignis [Bedingung] / Aktion` und setzt die Teile unterschiedlich: Ereignis in mittlerer Stärke, Bedingung gedämpft in Monospace, Aktion kursiv (bei `states`)
 - `members`: `true` oder `uml`. Bei `true` ist jede eingerückte Zeile eine Spalte `name: typ PK FK`: Name und Typ stehen in zwei Spalten, `PK` und `FK` am Ende als Marken. Eine Verbindung setzt an der Zeile des Fremdschlüssels an, der nach der anderen Tabelle heißt (`kunde_id` → `Kunde`), und dort am Primärschlüssel.

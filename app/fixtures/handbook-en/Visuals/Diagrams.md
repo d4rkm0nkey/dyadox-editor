@@ -302,6 +302,44 @@ The center is the first element without an incoming connection, `A -- B` attache
 
 Kinds: `[center]`, `[branch]`, `[open]`. `..` loosely connects two thoughts across.
 
+## Tree
+
+An outline without arrows: every line is an element, an indented line hangs below the line above. The tree grows from left to right, with `direction="tb"` from top to bottom.
+
+<tree>
+  Handbook
+    Getting started
+      Installation
+      First page
+    Writing
+      Pages
+      Diagrams
+    Sharing
+      Export
+      Review
+</tree>
+
+A name that comes twice is the same element. Then give each occurrence a key, see [Same name, two elements](#same-name-two-elements).
+
+## File tree
+
+Folders and files as in the terminal, but with lines and symbols instead of dashes in a code block. A line with indented lines below is a folder, an empty folder gets `[folder]`. A note follows a colon.
+
+<file-tree>
+  storefront/
+    src/
+      api/
+        orders.ts
+        returns.ts
+      main.ts
+    docs/: the documentation
+      README.md
+    tests/ [folder]
+    package.json
+</file-tree>
+
+The arrangement is called `layout="list"` and suits other trees too, e.g. `<org-chart layout="list">`.
+
 ## Org chart
 
 The top is the first element without an incoming connection. `A -- B` means: B reports to A. `Name: Text` writes the person below the position.
@@ -400,7 +438,7 @@ You add more roles such as QA or UX in `components/organization/org-chart.plugin
 
 ## Arrangement
 
-Every diagram with boxes and arrows knows the attribute `layout`: `layered` (layers, the default), `tree` (compact tree) and `radial` (branches right and left of the center, as in the mindmap). For example `<flow layout="tree">`. A diagram type sets its default with `layout:` in its description.
+Every diagram with boxes and arrows knows the attribute `layout`: `layered` (layers, the default), `tree` (compact tree), `radial` (branches right and left of the center, as in the mindmap) and `list` (indented list, as in the file tree). For example `<flow layout="tree">`. A diagram type sets its default with `layout:` in its description.
 
 ## Legend
 

@@ -48,6 +48,8 @@ export interface GEdge {
   toText: string;
   /** Texts at the start and end (multiplicities), in quotes beside the arrow: A "1" -- "*" B */
   ends?: [string, string];
+  /** Written by indentation (Dialect.outline), not as a line of its own: `line` is the child's line. */
+  implied?: boolean;
 }
 
 export interface GGroup {
@@ -75,6 +77,7 @@ export interface GraphModel {
 export interface Dialect {
   arrows: string[];           // longest first is sorted automatically
   members?: boolean;          // classes: indented +/-/~ lines are members
+  outline?: boolean;          // an indented element hangs below the element above it (GEdge.implied), no groups
   /** Kinds of the type: every written form in lower case (key and aliases) → canonical kind. */
   tagAliases?: Record<string, string>;
   /** Form to write for a canonical kind the diagram does not use yet (e.g. in the document language). */
@@ -157,6 +160,8 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
 
   // stack of open blocks (group or class with members), by indentation
   const stack: { indent: number; kind: 'group' | 'class'; id: string }[] = [];
+  // outline: the elements above the current line, by indentation
+  const outline: { indent: number; id: string }[] = [];
 
   const indentOf = (l: string) => /^\s*/.exec(l)![0].replace(/\t/g, '  ').length;
   const nextIndented = (i: number, ind: number) => {
@@ -220,7 +225,7 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
       defined.set(h.text, i);
     } else ({ text: h.text, link } = splitLink(h.text));
     if (!h.text) { errors.push({ line: i, message: tr('graph.modelNameMissing') }); continue; }
-    const child = ci >= 0 && !desc ? nextIndented(i, ind) : -1;
+    const child = ci >= 0 && !desc && !dialect.outline ? nextIndented(i, ind) : -1;
     if (child >= 0) {
       const childLine = lines[child].trim();
       if (dialect.members && !edgeRe.test(childLine)) {
@@ -251,6 +256,12 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
     if (link) n.link = link;
     n.tags = [...new Set([...n.tags, ...canon(h.tags, n)])];
     n.desc = desc;
+    if (dialect.outline) {
+      while (outline.length && outline[outline.length - 1].indent >= ind) outline.pop();
+      const up = outline[outline.length - 1]?.id;
+      if (up) edges.push({ from: up, to: h.text, arrow: dialect.arrows[0], label: '', tags: [], line: i, fromText: up, toText: h.text, implied: true });
+      outline.push({ indent: ind, id: h.text });
+    }
   }
 
   // report references without a definition

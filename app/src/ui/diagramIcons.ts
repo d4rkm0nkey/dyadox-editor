@@ -37,6 +37,10 @@ export const DIAGRAM_ICONS: Record<string, string> = {
   mindmap: '<rect x="8" y="10" width="8" height="4" rx="2"/><path d="M8 12C6 12 6 6 3 6M8 12c-2 0-2 6-5 6M16 12c2 0 2-6 5-6M16 12c2 0 2 6 5 6"/>',
   // Head at the top, two units below
   'org-chart': '<rect x="8" y="3" width="8" height="5" rx="1"/><path d="M12 8v4M6 12h12M6 12v4M18 12v4"/><rect x="2" y="16" width="8" height="5" rx="1"/><rect x="14" y="16" width="8" height="5" rx="1"/>',
+  // Root at the left, branches to the right
+  tree: '<rect x="2" y="10" width="6" height="4" rx="1"/><path d="M8 12h3M11 6v12M11 6h3M11 18h3"/><rect x="14" y="4" width="8" height="4" rx="1"/><rect x="14" y="16" width="8" height="4" rx="1"/><rect x="14" y="10" width="8" height="4" rx="1"/><path d="M11 12h3"/>',
+  // Folder with indented entries hanging off a line
+  'file-tree': '<path d="M3 3h5l1.5 2H13v4H3z"/><path d="M6 9v11M6 14h4M6 20h4"/><rect x="11" y="12" width="9" height="4" rx="1"/><rect x="11" y="18" width="9" height="4" rx="1"/>',
   // Backbone at the top, stories below
   'story-map': '<rect x="2" y="3" width="5" height="4" rx="1"/><rect x="9.5" y="3" width="5" height="4" rx="1"/><rect x="17" y="3" width="5" height="4" rx="1"/><rect x="2" y="10" width="5" height="4" rx="1"/><rect x="2" y="17" width="5" height="4" rx="1"/><rect x="9.5" y="10" width="5" height="4" rx="1"/><rect x="17" y="10" width="5" height="4" rx="1"/><rect x="17" y="17" width="5" height="4" rx="1"/>',
   // Mood curve across phases
