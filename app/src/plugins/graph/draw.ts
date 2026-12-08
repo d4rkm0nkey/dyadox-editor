@@ -4,7 +4,7 @@ import type { ELK as ElkApi, ElkNode as ElkGraph, ElkExtendedEdge } from 'elkjs'
 import type { GraphModel, GNode, GEdge } from './model';
 import { nodePart } from './model';
 import type { Positions } from '../../core/store';
-import { orthoRoute, segmentHits, placeLabels, labelSize, selfLoop, loopArea, isBackEdge, separateRoutes, layerRoutes, LABEL_FONT, type Crossing, type Measure } from './route';
+import { orthoRoute, segmentHits, placeLabels, labelSize, selfLoop, loopArea, isBackEdge, separateRoutes, layerRoutes, LABEL_FONT, FONT, type Crossing, type Measure } from './route';
 import { layoutLanes, laneAt } from './lanes';
 import { splitStep, stepLead, STEP_CSS } from './steps';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
@@ -341,7 +341,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
 
   // measure sizes (wait for images in parts and for the font of the labels: measured on a canvas, which does not load it)
   const labelText = (e: GEdge) => [e.label, ...e.tags.map((t) => `[${t}]`)].filter(Boolean).join(' ');
-  const family = getComputedStyle(wrap).fontFamily, textFont = `${LABEL_FONT}px ${family}`, stepFont = `600 ${textFont}`;
+  const family = getComputedStyle(wrap).fontFamily, textFont = `${FONT.label.weight} ${LABEL_FONT}px ${family}`, stepFont = `600 ${LABEL_FONT}px ${family}`;
   await Promise.all([...Array.from(nodeLayer.querySelectorAll('img')).map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; }))),
     ...[textFont, stepFont].map((f) => document.fonts?.load(f, model.edges.map(labelText).join('')).catch(() => null))]);
   const measure = measureIn(textFont), measureStep = measureIn(stepFont);
@@ -1101,15 +1101,15 @@ ${fitToColumn('.sd-graph')}
 .sd-add:hover { opacity: 1; color: var(--doc-primary); border-color: var(--doc-primary); }
 .sd-node { position: absolute; box-sizing: border-box; border-radius: var(--doc-node-radius);
   border: var(--doc-node-line-width) solid var(--doc-border); background: var(--doc-bg); padding: 9px 14px;
-  font-size: 13px; line-height: 1.35; text-align: center; overflow: hidden; z-index: 2;
+  font-size: ${FONT.title.size}px; line-height: 1.35; text-align: center; overflow: hidden; z-index: 2;
   display: flex; flex-direction: column; justify-content: center; }
 .sd-graph .sd-node[data-shape] { background: none; border: 0; border-radius: 0; box-shadow: none; }
 .sd-shape { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; }
 .sd-shape path { fill: var(--n-fill, var(--doc-bg)); stroke: var(--n-line, var(--doc-border)); stroke-width: var(--doc-node-line-width); }
 .sd-graph:not(.sd-graph-edit) .sd-node { position: absolute; }
-.sd-node .sd-title { font-weight: 600; letter-spacing: -.005em; }
-.sd-node .sd-kind { font-size: 10.5px; font-weight: 600; color: color-mix(in srgb, var(--n-accent, var(--doc-muted)) 70%, var(--doc-text)); letter-spacing: .01em; }
-.sd-node .sd-desc { font-size: 12px; color: color-mix(in srgb, currentColor 72%, transparent); margin-top: 2px; }
+.sd-node .sd-title { font-weight: ${FONT.title.weight}; letter-spacing: -.005em; }
+.sd-node .sd-kind { font-size: ${FONT.kind.size}px; font-weight: ${FONT.kind.weight}; color: color-mix(in srgb, var(--n-accent, var(--doc-muted)) 70%, var(--doc-text)); letter-spacing: .03em; }
+.sd-node .sd-desc { font-size: ${FONT.desc.size}px; color: color-mix(in srgb, currentColor 72%, transparent); margin-top: 2px; }
 .sd-node-part { margin-top: 4px; text-align: left; }
 .sd-node-part > :first-child { margin-top: 0; } .sd-node-part > :last-child { margin-bottom: 0; }
 .sd-group { position: absolute; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--doc-primary) 14%, var(--doc-border));
@@ -1124,7 +1124,7 @@ ${fitToColumn('.sd-graph')}
 .sd-mk-head { fill: var(--doc-muted); }
 .sd-mk-line { fill: none; stroke: var(--doc-muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sd-edge-label-wrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.sd-edge-label { background: var(--doc-bg); color: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-text)); font: ${LABEL_FONT}px/1.3 var(--doc-font);
+.sd-edge-label { background: var(--doc-bg); color: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-text)); font: ${FONT.label.weight} ${LABEL_FONT}px/1.3 var(--doc-font);
   padding: 2px 4px; border-radius: 5px; text-align: center; white-space: pre; }
 .sd-edge-label-step { display: inline-flex; align-items: center; gap: 5px; color: var(--doc-text); }
 ${STEP_CSS}

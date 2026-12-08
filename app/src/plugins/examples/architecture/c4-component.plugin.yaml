@@ -39,7 +39,7 @@ tags:
     kind: Topic
     color: surface
     shape: pill
-    style: "border-style: dashed; font-size: 12px"
+    style: "border-style: dashed"
   container:
     label: { en: Other container, de: Anderer Container }
     kind: Container
@@ -58,8 +58,7 @@ arrows:
   "-->": { label: { en: asynchronous, de: asynchron }, dashed: true }
 
 css: |
-  .sd-desc { font-size: 11.5px; }
-  .t-topic .sd-title { font-family: var(--doc-font-mono); font-weight: 600; font-size: 11.5px; }
+  .t-topic .sd-title { font-family: var(--doc-font-mono); }
 
 template:
   en: |

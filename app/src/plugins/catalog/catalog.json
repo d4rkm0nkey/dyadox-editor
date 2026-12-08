@@ -31,7 +31,7 @@
     },
     "c4-component": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "architecture/c4-component.plugin.yaml",
         "de": "architektur/c4-component.plugin.yaml"
@@ -44,12 +44,16 @@
         "2": {
           "en": "0b031dc09cb696",
           "de": "094f22091806ea"
+        },
+        "3": {
+          "en": "024f314ea95dfb",
+          "de": "1943b6794a5162"
         }
       }
     },
     "c4-container": {
       "since": 1,
-      "version": 5,
+      "version": 6,
       "files": {
         "en": "architecture/c4-container.plugin.yaml",
         "de": "architektur/c4-container.plugin.yaml"
@@ -74,6 +78,10 @@
         "5": {
           "en": "02d04fe6d09dde",
           "de": "087bab2c76d87e"
+        },
+        "6": {
+          "en": "1129d903973e28",
+          "de": "0e89f7d4aa3ceb"
         }
       }
     },
@@ -175,7 +183,7 @@
     },
     "deployment": {
       "since": 1,
-      "version": 4,
+      "version": 5,
       "files": {
         "en": "architecture/deployment.plugin.yaml",
         "de": "architektur/deployment.plugin.yaml"
@@ -196,12 +204,16 @@
         "4": {
           "en": "082ae46ed71182",
           "de": "0a5c0be7b112d8"
+        },
+        "5": {
+          "en": "18d20e16a1d781",
+          "de": "031a9a71832f44"
         }
       }
     },
     "domain-story": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "processes/domain-story.plugin.yaml",
         "de": "prozesse/domain-story.plugin.yaml"
@@ -214,6 +226,10 @@
         "2": {
           "en": "1ed4a5be204ba9",
           "de": "03fbb8842a3b2a"
+        },
+        "3": {
+          "en": "17202ef9dfc4b6",
+          "de": "0ce1342a5b6089"
         }
       }
     },
@@ -233,7 +249,7 @@
     },
     "eventstorming": {
       "since": 1,
-      "version": 6,
+      "version": 7,
       "files": {
         "en": "processes/eventstorming.plugin.yaml",
         "de": "prozesse/eventstorming.plugin.yaml"
@@ -262,6 +278,10 @@
         "6": {
           "en": "04ca9ef024cff2",
           "de": "15633cb899aa70"
+        },
+        "7": {
+          "en": "1b5b2a48b61257",
+          "de": "0efa1536517662"
         }
       }
     },
@@ -369,7 +389,7 @@
     },
     "messaging": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "architecture/messaging.plugin.yaml",
         "de": "architektur/messaging.plugin.yaml"
@@ -382,6 +402,10 @@
         "2": {
           "en": "18031af7e48dad",
           "de": "01901df019fc87"
+        },
+        "3": {
+          "en": "11a4fdeddc2ec5",
+          "de": "1a30cc4f776500"
         }
       }
     },

@@ -51,9 +51,6 @@ arrows:
   "->":  { label: Verbindung }
   "-->": { label: asynchron / Replikation, dashed: true }
 
-css: |
-  .sd-desc { font-size: 11.5px; font-family: var(--doc-font-mono); }
-
 template: |
   Kundin [person]
   Produktion:

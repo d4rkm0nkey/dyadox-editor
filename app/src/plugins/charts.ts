@@ -9,7 +9,7 @@ import { registerPlugin, type PluginDef } from '../core/registry';
 import { t, translate, type MessageKey, type Params } from '../core/i18n';
 import { docLang, formatNumber } from '../core/i18n/docLang';
 import { canonicalKeyword, spellKeyword, allKeywordForms, type KeywordGroupName } from '../core/i18n/keywords';
-import { labelSize, LABEL_FONT } from './graph/route';
+import { labelSize, LABEL_FONT, FONT } from './graph/route';
 import { stepLead, STEP_CSS } from './graph/steps';
 import { fitToColumn, ARROW_MARKERS } from './graph/draw';
 import { symbolSvg } from '../ui/diagramIcons';
@@ -165,8 +165,8 @@ const SEQ_CSS = `
 ${fitToColumn('.seq')}
 svg { display: block; }
 .p-box { fill: var(--doc-system-fill); stroke: color-mix(in srgb, var(--doc-system-fill) 70%, #000); stroke-width: var(--doc-node-line-width); }
-.p-name { fill: var(--doc-system-ink); font-size: 13px; font-weight: 650; }
-.p-desc { fill: var(--doc-system-ink); font-size: 11px; }
+.p-name { fill: var(--doc-system-ink); font-size: ${FONT.title.size}px; font-weight: ${FONT.title.weight}; }
+.p-desc { fill: var(--doc-system-ink); font-size: ${FONT.desc.size}px; }
 .t-person .p-box { fill: var(--doc-person-fill); stroke: color-mix(in srgb, var(--doc-person-fill) 70%, #000); }
 .t-person .p-name, .t-person .p-desc { fill: var(--doc-person-ink); }
 .t-external .p-box { fill: var(--doc-external-fill); stroke: color-mix(in srgb, var(--doc-external-fill) 70%, #000); }
@@ -179,7 +179,7 @@ svg { display: block; }
 .m-line { stroke: var(--doc-text); stroke-width: var(--doc-line-width); fill: none; }
 .m-async .m-line { stroke-dasharray: 6 4; stroke: var(--doc-muted); }
 foreignObject { overflow: visible; }
-.m-label { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px; font: ${LABEL_FONT}px/1.3 var(--doc-font); white-space: pre; }
+.m-label { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px; font: ${FONT.label.weight} ${LABEL_FONT}px/1.3 var(--doc-font); white-space: pre; }
 .m-async .m-label { color: var(--doc-muted); }
 ${STEP_CSS}
 .m-hit { stroke: transparent; stroke-width: 14; fill: none; }
@@ -211,13 +211,13 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
   // message labels as in graph edges: measured in the font of the page, wrapped evenly, step mark before the text
   const family = getComputedStyle(wrap).fontFamily, labelFont = `${LABEL_FONT}px ${family}`;
   const texts = steps.map((s) => (s.kind === 'msg' ? s.label : '')).join('');
-  await Promise.all([labelFont, `600 ${labelFont}`].map((f) => document.fonts?.load(f, texts + '0123456789').catch(() => null)));
+  await Promise.all([`${FONT.label.weight} ${labelFont}`, `600 ${labelFont}`].map((f) => document.fonts?.load(f, texts + '0123456789').catch(() => null)));
   const labels = new Map(steps.flatMap((s) => (s.kind === 'msg'
-    ? [[s, labelSize(s.label, (x) => textWidth(x, LABEL_FONT, 400, family), numbered ? stepLead(String(s.n), s.label, (x) => textWidth(x, 11.5, 600, family)) : 0)] as const]
+    ? [[s, labelSize(s.label, (x) => textWidth(x, LABEL_FONT, FONT.label.weight, family), numbered ? stepLead(String(s.n), s.label, (x) => textWidth(x, 11.5, 600, family)) : 0)] as const]
     : [])));
 
   // widths: header per participant, gaps by the widest labels, then evened out
-  const boxW = ps.map((p) => Math.max(110, Math.min(220, Math.max(textWidth(p.name, 13, 650), textWidth(p.desc, 11)) + 28)));
+  const boxW = ps.map((p) => Math.max(110, Math.min(220, Math.max(textWidth(p.name, FONT.title.size, FONT.title.weight), textWidth(p.desc, FONT.desc.size)) + 28)));
   const gap = ps.map((_, i) => (i < ps.length - 1 ? boxW[i] / 2 + boxW[i + 1] / 2 + 28 : 0));
   let rightExtra = 0;
   for (const [s, lab] of labels) {

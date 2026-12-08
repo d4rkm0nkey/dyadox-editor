@@ -33,7 +33,7 @@ tags:
     kind: Topic
     color: surface
     shape: pill
-    style: "border-style: dashed; font-size: 12px"
+    style: "border-style: dashed"
   job:
     label: Job
     kind: Job
@@ -56,8 +56,7 @@ arrows:
     dashed: true
 
 css: |
-  .sd-desc { font-size: 11.5px; }
-  .t-topic .sd-title { font-family: var(--doc-font-mono); font-weight: 600; font-size: 11.5px; }
+  .t-topic .sd-title { font-family: var(--doc-font-mono); }
 
 template: |
   Kundin [person]

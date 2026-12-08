@@ -52,7 +52,7 @@ arrows:
     dashed: true
 
 css: |
-  .t-topic .sd-title, .t-dlq .sd-title { font-family: var(--doc-font-mono); font-weight: 600; font-size: 12px; }
+  .t-topic .sd-title, .t-dlq .sd-title { font-family: var(--doc-font-mono); }
 
 template:
   en: |

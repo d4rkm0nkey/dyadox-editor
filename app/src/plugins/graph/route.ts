@@ -231,8 +231,18 @@ export function bends(pts: P[]): number {
   return Math.max(0, pts.length - 2);
 }
 
+/**
+ * Type scale of all diagrams (graphs and the sequence diagram): size in px and weight of an element's title, its kind
+ * line, its description and of edge labels. Labels are measured with it, so measured and drawn sizes stay the same.
+ */
+export const FONT = {
+  title: { size: 13, weight: 600 },
+  kind: { size: 10.5, weight: 600 },
+  desc: { size: 12, weight: 400 },
+  label: { size: 11.5, weight: 500 },
+} as const;
 /** Font size of edge labels in px (line height 1.3, padding 2px 4px: see .sd-edge-label). */
-export const LABEL_FONT = 11.5;
+export const LABEL_FONT = FONT.label.size;
 /** Widest edge label in px, padding included. */
 export const LABEL_MAX = 220;
 /** Width of a text in px. */
