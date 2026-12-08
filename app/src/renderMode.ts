@@ -131,7 +131,7 @@ function paintUnder(el: Element, x: number, y: number): number[][] {
     const s = getComputedStyle(e), op = opacityOf(e);
     if (e instanceof SVGGeometryElement) { if (add([rgba(s.fill)], op * Number(s.fillOpacity))) break; continue; }
     const grads = cssList(s.backgroundImage).filter((g, i) => g.includes('gradient') && layerCovers(e, s, i, x, y));
-    if (grads.length && add(grads.flatMap((g) => (g.match(/rgba?\([^)]*\)|color\(srgb[^)]*\)/g) ?? []).map(rgba)), op)) break;
+    if (grads.length && add(grads.flatMap((g) => (g.match(/rgba?\([^)]*\)|color\(srgb[^)]*\)|okl(?:ab|ch)\([^)]*\)/g) ?? []).map(rgba)), op)) break;
     if (add([rgba(s.backgroundColor)], op)) break;
   }
   let bgs: number[][] = [rgba(getComputedStyle(document.body).backgroundColor) ?? [255, 255, 255]];

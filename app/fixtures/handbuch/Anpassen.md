@@ -21,6 +21,8 @@ Dieses Handbuch hat ein eigenes `theme.css`. Darin stehen nur die Werte, die vom
 }
 ```
 
+Die Grautöne rechnet Dyadox aus drei Eingaben: `--doc-hue` (Grundton als OKLCH-Farbton, Standard 270), `--doc-primary` (Akzent) und `--doc-contrast` (0 normal, 1 hoch; bei der Systemeinstellung „mehr Kontrast“ automatisch 1). Flächen, Linien und `--doc-muted` sind Mischungen aus `--doc-bg` und `--doc-text`, Personen haben die Farbe von `--doc-primary`. Setzt du einen dieser Werte selbst, gilt dein Wert.
+
 Wichtige Variablen: `--doc-primary`, `--doc-system`, `--doc-person`, `--doc-external`, `--doc-success`, `--doc-warning`, `--doc-danger`, `--doc-bg`, `--doc-surface`, `--doc-text`, `--doc-muted`, `--doc-border`, `--doc-font`, `--doc-font-mono`, `--doc-radius`, `--doc-node-radius`, `--doc-series-1` … `--doc-series-4`.
 
 Für gefüllte Flächen mit Schrift darauf (Teilnehmer im Sequenzdiagramm, Kopfzeilen der Story-Map, Endknoten) gibt es je Rolle ein Paar: `--doc-<rolle>-fill` ist die Fläche, `--doc-<rolle>-ink` die Schrift darauf. Rollen: `primary`, `person`, `system`, `external`, `success`, `warning`, `danger`, `dark`. Ohne eigene Werte ist die Fläche die Farbe der Rolle (`--doc-person-fill` = `--doc-person`) und die Schrift `--doc-on-primary`: weiß im hellen, fast schwarz im dunklen Design, wo die Farben hell sind. Bleibt eine Farbe im dunklen Design dunkel, setz dort die Schrift selbst, z. B. `--doc-system-ink: #fff;`. Jedes Paar braucht mindestens 4,5 : 1, hell und dunkel; `dyadox render` meldet ein zu schwaches Paar mit den Namen der Variablen und dem Farbschema. Eigenes HTML nutzt die Paare genauso: `background: var(--doc-primary-fill); color: var(--doc-primary-ink);`.

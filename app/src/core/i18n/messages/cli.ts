@@ -235,9 +235,11 @@ Start page of the docs. Every page \`X.md\` may have a folder \`X/\` of the same
   initTheme: `/* Company look of these docs. Overrides the defaults of Dyadox.
    All diagrams only use these variables, so a change takes effect everywhere. */
 :root {
+  /* --doc-hue: 270;              tint of the grays (OKLCH hue); the grays are computed from it */
   /* --doc-primary: #3346d3;      main color: links, highlights, own system */
+  /* --doc-contrast: 0;           1 = high contrast */
   /* --doc-system: #0e7c86;       systems in architecture diagrams */
-  /* --doc-person: #3346d3;       people */
+  /* --doc-person: #3346d3;       people (default: like --doc-primary) */
   /* --doc-font: "Barlow", system-ui, sans-serif; */
   /* --doc-radius: 12px; */
 }
@@ -728,9 +730,11 @@ Startseite der Doku. Jede Seite \`X.md\` darf einen gleichnamigen Ordner \`X/\` 
   initTheme: `/* Firmen-Aussehen dieser Doku. Überschreibt die Standardwerte von Dyadox.
    Alle Darstellungen nutzen nur diese Variablen, deshalb wirkt eine Änderung überall. */
 :root {
+  /* --doc-hue: 270;              Grundton der Grautöne (OKLCH-Farbton), die Grautöne werden daraus errechnet */
   /* --doc-primary: #3346d3;      Hauptfarbe: Links, Hervorhebungen, eigenes System */
+  /* --doc-contrast: 0;           1 = hoher Kontrast */
   /* --doc-system: #0e7c86;       Systeme in Architekturdiagrammen */
-  /* --doc-person: #3346d3;       Personen */
+  /* --doc-person: #3346d3;       Personen (Standard: wie --doc-primary) */
   /* --doc-font: "Barlow", system-ui, sans-serif; */
   /* --doc-radius: 12px; */
 }

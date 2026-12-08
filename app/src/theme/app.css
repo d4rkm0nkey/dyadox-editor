@@ -8,21 +8,21 @@
   --ui-font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --ui-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  --ui-bg: #ffffff;
-  --ui-side: #f7f7f8;
-  --ui-raised: #ffffff;
-  --ui-editor-bg: #ffffff;
-  --ui-text: #16181d;
-  --ui-muted: #63687a;
-  --ui-faint: #696c74;
-  --ui-border: #ececef;
-  --ui-border-strong: #dcdde2;
-  --ui-hover: #f0f0f3;
-  --ui-active: #e9ebfb;
-  --ui-accent: #3346d3;
-  --ui-on-accent: #ffffff;
-  --ui-active-line: rgba(51, 70, 211, .04);
-  --ui-selection: rgba(51, 70, 211, .18);
+  /* Inputs and grays as in theme-default.css: tint (OKLCH hue), accent, contrast (0 normal, 1 high) */
+  --ui-hue: 270; --ui-accent: #3346d3; --ui-contrast: 0;
+  --ui-bg: #ffffff; --ui-raised: var(--ui-bg); --ui-editor-bg: var(--ui-bg); --ui-on-accent: var(--ui-bg);
+  --ui-text: oklch(calc(.21 - .21 * var(--ui-contrast)) .01 var(--ui-hue));
+  --ui-tone: oklch(from var(--ui-text) l calc(c * 5) var(--ui-hue));
+  --ui-side: color-mix(in srgb, var(--ui-tone) 3%, var(--ui-bg));
+  --ui-muted: color-mix(in srgb, var(--ui-tone) 65%, var(--ui-bg));
+  --ui-faint: color-mix(in srgb, var(--ui-tone) 60%, var(--ui-bg));
+  /* Lines, hover and accent tints translucent, so they work on every surface */
+  --ui-border: color-mix(in srgb, var(--ui-text) 8%, transparent);
+  --ui-border-strong: color-mix(in srgb, var(--ui-text) 14%, transparent);
+  --ui-hover: color-mix(in srgb, var(--ui-text) 6%, transparent);
+  --ui-active: color-mix(in srgb, var(--ui-accent) 12%, transparent);
+  --ui-active-line: color-mix(in srgb, var(--ui-accent) 4%, transparent);
+  --ui-selection: color-mix(in srgb, var(--ui-accent) 20%, transparent);
   --ui-warn: #b45309;
   --ui-danger: #c42b1c;
   --ui-success: #0f8a55;
@@ -46,12 +46,10 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --ui-bg: #0e0f12; --ui-side: #131418; --ui-raised: #1a1c21; --ui-editor-bg: #0e0f12;
-    --ui-text: #e8e9ec; --ui-muted: #8d93a0; --ui-faint: #818590;
-    --ui-border: rgba(255, 255, 255, .07); --ui-border-strong: rgba(255, 255, 255, .12);
-    --ui-hover: rgba(255, 255, 255, .05); --ui-active: rgba(139, 152, 255, .14);
-    --ui-accent: #8b98ff; --ui-on-accent: #0e0f12;
-    --ui-active-line: rgba(139, 152, 255, .05); --ui-selection: rgba(139, 152, 255, .25);
+    --ui-bg: oklch(.17 .006 var(--ui-hue));
+    --ui-text: oklch(calc(.93 + .07 * var(--ui-contrast)) .006 var(--ui-hue));
+    --ui-raised: color-mix(in srgb, var(--ui-tone) 6%, var(--ui-bg));
+    --ui-accent: #8b98ff;
     --ui-warn: #f5b453; --ui-danger: #f87171; --ui-success: #34d399; --ui-badge: #3a3110;
     --ui-shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
     --ui-shadow-2: 0 6px 20px -4px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06);
@@ -60,6 +58,7 @@
     --code-tag: #c4a1ff; --code-attr: #f5b453; --code-string: #5eead4; --code-number: #f9a8d4;
   }
 }
+@media (prefers-contrast: more) { :root { --ui-contrast: 1; } }
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; margin: 0; }
 body {
