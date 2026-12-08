@@ -277,7 +277,7 @@ Die Spitze ist das erste Element ohne eingehende Verbindung. `A -- B` heißt: B 
   Team Shop .. Key Account
 </org-chart>
 
-Arten: `[leitung]`, `[stab]`, `[vakant]`, `[extern]`. `..` zeigt eine fachliche Zuordnung quer zur Linie, gestrichelt.
+Arten: `[leitung]`, `[stab]`, `[vakant]`, `[extern]`. Eine Stabsstelle steht neben der Linie unter ihrer Leitung, nicht in der Reihe darunter. Hat eine Stelle mehr als fünf Unterstellte ohne eigene Unterstellte, stehen diese paarweise untereinander. `..` zeigt eine fachliche Zuordnung quer zur Linie, gestrichelt und um die Kästchen herum.
 
 Wie weit das Organigramm hinunterreicht, entscheidet man selbst. Die folgenden drei Wege zeigen jeweils die Mitglieder der Teams.
 

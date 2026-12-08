@@ -28,6 +28,7 @@ tags:
     label: { en: Staff position, de: Stabsstelle }
     kind: { en: Staff, de: Stab }
     color: system
+    rank: side
   vacant:
     aliases: { de: vakant }
     label: { en: open position, de: offene Stelle }

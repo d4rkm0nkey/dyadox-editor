@@ -429,7 +429,7 @@
     },
     "org-chart": {
       "since": 1,
-      "version": 3,
+      "version": 4,
       "files": {
         "en": "organization/org-chart.plugin.yaml",
         "de": "organisation/org-chart.plugin.yaml"
@@ -446,6 +446,10 @@
         "3": {
           "en": "1e8020637d6d09",
           "de": "169f15c192aece"
+        },
+        "4": {
+          "en": "1180cc21e5c852",
+          "de": "0e84ecfe5f8e13"
         }
       }
     },

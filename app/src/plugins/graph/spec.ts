@@ -52,7 +52,7 @@ export interface LookSpec {
   style?: string;          // additional CSS for the element
   html?: string;           // custom structure of the element with {{name}}, {{desc}}, {{kind}}, {{badge}}, {{tags}}
   aliases?: KindAliases;   // other spellings of the kind, e.g. { de: ['extern'] } (see top of file)
-  rank?: 'first' | 'last'; // elements of this kind go into the first or last layer (start and end of a flow)
+  rank?: 'first' | 'last' | 'side'; // elements of this kind go into the first or last layer (start and end of a flow), or beside their parent in a tree (staff position)
 }
 
 export interface ArrowSpec {
@@ -179,7 +179,7 @@ export function readYaml<T>(text: string): { data: T; fail: (msg: string, path: 
 }
 
 const SHAPES = ['box', 'rounded', 'pill', 'circle', 'hexagon', 'cylinder', 'queue', 'person', 'document'];
-const RANKS = ['first', 'last'];
+const RANKS = ['first', 'last', 'side'];
 
 export class SpecError extends Error {
   constructor(message: string, readonly line?: number) { super(message); }

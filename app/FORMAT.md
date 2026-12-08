@@ -220,7 +220,7 @@ Unbekannte Felder werden bei Graph-Typen und Bausteinen übergangen. Bei `extend
 - `lanes`: Gruppen als Bahnen
 - `members`: `true` oder `uml`
 - `node`: Aussehen ohne Tag
-- `tags`: Aussehen je Tag. `aliases` nennt weitere Schreibweisen je Sprache: `external: { aliases: { de: extern } }` macht `[extern]` gleichbedeutend mit `[external]`. Eine einfache Liste `aliases: [extern]` gilt für alle Sprachen. `rank: first` stellt Elemente der Art an den Anfang des Ablaufs, `rank: last` ans Ende (bei `start` und `end` in `flow`, `states` und `swimlane`). Führt ein Pfeil in ein solches erstes Element hinein oder aus einem letzten heraus, gilt die Vorgabe für dieses Element nicht.
+- `tags`: Aussehen je Tag. `aliases` nennt weitere Schreibweisen je Sprache: `external: { aliases: { de: extern } }` macht `[extern]` gleichbedeutend mit `[external]`. Eine einfache Liste `aliases: [extern]` gilt für alle Sprachen. `rank: first` stellt Elemente der Art an den Anfang des Ablaufs, `rank: last` ans Ende (bei `start` und `end` in `flow`, `states` und `swimlane`), `rank: side` im Baum (`layout: tree`) neben die Linie unter ihrem Vorgänger (bei `staff` in `org-chart`). Führt ein Pfeil in ein solches erstes Element hinein oder aus einem letzten heraus, gilt die Vorgabe für dieses Element nicht.
 - `arrows`: Pfeile mit `label`, `dashed`, `start`, `end`
 
 Das Aussehen hat die Felder:

@@ -25,14 +25,14 @@ export interface GraphStyle {
   renderNode(n: GNode, el: HTMLElement, body: HTMLElement | null): void;
   edge(arrow: string): { dashed?: boolean; start?: Marker; end?: Marker };
   direction: 'DOWN' | 'RIGHT';
-  /** Arrangement: layered (layers, default), tree (compact tree), radial (mind map: branches right and left of the root) */
+  /** Arrangement: layered (layers, default), tree (right-angled lines), radial (mind map: branches right and left of the root) */
   layout?: GraphLayout;
   /** Top-level groups as continuous lanes (swimlanes) */
   lanes?: boolean;
   /** A number at the start of a connection label is a step and drawn as a circle (steps.ts) */
   numbered?: boolean;
-  /** `rank` of the element's kind: first or last layer (spec.ts) */
-  rank?(n: GNode): 'first' | 'last' | undefined;
+  /** `rank` of the element's kind: first or last layer, or beside its parent in a tree (spec.ts) */
+  rank?(n: GNode): 'first' | 'last' | 'side' | undefined;
   /** `shape` of the element; one of NODE_SHAPES is drawn as SVG behind the text */
   shape?(n: GNode): string | undefined;
 }
@@ -60,11 +60,6 @@ export { GRAPH_LAYOUTS, type GraphLayout, type Marker };
 
 /** ELK options per arrangement (without the shared ones). */
 export function elkLayoutOptions(layout: GraphLayout | undefined, direction: 'DOWN' | 'RIGHT'): Record<string, string> {
-  if (layout === 'tree') return {
-    'elk.algorithm': 'mrtree',
-    'elk.direction': direction,
-    'elk.spacing.nodeNode': '30',
-  };
   return {
     'elk.algorithm': 'layered',
     'elk.direction': direction,
@@ -178,7 +173,7 @@ export async function elkLayout(api: ElkApi, graph: ElkGraph, wrap: boolean): Pr
 }
 
 /** ELK layer constraint for an element with `rank`, only where it can be met: no arrow into the first, none out of the last. */
-export function layerConstraint(model: GraphModel, id: string, rank: 'first' | 'last' | undefined): string | undefined {
+export function layerConstraint(model: GraphModel, id: string, rank: 'first' | 'last' | 'side' | undefined): string | undefined {
   if (rank === 'first') return model.edges.some((e) => e.to === id && e.from !== id) ? undefined : 'FIRST';
   if (rank === 'last') return model.edges.some((e) => e.from === id && e.to !== id) ? undefined : 'LAST';
   return undefined;
@@ -271,8 +266,10 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     while (g?.parent && model.groups.has(g.parent)) g = model.groups.get(g.parent);
     return g?.id ?? '';
   };
-  // Mind map: tree of the solid connections (tree.ts), its depth and main branch set the look of boxes and lines
-  const mind = style.layout === 'radial' ? buildTree([...model.nodes.keys()], model.edges.filter((e) => !style.edge(e.arrow).dashed)) : undefined;
+  // Tree and mind map: laid out along the solid connections (tree.ts); in a mind map depth and main branch set the look
+  const treeMode = style.layout === 'radial' ? 'both' : style.layout === 'tree' ? (style.direction === 'RIGHT' ? 'right' : 'down') : undefined;
+  const tree = treeMode && buildTree([...model.nodes.keys()], model.edges.filter((e) => !style.edge(e.arrow).dashed));
+  const mind = treeMode === 'both' ? tree : undefined;
   const wrap = document.createElement('div');
   wrap.className = 'sd-graph' + (mind ? ' sd-mind' : '') + (lanesOn ? ` sd-lanes sd-lanes-${laneDir}` : '') + (opts.interaction ? ' sd-graph-edit' : '') + (opts.interaction?.moveOnly ? ' sd-graph-move' : '');
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -429,7 +426,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   // Wrapping into rows: only left-to-right flows. Top to bottom it would put columns side by side (wider), and
   // lanes keep the flow in one line.
   const wrapRows = !lanesOn && (!style.layout || style.layout === 'layered') && style.direction === 'RIGHT';
-  const laid = mind ? { id: 'root' } : await elkLayout(await elk(), {
+  const laid = tree ? { id: 'root' } : await elkLayout(await elk(), {
     id: 'root',
     layoutOptions: lanesOn
       // Lanes: only the position in the flow counts
@@ -465,9 +462,10 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const o = offsets.get(e.container ?? 'root') ?? { x: 0, y: 0 };
     routes.set(Number(e.id.slice(1)), [sec.startPoint, ...(sec.bendPoints ?? []), sec.endPoint].map((p) => ({ x: p.x + o.x + PAD, y: p.y + o.y + PAD })));
   }
-  // ELK's routes only in the layered layout: tree draws diagonal lines, swimlanes move the boxes afterwards
+  // ELK's routes only in the layered layout: swimlanes move the boxes afterwards
   if (lanesOn || (style.layout ?? 'layered') !== 'layered') routes.clear();
-  if (mind) for (const [id, r] of layoutTree(mind, size, 'both')) rects.set(id, { ...r, x: r.x + PAD, y: r.y + PAD });
+  const laidTree = tree && layoutTree(tree, size, treeMode!, new Set([...model.nodes.values()].filter((n) => style.rank?.(n) === 'side').map((n) => n.id)));
+  if (laidTree) for (const [id, r] of laidTree.rects) rects.set(id, { ...r, x: r.x + PAD, y: r.y + PAD });
   const manual = new Set<string>();
 
   // Swimlanes: position in the flow from ELK, lane from the text. Our own router lays routes around the boxes.
@@ -580,12 +578,14 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
         items.push({ e, a, b, k, rt: selfLoop(a, style.direction, k, w, h) });
         continue;
       }
-      // Mind map: a curve from the parent to the child, below the main branches to the line under the text
-      if (mind?.parent.get(e.to) === e.from && !style.edge(e.arrow).dashed) {
-        items.push({ e, a, b, k, rt: { pts: treeLink(a, b, [mind.depth.get(e.from)! > 1, mind.depth.get(e.to)! > 1]), curve: true } });
+      // Tree: from the parent to the child (tree.ts); in a mind map a curve, below the main branches to the line under the text
+      const link = laidTree && tree.parent.get(e.to) === e.from && !style.edge(e.arrow).dashed
+        && treeLink(a, b, treeMode!, laidTree.beside.has(e.to), [tree.depth.get(e.from)! > 1, tree.depth.get(e.to)! > 1]);
+      if (link) {
+        items.push({ e, a, b, k, rt: { pts: link, curve: !!mind } });
         continue;
       }
-      const back = !lanesOn && style.layout !== 'tree' && isBackEdge(a, b, style.direction);
+      const back = !lanesOn && !tree && isBackEdge(a, b, style.direction);
       // ELK's route whenever there is one (it keeps lines apart, our router only avoids boxes): our own route when
       // an end was moved by hand (pinned or dragged), ELK has no routes (see above) or runs through a self-loop's room
       let pts = manual.has(e.from) || manual.has(e.to) ? undefined : routes.get(e.line);

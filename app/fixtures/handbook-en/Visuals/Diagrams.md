@@ -276,7 +276,7 @@ The top is the first element without an incoming connection. `A -- B` means: B r
   Team Shop .. Key account
 </org-chart>
 
-Kinds: `[lead]`, `[staff]`, `[vacant]`, `[external]`. `..` shows a functional assignment across the line, dashed.
+Kinds: `[lead]`, `[staff]`, `[vacant]`, `[external]`. A staff position stands beside the line below its lead, not in the row below. When a position has more than five reports without reports of their own, they stand in pairs one below the other. `..` shows a functional assignment across the line, dashed and around the boxes.
 
 How far down the org chart goes is up to you. The following three ways each show the members of the teams.
 

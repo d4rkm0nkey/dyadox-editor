@@ -86,6 +86,13 @@ function verticalFamily(a: Rect, b: Rect, obstacles: Rect[]): Cand[] {
       add([{ x, y: ya }, { x, y }, { x: left ? b.x : b.x + b.w, y }], 1);
     }
   }
+  // Only where nothing else fits (boxes side by side with others between them): U, out of the same side of both
+  // and around what lies between
+  if (!out.length) for (const below of [true, false]) {
+    const ya = below ? a.y + a.h : a.y, yb = below ? b.y + b.h : b.y, edge = below ? Math.max(ya, yb) + 14 : Math.min(ya, yb) - 14;
+    const ys = candidates(below ? edge : edge - BEND, below ? edge + BEND : edge, edge, obstacles, 'y');
+    for (const x1 of xa) for (const x2 of candidates(b.x + INSET, b.x + b.w - INSET, bcx, obstacles, 'x')) for (const y of ys) add([{ x: x1, y: ya }, { x: x1, y }, { x: x2, y }, { x: x2, y: yb }], 2);
+  }
   return out;
 }
 

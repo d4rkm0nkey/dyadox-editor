@@ -22,6 +22,7 @@ tags:
     label: Stabsstelle
     kind: Stab
     color: system
+    rank: side
   vakant:
     label: offene Stelle
     kind: offen
