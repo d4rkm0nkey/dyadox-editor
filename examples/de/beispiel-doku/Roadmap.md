@@ -1,17 +1,13 @@
 # Roadmap 2026
 
 Was der Lumora-Shop 2026 vorhat, und wie weit wir sind. Die Seite ist ein Beispiel dafür, wie eine Roadmap in Dyadox aussieht: **Zeitachse, Ziele und offene Fragen auf einer normalen Seite**, kein eigenes Werkzeug. Fahr mit der Maus über einen Balken für Details, oder klick auf **✎ Bearbeiten** und zieh die Balken.
-
 ## Ziele
-
 <columns>
   <kpi label="Bestellungen pro Tag" value="1.500" note="Ziel Ende 2026, heute 1.284"></kpi>
   <kpi label="Retourenquote" value="< 8 %" note="heute 9,4 %" status="warnung"></kpi>
   <kpi label="Antwort im Kundenservice" value="< 24 h" note="heute 31 h" status="warnung"></kpi>
 </columns>
-
 ## Zeitplan
-
 <timeline year="2026">
   ◆ Jahresplanung steht: Jan
   ◆ Black Friday: Nov

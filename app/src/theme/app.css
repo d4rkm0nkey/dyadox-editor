@@ -15,7 +15,7 @@
   --ui-tone: oklch(from var(--ui-text) l calc(c * 5) var(--ui-hue));
   --ui-side: color-mix(in srgb, var(--ui-tone) 3%, var(--ui-bg));
   --ui-muted: color-mix(in srgb, var(--ui-tone) 65%, var(--ui-bg));
-  --ui-faint: color-mix(in srgb, var(--ui-tone) 60%, var(--ui-bg));
+  --ui-faint: color-mix(in srgb, var(--ui-tone) 64%, var(--ui-bg));
   /* Lines, hover and accent tints translucent, so they work on every surface */
   --ui-border: color-mix(in srgb, var(--ui-text) 8%, transparent);
   --ui-border-strong: color-mix(in srgb, var(--ui-text) 14%, transparent);
@@ -48,12 +48,13 @@
   :root {
     --ui-bg: oklch(.17 .006 var(--ui-hue));
     --ui-text: oklch(calc(.93 + .07 * var(--ui-contrast)) .006 var(--ui-hue));
-    --ui-raised: color-mix(in srgb, var(--ui-tone) 6%, var(--ui-bg));
+    --ui-raised: color-mix(in srgb, var(--ui-tone) 8%, var(--ui-bg));
     --ui-accent: #8b98ff;
     --ui-warn: #f5b453; --ui-danger: #f87171; --ui-success: #34d399; --ui-badge: #3a3110;
     --ui-shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
-    --ui-shadow-2: 0 6px 20px -4px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06);
-    --ui-shadow-3: 0 24px 56px -12px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .07);
+    /* Shadows hardly show on dark ground: a light top edge (as if lit from above) lifts popovers and dialogs */
+    --ui-shadow-2: inset 0 1px 0 rgba(255, 255, 255, .08), 0 6px 20px -4px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06);
+    --ui-shadow-3: inset 0 1px 0 rgba(255, 255, 255, .08), 0 24px 56px -12px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .07);
     --ui-scrim: rgba(0, 0, 0, .5);
     --code-tag: #c4a1ff; --code-attr: #f5b453; --code-string: #5eead4; --code-number: #f9a8d4;
   }
