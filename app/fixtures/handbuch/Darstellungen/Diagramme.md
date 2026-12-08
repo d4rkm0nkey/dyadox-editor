@@ -135,7 +135,7 @@ Arten: `[topic]`, `[dlq]`, `[db]`, `[extern]`. `..>` steht für den Weg bei Fehl
 
 ## ER-Diagramm
 
-Spalten stehen eingerückt unter der Tabelle. Der Krähenfuß zeigt auf die „viele“-Seite.
+Spalten stehen eingerückt unter der Tabelle, `PK` und `FK` am Ende der Zeile. Der Krähenfuß zeigt auf die „viele“-Seite, der Querstrich auf die „eins“-Seite. Eine Linie setzt an der Zeile des Fremdschlüssels an, der nach der anderen Tabelle heißt (`kunde_id` gehört zu `Kunde`), und dort am Primärschlüssel.
 
 <erd>
   Kunde:

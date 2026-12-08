@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import YAML from 'yaml';
 import { parseSpec, buildGraphPlugin, SpecError, fillHtml } from '../src/plugins/graph/plugins';
 import { STARTER, BLOCK_STARTER, extendStarter } from '../src/core/components-starter';
-import { parseGraph } from '../src/plugins/graph/model';
+import { parseGraph, splitColumn, keyRow } from '../src/plugins/graph/model';
 import { elkLayoutOptions } from '../src/plugins/graph/draw';
 import { DIAGRAM_ICONS } from '../src/ui/diagramIcons';
 import { parseBlockSpec, buildBlockPlugin, parseExtendSpec, extendPlugin, specKind } from '../src/plugins/block/block';
@@ -159,8 +159,17 @@ const example = (name: string) => {
 const erd = example('erd');
 assert.deepEqual(erd.m.nodes.get('Kunde')!.members, ['id: uuid PK', 'email: text']);
 assert.equal(erd.def.style({}).edge('--<').end, 'crowfoot');
-assert.equal(erd.def.style({}).edge('--').end, 'none');
+assert.equal(erd.def.style({}).edge('--').end, 'one');
+assert.equal(erd.def.style({}).edge('--<').start, 'one');
 assert.equal(erd.def.style({}).edge('>--<').start, 'crowfoot');
+// columns: name, type, keys; an edge attaches at the foreign key named after the other table, there at the primary key
+assert.deepEqual(splitColumn('kunde_id: uuid FK'), { name: 'kunde_id', type: 'uuid', keys: ['FK'] });
+assert.deepEqual(splitColumn('id: int PK, FK'), { name: 'id', type: 'int', keys: ['PK', 'FK'] });
+assert.deepEqual(splitColumn('email: text'), { name: 'email', type: 'text', keys: [] });
+const row = erd.def.style({}).row!, tbl = (id: string) => erd.m.nodes.get(id)!;
+assert.deepEqual([row(tbl('Bestellung'), tbl('Kunde')), row(tbl('Kunde'), tbl('Bestellung'))], [1, 0]);
+assert.deepEqual([row(tbl('Position'), tbl('Bestellung')), row(tbl('Kunde'), tbl('Position'))], [0, undefined]);
+assert.equal(keyRow({ ...tbl('Bestellung'), members: ['customer_id: uuid FK'] }, { ...tbl('Kunde'), label: 'Customers' }), 0);
 assert.deepEqual(erd.m.edges.map((e) => e.arrow), ['--<', '--<']);
 const dep = example('deployment');
 assert.equal(dep.m.groups.get('shop')!.parent, 'prod-1');

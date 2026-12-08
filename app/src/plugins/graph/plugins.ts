@@ -2,7 +2,7 @@
 // A description only defines what makes a diagram type special: kinds (tags) with their look,
 // arrows, example. Parser, layout, drawing and editor come from the graph base.
 import { registerPlugin, type PluginCtx, type PluginDef } from '../../core/registry';
-import { parseGraph, isRef, type Dialect, type GNode, type GraphModel } from './model';
+import { parseGraph, isRef, splitColumn, keyRow, type Dialect, type GNode, type GraphModel } from './model';
 import { drawGraph, GRAPH_CSS, type GraphLayout, type GraphStyle, type Interaction } from './draw';
 import { GRAPH_LAYOUTS, graphDialect, graphAttributes, graphSyntax, graphTemplate, fillHtml, type GraphSpec, type LookSpec } from './spec';
 // Reading and checking descriptions lives in spec.ts (no DOM, also for the command line)
@@ -104,6 +104,12 @@ const MEMBER_CSS = `
 /* Entries are code lines: the box may grow wider; what still does not fit wraps with a hanging indent */
 .sd-node.n-members { max-width: 420px; }
 .n-members .m-item { white-space: normal; overflow-wrap: anywhere; padding-left: 2ch; text-indent: -2ch; }
+.n-members .m-cols { display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; align-items: baseline; }
+.m-cols .m-pk { font-weight: 600; }
+.m-cols .m-type { color: var(--doc-muted); }
+.m-cols .m-keys { display: flex; gap: 3px; justify-content: flex-end; }
+.m-key { font: 600 9.5px/1.4 var(--doc-font); letter-spacing: .04em; padding: 0 4px; border-radius: 4px; border: 1px solid var(--doc-border); color: var(--doc-muted); }
+.m-key.m-pk { font-weight: 700; color: var(--doc-text); background: var(--doc-surface); }
 `;
 
 function el(tag: string, cls: string, text?: string) {
@@ -136,6 +142,7 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
     numbered: !!spec.numbered,
     rank: (n: GNode) => n.tags.map((tag) => tags[tag]?.rank).find(Boolean),
     groupKind: (gt) => [...gt].reverse().map((tag) => tags[tag]?.kind).find(Boolean),
+    row: members === true ? keyRow : undefined,
     // as in the CSS: the last kind in the description wins over earlier ones and over node
     shape: (n: GNode) => [spec.node, ...Object.keys(tags).filter((tag) => n.tags.includes(tag)).map((tag) => tags[tag])].reverse().find((l) => l?.shape)?.shape,
     nodeClass: (n: GNode) => ['n', ...n.tags.map((tag) => `t-${slug(tag)}`), members && n.members.length ? 'n-members' : ''].join(' '),
@@ -164,13 +171,21 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
       renderMembers();
       function renderMembers() {
         if (!(members && n.members.length)) return;
+        const rows = n.members.map((m, i) => ({ m, i }));
         const groups = members === 'uml'
-          ? [n.members.filter((m) => !m.includes('(')), n.members.filter((m) => m.includes('('))]
-          : [n.members];
+          ? [rows.filter(({ m }) => !m.includes('(')), rows.filter(({ m }) => m.includes('('))]
+          : [rows];
         for (const g of groups) {
           if (!g.length) continue;
-          const sec = el('div', 'm-sec');
-          for (const m of g) sec.append(el('div', 'm-item', m));
+          const sec = el('div', members === true ? 'm-sec m-cols' : 'm-sec');
+          for (const { m, i } of g) {
+            if (members !== true) { sec.append(el('div', 'm-item', m)); continue; }
+            // table columns: name and type lined up, the keys as marks at the right; the row number lets an edge attach (GraphStyle.row)
+            const c = splitColumn(m), name = el('span', 'm-item m-name' + (c.keys.includes('PK') ? ' m-pk' : ''), c.name), keys = el('span', 'm-keys');
+            name.dataset.row = String(i);
+            for (const k of c.keys) keys.append(el('span', `m-key m-${k.toLowerCase()}`, k));
+            sec.append(name, el('span', 'm-item m-type', c.type), keys);
+          }
           e.append(sec);
         }
       }

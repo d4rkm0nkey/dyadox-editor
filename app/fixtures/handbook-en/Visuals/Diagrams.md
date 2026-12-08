@@ -135,7 +135,7 @@ Kinds: `[topic]`, `[dlq]`, `[db]`, `[external]`. `..>` stands for the path taken
 
 ## ER diagram
 
-Columns are indented below the table. The crow's foot points to the "many" side.
+Columns are indented below the table, `PK` and `FK` at the end of the line. The crow's foot points to the "many" side, the bar to the "one" side. A line attaches at the row of the foreign key named after the other table (`customer_id` belongs to `Customer`), and there at the primary key.
 
 <erd>
   Customer:

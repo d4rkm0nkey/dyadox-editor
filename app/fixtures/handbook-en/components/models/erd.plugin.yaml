@@ -37,11 +37,13 @@ arrows:
     label:
       en: "one to one"
       de: "eins zu eins"
-    end: none
+    start: one
+    end: one
   "--<":
     label:
       en: "one to many"
       de: "eins zu viele"
+    start: one
     end: crowfoot
   ">--<": { label: { en: "many to many", de: "viele zu viele" }, start: crowfoot, end: crowfoot }
   "..<":
@@ -49,6 +51,7 @@ arrows:
       en: "one to many, optional"
       de: "eins zu viele, optional"
     dashed: true
+    start: one
     end: crowfoot
 
 css: |
@@ -95,5 +98,5 @@ syntax:
       en: "Customer --< Order: places"
       de: "Kunde --< Bestellung: gibt auf"
     text:
-      en: The crow's foot points to the "many" side
-      de: Krähenfuß zeigt auf die „viele“-Seite
+      en: The crow's foot points to the "many" side, the bar to the "one" side; the line attaches at the FK named after the other table (customer_id)
+      de: Krähenfuß zeigt auf die „viele“-Seite, der Strich auf die „eins“-Seite; die Linie setzt am FK an, der nach der anderen Tabelle heißt (kunde_id)

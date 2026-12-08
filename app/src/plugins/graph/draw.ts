@@ -37,6 +37,8 @@ export interface GraphStyle {
   shape?(n: GNode): string | undefined;
   /** `kind` of a group's tags, shown as a mark next to its title */
   groupKind?(tags: string[]): string | undefined;
+  /** Member row at which an edge to `other` attaches (ERD: the foreign key), marked with data-row in the node */
+  row?(n: GNode, other: GNode): number | undefined;
 }
 
 /**
@@ -394,7 +396,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   }));
 
   // ELK layout (groups as compound nodes)
-  type ElkNode = { id: string; width?: number; height?: number; x?: number; y?: number; children?: ElkNode[]; layoutOptions?: Record<string, string>; labels?: { text: string; width: number; height: number; layoutOptions?: Record<string, string> }[] };
+  type ElkNode = { id: string; width?: number; height?: number; x?: number; y?: number; children?: ElkNode[]; layoutOptions?: Record<string, string>; labels?: { text: string; width: number; height: number; layoutOptions?: Record<string, string> }[]; ports?: { id: string; x: number; y: number; layoutOptions: Record<string, string> }[] };
   // Room for self-loops beside their box, reserved in the layout as an invisible label outside the box
   const loopLabels = new Map<string, { w: number; h: number }[]>();
   for (const e of model.edges) if (e.from === e.to && model.nodes.has(e.from)) {
@@ -421,6 +423,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     if (!placed.has(group!)) { placed.add(group!); attach(parent, model.groups.get(group!)!.parent); }
     parent.children!.push(node);
   };
+  const leaves = new Map<string, ElkNode>();
   for (const n of model.nodes.values()) {
     const s = size.get(n.id)!;
     const node: ElkNode = { id: nid(n.id), width: s.w, height: s.h, layoutOptions: {} };
@@ -432,8 +435,20 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     }
     const layer = layerConstraint(model, n.id, style.rank?.(n));
     if (layer) node.layoutOptions!['elk.layered.layering.layerConstraint'] = layer;
+    leaves.set(n.id, node);
     attach(node, n.group);
   }
+  // Edges at member rows (ERD: the foreign key): each end is a port at the height of its row, or in the middle without one;
+  // right where the edge leaves, left where it enters
+  if (style.row) for (const e of model.edges) if (e.from !== e.to && model.nodes.has(e.from) && model.nodes.has(e.to)) for (const end of ['from', 'to'] as const) {
+    const id = e[end], row = style.row(model.nodes.get(id)!, model.nodes.get(end === 'from' ? e.to : e.from)!);
+    const el = nodeEls.get(id)!, c = row === undefined ? null : el.querySelector(`[data-row="${row}"]`)?.getBoundingClientRect();
+    const y = c ? (c.top + c.height / 2 - el.getBoundingClientRect().top) / scale : size.get(id)!.h / 2;
+    const node = leaves.get(id)!;
+    (node.ports ??= []).push({ id: `${end}:${e.line}`, x: end === 'from' ? size.get(id)!.w : 0, y, layoutOptions: { 'elk.port.side': end === 'from' ? 'EAST' : 'WEST' } });
+    node.layoutOptions!['elk.portConstraints'] = 'FIXED_POS';
+  }
+  const endAt = (e: GEdge, end: 'from' | 'to') => (style.row ? `${end}:${e.line}` : nid(e[end]));
   for (const g of model.groups.values()) if (!placed.has(g.id) && elkNodes.has(gid(g.id))) { placed.add(g.id); attach(elkNodes.get(gid(g.id))!, g.parent); }
   if (!lanesOn) for (const g of model.groups.values()) {
     const node = elkNodes.get(gid(g.id))!;
@@ -445,7 +460,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     .filter((e) => e.from !== e.to && model.nodes.has(e.from) && model.nodes.has(e.to))
     .map((e) => {
       const t = labelText(e), { w, h } = labelOf(e);
-      return { id: `e${e.line}`, sources: [nid(e.from)], targets: [nid(e.to)], labels: t ? [{ text: t, width: w, height: h, layoutOptions: { 'elk.edgeLabels.inline': 'true' } }] : [] };
+      return { id: `e${e.line}`, sources: [endAt(e, 'from')], targets: [endAt(e, 'to')], labels: t ? [{ text: t, width: w, height: h, layoutOptions: { 'elk.edgeLabels.inline': 'true' } }] : [] };
     });
   // Wrapping into rows: only left-to-right flows. Top to bottom it would put columns side by side (wider), and
   // lanes keep the flow in one line.
@@ -944,6 +959,7 @@ const MARKER_DEFS = `<defs>
   ${ARROW_MARKERS}
   <marker id="m-triangle-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 z" class="sd-mk-open"/></marker>
   <marker id="m-diamond" viewBox="0 0 14 10" refX="13" refY="5" markerWidth="14" markerHeight="10" orient="auto-start-reverse"><path d="M1,5 L7,1 L13,5 L7,9 z" class="sd-mk-fill"/></marker>
+  <marker id="m-one" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M1,7 L13,7 M6,1 L6,13" class="sd-mk-open" fill="none"/></marker>
   <marker id="m-crowfoot" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M1,7 L13,7 M13,1 L1,7 L13,13" class="sd-mk-open" fill="none"/></marker>
   <marker id="m-diamond-open" viewBox="0 0 14 10" refX="13" refY="5" markerWidth="14" markerHeight="10" orient="auto-start-reverse"><path d="M1,5 L7,1 L13,5 L7,9 z" class="sd-mk-open"/></marker>
 </defs>`;

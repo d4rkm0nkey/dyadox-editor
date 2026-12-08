@@ -31,7 +31,7 @@ import { canonicalKeyword, keywordLang, keywordForms, spellKeyword, type Keyword
 
 export type GraphLayout = 'layered' | 'tree' | 'radial';
 export const GRAPH_LAYOUTS: GraphLayout[] = ['layered', 'tree', 'radial'];
-export type Marker = 'arrow' | 'triangle-open' | 'diamond' | 'diamond-open' | 'crowfoot' | 'none';
+export type Marker = 'arrow' | 'triangle-open' | 'diamond' | 'diamond-open' | 'crowfoot' | 'one' | 'none';
 
 // ---------------------------------------------------------------------------------------------
 // Description format
@@ -83,7 +83,7 @@ export interface GraphSpec {
   css?: string;
 }
 
-const MARKERS: Marker[] = ['arrow', 'triangle-open', 'diamond', 'diamond-open', 'crowfoot', 'none'];
+const MARKERS: Marker[] = ['arrow', 'triangle-open', 'diamond', 'diamond-open', 'crowfoot', 'one', 'none'];
 const PLACEHOLDERS = ['name', 'desc', 'kind', 'badge', 'tags'];
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

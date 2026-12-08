@@ -229,6 +229,32 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
   return { nodes, edges, groups, lines: raw.split('\n'), parts, errors, tagForms };
 }
 
+/** A table column (members: true), "customer_id: uuid FK": name, type and the keys PK and FK written at the end. */
+export function splitColumn(m: string): { name: string; type: string; keys: string[] } {
+  const k = /(?:[\s,]+(?:PK|FK))+\s*$/.exec(m);
+  const rest = k ? m.slice(0, k.index) : m, ci = rest.indexOf(':');
+  return { name: (ci < 0 ? rest : rest.slice(0, ci)).trim(), type: ci < 0 ? '' : rest.slice(ci + 1).trim(), keys: k ? k[0].split(/[\s,]+/).filter(Boolean) : [] };
+}
+
+/** Same name apart from case, separators and a plural ending: customer_id → Customers. */
+function namedAfter(column: string, table: string): boolean {
+  const flat = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const c = flat(column.replace(/_?(id|fk)$/i, '')), t = flat(table);
+  return !!c && t.startsWith(c) && t.length - c.length <= 2;
+}
+
+/**
+ * Column of table `n` at which a relationship to `other` attaches: the foreign key named after `other`
+ * (customer_id → Customer), otherwise the primary key if `other` has such a foreign key to `n`.
+ */
+export function keyRow(n: GNode, other: GNode): number | undefined {
+  const refersTo = (m: string, table: GNode) => { const c = splitColumn(m); return c.keys.includes('FK') && namedAfter(c.name, table.label); };
+  const fk = n.members.findIndex((m) => refersTo(m, other));
+  if (fk >= 0) return fk;
+  const pk = n.members.findIndex((m) => splitColumn(m).keys.includes('PK'));
+  return pk >= 0 && other.members.some((m) => refersTo(m, n)) ? pk : undefined;
+}
+
 export function nodePart(model: GraphModel, id: string): PartMatch | undefined {
   return model.parts.find((p) => p.forName === id);
 }

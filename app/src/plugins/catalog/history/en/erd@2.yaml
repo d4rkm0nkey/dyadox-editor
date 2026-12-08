@@ -1,0 +1,102 @@
+name: erd
+title: { en: ER diagram, de: ER-Diagramm }
+icon: erd
+description:
+  en: Tables with columns and relationships including cardinality
+  de: Tabellen mit Spalten und Beziehungen samt Kardinalität
+useWhen:
+  en: Show database schemas – which tables there are, which columns they have and how they are linked by keys.
+  de: Datenbank-Schemata zeigen – welche Tabellen es gibt, welche Spalten sie haben und wie sie über Schlüssel zusammenhängen.
+direction: lr
+members: true         # indented lines = columns, e.g. "id: uuid PK"
+
+node:
+  color: plain
+
+tags:
+  weak:
+    aliases: { de: schwach }
+    label:
+      en: Weak entity
+      de: Schwache Entität
+    badge:
+      en: dependent
+      de: abhängig
+    style: "border-style: double; border-width: 4px"
+  view:
+    label: View
+    badge: «view»
+    style: "border-style: dashed"
+  external:
+    aliases: { de: extern }
+    label: { en: Foreign schema, de: Fremdes Schema }
+    color: external
+
+arrows:
+  "--":
+    label:
+      en: "one to one"
+      de: "eins zu eins"
+    start: one
+    end: one
+  "--<":
+    label:
+      en: "one to many"
+      de: "eins zu viele"
+    start: one
+    end: crowfoot
+  ">--<": { label: { en: "many to many", de: "viele zu viele" }, start: crowfoot, end: crowfoot }
+  "..<":
+    label:
+      en: "one to many, optional"
+      de: "eins zu viele, optional"
+    dashed: true
+    start: one
+    end: crowfoot
+
+css: |
+  .n-members .m-item { font-size: 11.5px; }
+
+template:
+  en: |
+    Customer:
+      id: uuid PK
+      email: text
+    Order:
+      id: uuid PK
+      customer_id: uuid FK
+      created: timestamptz
+    LineItem:
+      order_id: uuid FK
+      article_id: uuid FK
+      quantity: int
+    Customer --< Order: places
+    Order --< LineItem [weak]: contains
+  de: |
+    Kunde:
+      id: uuid PK
+      email: text
+    Bestellung:
+      id: uuid PK
+      kunde_id: uuid FK
+      angelegt: timestamptz
+    Position:
+      bestellung_id: uuid FK
+      artikel_id: uuid FK
+      menge: int
+    Kunde --< Bestellung: gibt auf
+    Bestellung --< Position [schwach]: enthält
+
+syntax:
+  - code:
+      en: "Table:\n  id: uuid PK\n  name: text"
+      de: "Tabelle:\n  id: uuid PK\n  name: text"
+    text:
+      en: Table with columns (indented); put PK/FK at the end
+      de: Tabelle mit Spalten (eingerückt); PK/FK ans Ende schreiben
+  - code:
+      en: "Customer --< Order: places"
+      de: "Kunde --< Bestellung: gibt auf"
+    text:
+      en: The crow's foot points to the "many" side, the bar to the "one" side; the line attaches at the FK named after the other table (customer_id)
+      de: Krähenfuß zeigt auf die „viele“-Seite, der Strich auf die „eins“-Seite; die Linie setzt am FK an, der nach der anderen Tabelle heißt (kunde_id)

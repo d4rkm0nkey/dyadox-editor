@@ -23,10 +23,10 @@ tags:
     color: external
 
 arrows:
-  "--":   { label: "eins zu eins", end: none }
-  "--<":  { label: "eins zu viele", end: crowfoot }
+  "--":   { label: "eins zu eins", start: one, end: one }
+  "--<":  { label: "eins zu viele", start: one, end: crowfoot }
   ">--<": { label: "viele zu viele", start: crowfoot, end: crowfoot }
-  "..<":  { label: "eins zu viele, optional", dashed: true, end: crowfoot }
+  "..<":  { label: "eins zu viele, optional", dashed: true, start: one, end: crowfoot }
 
 css: |
   .n-members .m-item { font-size: 11.5px; }
@@ -50,4 +50,4 @@ syntax:
   - code: "Tabelle:\n  id: uuid PK\n  name: text"
     text: Tabelle mit Spalten (eingerückt); PK/FK ans Ende schreiben
   - code: "Kunde --< Bestellung: gibt auf"
-    text: Krähenfuß zeigt auf die „viele“-Seite
+    text: Krähenfuß zeigt auf die „viele“-Seite, der Strich auf die „eins“-Seite; die Linie setzt am FK an, der nach der anderen Tabelle heißt (kunde_id)
