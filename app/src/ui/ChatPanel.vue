@@ -177,7 +177,7 @@ function useExample(q: string) { input.value = q; send(); }
 <template>
   <aside ref="panelEl" class="chat" tabindex="-1" data-region="chat" :aria-label="t('ui.aiAssistant')" @keydown.esc.stop.prevent="conn.generating ? stopGenerating() : emit('close')">
     <header class="head">
-      <span class="title"><Icon name="sparkles" :size="15" />{{ t('ui.aiAssistant') }}</span>
+      <span class="title"><Icon name="message" :size="15" />{{ t('ui.aiAssistant') }}</span>
       <span class="spacer" />
       <div v-if="connected()" class="seg" role="radiogroup" :aria-label="t('ui.chatModeLabel')">
         <button role="radio" :aria-checked="changes.mode === 'review'" :class="{ on: changes.mode === 'review' }"
