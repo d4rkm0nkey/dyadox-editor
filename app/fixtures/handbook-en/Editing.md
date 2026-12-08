@@ -45,12 +45,12 @@ In the editor the cursor starts in the source below the canvas, so you can start
 
 <kpi label="Change me" value="42" status="neutral" note="✎ Edit → set the rating to “good”"></kpi>
 
-## Positions need a file of their own
+## Where positions are stored
 
-Positions are stored in `layout.json` next to a `.viz` file. The first time you move something in a visual that sits directly in the text (like the diagram above), Dyadox asks: **Move to its own file?** With **Move out** the visual moves into the page's folder, and only `![Title](Page/name.viz)` stays in the text. From then on positions are saved.
+Positions are stored in a `layout.json` in the folder of the file the diagram belongs to: for a diagram directly in the text (like the one above) in `Page/layout.json`, for a visual `Page/name.viz` in `Page/name/layout.json`. The key is the diagram's `id`; the first time you move something, Dyadox sets it itself (`id="flow-1"`), otherwise the text does not change. If you rename or move the page, the positions go with it. Only custom HTML in an element needs a file of its own: then Dyadox asks **Move to its own file?**, and the positions move along.
 
 If a `.viz` file holds exactly one diagram, **✎ Edit** opens its editor right away, even with a legend or CSS next to it. A bar at the top then offers **Edit the whole file**: it leads to the HTML editor for the whole file. There **✎ Edit …** on a diagram opens its own editor again.
 
 <card title="Try it" tone="success">
-Drag a box in the diagram above somewhere else and confirm moving it out. Afterwards this page has a folder in the tree with the new file (<kbd>.</kbd> in the tree shows it).
+Drag a box in the diagram above somewhere else. The diagram stays in the text and gets an `id`; the position is stored in `Editing/layout.json`.
 </card>

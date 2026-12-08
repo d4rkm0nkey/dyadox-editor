@@ -19,7 +19,7 @@ export interface PluginCtx {
   outerStart: number;             // absolute position of "<" in the file (-1 = unknown)
   innerStart: number;             // absolute position of the content
   layoutKey: string;
-  layoutFile: string | null;      // viz file whose layout.json applies (null = inline in .md)
+  layoutFile: string | null;      // page or view whose layout.json applies (null = not in a file)
   positions: Positions | undefined;
   editable: boolean;              // in an editor context (shows edit buttons)
   depth: number;

@@ -45,12 +45,12 @@ Im Editor steht der Cursor zuerst im Quelltext unter der Fläche, du kannst also
 
 <kpi label="Ändere mich" value="42" status="neutral" note="✎ Bearbeiten → Bewertung auf „gut“ stellen"></kpi>
 
-## Positionen brauchen eine eigene Datei
+## Wo Positionen stehen
 
-Positionen stehen in `layout.json` neben einer `.viz`-Datei. Verschiebst du zum ersten Mal etwas in einer Darstellung, die direkt im Text steht (wie das Diagramm oben), fragt Dyadox: **In eigene Datei auslagern?** Mit **Auslagern** wandert die Darstellung in den Ordner der Seite, im Text bleibt nur `![Titel](Seite/name.viz)` stehen. Danach werden Positionen gespeichert.
+Positionen stehen in einer `layout.json` im Ordner der Datei, zu der das Diagramm gehört: für ein Diagramm direkt im Text (wie oben) in `Seite/layout.json`, für eine Darstellung `Seite/name.viz` in `Seite/name/layout.json`. Schlüssel ist die `id` des Diagramms; beim ersten Verschieben setzt Dyadox sie selbst (`id="flow-1"`), sonst ändert sich am Text nichts. Benennst du die Seite um oder verschiebst sie, wandern die Positionen mit. Nur eigenes HTML in einem Element braucht eine eigene Datei: Dann fragt Dyadox **In eigene Datei auslagern?**, und die Positionen ziehen mit um.
 
 Enthält eine `.viz`-Datei genau ein Diagramm, öffnet **✎ Bearbeiten** direkt dessen Editor, auch wenn daneben noch eine Legende oder CSS steht. Dann erscheint oben die Leiste **Ganze Datei bearbeiten**: Sie führt in den HTML-Editor für die ganze Datei. Dort öffnet **✎ … bearbeiten** an einem Diagramm wieder dessen eigenen Editor.
 
 <card title="Probier's aus" tone="erfolg">
-Zieh im Diagramm oben einen Kasten woanders hin und bestätige das Auslagern. Danach hat diese Seite im Baum einen Ordner mit der neuen Datei (<kbd>.</kbd> im Baum blendet sie ein).
+Zieh im Diagramm oben einen Kasten woanders hin. Das Diagramm bleibt im Text und bekommt eine `id`, die Position steht in `Bearbeiten/layout.json`.
 </card>

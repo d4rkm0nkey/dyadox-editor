@@ -59,6 +59,12 @@ assert.deepEqual(lineDiff('a\nb\nb', 'b\nc\nb'), { added: ['c'], removed: ['a'] 
   const b = changes.find((c) => c.file === 'B.viz')!;
   assert.deepEqual(b.nodes.moved, ['X']);
   assert.deepEqual(b.mark.after.changed, ['X']);
+  // The layout.json in the folder of a page belongs to the page
+  const page = { 'S.md': '<flow id="s">\n  X -> Y\n</flow>\n' };
+  const moved = compareDocs(['S/layout.json'], {
+    before: read({ ...page, 'S/layout.json': JSON.stringify({ s: { X: { x: 0, y: 0 } } }) }), after: read(page),
+  }, { before: table, after: table });
+  assert.deepEqual([moved[0].file, moved[0].nodes.moved], ['S.md', ['X']]);
   // New and removed groups are marked like elements
   const grp = compareDocs(['G.md'], { before: () => '<flow>\n  Alt:\n    P\n  P -> Q\n</flow>\n', after: () => '<flow>\n  Neu:\n    P\n  P -> Q\n</flow>\n' }, { before: table, after: table })[0];
   assert.deepEqual(grp.groups, { added: ['Neu'], removed: ['Alt'] });

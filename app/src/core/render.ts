@@ -4,7 +4,7 @@ import MarkdownIt from 'markdown-it';
 import { segment, findElements, readOpenTag, readElement, escapeAttr, findParts } from './scan';
 import { pluginFor, isPluginTag, isWide, onPluginRegistered, typeRestore, type PluginCtx } from './registry';
 import { resolveLink, ext, dirname, isOutside } from './paths';
-import { state, getText, getCached, subscribe, readLayout, ensureLayoutLoaded, layoutPath, writeLayout, replaceRange, hasFile, hasDir } from './store';
+import { state, getText, getCached, subscribe, readLayout, ensureLayoutLoaded, layoutPath, writeLayout, replaceRange, hasFile, hasDir, hasLayout } from './store';
 import { headingSlug, headingsOf, lineAnchor } from './linkCheck';
 import { pageTitle } from './printDoc';
 import { mediaFor, mediaCards } from './mediaRender';
@@ -426,7 +426,7 @@ function ensureElement(name: string) {
         }
         window.addEventListener('sd-plugins-changed', this.onPlugins);
         const file = this.dataset.sdFile ?? '';
-        if (file && ext(file) === '.viz') {
+        if (hasLayout(file)) {
           const lp = layoutPath(file);
           this.unsub.push(subscribe(lp, () => this.scheduleRender()));
           // Positions arrive later: until then the element counts as "not finished yet" (core/ready.ts)
@@ -460,7 +460,7 @@ function ensureElement(name: string) {
         const depth = Number(this.dataset.sdDepth ?? 0);
         const editable = this.dataset.sdEditable === '1';
         const fileText = getCached(file) ?? '';
-        const layoutFile = file && ext(file) === '.viz' ? file : null;
+        const layoutFile = hasLayout(file) ? file : null;
         const key = layoutKeyFor(def, attrs.id, fileText, outerStart);
         const positions = layoutFile ? readLayout(layoutFile)[key] : undefined;
         const root = this.shadowRoot!;

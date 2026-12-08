@@ -275,7 +275,6 @@ useCommands({
 
 /** Pins all elements at their current place (adds missing ids). */
 function saveAll(resized: HTMLElement | null) {
-  if (!p.requireViz(t('diagramEditor.boardPositionsReason'))) { render(); return; }
   const els = Array.from(boardEl?.querySelectorAll<HTMLElement>(':scope > .board-item') ?? []);
   const geo = els.map((el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el === resized || el.style.height ? el.offsetHeight : undefined }));
   // add missing ids (from the back, so the offsets stay correct)
@@ -331,15 +330,13 @@ function add(template: string) {
   const trimmed = raw.replace(/\s*$/, '');
   p.setRaw(`${trimmed}\n${block}\n`);
   // place below all others
-  if (p.isViz.value) {
-    const bottom = Math.max(16, ...Array.from(boardEl?.querySelectorAll<HTMLElement>(':scope > .board-item') ?? []).map((el) => el.offsetTop + el.offsetHeight + 16));
-    setTimeout(() => {
-      const cur = { ...(p.positions.value ?? {}) };
-      // Shown shifted by the margin (topmost element at the top); saved without this shift
-      const nx = Number(boardEl?.dataset.normX ?? 0), ny = Number(boardEl?.dataset.normY ?? 0);
-      if (Object.keys(cur).length) { cur[id] = { x: 16 - nx, y: bottom - ny, w: BOARD_DEFAULT_W }; p.savePositions(cur); }
-    }, 50);
-  }
+  const bottom = Math.max(16, ...Array.from(boardEl?.querySelectorAll<HTMLElement>(':scope > .board-item') ?? []).map((el) => el.offsetTop + el.offsetHeight + 16));
+  setTimeout(() => {
+    const cur = { ...(p.positions.value ?? {}) };
+    // Shown shifted by the margin (topmost element at the top); saved without this shift
+    const nx = Number(boardEl?.dataset.normX ?? 0), ny = Number(boardEl?.dataset.normY ?? 0);
+    if (Object.keys(cur).length) { cur[id] = { x: 16 - nx, y: bottom - ny, w: BOARD_DEFAULT_W }; p.savePositions(cur); }
+  }, 50);
   selected.value = new Set([id]);
 }
 
@@ -391,7 +388,6 @@ const EDIT_CSS = `
     <div class="toolbar">
       <span class="hint">{{ t('diagramEditor.boardHint') }}</span>
     </div>
-    <div v-if="!p.isViz.value" class="banner">{{ t('diagramEditor.boardInlineBanner') }}</div>
     <div class="work">
       <nav class="palette" :aria-label="t('diagramEditor.boardAdd')">
         <input v-model="filter" type="search" :placeholder="t('diagramEditor.boardSearch')" :aria-label="t('diagramEditor.boardSearch')" />

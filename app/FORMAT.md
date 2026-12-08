@@ -32,7 +32,7 @@ Kommt es dazu, kennzeichnen sich neue Dateien mit `format: 2`. Dyadox liest Form
 | `README/` | Unterseiten und Dateien der Startseite |
 | `X.md` und `X/` | Seite `X` und ihr Ordner: Unterseiten, Darstellungen, Bilder, Anhänge. In der App ein Eintrag. Ein Ordner ohne `X.md` ist ein reiner Ordner. |
 | `*.viz` | Darstellung zum Einbetten, keine eigene Seite |
-| `<darstellung>/layout.json` | gespeicherte Positionen zu `<darstellung>.viz` |
+| `X/layout.json` | gespeicherte Positionen der Diagramme in `X.viz` oder `X.md` |
 | `components/**/*.plugin.yaml` | Diagrammtypen. Unterordner sind frei wählbar, Namen gelten über alle Ordner hinweg. |
 | `templates/*.md` | Seitenvorlagen: Seiten mit dem Schlüssel `template:` im Seitenkopf, siehe unten. Sie erscheinen nicht in Navigation und statischem Build. |
 | `theme.css` | eigenes Aussehen über Theme-Variablen |
@@ -187,7 +187,7 @@ Eine `.viz`-Datei hat dieselbe Schreibweise wie eine Seite, ist aber zum Einbett
 ![Retouren-Kontext](Retoure/kontext.viz "height=320")
 ```
 
-**Positionen** stehen in `layout.json` in einem Ordner mit dem Namen der Darstellung (`Retoure/kontext.viz` → `Retoure/kontext/layout.json`):
+**Positionen** stehen in `layout.json` in einem Ordner mit dem Namen der Darstellung (`Retoure/kontext.viz` → `Retoure/kontext/layout.json`). Für Diagramme direkt in einer Seite gilt dieselbe Regel: `Retoure.md` → `Retoure/layout.json`. Schlüssel ist die `id` des Diagramms. Ist kein Eintrag mehr übrig, entfernt die App die Datei.
 
 ```json
 {

@@ -9,8 +9,7 @@ import { drawGraph, type Selection } from '../plugins/graph/draw';
 import * as G from '../plugins/graph/edit';
 import { isStepOnly } from '../plugins/graph/steps';
 import { mount, docSheet, dedentMap, applyFileCss } from '../core/render';
-import { getCached, writeLayout, state } from '../core/store';
-import { ensureId } from '../core/ops';
+import { getCached, state } from '../core/store';
 import { pushFragment, type Entry } from '../ui/nav';
 import SourcePane from './SourcePane.vue';
 import JumpHint from './JumpHint.vue';
@@ -105,11 +104,6 @@ async function redraw() {
 }
 
 function onMove(moves: Record<string, { x: number; y: number }>) {
-  if (!p.requireViz(t('diagramEditor.graphPositionsReason'), (viz, start) => {
-    // save the move that triggered the question in the new file
-    const id = ensureId(viz, start, p.def.value.alias);
-    writeLayout(viz, id, moves);
-  })) { redraw(); return; }
   p.savePositions({ ...(p.positions.value ?? {}), ...moves });
 }
 
@@ -260,8 +254,7 @@ function uniqueName(base: string) {
 
 /**
  * New element; if one is selected, the new one is connected to it. Afterwards the cursor is in the name.
- * `at`: double-click on the canvas or a handle dropped there (connected to `from`), pinned there if the diagram has
- * its own file (no question to move it).
+ * `at`: double-click on the canvas or a handle dropped there (connected to `from`), pinned there.
  */
 function addNode(at?: { pos: { x: number; y: number }; group: string | undefined; from?: string }) {
   const id = uniqueName(translate(docLang(), 'diagramEditor.docNewElement'));
@@ -270,7 +263,7 @@ function addNode(at?: { pos: { x: number; y: number }; group: string | undefined
   let raw = G.addNode(p.raw.value, dialect.value, id, group);
   if (from) raw = G.addEdge(raw, dialect.value, from, id, gdef.value.defaultArrow, gdef.value.newEdgeLabel(model.value, from));
   p.setRaw(raw);
-  if (at && p.isViz.value) p.savePositions({ ...(p.positions.value ?? {}), [id]: at.pos });
+  if (at) p.savePositions({ ...(p.positions.value ?? {}), [id]: at.pos });
   nextTick(() => { selectNodes([id]); editName(); });
 }
 
@@ -278,7 +271,7 @@ const copySel = () => G.copyLines(p.raw.value, dialect.value, nodesSel.value);
 
 /**
  * Pastes shorthand into the selected group or the one of the selection and selects what was added. An element pasted as a
- * copy of one shown here stands offset next to it, if the diagram has its own file (like addNode).
+ * copy of one shown here stands offset next to it.
  */
 function paste(text: string) {
   const gs = new Set(nodesSel.value.map((id) => model.value.nodes.get(id)?.group));
@@ -287,7 +280,7 @@ function paste(text: string) {
   const pos: Record<string, { x: number; y: number }> = {};
   for (const [from, id] of r.ids) { const at = shownPos(from); if (at) pos[id] = { x: at.x + 24, y: at.y + 24 }; }
   p.setRaw(r.raw);
-  if (p.isViz.value && Object.keys(pos).length) p.savePositions({ ...(p.positions.value ?? {}), ...pos });
+  if (Object.keys(pos).length) p.savePositions({ ...(p.positions.value ?? {}), ...pos });
   nextTick(() => selectNodes([...r.ids.values()]));
 }
 
@@ -626,7 +619,6 @@ const ALIGN: Record<string, string> = {
       <CmdButton cmd="graph.zoomActual" class="btn zoom">{{ Math.round(zoom * 100) }} %</CmdButton>
       <CmdButton cmd="graph.unpinAll" class="btn" :label="t('diagramEditor.graphUnpinAllTitle')"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpinAll', { n: pinnedCount }) }}</CmdButton>
     </div>
-    <div v-if="!p.isViz.value" class="banner">{{ t('diagramEditor.graphInlineBanner') }}</div>
     <div class="body">
       <div ref="canvas" class="canvas" :class="{ panning }" tabindex="-1" data-focus-default @wheel="onWheel" @pointerdown.capture="onPanStart" @pointerdown="onFreeCanvas" @dblclick="onFreeCanvas" @scroll="updateMap" />
       <svg v-if="map" class="minimap" aria-hidden="true" :width="map.w * map.k" :height="map.h * map.k" :viewBox="`0 0 ${map.w} ${map.h}`" @pointerdown="mapTo" @pointermove="mapTo">

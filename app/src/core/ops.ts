@@ -1,7 +1,7 @@
 // File operations with link adjustment: rename, move, delete, extract.
 import {
   state, hasFile, hasDir, getText, getCached, setText, replaceRange, loadAllTexts, renamePath, removePath,
-  createFile, flushAll, saveNow, clearHistory,
+  createFile, flushAll, saveNow, clearHistory, ensureLayoutLoaded, readLayout, writeLayout,
 } from './store';
 import { mover, planRelinks, isLinkSource, type Move } from './linkCheck';
 import { dirname, stem, ext, join, relativeFrom, encodeLinkPath, basename } from './paths';
@@ -119,6 +119,10 @@ export async function extractToViz(mdFile: string, start: number): Promise<strin
   const dir = pageDir(mdFile);
   const vizPath = uniquePath(dir, id ?? (def?.alias ?? translate(docLang(), 'core.opsVizFileName')), '.viz');
   await createFile(vizPath, dedent(block).trim() + '\n');
+  // Positions go along from the layout.json of the page (key: the id)
+  await ensureLayoutLoaded(mdFile);
+  const pos = id ? readLayout(mdFile)[id] : undefined;
+  if (pos) { writeLayout(vizPath, id!, pos); writeLayout(mdFile, id!, null); }
   const title = def?.title ?? translate(docLang(), 'core.opsVizTitle');
   replaceRange(mdFile, lineStart, el.outerEnd, `![${title}](${encodeLinkPath(relativeFrom(mdFile, vizPath))})`, 'extract');
   await saveNow(mdFile);

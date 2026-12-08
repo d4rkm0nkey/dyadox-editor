@@ -88,23 +88,23 @@ export function compareDocs(
   tables: { before: TypeTable; after: TypeTable },
 ): DiagramChange[] {
   const out: DiagramChange[] = [];
-  const layoutOf = (side: 'before' | 'after', viz: string): Layout => {
-    const t = read[side](viz.replace(/\.viz$/, '/layout.json'));
+  const layoutOf = (side: 'before' | 'after', file: string): Layout => {
+    const t = read[side](file.replace(/\.(md|viz)$/, '/layout.json'));
     try { return t ? JSON.parse(t) : {}; } catch { return {}; }
   };
-  // A changed layout.json belongs to the .viz next to it (X/name/layout.json → X/name.viz)
+  // A changed layout.json belongs to the page or view next to it (X/name/layout.json → X/name.md, else X/name.viz)
+  const exists = (p: string) => read.before(p) !== null || read.after(p) !== null;
   const pages = new Set<string>();
   for (const f of files) {
     if (/\.(md|viz)$/.test(f)) pages.add(f);
-    else if (f.endsWith('/layout.json')) pages.add(f.replace(/\/layout\.json$/, '.viz'));
+    else if (f.endsWith('/layout.json')) { const base = f.slice(0, -'/layout.json'.length); pages.add(exists(base + '.md') ? base + '.md' : base + '.viz'); }
   }
   for (const file of [...pages].sort()) {
     const tb = read.before(file), ta = read.after(file);
     if (tb === null && ta === null) continue;
     const db = tb === null ? [] : diagramsIn(tb, tables.before);
     const da = ta === null ? [] : diagramsIn(ta, tables.after);
-    const isViz = file.endsWith('.viz');
-    const lb = isViz ? layoutOf('before', file) : {}, la = isViz ? layoutOf('after', file) : {};
+    const lb = layoutOf('before', file), la = layoutOf('after', file);
     const byKey = (ds: Diagram[]) => new Map(ds.map((d) => [d.key, d]));
     const mb = byKey(db), ma = byKey(da);
     const keys = [...new Set([...da.map((d) => d.key), ...db.map((d) => d.key)])];

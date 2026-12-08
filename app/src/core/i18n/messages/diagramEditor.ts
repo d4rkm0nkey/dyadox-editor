@@ -29,10 +29,9 @@ export const en = {
   extractTitle: 'Move to its own file?',
   extractText: '{reason} To do this, the diagram is moved from “{page}.md” into its own view in the folder “{folder}/”. An embed stays in the page.',
   extractAction: 'Move out',
-  extractDone: 'Moved to {file}. Positions are saved from now on.',
+  extractDone: 'Moved to {file}.',
 
   // GraphEditor
-  graphPositionsReason: 'Positions are saved in a layout.json next to the view.',
   graphPartReason: 'Custom HTML in an element is saved in the view file.',
   graphNameTaken: '“{name}” already exists in this diagram. Please choose another name.',
   graphNameTakenGroup: '“{name}” already exists in this diagram (as a group). Please choose another name.',
@@ -44,7 +43,6 @@ export const en = {
   graphDirLr: 'Left to right',
   graphUnpinAllTitle: 'Discard all manually set positions',
   graphUnpinAll: 'Unpin all ({n})',
-  graphInlineBanner: 'This diagram is written directly in the text. You can change its contents here; to move elements or add custom HTML, it is moved into its own file.',
   graphNode: 'Element',
   graphDescription: 'Description',
   graphMembers: 'Attributes and methods (one per line, e.g. {example})',
@@ -110,12 +108,10 @@ export const en = {
 
   // BoardEditor
   boardEditTitle: 'Edit (also double-click)',
-  boardPositionsReason: 'Positions on the board are saved in a layout.json next to the view.',
   boardHtmlBlock: 'HTML block',
   boardAdd: 'Add',
   boardSearch: 'Search views …',
   boardHint: 'Drag bar = move · corner = size · double-click = edit · Shift+click or frame = several',
-  boardInlineBanner: 'This board is written directly in the text. To move elements, it is moved into its own file.',
 
   // PluginWorkshop
   wsIconHelp: 'Name of an icon. Diagram icons in the app style: {icons}. Also app icons such as chart, workflow, columns, panel-top, diamond. Emojis work too, but do not match the other icons visually.',
@@ -266,9 +262,8 @@ export const de: Translation<typeof en> = {
   extractTitle: 'In eigene Datei auslagern?',
   extractText: '{reason} Dafür wird das Diagramm aus „{page}.md“ in eine eigene Darstellung im Ordner „{folder}/“ verschoben. In der Seite bleibt eine Einbettung stehen.',
   extractAction: 'Auslagern',
-  extractDone: 'Ausgelagert nach {file}. Positionen werden ab jetzt gespeichert.',
+  extractDone: 'Ausgelagert nach {file}.',
 
-  graphPositionsReason: 'Positionen werden in einer layout.json neben der Darstellung gespeichert.',
   graphPartReason: 'Eigenes HTML in einem Element wird in der Darstellungsdatei gespeichert.',
   graphNameTaken: '„{name}“ gibt es in diesem Diagramm schon. Bitte einen anderen Namen wählen.',
   graphNameTakenGroup: '„{name}“ gibt es in diesem Diagramm schon (als Gruppe). Bitte einen anderen Namen wählen.',
@@ -280,7 +275,6 @@ export const de: Translation<typeof en> = {
   graphDirLr: 'Links nach rechts',
   graphUnpinAllTitle: 'Alle von Hand gesetzten Positionen verwerfen',
   graphUnpinAll: 'Alle lösen ({n})',
-  graphInlineBanner: 'Dieses Diagramm steht direkt im Text. Inhalte kannst du hier ändern; zum Verschieben oder für eigenes HTML wird es in eine eigene Datei ausgelagert.',
   graphNode: 'Element',
   graphDescription: 'Beschreibung',
   graphMembers: 'Attribute und Methoden (eine pro Zeile, z. B. {example})',
@@ -344,12 +338,10 @@ export const de: Translation<typeof en> = {
   timelineCounts: '{bars} Vorhaben, {milestones} Meilensteine, {lanes} Bereiche.',
 
   boardEditTitle: 'Bearbeiten (auch Doppelklick)',
-  boardPositionsReason: 'Positionen auf dem Board werden in einer layout.json neben der Darstellung gespeichert.',
   boardHtmlBlock: 'HTML-Block',
   boardAdd: 'Hinzufügen',
   boardSearch: 'Darstellung suchen …',
   boardHint: 'Leiste ziehen = verschieben · Ecke = Größe · Doppelklick = bearbeiten · Umschalt+Klick oder Rahmen = mehrere',
-  boardInlineBanner: 'Dieses Board steht direkt im Text. Zum Verschieben wird es in eine eigene Datei ausgelagert.',
 
   wsIconHelp: 'Name eines Icons. Diagramm-Icons im App-Stil: {icons}. Außerdem App-Icons wie chart, workflow, columns, panel-top, diamond. Emojis gehen auch, passen aber optisch nicht zu den anderen Icons.',
   wsFieldName: 'Tag im Dokument, z. B. „er“ → <er> … </er>. Kleinbuchstaben, Ziffern, Bindestrich.',
