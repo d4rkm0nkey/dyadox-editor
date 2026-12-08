@@ -45,6 +45,32 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(1500);
   assert.match(fs.readFileSync(file, 'utf8'), /Versand -> Eingang\n/, 'Escape keeps the connection without a label');
+
+  // Lines run below the groups (here: swimlanes); a real click on a line inside one still selects the connection
+  const lanes = fs.readFileSync(file, 'utf8').indexOf('<swimlane>');
+  await page.evaluate((start) => window.dispatchEvent(new CustomEvent('sd-open', { detail: { kind: 'plugin', file: 'Darstellungen/Diagramme.md', start } })), lanes);
+  const edge = page.locator('.sd-graph-edit .sd-edge[data-from="Urlaub beantragt"][data-to="Vertretung geklärt"]');
+  await edge.waitFor();
+  const lane = page.locator('.sd-graph-edit .sd-group[data-id="Mitarbeiterin"]');
+  const box = (await lane.boundingBox())!;
+  const spot = await edge.locator('.sd-edge-line').evaluate((p: SVGPathElement, b) => {
+    for (let i = 1; i < 100; i++) {
+      const q = p.getPointAtLength(p.getTotalLength() * i / 100).matrixTransform(p.getScreenCTM()!);
+      const top = (p.getRootNode() as ShadowRoot).elementFromPoint(q.x, q.y);
+      if (q.y > b.y + 2 && q.y < b.y + b.height - 2 && top?.closest('.sd-edge') === p.parentNode) return { x: q.x, y: q.y };
+    }
+    return null;
+  }, box);
+  assert.ok(spot, 'a point of the line inside the lane is not covered by the lane');
+  await page.mouse.click(spot.x, spot.y);
+  await page.locator('.sd-edge.sd-selected[data-from="Urlaub beantragt"]').waitFor({ timeout: 3000 });
+  // The free area of a group is free area of the diagram: a click clears the selection; the group is selected via its title
+  const title = (await lane.locator('.sd-group-label').boundingBox())!;
+  await page.mouse.click(title.x + title.width + 8, box.y + box.height - 6);
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.sd-graph-edit .sd-selected').count(), 0, 'a click on the free area of a lane selects nothing');
+  await lane.locator('.sd-group-label').click();
+  await page.locator('.sd-group.sd-selected[data-id="Mitarbeiterin"]').waitFor({ timeout: 3000 });
   await page.context().close();
 } finally {
   await h.close();

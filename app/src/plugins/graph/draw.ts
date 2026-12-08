@@ -1073,6 +1073,8 @@ export const GRAPH_CSS = `
 .sd-selected.sd-node, .sd-selected.sd-group { outline: 2px solid var(--doc-primary); outline-offset: 3px; }
 .sd-edge.sd-selected .sd-edge-line { stroke: var(--doc-primary); stroke-width: 2.5px; }
 .sd-group-label { cursor: default; }
+/* Lines run below the groups: let clicks through the group area to them (and to the free area), the title stays clickable */
+.sd-graph-edit .sd-group { pointer-events: none; }
 .sd-graph-edit .sd-group-label { cursor: pointer; pointer-events: auto; }
 .sd-connect { position: absolute; right: -1px; top: 50%; width: 14px; height: 14px; margin-top: -7px;
   border-radius: 50%; background: var(--doc-primary); border: 2px solid var(--doc-bg); cursor: crosshair; z-index: 6; }
