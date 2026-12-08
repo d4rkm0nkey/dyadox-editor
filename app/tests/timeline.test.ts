@@ -214,11 +214,14 @@ assert.deepEqual(mixed.errors, []);
 assert.deepEqual(mixed.items.map((x) => T.timelineStatus(x.tags[0])), ['done', 'done', 'risk']);
 
 // Dependencies "A -> B" (chains too); red when B starts before A ends; scale="year" rounds to whole years
-const deps = T.parseTimeline('\n  Design: Jan–Feb\n  Build: Mar–May\n  Test: May\n  ◆ Launch: Jun\n  Design -> Build -> Test\n  Build -> Launch\n  Test -> Nope\n', Y);
+const depsRaw = '\n  Design: Jan–Feb\n  Build: Mar–May\n  Test: May\n  ◆ Launch: Jun\n  Design -> Build -> Test\n  Build -> Launch\n  Test -> Nope\n';
+const deps = T.parseTimeline(depsRaw, Y);
 assert.deepEqual(deps.items.length, 4, 'a dependency line is not an item');
 assert.deepEqual(deps.deps.map((d) => [d.from, d.to, d.late]), [[0, 1, false], [1, 2, true], [1, 3, false]]);
 assert.deepEqual(deps.errors.map((e) => e.message), ['Line 8: no item named "Nope"'], 'only the unknown name is a format error');
 assert.deepEqual(deps.warnings, [{ line: 5, text: '"Test" starts before "Build" ends' }], 'a planning conflict is a warning');
+const renamed = T.updateItem(depsRaw, deps, 1, { name: 'Code' });
+assert.deepEqual(renamed.split('\n').slice(2, 7), ['  Code: Mar–May', '  Test: May', '  ◆ Launch: Jun', '  Design -> Code -> Test', '  Code -> Launch'], 'renaming carries the dependency lines along');
 assert.deepEqual(T.visibleRange(deps, { scale: 'jahr' }), { first: at(1), last: at(12) }); // i18n-ok
 assert.deepEqual(T.visibleRange(T.parseTimeline('\n  A: Nov–Feb\n', Y), { scale: 'year' }), { first: at(1), last: at(24) });
 

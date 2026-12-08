@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Icon from '../ui/Icon.vue';
 // Timeline editor: move bars and change their length, drag them into other areas,
-// add by double-click. Every change only touches the affected lines in the text.
+// add by dragging over a period or by double-click. Every change only touches the affected lines in the text.
 import { onMounted, onBeforeUnmount, ref, computed, watch, nextTick } from 'vue';
 import { usePluginEntry } from './usePluginEntry';
 import { renderTimeline, type TlLayout } from '../plugins/timeline/timeline';
@@ -131,13 +131,15 @@ function onPointerDown(ev: PointerEvent) {
     const now = Date.now();
     const twice = now - lastEmpty.t < 450 && Math.hypot(ev.clientX - lastEmpty.x, ev.clientY - lastEmpty.y) < 6;
     lastEmpty = { t: twice ? 0 : now, x: ev.clientX, y: ev.clientY };
-    if (track && twice) {
-      const lane = +(track.closest('.lane') as HTMLElement).dataset.lane!;
-      const r = track.getBoundingClientRect();
-      addBar(lane, L.first + Math.floor(((ev.clientX - r.left) / r.width) * L.months));
+    const lane = track ? +(track.closest('.lane') as HTMLElement).dataset.lane! : null;
+    if (lane !== null && twice) {
+      // in the row "All" (above the lanes) a milestone, elsewhere a bar
+      const m = Math.floor(monthAt(track!, ev.clientX));
+      if (lane === -1 && model.value.lanes.length) addMilestone(lane, m); else addBar(lane, m);
       return;
     }
     if (sel.value !== null || selLane.value !== null) { sel.value = null; selLane.value = null; render(); }
+    if (lane !== null) { ev.preventDefault(); drawBar(ev, lane); }
     return;
   }
   ev.preventDefault();
@@ -198,6 +200,7 @@ function onPointerDown(ev: PointerEvent) {
   const up = () => {
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', up);
+    toCanvas();
     wrap.classList.remove('dragging');
     info.remove();
     if (!moved) { sel.value = idx; selLane.value = null; render(); return; }
@@ -211,6 +214,46 @@ function onPointerDown(ev: PointerEvent) {
   window.addEventListener('pointerup', up);
 }
 
+/** Month position (fractional) under `x` in a lane's track. */
+function monthAt(track: HTMLElement, x: number) {
+  const r = track.getBoundingClientRect();
+  return L!.first + ((x - r.left) / r.width) * L!.months;
+}
+
+/** Drag on an empty track: adds a bar over the dragged range (whole months, with Shift days). */
+function drawBar(ev: PointerEvent, lane: number) {
+  // looked up on every move: deselecting on pointerdown redraws the canvas once more
+  const track = () => sr?.querySelector<HTMLElement>(`.lane[data-lane="${lane}"] .track`) ?? null;
+  const a = monthAt(track()!, ev.clientX);
+  const pct = (m: number) => `${((m - L!.first) / L!.months) * 100}%`;
+  const ghost = document.createElement('div');
+  ghost.className = 'bar t-planned';
+  ghost.style.top = '8px';
+  let s = 0, e = 0, moved = false;
+  const move = (m: PointerEvent) => {
+    const tr = track();
+    if (!tr || (!moved && Math.abs(m.clientX - ev.clientX) < 4)) return;
+    moved = true;
+    const b = monthAt(tr, m.clientX);
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    if (m.shiftKey) { s = T.snapDay(lo); e = Math.max(T.snapDay(hi), T.nextDay(s)); }
+    else { s = Math.floor(lo); e = Math.ceil(hi); }
+    ghost.style.left = pct(s);
+    ghost.style.width = `${((e - s) / L!.months) * 100}%`;
+    ghost.textContent = T.describeRange(s, e);
+    tr.appendChild(ghost);
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    toCanvas();
+    ghost.remove();
+    if (moved) addBar(lane, s, e);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+}
+
 function onDblClick(ev: MouseEvent) {
   // Double-click on an entry: edit its name
   if ((ev.target as HTMLElement).closest?.('[data-i]') || item.value) focusName();
@@ -218,6 +261,12 @@ function onDblClick(ev: MouseEvent) {
 
 // ---------------------------------------------------------------------------------------------
 // Actions
+
+/**
+ * Focus to the canvas, so keys like Ctrl+Z or the arrows reach the editor: after Enter in a panel field (leaving it saves it,
+ * change event) and after a click or drag (preventDefault on pointerdown keeps the focus where it was).
+ */
+const toCanvas = () => canvas.value?.focus({ preventScroll: true });
 
 /** Focuses the name field as soon as the panel shows the new entry. */
 function focusName() { setTimeout(() => { nameInput.value?.focus(); nameInput.value?.select(); }, 60); }
@@ -236,21 +285,21 @@ function defaultLane() {
   return model.value.lanes.length ? 0 : -1;
 }
 
-function addBar(lane = defaultLane(), start?: number) {
+function addBar(lane = defaultLane(), start?: number, end?: number) {
   const now = new Date();
   const s = start ?? Math.max(L?.first ?? 0, now.getFullYear() * 12 + now.getMonth());
   const name = uniqueName(translate(docLang(), 'diagramEditor.docNewBar'));
-  const { raw } = T.addItem(p.raw.value, model.value, lane, { kind: 'bar', name, tags: [T.spellStatus(model.value, 'planned')], start: s, end: s + 1 });
+  const { raw } = T.addItem(p.raw.value, model.value, lane, { kind: 'bar', name, tags: [T.spellStatus(model.value, 'planned')], start: s, end: end ?? s + 1 });
   commit(raw, (m) => m.items.findIndex((x) => x.name === name));
   selLane.value = null;
   focusName();
 }
 
-function addMilestone() {
+function addMilestone(lane = defaultLane(), start?: number) {
   const now = new Date();
-  const s = Math.max(L?.first ?? 0, now.getFullYear() * 12 + now.getMonth());
+  const s = start ?? Math.max(L?.first ?? 0, now.getFullYear() * 12 + now.getMonth());
   const name = uniqueName(translate(docLang(), 'diagramEditor.docMilestone'));
-  const { raw } = T.addItem(p.raw.value, model.value, defaultLane(), { kind: 'milestone', name, start: s, end: s + 1 });
+  const { raw } = T.addItem(p.raw.value, model.value, lane, { kind: 'milestone', name, start: s, end: s + 1 });
   commit(raw, (m) => m.items.findIndex((x) => x.name === name));
   selLane.value = null;
   focusName();
@@ -433,7 +482,7 @@ const segs = (text: string) => text.split(/(\{\w+\})/).filter(Boolean);
       <aside class="panel" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
         <template v-if="item">
           <div class="panel-title">{{ item.kind === 'milestone' ? t('diagramEditor.timelineMilestone') : t('diagramEditor.timelineBar') }}</div>
-          <label class="field"><span>{{ t('diagramEditor.fieldName') }}</span><input ref="nameInput" v-model="fName" @change="saveName" @keydown.enter="saveName" /></label>
+          <label class="field"><span>{{ t('diagramEditor.fieldName') }}</span><input ref="nameInput" v-model="fName" @change="saveName" @keydown.enter="toCanvas" /></label>
           <div class="field"><span class="lbl">{{ t('diagramEditor.timelineUnit') }}</span>
             <div class="chips">
               <button class="chip" :class="{ on: !panelDays }" :title="t('diagramEditor.timelineRoundMonths')" @click="setUnit(false)">{{ t('diagramEditor.timelineMonths') }}</button>
@@ -480,13 +529,13 @@ const segs = (text: string) => text.split(/(\{\w+\})/).filter(Boolean);
           <label class="field"><span>{{ t('diagramEditor.timelineDetails') }}</span>
             <textarea v-model="fDetails" rows="5" @change="saveDetails" />
           </label>
-          <label class="field"><span>{{ t('diagramEditor.timelineMoreTags') }}</span><input v-model="fTags" @change="saveTags" @keydown.enter="saveTags" /></label>
+          <label class="field"><span>{{ t('diagramEditor.timelineMoreTags') }}</span><input v-model="fTags" @change="saveTags" @keydown.enter="toCanvas" /></label>
           <p class="hint">{{ t('diagramEditor.timelineKeysHint') }}</p>
           <div class="row end"><button class="btn danger" @click="deleteSel">{{ t('common.delete') }}</button></div>
         </template>
         <template v-else-if="selLane !== null && selLane >= 0">
           <div class="panel-title">{{ t('diagramEditor.timelineLane') }}</div>
-          <label class="field"><span>{{ t('diagramEditor.fieldName') }}</span><input v-model="fLane" @change="saveLaneName" @keydown.enter="saveLaneName" /></label>
+          <label class="field"><span>{{ t('diagramEditor.fieldName') }}</span><input v-model="fLane" @change="saveLaneName" @keydown.enter="toCanvas" /></label>
           <p class="hint">{{ t('diagramEditor.timelineLaneHint', { n: model.items.filter((x) => x.lane === selLane).length }) }}</p>
           <div class="row end">
             <button class="btn" @click="addBar(selLane!)"><Icon name="plus" :size="15" />{{ t('diagramEditor.timelineAddBarHere') }}</button>

@@ -464,6 +464,13 @@ export function updateItem(raw: string, model: TlModel, idx: number, patch: Part
   } else {
     lines[it.line] = itemLine(indent, next, range);
   }
+  // a new name also in the dependency lines "A -> B"
+  if (next.name !== it.name) {
+    for (const d of model.deps) {
+      if (d.from !== idx && d.to !== idx) continue;
+      lines[d.line] = lines[d.line].split('->').map((part) => (part.trim() === it.name ? part.replace(it.name, next.name) : part)).join('->');
+    }
+  }
   return lines.join('\n');
 }
 

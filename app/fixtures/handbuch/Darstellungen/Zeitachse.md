@@ -38,4 +38,4 @@ Eine Abhängigkeit erscheint als Linie vom Ende des einen zum Anfang des anderen
 
 ## Mit der Maus
 
-Mit **✎ Bearbeiten** öffnet sich der Zeitachsen-Editor: Balken ziehen verschiebt den Zeitraum, an den Enden ziehen ändert Anfang und Ende. Im Text ändert sich genau die eine Zeile.
+Mit **✎ Bearbeiten** öffnet sich der Zeitachsen-Editor: Balken ziehen verschiebt den Zeitraum, an den Enden ziehen ändert Anfang und Ende. Auf freier Fläche über einen Zeitraum aufziehen legt dort einen Balken an, ein Doppelklick in der Zeile „Gesamt“ einen Meilenstein. Wer einen Balken umbenennt, benennt ihn auch in den Abhängigkeiten um. Im Text ändert sich genau die eine Zeile.
