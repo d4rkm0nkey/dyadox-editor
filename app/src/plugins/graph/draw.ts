@@ -53,30 +53,30 @@ export function elkLayoutOptions(layout: GraphLayout | undefined, direction: 'DO
     'elk.algorithm': 'layered',
     'elk.direction': direction,
     'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
-    'elk.spacing.nodeNode': '40',
-    'elk.layered.spacing.nodeNodeBetweenLayers': '45',
-    'elk.spacing.edgeNode': '30',
     'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF',
-    // Order in the code counts: what comes first goes to the top or left.
+    // Order in the code counts: what comes first goes to the top or left. ELK reads it per graph, but in a group
+    // (with an edge across its border) elkjs 0.9.3 fails on it, so groups go without.
     // Do not pack unconnected parts separately by size, keep them in one layout.
     'elk.separateConnectedComponents': 'false',
     'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
     'elk.layered.considerModelOrder.components': 'MODEL_ORDER',
-    ...CYCLE_BREAKING,
-    'elk.layered.feedbackEdges': 'true',
+    ...PER_GRAPH,
     'elk.edgeRouting': 'ORTHOGONAL',
   };
 }
 
-/**
- * Cycles: a depth-first search in the order of the text turns round the edge that leads back to an element already
- * on the path (GREEDY_MODEL_ORDER weighs in- and out-degrees and may turn round the edge into a branch instead).
- * INTERACTIVE does that once no edge runs backwards in the given positions: none are given, and the reference point
- * TOP_LEFT keeps different box widths from looking like positions. ELK reads it per group, so groups get it too.
- */
-export const CYCLE_BREAKING = {
+/** Options of the layered layout that ELK reads per graph, even with INCLUDE_CHILDREN: groups get them too. */
+export const PER_GRAPH = {
+  'elk.spacing.nodeNode': '40',
+  'elk.layered.spacing.nodeNodeBetweenLayers': '45',
+  'elk.spacing.edgeNode': '30',
+  // Cycles: a depth-first search in the order of the text turns round the edge that leads back to an element already
+  // on the path (GREEDY_MODEL_ORDER weighs in- and out-degrees and may turn round the edge into a branch instead).
+  // INTERACTIVE does that once no edge runs backwards in the given positions: none are given, and the reference point
+  // TOP_LEFT keeps different box widths from looking like positions.
   'elk.layered.cycleBreaking.strategy': 'INTERACTIVE',
   'elk.layered.interactiveReferencePoint': 'TOP_LEFT',
+  'elk.layered.feedbackEdges': 'true',
 };
 
 
@@ -349,7 +349,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   const gid = (id: string) => `g:${id}`;
   const nid = (id: string) => `n:${id}`;
   // Swimlanes: ELK arranges everything flat (without groups) along the flow, layoutLanes sets the lanes
-  if (!lanesOn) for (const g of model.groups.values()) elkNodes.set(gid(g.id), { id: gid(g.id), children: [], layoutOptions: { 'elk.padding': '[top=34,left=16,bottom=16,right=16]', ...CYCLE_BREAKING } });
+  if (!lanesOn) for (const g of model.groups.values()) elkNodes.set(gid(g.id), { id: gid(g.id), children: [], layoutOptions: { 'elk.padding': '[top=34,left=16,bottom=16,right=16]', ...PER_GRAPH } });
   // ELK follows the order of the children (model order): a group takes the place of its first element,
   // so the order matches the text
   const placed = new Set<string>();

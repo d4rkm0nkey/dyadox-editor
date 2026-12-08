@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import ELK from 'elkjs';
 import { parseGraph } from '../src/plugins/graph/model';
-import { CYCLE_BREAKING, elkLayout, elkLayoutOptions, layerConstraint, WRAP_WIDTH } from '../src/plugins/graph/draw';
+import { PER_GRAPH, elkLayout, elkLayoutOptions, layerConstraint, WRAP_WIDTH } from '../src/plugins/graph/draw';
 
 const elk = new ELK();
 
@@ -60,11 +60,30 @@ Step 5 --> Step 2: again`);
   const edges = [['S1', 'S2'], ['S2', 'S3'], ['S3', 'S4'], ['S4', 'S5'], ['S3', 'Side'], ['Side', 'S5'], ['S5', 'S2']];
   const laid = await elk.layout({
     id: 'root', layoutOptions: elkLayoutOptions(undefined, 'RIGHT'),
-    children: [{ id: 'g', layoutOptions: { ...CYCLE_BREAKING }, children: ids.map((id) => ({ id, width: 100, height: 40 })) }],
+    children: [{ id: 'g', layoutOptions: { ...PER_GRAPH }, children: ids.map((id) => ({ id, width: 100, height: 40 })) }],
     edges: edges.map(([a, b], i) => ({ id: `e${i}`, sources: [a], targets: [b] })),
   });
   const x = Object.fromEntries(laid.children![0].children!.map((c) => [c.id, c.x!]));
   for (let i = 1; i < 5; i++) assert.ok(x[`S${i}`] < x[`S${i + 1}`], `S${i}: ${JSON.stringify(x)}`);
+}
+
+// A group spaces its boxes like the whole diagram, along and across the flow, in both directions
+for (const dir of ['RIGHT', 'DOWN'] as const) {
+  const box = (id: string) => ({ id, width: 100, height: 40 });
+  const edges = [['A', 'B'], ['A', 'C']].map(([a, b], i) => ({ id: `e${i}`, sources: [a], targets: [b] }));
+  const gaps = (boxes: { id: string; x?: number; y?: number; width?: number; height?: number }[]) => {
+    const at = Object.fromEntries(boxes.map((b) => [b.id, b]));
+    const [along, across] = dir === 'RIGHT' ? (['x', 'y'] as const) : (['y', 'x'] as const);
+    const size = (b: typeof boxes[number], k: 'x' | 'y') => k === 'x' ? b.width! : b.height!;
+    const [p, q] = [at.B, at.C].sort((m, n) => m[across]! - n[across]!);
+    return { along: at.B[along]! - at.A[along]! - size(at.A, along), across: q[across]! - p[across]! - size(p, across) };
+  };
+  const flat = await elk.layout({ id: 'root', layoutOptions: elkLayoutOptions(undefined, dir), children: ['A', 'B', 'C'].map(box), edges });
+  const grouped = await elk.layout({
+    id: 'root', layoutOptions: elkLayoutOptions(undefined, dir),
+    children: [{ id: 'g', layoutOptions: { ...PER_GRAPH }, children: ['A', 'B', 'C'].map(box) }], edges,
+  });
+  assert.deepEqual(gaps(grouped.children![0].children!), gaps(flat.children!), dir);
 }
 
 // Boxes of different widths do not count as positions: a wide box before a narrow one stays in front
@@ -115,7 +134,7 @@ async function rowsOf(src: string): Promise<{ width: number; rows: string[][] }>
   type Box = { id: string; width?: number; height?: number; x?: number; y?: number; children?: Box[]; layoutOptions?: Record<string, string> };
   const children: Box[] = [], groups = new Map<string, Box>();
   for (const n of m.nodes.values()) {
-    const g = n.group && (groups.get(n.group) ?? groups.set(n.group, { id: `g:${n.group}`, children: [], layoutOptions: { 'elk.padding': '[top=34,left=16,bottom=16,right=16]', ...CYCLE_BREAKING } }).get(n.group)!);
+    const g = n.group && (groups.get(n.group) ?? groups.set(n.group, { id: `g:${n.group}`, children: [], layoutOptions: { 'elk.padding': '[top=34,left=16,bottom=16,right=16]', ...PER_GRAPH } }).get(n.group)!);
     if (g && !children.includes(g)) children.push(g);
     (g ? g.children! : children).push({ id: n.id, width: 100, height: 40 });
   }
