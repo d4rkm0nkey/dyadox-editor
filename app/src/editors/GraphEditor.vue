@@ -100,6 +100,7 @@ async function redraw() {
       onEditEdge: (line) => { nodesSel.value = []; sel.value = { kind: 'edge', line }; editName(); },
     },
   }).catch((e) => console.error(e));
+  updateMap();
 }
 
 function onMove(moves: Record<string, { x: number; y: number }>) {
@@ -124,7 +125,9 @@ onMounted(() => {
   host.style.width = 'max-content';
   host.style.transformOrigin = '0 0';
   zoomHost = host;
-  new ResizeObserver(applyZoom).observe(host);
+  const ro = new ResizeObserver(applyZoom);
+  ro.observe(host);
+  ro.observe(canvas.value!);
   applyZoom();
   const sheet = new CSSStyleSheet();
   sheet.replaceSync((gdef.value.css ?? '') + ':host{display:block;padding:12px;}');
@@ -155,6 +158,7 @@ function applyZoom() {
   // transform does not change the layout size: give back (or add) the difference, so the scroll area fits
   h.style.marginRight = `${h.offsetWidth * (z - 1)}px`;
   h.style.marginBottom = `${h.offsetHeight * (z - 1)}px`;
+  updateMap();
 }
 
 /** Sets the zoom; the point under `at` (screen coordinates, default: the middle of the canvas) stays in place. */
@@ -212,6 +216,36 @@ function onFreeCanvas(e: MouseEvent) {
   const t = e.composedPath()[0];
   if (!e.isTrusted || e.defaultPrevented || (t !== canvas.value && t !== zoomHost)) return;
   sr?.querySelector('.sd-graph')?.dispatchEvent(new (e.constructor as typeof MouseEvent)(e.type, e));
+}
+
+// Overview map: once the (zoomed) diagram is larger than the canvas, a small map in the corner shows the boxes of the
+// elements and the visible part as a frame. A click or drag on the map moves the view there.
+const MAP_SIZE = 160;
+type Box = { x: number; y: number; w: number; h: number };
+const map = ref<{ k: number; w: number; h: number; boxes: Box[]; view: Box } | null>(null);
+
+function updateMap() {
+  const c = canvas.value;
+  if (!c || !sr || (c.scrollWidth <= c.clientWidth && c.scrollHeight <= c.clientHeight)) { map.value = null; return; }
+  // positions in the scroll area of the canvas
+  const b = c.getBoundingClientRect(), ox = c.scrollLeft - b.left, oy = c.scrollTop - b.top;
+  map.value = {
+    k: MAP_SIZE / Math.max(c.scrollWidth, c.scrollHeight), w: c.scrollWidth, h: c.scrollHeight,
+    boxes: [...sr.querySelectorAll('.sd-node[data-id]')].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + ox, y: r.top + oy, w: r.width, h: r.height };
+    }),
+    view: { x: c.scrollLeft, y: c.scrollTop, w: c.clientWidth, h: c.clientHeight },
+  };
+}
+
+/** Centers the view on the point of the map under the pointer. */
+function mapTo(e: PointerEvent) {
+  const c = canvas.value!, m = e.currentTarget as SVGSVGElement, r = m.getBoundingClientRect(), k = map.value!.k;
+  if (e.type === 'pointerdown') m.setPointerCapture(e.pointerId);
+  else if (!(e.buttons & 1)) return;
+  c.scrollLeft = (e.clientX - r.left) / k - c.clientWidth / 2;
+  c.scrollTop = (e.clientY - r.top) / k - c.clientHeight / 2;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -573,7 +607,11 @@ const KBD: Record<string, string> = {
     </div>
     <div v-if="!p.isViz.value" class="banner">{{ t('diagramEditor.graphInlineBanner') }}</div>
     <div class="body">
-      <div ref="canvas" class="canvas" :class="{ panning }" tabindex="-1" data-focus-default @wheel="onWheel" @pointerdown.capture="onPanStart" @pointerdown="onFreeCanvas" @dblclick="onFreeCanvas" />
+      <div ref="canvas" class="canvas" :class="{ panning }" tabindex="-1" data-focus-default @wheel="onWheel" @pointerdown.capture="onPanStart" @pointerdown="onFreeCanvas" @dblclick="onFreeCanvas" @scroll="updateMap" />
+      <svg v-if="map" class="minimap" aria-hidden="true" :width="map.w * map.k" :height="map.h * map.k" :viewBox="`0 0 ${map.w} ${map.h}`" @pointerdown="mapTo" @pointermove="mapTo">
+        <rect v-for="(n, i) in map.boxes" :key="i" class="box" :x="n.x" :y="n.y" :width="n.w" :height="n.h" />
+        <rect class="view" :x="map.view.x" :y="map.view.y" :width="map.view.w" :height="map.view.h" vector-effect="non-scaling-stroke" />
+      </svg>
       <JumpHint :canvas="canvas" selector=".sd-node.sd-selected, .sd-group.sd-selected, .sd-edge.sd-selected" cmd="graph.toSource" />
       <aside class="panel" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
         <template v-if="selNode">
@@ -651,6 +689,11 @@ const KBD: Record<string, string> = {
 .body { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; }
 .canvas { overflow: auto; user-select: none; background: var(--doc-bg); background-image: radial-gradient(var(--ui-border) 1px, transparent 1px); background-size: 16px 16px; }
 .canvas.panning { cursor: grabbing; }
+/* canvas and overview map share the first cell, the map at its bottom right */
+.canvas, .minimap { grid-area: 1 / 1; }
+.minimap { position: relative; z-index: 1; align-self: end; justify-self: end; margin: 0 14px 14px 0; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 4px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.15); cursor: pointer; touch-action: none; }
+.minimap .box { fill: var(--ui-muted); opacity: 0.45; }
+.minimap .view { fill: var(--ui-accent); fill-opacity: 0.12; stroke: var(--ui-accent); stroke-width: 1.5; }
 .zoom { min-width: 60px; justify-content: center; font-variant-numeric: tabular-nums; }
 .panel { border-left: 1px solid var(--ui-border); padding: 12px 14px; overflow: auto; background: var(--ui-side); }
 .lbl { display: block; font-size: 12px; color: var(--ui-muted); margin-bottom: 4px; }

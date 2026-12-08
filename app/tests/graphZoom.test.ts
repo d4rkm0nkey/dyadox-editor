@@ -1,6 +1,7 @@
 // Zoom and pan in the graph editor: Ctrl + wheel zooms, and dragging, the selection rectangle and connecting
 // still hit what is under the pointer. "1" goes back to 100 %, "0" fits, the middle button and Space + drag pan, and the zoom
-// of a diagram lasts across a reload of the tab.
+// of a diagram lasts across a reload of the tab. The overview map shows up only while the diagram is larger than the
+// canvas, and a click on it moves the view.
 // Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -26,6 +27,8 @@ try {
   const zoomLabel = page.locator('.ge .zoom');
   await node('Fertig').waitFor();
   const w1 = (await box('Eingang')).width;
+  const minimap = page.locator('.ge .minimap');
+  assert.equal(await minimap.count(), 0, 'no overview map for a diagram that fits');
 
   // Ctrl + wheel over the canvas zooms out
   const canvas = page.locator('.ge .canvas');
@@ -98,6 +101,17 @@ try {
   await page.keyboard.up('Space');
   const back = await canvas.evaluate((c) => [c.scrollLeft, c.scrollTop]);
   assert.ok(Math.abs(back[0] - after[0] - 50) <= 1 && Math.abs(back[1] - after[1] - 30) <= 1, `panned with Space (${back} from ${after})`);
+
+  // Zoomed in, the overview map appears; a click at its bottom right scrolls to the end, one at its top left back
+  const mb = (await minimap.boundingBox())!;
+  const scroll = () => canvas.evaluate((c) => [c.scrollLeft, c.scrollTop, c.scrollWidth - c.clientWidth, c.scrollHeight - c.clientHeight]);
+  await page.mouse.click(mb.x + mb.width - 1, mb.y + mb.height - 1);
+  let [sl, st, maxL, maxT] = await scroll();
+  assert.ok(sl >= maxL - 1 && st >= maxT - 1, `map click scrolled to the end (${sl},${st} of ${maxL},${maxT})`);
+  await page.mouse.click(mb.x + 1, mb.y + 1);
+  [sl, st] = await scroll();
+  assert.ok(sl <= 1 && st <= 1, `map click scrolled back (${sl},${st})`);
+  assert.equal(await minimap.locator('.box').count(), 4, 'one box per element');
 
   // The zoom lasts across a reload
   const zoomed = await zoomLabel.innerText();
