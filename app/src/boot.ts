@@ -3,7 +3,7 @@
 import { createApp } from 'vue';
 import './plugins';
 import { bindPreviewCommands } from './plugins/graph/plugins';
-import { bindStepCommands } from './plugins/stepPlayer';
+import { bindStepCommands } from './plugins/spotlight';
 import { bindCommand, focusedElement } from './core/commands';
 import { setupElements } from './core/render';
 import { installI18n } from './core/i18n/vue';

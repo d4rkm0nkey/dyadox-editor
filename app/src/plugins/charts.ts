@@ -13,7 +13,7 @@ import { labelSize, LABEL_FONT, FONT } from './graph/route';
 import { stepLead, STEP_CSS } from './graph/steps';
 import { fitToColumn, ARROW_MARKERS } from './graph/draw';
 import { symbolSvg } from '../ui/diagramIcons';
-import { addStepPlayer, STEP_PLAYER_CSS } from './stepPlayer';
+import { addStepPlayer, SPOTLIGHT_CSS } from './spotlight';
 
 // ---------------------------------------------------------------------------------------------
 // Shared helpers
@@ -177,7 +177,7 @@ foreignObject { overflow: visible; }
 .m-label { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px; font: ${FONT.label.weight} ${LABEL_FONT}px/1.3 var(--doc-font); white-space: pre; }
 .m-async .m-label { color: var(--doc-muted); }
 ${STEP_CSS}
-${STEP_PLAYER_CSS}
+${SPOTLIGHT_CSS}
 .m-hit { stroke: transparent; stroke-width: 14; fill: none; }
 .msg:hover .m-line { stroke: var(--doc-primary); }
 .sd-mk-head { fill: var(--doc-text); }

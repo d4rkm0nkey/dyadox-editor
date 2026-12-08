@@ -1,15 +1,16 @@
-// Plays a diagram with numbered steps (sequence, domain story) step by step: only the current step stands out, the
-// rest is dimmed. The diagram marks its parts: data-step="3" is step 3 itself (click jumps there), data-steps="1 3"
-// something that takes part in steps 1 and 3 (an actor), data-steps="" something in no step. Under the diagram a bar
-// with start, back, next and end; ← → (also ↑ ↓) step while the bar has the focus (commands steps.*).
-// Also in the built site (dyadox build): there the bar arrives as HTML and a small script wires it up again.
-// The same way a graph diagram filters by its free tags: chips above it light the elements with a tag (data-tags="a,b")
-// and the connections between two of them, the rest is dimmed as while playing.
+// Spotlight: one part of a diagram stands out, the rest is dimmed (host class plus a mark on the lit parts). Two uses:
+// - Step player: plays a diagram with numbered steps (sequence, domain story) step by step. The diagram marks its parts:
+//   data-step="3" is step 3 itself (click jumps there), data-steps="1 3" something that takes part in steps 1 and 3 (an
+//   actor), data-steps="" something in no step. Under the diagram a bar with start, back, next and end; ← → (also ↑ ↓)
+//   step while the bar has the focus (commands steps.*).
+// - Tag filter: chips above a graph diagram, one per free tag; a chip lights the elements with that tag
+//   (data-tags="a,b") and the connections between two of them.
+// Both also work in the built site (dyadox build): there the bars arrive as HTML and a small script wires them up again.
 import { translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
 import type { bindCommand, focusedElement } from '../core/commands';
 
-export const STEP_PLAYER_CSS = `
+export const SPOTLIGHT_CSS = `
 .sd-play { display: flex; align-items: center; gap: 4px; margin-top: 6px; font: 12px var(--doc-font); color: var(--doc-muted); }
 :is(.sd-play, .sd-tags) button { font: inherit; color: inherit; background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: 7px; padding: 2px 9px; cursor: pointer; }
 :is(.sd-play, .sd-tags) button:hover, .sd-tags [aria-pressed="true"] { color: var(--doc-primary); border-color: var(--doc-primary); }

@@ -4,7 +4,7 @@
 // Every page is drawn in the render mode of the frontend (like dyadox render) and taken over as HTML:
 // diagrams stay web components with shadow DOM, just declarative (<template shadowrootmode>), so that
 // the browser shows them without JavaScript. The CSS of the shadow roots is stored once in assets/ and linked.
-// Only a page with a step player or tag chips (plugins/stepPlayer.ts) gets a small script that makes its buttons work.
+// Only a page with a step player or tag chips (plugins/spotlight.ts) gets a small script that makes its buttons work.
 // Navigation, order and llms files are made here without a browser; with --no-html there are only the llms files.
 //
 // Document language: the site (navigation, llms files, sorting) follows the language of the project; every page gets
@@ -25,7 +25,7 @@ import { pageWidth, type PageWidth } from '../src/core/properties';
 import { t, translate } from '../src/core/i18n/index';
 import { PROJECT_CONFIG_FILE, compareText, detectLang, docLang, parseProjectConfig, resolveDocLang, setDocLang } from '../src/core/i18n/docLang';
 import { projectDocLang } from './agentDocs';
-import { wireStepPlayer, wireTagFilter } from '../src/plugins/stepPlayer';
+import { wireStepPlayer, wireTagFilter } from '../src/plugins/spotlight';
 
 export interface NavNode { title: string; file?: string; children: NavNode[] }
 export interface BuildOptions {
@@ -208,7 +208,7 @@ main { padding: 24px 32px 64px; min-width: 0; }
  * Script of a page with a step player or tag chips: wires every bar, also in diagrams inside diagrams. The app steps with the arrow
  * keys through its commands (steps.*); the site has none, so here the bar listens itself.
  */
-const STEP_PLAYER_SCRIPT = `{
+const SPOTLIGHT_SCRIPT = `{
 const __name = (f) => f; // added by some TypeScript runners to the source of named functions
 const wire = ${wireStepPlayer};
 const wireTags = ${wireTagFilter};
@@ -247,7 +247,7 @@ ${links}
 <body>
 <nav class="sd-nav" aria-label="${esc(translate(lang, 'cli.buildPages'))}">${navHtml(o.nav, o.page)}</nav>
 <main>${o.page.endsWith('.md') ? mdBar(lang, relHref(own, o.page)) : ''}<div class="sd-doc"${o.width && o.width !== 'readable' ? ` data-width="${o.width}"` : ''}>${o.body}</div></main>
-${/class="sd-(play|tags)"/.test(o.body) ? `<script>${STEP_PLAYER_SCRIPT}</script>\n` : ''}</body>
+${/class="sd-(play|tags)"/.test(o.body) ? `<script>${SPOTLIGHT_SCRIPT}</script>\n` : ''}</body>
 </html>
 `;
 }

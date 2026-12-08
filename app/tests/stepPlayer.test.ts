@@ -1,4 +1,4 @@
-// Playing sequences and domain stories step by step (plugins/stepPlayer.ts): start, next, back, arrow keys,
+// Playing sequences and domain stories step by step (plugins/spotlight.ts): start, next, back, arrow keys,
 // click on a step, end; only the current step and its actors stay bright. Also in the full screen and in the built site.
 // Flow plays its connections in text order; the arrow keys go through the commands steps.* (core/commandDefs.ts).
 // Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.

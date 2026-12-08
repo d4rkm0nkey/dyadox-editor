@@ -9,7 +9,7 @@ import { GRAPH_LAYOUTS, graphDialect, graphAttributes, graphSyntax, graphTemplat
 export * from './spec';
 import * as G from './edit';
 import { nextStepLabel, edgeSteps } from './steps';
-import { addStepPlayer, addTagFilter, STEP_PLAYER_CSS } from '../stepPlayer';
+import { addStepPlayer, addTagFilter, SPOTLIGHT_CSS } from '../spotlight';
 import type { bindCommand } from '../../core/commands';
 import { openNodeDialog } from '../../ui/nodeDialog';
 import { setHtml } from '../../core/trust';
@@ -136,7 +136,7 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
   const arrowKeys = Object.keys(arrows);
 
   // step player and tag filter; while playing, a click on a label jumps to its step
-  const css = GRAPH_CSS + MEMBER_CSS + STEP_PLAYER_CSS
+  const css = GRAPH_CSS + MEMBER_CSS + SPOTLIGHT_CSS
     + (spec.numbered || PLAYED_IN_ORDER.includes(spec.name) ? ':host(.sd-playing) [data-step] .sd-edge-label { pointer-events: auto; }\n' : '')
     + `.n{${lookCss(spec.node)}}`
     + Object.entries(tags).map(([k, l]) => `.t-${slug(k)}{${lookCss(l ?? {})}}`).join('\n')
@@ -262,7 +262,7 @@ async function renderGraphPlugin(def: GraphPluginDef, ctx: PluginCtx) {
   if (!interaction) markTags(ctx.root, model, def.spec.tags ?? {});
 }
 
-/** Marks elements with their free tags (not kinds of the type) and adds a filter chip per tag (plugins/stepPlayer.ts). */
+/** Marks elements with their free tags (not kinds of the type) and adds a filter chip per tag (plugins/spotlight.ts). */
 function markTags(root: ShadowRoot, model: GraphModel, kinds: Record<string, unknown>) {
   const free = new Set<string>();
   root.querySelectorAll<HTMLElement>('.sd-node[data-id]').forEach((el) => {
@@ -273,7 +273,7 @@ function markTags(root: ShadowRoot, model: GraphModel, kinds: Record<string, unk
   addTagFilter(root, [...free]);
 }
 
-/** Marks connections and elements with their steps and adds the step player (plugins/stepPlayer.ts). */
+/** Marks connections and elements with their steps and adds the step player (plugins/spotlight.ts). */
 function markSteps(root: ShadowRoot, model: GraphModel, inOrder: boolean) {
   const byEdge = new Map<string, number>(), byNode = new Map<string, Set<number>>();
   for (const [e, n] of edgeSteps(model, inOrder)) {

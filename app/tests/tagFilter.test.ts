@@ -1,4 +1,4 @@
-// Filtering a graph diagram by its free tags (plugins/stepPlayer.ts): a chip per tag that is no kind of the type, a
+// Filtering a graph diagram by its free tags (plugins/spotlight.ts): a chip per tag that is no kind of the type, a
 // click lights the elements with the tag and the connections between two of them, a second click shows all again.
 // Also in the built site. Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
