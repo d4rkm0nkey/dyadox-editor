@@ -88,16 +88,21 @@ export async function openRenderer(distDir: string): Promise<Renderer> {
     throw new Error(t('cli.renderNoBrowser'));
   }
   const cdp = await Cdp.launch(exe);
-  const servers = new Map<string, Awaited<ReturnType<typeof startServer>>>();
+  // The promise, not the server: calls at the same time for a new folder share one server
+  const servers = new Map<string, ReturnType<typeof startServer>>();
   return {
     async render(root, o) {
       let server = servers.get(root);
-      if (!server) { server = await startServer(root, distDir); servers.set(root, server); }
-      return renderWith(cdp, server.base, root, o);
+      if (!server) {
+        server = startServer(root, distDir);
+        servers.set(root, server);
+        server.catch(() => servers.delete(root));
+      }
+      return renderWith(cdp, (await server).base, root, o);
     },
     close() {
       cdp.close();
-      for (const s of servers.values()) s.close();
+      for (const s of servers.values()) s.then((x) => x.close(), () => {});
     },
   };
 }

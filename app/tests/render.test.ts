@@ -80,6 +80,19 @@ if (!exe || !fs.existsSync(path.join(dist, 'index.html'))) {
     assert.equal(broken[0].block, 0);
     assert.match(broken[0].message, /^Kontrast \d,\d : 1 zwischen --doc-system-fill und --doc-system-ink \(dunkel\), mindestens 4,5 : 1$/);
   } finally { renderer.close(); }
+
+  // Pages of a new folder drawn at the same time share one read server, and close() frees it
+  const listening = async () => { await new Promise((r) => setTimeout(r, 0)); return process.getActiveResourcesInfo().filter((r) => r === 'TCPServerWrap').length; };
+  const before = await listening();
+  const shared = await openRenderer(dist);
+  try {
+    const r = path.join(root, 'shared');
+    fs.mkdirSync(r);
+    fs.writeFileSync(path.join(r, 'A.md'), '# A\n');
+    await Promise.all([1, 2, 3, 4].map(() => shared.render(r, { file: 'A.md', export: true })));
+    assert.equal(await listening(), before + 1);
+  } finally { shared.close(); }
+  assert.equal(await listening(), before);
   fs.rmSync(root, { recursive: true, force: true });
 }
 

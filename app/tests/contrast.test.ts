@@ -29,11 +29,8 @@ if (!findRenderBrowser() || !fs.existsSync(path.join(dist, 'index.html'))) {
       const r = await renderer.render(root, { file, theme, export: true });
       for (const f of r.findings) if (f.kind === 'contrast') found.push(`${root}/${file} (${theme}), block ${f.block}: ${f.message}`);
     };
-    // The first page of each folder alone (it starts the folder's server), then a few pages at a time, each in its own tab
-    const first = DOCS.map(([root]) => jobs.find((j) => j.root === root)!);
-    for (const j of first) await check(j);
-    const rest = jobs.filter((j) => !first.includes(j));
-    for (let i = 0; i < rest.length; i += 6) await Promise.all(rest.slice(i, i + 6).map(check));
+    // A few pages at a time, each in its own tab
+    for (let i = 0; i < jobs.length; i += 6) await Promise.all(jobs.slice(i, i + 6).map(check));
     assert.deepEqual(found, []);
 
     // The check sees through layers: muted labels just readable on the page, but not under the tint of a group
