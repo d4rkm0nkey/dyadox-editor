@@ -202,12 +202,14 @@ Attributes: `src`, `lines`, `title`
 
 ### columns – Columns
 
-Contents side by side; every element is a column. Put several cards, KPIs or diagrams side by side.
+Contents side by side; cards, diagrams or text in columns. Put several cards, KPIs or diagrams side by side, or text next to a diagram.
 
-Attributes: `widths`, `gap` (s | m | l)
+Attributes: `widths`, `gap` (s | m | l), `align` (top | center | bottom)
 
 - `<columns> ⏎ <card>…</card> ⏎ <card>…</card> ⏎ </columns>` every element is a column
+- `<columns> ⏎ <column> ⏎ Text … ⏎ </column> ⏎ <column> ⏎ <flow>…</flow> ⏎ </column> ⏎ </columns>` column holds Markdown: text, lists and diagrams in one column
 - `widths="2fr 1fr"` Column widths
+- `align="center"` Columns of different height: top, center or bottom
 
 ```html
 <columns>

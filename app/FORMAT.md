@@ -252,7 +252,7 @@ In der Vorlage gilt:
 
 **Eingebautes Verhalten** (`extends:`): Ein fester Typ mit Code bekommt eigene Texte, ein eigenes Beispiel und eigenes CSS, auf Wunsch unter eigenem `name`. Erlaubt sind nur die gemeinsamen Felder. Verhalten gibt es für:
 
-- `board`, `columns`
+- `board`, `columns`: In `<columns>` ist jedes Element eine Spalte. Steht darin mindestens ein `<column>`, ist stattdessen jedes `<column>` eine Spalte, sein Inhalt ist Markdown und HTML. Text außerhalb von `<column>` wird dann nicht angezeigt. Attribute `widths`, `gap`, `align`.
 - `sequence`, `pipeline`, `bars`, `timeline`
 - `story-map`, `journey`, `matrix`, `risk-matrix` (die Kurzschreibweise der Matrix als Raster 5 × 5), `decisions`
 - `page-list`: Übersicht über die Seiten eines Ordners mit Werten aus ihrem Seitenkopf (Attribute `from`, `columns`, `sort`, `where`, `group`, `view`, `depth`, `empty`). Der Typ `<page-list>` wird mitgeliefert.
@@ -286,6 +286,7 @@ Die Sprache der Oberfläche ist davon unabhängig und eine Einstellung der Perso
 | Seitenliste: Spalten | `number`, `title`, `path`, `links` | `nummer`, `titel`, `pfad` |
 | Schalter in Attributen | `yes`/`on`/`true`, `no`/`off`/`false` | `ja`, `nein`/`aus` |
 | Graph: Aussehen (`look`) | `clear`, `mono`, `sketch` | `klar`, `einfarbig`, `skizze` |
+| Spalten: Ausrichtung (`align`) | `top`, `center`, `bottom` | `oben`, `mittig`/`mitte`, `unten` |
 | Status im Seitenkopf | `proposed`, `draft`, `open`, `idea`, `accepted`, `active`, `rejected`, `deprecated`, `superseded`, `obsolete`, `closed` | `vorgeschlagen`, `entwurf`, `offen`, `idee`, `angenommen`/`akzeptiert`, `aktiv`/`gilt`, `abgelehnt`, `veraltet`, `abgelöst`, –, `abgeschlossen` |
 | Seitenkopf: Schlüssel | `date`, `participants`, `author` | `datum`, `teilnehmende`, `autor` |
 | Werte in `kpi`, `card`, `board` | `good`, `warning`, `bad`, `danger`, `success` | `gut`, `warnung`, `schlecht`, `gefahr`, `erfolg` |

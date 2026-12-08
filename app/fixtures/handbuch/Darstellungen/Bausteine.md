@@ -35,6 +35,57 @@ Jedes Element in `<columns>` ist eine Spalte. `widths` legt die Breiten fest. Au
 
 Spalten dürfen auch Diagramme enthalten, und Diagramme dürfen in Karten stehen. Alles lässt sich verschachteln.
 
+### Text neben einem Diagramm
+
+Für normalen Text in einer Spalte gibt es `<column>`. Alles darin ist eine Spalte, auch mehrere Absätze, Überschriften, Listen und Diagramme. Ohne `<column>` wäre jeder Absatz eine eigene Spalte.
+
+<columns widths="2fr 3fr" align="mittig">
+<column>
+
+**Wie eine Retoure läuft**
+
+Der Kunde meldet die Retoure im Portal an. Das Lager prüft die Ware, danach bekommt der Kunde sein Geld zurück.
+
+- Prüfung innerhalb von zwei Tagen
+- Gutschrift am selben Tag
+
+</column>
+<column>
+
+<flow direction="tb">
+  Angemeldet -> Eingegangen
+  Eingegangen -> Geprüft
+  Geprüft -> Gutgeschrieben
+</flow>
+
+</column>
+</columns>
+
+```html
+<columns widths="2fr 3fr" align="mittig">
+<column>
+
+**Wie eine Retoure läuft**
+
+Der Kunde meldet die Retoure im Portal an. …
+
+</column>
+<column>
+
+<flow direction="tb">
+  Angemeldet -> Eingegangen
+  Eingegangen -> Geprüft
+  Geprüft -> Gutgeschrieben
+</flow>
+
+</column>
+</columns>
+```
+
+Lass um den Inhalt einer `<column>` je eine Leerzeile. Dann zeigen auch GitLab und GitHub den Text als Markdown an, die Spalten stehen dort untereinander. `align` richtet Spalten unterschiedlicher Höhe aus: `oben` (Standard), `mittig` oder `unten`. Text außerhalb von `<column>` zeigt Dyadox nicht an, sobald eine `<column>` da ist.
+
+Mehr als Spalten nebeneinander gibt es bewusst nicht. Wer Kacheln frei anordnen will, nimmt ein Board, und für alles Weitere gibt es [eigenes HTML](Eigenes-HTML.md).
+
 ## Board
 
 Auf einem Board liegen Kacheln frei positioniert. Jedes Element braucht eine `id`. Die Positionen stehen nicht im Text, sondern in `layout.json` im Ordner der Seite. So bleibt der Text kurz.

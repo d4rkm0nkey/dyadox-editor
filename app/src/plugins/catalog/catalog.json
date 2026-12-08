@@ -141,7 +141,7 @@
     },
     "columns": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "layout/columns.plugin.yaml",
         "de": "layout/columns.plugin.yaml"
@@ -150,6 +150,10 @@
         "1": {
           "en": "036f9c09af0ea5",
           "de": "193fd35555fffb"
+        },
+        "2": {
+          "en": "15f89a6f67abfd",
+          "de": "16d4457dcb21ac"
         }
       }
     },

@@ -1,3 +1,7 @@
+---
+width: wide
+---
+
 # Galerie
 
 Alle Darstellungsarten mit einem kleinen Beispiel. Fahr mit der Maus über ein Beispiel und klick auf **✎ Bearbeiten**, um den Editor zu sehen, oder auf **</> Quelltext** für die Kurzschreibweise.

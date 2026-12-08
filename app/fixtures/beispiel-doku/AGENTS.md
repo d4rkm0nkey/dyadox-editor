@@ -182,12 +182,14 @@ Attribute: `src`, `lines`, `title`
 
 ### columns – Spalten
 
-Inhalte nebeneinander; jedes Element ist eine Spalte. Mehrere Karten, Kennzahlen oder Diagramme nebeneinander stellen.
+Inhalte nebeneinander; Karten, Diagramme oder Text in Spalten. Mehrere Karten, Kennzahlen oder Diagramme nebeneinander stellen, oder Text neben ein Diagramm.
 
-Attribute: `widths`, `gap` (s | m | l)
+Attribute: `widths`, `gap` (s | m | l), `align` (oben | mittig | unten)
 
 - `<columns> ⏎ <card>…</card> ⏎ <card>…</card> ⏎ </columns>` jedes Element ist eine Spalte
+- `<columns> ⏎ <column> ⏎ Text … ⏎ </column> ⏎ <column> ⏎ <flow>…</flow> ⏎ </column> ⏎ </columns>` column enthält Markdown: Text, Listen und Diagramme in einer Spalte
 - `widths="2fr 1fr"` Spaltenbreiten
+- `align="mittig"` Spalten unterschiedlicher Höhe: oben, mittig oder unten
 
 ```html
 <columns>
