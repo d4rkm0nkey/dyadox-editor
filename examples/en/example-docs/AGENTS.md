@@ -69,6 +69,8 @@ Attributes: `height`
 
 Building blocks inside a container – controllers, services, repositories – and their dependencies. How is a single service built inside? The third level after context and container.
 
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
+
 - `Container: ⏎ Component: technology · task` Container boundary with components; technology first in the description
 - `Name [api]` Interface
 - `Name [repo]` Repository
@@ -98,6 +100,8 @@ Building blocks inside a container – controllers, services, repositories – a
 
 Containers of a system – services, apps, databases, topics – and how they relate. Which running parts make up the system, what technology is behind them and who talks to whom? The second level after the system context.
 
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
+
 - `System: ⏎ Service: .NET · task` System boundary with containers; technology first in the description
 - `Name [person]` Person
 - `Name [web]` Web app
@@ -125,6 +129,8 @@ Containers of a system – services, apps, databases, topics – and how they re
 ### c4-context – C4 context
 
 System context – people, your own system and neighboring systems. Who uses the system and which other systems does it talk to? The starting point of any architecture documentation.
+
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
 
 - `Name [person]` Person
 - `Name [external]` External
@@ -158,12 +164,17 @@ Attributes: `title`, `tone` (neutral | info | warning | danger | success)
 
 Classes with attributes/methods and relationships. Show domain terms, data models or code structures and their relationships.
 
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
+
 - `Order: ⏎ +number: string ⏎ +total(): Money` Class with attributes and methods (indented)
+- `Order "1" *-- "1..*" LineItem` Multiplicities in quotes at the ends
 - `Name [interface]` «interface»
 - `Name [abstract]` «abstract»
 - `Name [enum]` «enum»
+- `A -- B` Association
 - `A ..> B` Dependency
 - `A <|-- B` Inheritance
+- `A ..|> B` Realization
 - `A *-- B` Composition
 - `A o-- B` Aggregation
 - `Name: ⏎ Entry ⏎ Entry` Entries in the element (indented)
@@ -175,7 +186,7 @@ Classes with attributes/methods and relationships. Show domain terms, data model
     +total(): Money
   LineItem:
     +quantity: int
-  Order *-- LineItem: 1..*
+  Order "1" *-- "1..*" LineItem
 </classes>
 ```
 
@@ -208,6 +219,8 @@ Attributes: `widths`, `gap` (s | m | l)
 ### context-map – Context Map
 
 Bounded contexts and how they work together in the domain (Domain-Driven Design). Show which business areas exist, who depends on whom and how models are translated – before cutting into services.
+
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
 
 - `Upstream -> Downstream: OHS / ACL` Dependency with pattern (OHS, PL, ACL, CF, customer/supplier)
 - `Name [core]` Core domain
@@ -260,7 +273,9 @@ Attributes: `policy` (unique | first)
 
 What runs where – environments, clusters, namespaces, servers and the connections between them. Show operations and infrastructure, e.g. which cluster a service runs on, how many instances there are and which ports are open.
 
-- `Production: ⏎ Cluster: ⏎ Service: 3× · .NET 8` Environments, clusters and namespaces nested; instances and technology in the description
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
+
+- `Production [environment]: ⏎ prod-1 [cluster]: ⏎ Service: 3× · .NET 8` Environments, clusters and namespaces nested, their kind in brackets as a mark at the title; instances and technology in the description
 - `Name [lb]` Load Balancer
 - `Name [db]` Database
 - `Name [queue]` Broker
@@ -268,20 +283,25 @@ What runs where – environments, clusters, namespaces, servers and the connecti
 - `Name [storage]` Storage
 - `Name [person]` User
 - `Name [external]` External
+- `Name [environment]` Environment
+- `Name [zone]` Zone
+- `Name [cluster]` Cluster
+- `Name [namespace]` Namespace
+- `Name [host]` Host
 - `A --> B` asynchronous / replication
 
 ```html
 <deployment>
   Customer [person]
-  Production:
-    Cluster prod-1:
-      shop:
+  Production [environment]:
+    prod-1 [cluster]:
+      shop [namespace]:
         Ingress [lb]: nginx · :443
         Web shop: 2× · Vue.js
         Order API: 3× · .NET 8
         Ingress -> Web shop
         Ingress -> Order API: /api
-    Database server:
+    Database server [host]:
       Order DB [db]: PostgreSQL 16 · primary
       Order DB replica [db]: PostgreSQL 16 · read-only
       Order DB --> Order DB replica: streaming replication
@@ -293,6 +313,8 @@ What runs where – environments, clusters, namespaces, servers and the connecti
 ### domain-story – Domain Story
 
 Domain Storytelling – who does what with which work object, as numbered sentences. Tell a concrete business case the way the business tells it, step by step – before modelling processes or services.
+
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
 
 - `Name [person]` Person
 - `Name [group]` Group
@@ -329,8 +351,10 @@ Domain Storytelling – who does what with which work object, as numbered senten
 
 Tables with columns and relationships including cardinality. Show database schemas – which tables there are, which columns they have and how they are linked by keys.
 
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
+
 - `Table: ⏎ id: uuid PK ⏎ name: text` Table with columns (indented); put PK/FK at the end
-- `Customer --< Order: places` The crow's foot points to the "many" side
+- `Customer --< Order: places` The crow's foot points to the "many" side, the bar to the "one" side; the line attaches at the FK named after the other table (customer_id)
 - `Name [weak]` Weak entity
 - `Name [view]` View
 - `Name [external]` Foreign schema
@@ -362,6 +386,8 @@ Tables with columns and relationships including cardinality. Show database schem
 
 Flow of a domain made of events, commands, aggregates and policies. How does a business process run and who triggers what? To keep the result of an event storming workshop.
 
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
+
 - `Name [actor]` Actor
 - `Name [command]` Command
 - `Name [event]` Domain Event
@@ -390,6 +416,8 @@ Flow of a domain made of events, commands, aggregates and policies. How does a b
 
 Flow or states with transitions. Show processes, status models or decision paths step by step.
 
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
+
 - `Name [start]` Start
 - `Name [end]` End
 - `Name [decision]` Decision
@@ -408,6 +436,8 @@ Flow or states with transitions. Show processes, status models or decision paths
 ### impact-map – Impact Map
 
 From the goal via actors and desired impact to the deliverables. Justify why something is built – which goal, whose behavior should change, and which deliverable should achieve that? Good for roadmaps and prioritization.
+
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
 
 - `Goal [goal] -> Actor [actor]` every level gets its kind; arrows point right to the next level
 - `Name [goal]` Goal (Why?)
@@ -501,6 +531,8 @@ Attributes: `x`, `y`, `quadrants`, `max`
 
 Who publishes which event to which topic, and who listens. Show event-driven flows – producers, topics, subscriptions and consumers, e.g. with Pulsar or Kafka.
 
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
+
 - `Service -> topic.name [topic]: EventName` Service publishes an event
 - `topic.name -> Service: sub name` Service subscribes to the topic
 - `Name [topic]` Topic
@@ -521,6 +553,8 @@ Who publishes which event to which topic, and who listens. Show event-driven flo
 ### mindmap – Mindmap
 
 One topic in the center, thoughts as branches around it. Collect and order ideas, fan out a topic or get an overview before writing.
+
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
 
 - `Topic [center] ⏎ Topic -- Branch [branch] ⏎ Branch -- Thought` center, main branches and thoughts; ".." for loose connections across
 - `Name [center]` Center
@@ -548,6 +582,8 @@ One topic in the center, thoughts as branches around it. Collect and order ideas
 ### org-chart – Org chart
 
 Who reports to whom – departments, teams and positions as a tree. Show the structure of a department or team, find contacts, make open positions and functional assignments visible.
+
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
 
 - `Top [lead] ⏎ Top -- Department ⏎ Department: Name of the person` Top, departments and who leads them; ".." for a functional assignment across
 - `Team -- Anna Schmidt [tl, be] ⏎ Team -- Tom Meyer [po]` People with a role (tl, po, fe, be); with many people set direction="lr"
@@ -668,6 +704,8 @@ Attributes: `numbered` (no | yes)
 
 States of an object and the transitions between them, with condition and action. Record status models precisely, e.g. of an order or return – which transition is allowed, under which condition, and what happens along the way?
 
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
+
 - `New -> Paid: payment received [amount correct] / send mail` Transition with event, condition in [ ] and action after /
 - `Start [start] -> Neu` Start point; "End [end]" for the end point
 - `Name [start]` Start point
@@ -721,6 +759,8 @@ Attributes: `releases`
 ### swimlane – Swimlane
 
 Flow across several participants, one lane per role or team. Show handovers between roles, teams or systems – who does which step, where does responsibility change?
+
+Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (clear | mono | sketch), `legend` (yes | no)
 
 - `Lane: ⏎ Step ⏎ Step` Lane (role, team, system) with its steps, indented
 - `Name [start]` Start
