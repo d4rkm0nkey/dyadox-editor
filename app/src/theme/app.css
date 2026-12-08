@@ -9,7 +9,7 @@
   --ui-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   /* Inputs and grays as in theme-default.css: tint (OKLCH hue), accent, contrast (0 normal, 1 high) */
-  --ui-hue: 270; --ui-accent: #5b6abd; --ui-contrast: 0;
+  --ui-hue: 270; --ui-accent: #485dcd; --ui-contrast: 0;
   --ui-bg: #ffffff; --ui-raised: var(--ui-bg); --ui-editor-bg: var(--ui-bg); --ui-on-accent: var(--ui-bg);
   --ui-text: oklch(calc(.21 - .21 * var(--ui-contrast)) .01 var(--ui-hue));
   --ui-tone: oklch(from var(--ui-text) l calc(c * 5) var(--ui-hue));
