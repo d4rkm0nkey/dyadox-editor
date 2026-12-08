@@ -167,16 +167,24 @@ export function setFrontmatterValue(text: string, key: string, value: string | s
   return text.slice(0, e.from) + e.insert + text.slice(e.to);
 }
 
-/** Removes a key including its indented continuation; a front matter that is empty afterwards is removed entirely. */
-export function removeFrontmatterKey(text: string, key: string): string {
+/**
+ * Change that removes a key including its indented continuation; a front matter that is empty afterwards is
+ * removed entirely (with one blank line after it). null if the key is not there.
+ */
+export function frontmatterRemoveEdit(text: string, key: string): TextEdit | null {
   const hit = keyLines(text).find((k) => k.key === key);
-  if (!hit) return text;
+  if (!hit) return null;
   let to = hit.to;
   if (text[to] === '\n') to++;
-  const out = text.slice(0, hit.from) + text.slice(to);
-  const r = frontmatterRange(out);
-  if (r && !out.slice(r.bodyFrom, r.bodyTo).trim()) return out.slice(r.to).replace(/^\n/, '');
-  return out;
+  const r = frontmatterRange(text)!;
+  if ((text.slice(r.bodyFrom, hit.from) + text.slice(to, r.bodyTo)).trim()) return { from: hit.from, to, insert: '' };
+  return { from: 0, to: text[r.to] === '\n' ? r.to + 1 : r.to, insert: '' };
+}
+
+/** Removes a key (see frontmatterRemoveEdit). */
+export function removeFrontmatterKey(text: string, key: string): string {
+  const e = frontmatterRemoveEdit(text, key);
+  return e ? text.slice(0, e.from) + text.slice(e.to) : text;
 }
 
 // ---------------------------------------------------------------------------------------------

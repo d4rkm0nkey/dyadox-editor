@@ -1,6 +1,9 @@
 /* App interface (not part of the documentation theme).
    One accent color (indigo) for selection, focus and the main action; otherwise grays.
    Surfaces before lines: areas are separated by background and spacing. 4 px grid. */
+
+/* Bleed of wide renderings beside the text column (editors/livePreview.ts): a length, so it is computed once at the editor */
+@property --sd-bleed { syntax: '<length>'; inherits: true; initial-value: 0px; }
 :root {
   --ui-font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --ui-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;

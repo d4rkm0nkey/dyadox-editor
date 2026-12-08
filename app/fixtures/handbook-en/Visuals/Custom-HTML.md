@@ -4,7 +4,7 @@ Dyadox is open at the top: where the built-in types are not enough, you write HT
 
 ## Directly in the page
 
-<div style="padding: 16px; border-radius: var(--doc-radius); color: #fff; background: linear-gradient(120deg, var(--doc-primary), var(--doc-system));">
+<div style="padding: 16px; border-radius: var(--doc-radius); color: var(--doc-primary-ink); background: linear-gradient(120deg, var(--doc-primary-fill), var(--doc-system-fill));">
   <strong>Free HTML</strong> works everywhere, even directly in a page.
 </div>
 

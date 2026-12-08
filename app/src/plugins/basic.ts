@@ -8,6 +8,9 @@ import { findElements, attr } from '../core/scan';
 
 
 // ---------------------------------------------------------------------------------------------
+// Columns narrower than this wrap into the next row instead of breaking words; four still fit the readable width (660px)
+const COLUMN_MIN = 144;
+
 registerPlugin({
   name: 'sd-columns',
   alias: 'columns',
@@ -29,9 +32,9 @@ registerPlugin({
   get template() { return translate(docLang(), 'graph.columnsTemplate'); },
   css: `
 :host { display: block; }
-.cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, ${COLUMN_MIN}px), 1fr)); align-items: start; }
 .cols > * { min-width: 0; margin-top: 0; margin-bottom: 0; }
-@media (max-width: 700px) { .cols { grid-auto-flow: row; grid-template-columns: 1fr !important; } }
+@media (max-width: 700px) { .cols { grid-template-columns: 1fr !important; } }
 `,
   render(ctx) {
     const box = document.createElement('div');
@@ -89,7 +92,7 @@ registerPlugin({
   // example in the document language of the open page
   get template() { return translate(docLang(), 'graph.boardTemplate'); },
   css: `
-:host { display: block; }
+:host { display: block; container-type: inline-size; }
 .board { position: relative; background: var(--doc-surface); border-radius: var(--doc-radius);
   background-image: radial-gradient(var(--doc-border) 1px, transparent 1px); background-size: 16px 16px; }
 .board-item { position: absolute; box-sizing: border-box; }
@@ -99,7 +102,7 @@ registerPlugin({
     const board = document.createElement('div');
     board.className = 'board';
     ctx.root.replaceChildren(board);
-    renderBoardItems(board, ctx.raw, ctx.positions, (c, t, off) => ctx.renderFragment(c, t, off), Number(ctx.attrs.height) || 0);
+    renderBoardItems(board, ctx.raw, ctx.positions, (c, t, off) => ctx.renderFragment(c, t, off), Number(ctx.attrs.height) || 0, true);
     // done only after the last re-measuring (renderBoardItems), important for print and PDF (core/ready.ts)
     return new Promise<void>((r) => setTimeout(r, 1250));
   },
@@ -111,6 +114,7 @@ export function renderBoardItems(
   positions: Record<string, { x: number; y: number; w?: number; h?: number }> | undefined,
   renderFragment: (c: HTMLElement, text: string, off: number) => void,
   minHeight: number,
+  fluid = false,
 ): { items: BoardItem[]; els: HTMLElement[]; relayout: () => void } {
   const items = boardItems(raw);
   const els = items.map((it) => {
@@ -122,30 +126,40 @@ export function renderBoardItems(
     return d;
   });
   const relayout = () => {
-    const width = board.clientWidth || 900;
     // set the width first, then measure the height
     els.forEach((d, i) => {
       const p = positions?.[items[i].key];
       d.style.width = `${p?.w ?? BOARD_DEFAULT_W}px`;
       d.style.height = p?.h ? `${p.h}px` : '';
     });
-    const heights = els.map((d) => d.offsetHeight);
-    const free = autoPlace(items, heights, width);
-    const at = els.map((_, i) => positions?.[items[i].key] ?? free[i]);
-    // The topmost or leftmost element determines the margin (no empty space if everything was moved down/right).
-    // Editors save without this offset (data-norm-x/-y), see BoardEditor.add().
-    const normX = at.length ? 16 - Math.min(...at.map((p) => p.x)) : 0;
-    const normY = at.length ? 16 - Math.min(...at.map((p) => p.y)) : 0;
+    const heights = els.map((d) => d.offsetHeight || 100);
+    const place = (width: number) => {
+      const free = autoPlace(items, heights, width);
+      const at = els.map((_, i) => positions?.[items[i].key] ?? free[i]);
+      // The topmost or leftmost element determines the margin (no empty space if everything was moved down/right).
+      // Editors save without this offset (data-norm-x/-y), see BoardEditor.add().
+      const normX = at.length ? 16 - Math.min(...at.map((p) => p.x)) : 0;
+      const normY = at.length ? 16 - Math.min(...at.map((p) => p.y)) : 0;
+      const height = Math.max(minHeight, ...at.map((p, i) => p.y + normY + heights[i] + 16), 120);
+      return { at: at.map((p) => ({ x: p.x + normX, y: p.y + normY })), normX, normY, height };
+    };
+    if (fluid) {
+      // One layout per column count, chosen by container query: the built page (without scripts) follows its width
+      const css = Array.from({ length: Math.min(items.length, 8) }, (_, k) => {
+        const width = 16 + (k + 1) * (BOARD_DEFAULT_W + 16);
+        const { at, height } = place(width);
+        const rules = at.map((p, i) => `.board-item:nth-of-type(${i + 1}){left:${p.x}px;top:${p.y}px}`).join('') + `.board{height:${height}px}`;
+        return k ? `@container (min-width: ${width}px){${rules}}` : rules;
+      });
+      board.querySelector(':scope > style')?.remove();
+      board.prepend(Object.assign(document.createElement('style'), { textContent: css.join('\n') }));
+      return;
+    }
+    const { at, normX, normY, height } = place(board.clientWidth || 900);
     board.dataset.normX = String(normX);
     board.dataset.normY = String(normY);
-    let maxB = 0;
-    els.forEach((d, i) => {
-      const p = at[i];
-      d.style.left = `${p.x + normX}px`;
-      d.style.top = `${p.y + normY}px`;
-      maxB = Math.max(maxB, p.y + normY + (d.offsetHeight || 100));
-    });
-    board.style.height = `${Math.max(minHeight, maxB + 16, 120)}px`;
+    els.forEach((d, i) => { d.style.left = `${at[i].x}px`; d.style.top = `${at[i].y}px`; });
+    board.style.height = `${height}px`;
   };
   relayout();
   // contents (diagrams) partly render asynchronously → measure again

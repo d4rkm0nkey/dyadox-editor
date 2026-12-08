@@ -58,6 +58,7 @@ Eine Seite ist CommonMark mit Tabellen und HTML. Ein Absatz steht in einer Zeile
 | `status` | freies Wort, z. B. `proposed`, `accepted`, `superseded` (deutsch `vorgeschlagen`, `angenommen`, `abgelöst`). Abgelöste, veraltete und abgelehnte Seiten meldet `dyadox drift` nicht mehr. |
 | `supersedes` | Seite oder Liste von Seiten, die diese ablöst, relativ zur Seite: `supersedes: [0002-kafka.md]` |
 | `properties` | `false` blendet die Eigenschaften-Leiste über der Seite aus |
+| `width` | Breite der Seite, wenn sie von der Einstellung abweicht: `readable`, `wide` oder `full` (deutsch `lesbar`, `breit`, `voll`). Gilt im Editor und in der mit `dyadox build` gebauten Seite, nicht im Druck. Andere Werte meldet `dyadox check` (`page-width`). |
 | `template` | nur in `templates/`: macht die Seite zur Vorlage, siehe unten |
 
 Andere Schlüssel sind erlaubt. Sie erscheinen in der Eigenschaften-Leiste über der Seite und als Spalten in `<page-list>`.
@@ -218,7 +219,7 @@ Unbekannte Felder werden bei Graph-Typen und Bausteinen übergangen. Bei `extend
 - `lanes`: Gruppen als Bahnen
 - `members`: `true` oder `uml`
 - `node`: Aussehen ohne Tag
-- `tags`: Aussehen je Tag. `aliases` nennt weitere Schreibweisen je Sprache: `external: { aliases: { de: extern } }` macht `[extern]` gleichbedeutend mit `[external]`. Eine einfache Liste `aliases: [extern]` gilt für alle Sprachen.
+- `tags`: Aussehen je Tag. `aliases` nennt weitere Schreibweisen je Sprache: `external: { aliases: { de: extern } }` macht `[extern]` gleichbedeutend mit `[external]`. Eine einfache Liste `aliases: [extern]` gilt für alle Sprachen. `rank: first` stellt Elemente der Art an den Anfang des Ablaufs, `rank: last` ans Ende (bei `start` und `end` in `flow`, `states` und `swimlane`). Führt ein Pfeil in ein solches erstes Element hinein oder aus einem letzten heraus, gilt die Vorgabe für dieses Element nicht.
 - `arrows`: Pfeile mit `label`, `dashed`, `start`, `end`
 
 Das Aussehen hat die Felder:
@@ -292,6 +293,7 @@ In den mitgelieferten Diagrammtypen haben Arten englische Namen mit deutschem Al
 |---|---|
 | Flächen und Text | `--doc-bg`, `--doc-surface`, `--doc-surface-2`, `--doc-border`, `--doc-text`, `--doc-muted` |
 | Farben | `--doc-primary`, `--doc-on-primary`, `--doc-system`, `--doc-person`, `--doc-external`, `--doc-success`, `--doc-warning`, `--doc-warning-bg`, `--doc-danger` |
+| Flächen mit Schrift | je Rolle ein Paar `--doc-<rolle>-fill` (Fläche) und `--doc-<rolle>-ink` (Schrift darauf, mindestens 4,5 : 1) für `primary`, `person`, `system`, `external`, `success`, `warning`, `danger`, `dark` |
 | Datenreihen | `--doc-series-1` bis `--doc-series-4` |
 | Schrift | `--doc-font`, `--doc-font-mono`, `--doc-font-size`, `--doc-line-width` |
 | Abstände und Ecken | `--doc-space-s`, `--doc-space-m`, `--doc-space-l`, `--doc-radius`, `--doc-node-radius` |

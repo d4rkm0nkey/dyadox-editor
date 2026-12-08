@@ -5,6 +5,7 @@ import { EditorView, showTooltip, type Tooltip } from '@codemirror/view';
 import { tip } from '../core/commands';
 import { wrapEdit } from './wrap';
 import { EditorSelection, StateField, type EditorState, type Extension } from '@codemirror/state';
+import { searchPanelOpen } from '@codemirror/search';
 import { translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
 
@@ -105,7 +106,8 @@ export function insertCodeBlock(view: EditorView) {
 
 function selectionMenu(state: EditorState): readonly Tooltip[] {
   const r = state.selection.main;
-  if (r.empty || state.selection.ranges.length > 1) return [];
+  // With the find bar open the selection is the current hit, not text to format
+  if (r.empty || state.selection.ranges.length > 1 || !state.facet(EditorView.editable) || searchPanelOpen(state)) return [];
   return [{
     pos: r.from,
     above: true,
@@ -147,7 +149,7 @@ function selectionMenu(state: EditorState): readonly Tooltip[] {
 
 const bubbleField = StateField.define<readonly Tooltip[]>({
   create: selectionMenu,
-  update: (tips, tr) => (tr.docChanged || tr.selection ? selectionMenu(tr.state) : tips),
+  update: (tips, tr) => (tr.docChanged || tr.selection || tr.reconfigured || searchPanelOpen(tr.state) !== searchPanelOpen(tr.startState) ? selectionMenu(tr.state) : tips),
   provide: (f) => showTooltip.computeN([f], (s) => s.field(f)),
 });
 

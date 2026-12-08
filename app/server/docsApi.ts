@@ -16,6 +16,7 @@ import type { Plugin } from 'vite';
 import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { configDir } from './prefs';
 import { StorageError, normalizePath, type Storage, type StorageErrorCode } from './storage/storage';
@@ -74,18 +75,43 @@ export function docsHandler(storage: Storage) {
   }
 
   const clients = new Set<ServerResponse>();
-  // Briefly remember own writes, so that the client can recognize its own echo.
-  // The key is the normalized path, as watch() reports it too.
-  const recentOwnWrites = new Map<string, number>();
-  const markOwn = (...paths: string[]) => { for (const p of paths) recentOwnWrites.set(normalizePath(p), Date.now()); };
+  // Briefly remember own writes, so that the client can recognize its own echo: per normalized path (as watch()
+  // reports it) the hashes of what was written (null = deleted). An event counts as own only if the file on disk
+  // matches one of them, so a change from outside right after an own write is still reported. Several entries,
+  // because the event of one autosave may arrive when the next one is already on disk.
+  const OWN_MS = 1500;
+  const ownWrites = new Map<string, { hash: string | null; time: number }[]>();
+  const hash = (content: string | Uint8Array) => createHash('sha1').update(content).digest('hex');
+  const markOwn = (p: string, content: string | Uint8Array | null) => {
+    const key = normalizePath(p), now = Date.now();
+    ownWrites.set(key, [...(ownWrites.get(key) ?? []).filter((w) => w.time > now - OWN_MS), { hash: content === null ? null : hash(content), time: now }]);
+  };
+  /** disk: hash of the file for add/change, undefined if it is gone. */
+  function isOwn(event: string, rel: string, disk: string | undefined): boolean {
+    const recent = (ownWrites.get(rel) ?? []).filter((w) => w.time > Date.now() - OWN_MS);
+    if (!recent.length) return false;
+    if (event === 'unlink' || event === 'unlinkDir') return recent.some((w) => w.hash === null);
+    if (event !== 'add' && event !== 'change') return true;
+    return disk !== undefined && recent.some((w) => w.hash === disk);
+  }
 
   const listeners = new Set<(e: FsEvent) => void>();
-  const unwatch = storage.watch(({ event, path: rel }) => {
-    const e: FsEvent = { event, path: rel, own: (recentOwnWrites.get(rel) ?? 0) > Date.now() - 1500 };
-    const msg = `data: ${JSON.stringify(e)}\n\n`;
-    for (const c of clients) c.write(msg);
-    for (const l of listeners) l(e);
-  });
+  // Reading the file is asynchronous: one chain keeps the events in order
+  let queue = Promise.resolve();
+  /** seen: hash reported before; the file is reported again only if it has changed since. */
+  function report(event: string, rel: string, seen?: string) {
+    queue = queue.then(async () => {
+      const disk = event === 'add' || event === 'change' ? await storage.readBytes(rel).then(hash, () => undefined) : undefined;
+      if (seen && (disk === undefined || disk === seen)) return;
+      const e: FsEvent = { event, path: rel, own: isOwn(event, rel, disk) };
+      const msg = `data: ${JSON.stringify(e)}\n\n`;
+      for (const c of clients) c.write(msg);
+      for (const l of listeners) l(e);
+      // The watcher drops a change within 50 ms of the previous one: look again whether the file is still as reported
+      if (disk) setTimeout(() => report('change', rel, disk), 100);
+    }).catch((err) => console.error('[dyadox] file event:', (err as Error).message));
+  }
+  const unwatch = storage.watch(({ event, path: rel }) => report(event, rel));
 
   async function handle(req: IncomingMessage, res: ServerResponse, next: Next) {
     const url = new URL(req.url ?? '/', 'http://x');
@@ -128,12 +154,12 @@ export function docsHandler(storage: Storage) {
         if (req.method === 'GET') return send(res, 200, await storage.read(rel), 'text/plain; charset=utf-8');
         if (req.method === 'PUT') {
           const content = await readBody(req);
-          markOwn(rel);
+          markOwn(rel, content);
           await storage.write(rel, content);
           return send(res, 200, { ok: true });
         }
         if (req.method === 'DELETE') {
-          markOwn(rel);
+          markOwn(rel, null);
           await storage.remove(rel);
           return send(res, 200, { ok: true });
         }
@@ -142,7 +168,7 @@ export function docsHandler(storage: Storage) {
         const rel = url.searchParams.get('path') ?? '';
         if (!normalizePath(rel)) return send(res, 400, { error: t('cli.pathMissing') });
         const bytes = await readBytes(req, MAX_RAW);
-        markOwn(rel);
+        markOwn(rel, bytes);
         await storage.writeBytes(rel, bytes);
         return send(res, 200, { ok: true, size: bytes.length });
       }
@@ -153,7 +179,8 @@ export function docsHandler(storage: Storage) {
       }
       if (url.pathname === '/api/rename' && req.method === 'POST') {
         const { from, to } = JSON.parse(await readBody(req));
-        markOwn(from, to);
+        markOwn(from, null);
+        markOwn(to, await storage.readBytes(from).catch(() => null));   // folder: null, its addDir counts by time
         await storage.rename(from, to);
         return send(res, 200, { ok: true });
       }

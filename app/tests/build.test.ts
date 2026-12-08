@@ -6,6 +6,9 @@ import path from 'node:path';
 import { navTree, flatPages, summaryOf, inlineViz, llmsTxt, relHref, htmlName, runBuild } from '../server/build';
 import { openRenderer } from '../server/render';
 import { findRenderBrowser } from '../server/browser';
+import { walk } from '../server/check';
+import { layoutPath } from '../src/core/store';
+import { chromium } from 'playwright-core';
 import { setLocale } from '../src/core/i18n/index';
 import { setDocLang } from '../src/core/i18n/docLang';
 
@@ -20,8 +23,11 @@ const docs: Record<string, string> = {
   'Prozesse/Retoure.md': '# Retoure & Gutschrift\n\nText.\n',
   'Prozesse/ablauf.viz': '<flow>\n  A -> B\n</flow>\n',
   'Prozesse/bild.png': '',
-  'Lose/Notiz.md': '# Notiz\n',
+  'Lose/Notiz.md': '---\nwidth: breit\n---\n# Notiz\n',
   'components/flow.plugin.yaml': fs.readFileSync('fixtures/handbuch/components/prozesse/flow.plugin.yaml', 'utf8'),
+  'components/board.plugin.yaml': fs.readFileSync('fixtures/handbuch/components/layout/board.plugin.yaml', 'utf8'),
+  'components/card.plugin.yaml': fs.readFileSync('fixtures/handbuch/components/layout/card.plugin.yaml', 'utf8'),
+  'components/timeline.plugin.yaml': fs.readFileSync('fixtures/handbuch/components/planung/timeline.plugin.yaml', 'utf8'),
 };
 const paths = [...new Set(Object.keys(docs).flatMap((p) => p.split('/').map((_, i, a) => a.slice(0, i + 1).join('/'))))];
 const read = (p: string) => docs[p] ?? '';
@@ -50,6 +56,13 @@ setDocLang('en');
 assert.match(inlineViz('Prozesse.md', docs['Prozesse.md'], (p) => docs[p] ?? null), /<!-- embedded from Prozesse\/ablauf\.viz -->/);
 assert.match(llmsTxt(nav, read), /^## Pages$/m);
 setDocLang('de');
+
+// Positions of the shipped docs lie where the app reads and writes them (X/name.viz → X/name/layout.json),
+// otherwise the built page (and the editor) arrange the board on their own
+for (const dir of fs.readdirSync('fixtures').map((d) => `fixtures/${d}`).filter((d) => fs.statSync(d).isDirectory())) {
+  const files = walk(dir);
+  for (const p of files.filter((f) => f.endsWith('/layout.json'))) assert.ok(files.some((f) => f.endsWith('.viz') && layoutPath(f) === p), `${dir}/${p}: no .viz it belongs to`);
+}
 
 // Paths in the output folder
 assert.equal(htmlName('README.md'), 'index.html');
@@ -94,6 +107,12 @@ for (const [p, t] of Object.entries(docs)) { fs.mkdirSync(path.dirname(path.join
 const exe = findRenderBrowser();
 if (exe && fs.existsSync('dist/index.html')) {
   const out = path.join(tmp, 'public');
+  // A flow too wide even when shrunk (a shortcut over the whole length keeps it in one row)
+  // A board with six tiles on a readable and on a wide page
+  const board = `\n<board>\n${Array.from({ length: 6 }, (_, i) => `  <card title="K${i}">Text</card>`).join('\n')}\n</board>\n`;
+  for (const p of ['Betrieb.md', 'Lose/Notiz.md']) fs.appendFileSync(path.join(root, p), board);
+  fs.appendFileSync(path.join(root, 'Lose/Notiz.md'), '\n<timeline year="2026" today="no">\n  == Shop ==\n  Checkout: 01-03\n  Suche: 03-12\n</timeline>\n');
+  fs.appendFileSync(path.join(root, 'Prozesse.md'), `\n<flow>\n${Array.from({ length: 23 }, (_, i) => `  S${i + 1} -> S${i + 2}`).join('\n')}\n  S1 -> S24\n</flow>\n`);
   const r = await runBuild(root, path.resolve('dist'), { out, renderer: () => openRenderer(path.resolve('dist')) });
   assert.deepEqual(r.problems, []);
   assert.deepEqual(r.pages.sort(), ['Betrieb.html', 'Lose/Notiz.html', 'Prozesse.html', 'Prozesse/Retoure.html', 'Prozesse/ablauf.html', 'index.html']);
@@ -108,6 +127,43 @@ if (exe && fs.existsSync('dist/index.html')) {
   assert.ok(fs.existsSync(path.join(out, 'Prozesse/bild.png')));
   assert.match(fs.readFileSync(path.join(out, 'Betrieb.html'), 'utf8'), /href="Prozesse\.html#start"/);
   assert.match(fs.readFileSync(path.join(out, 'Prozesse/Retoure.html'), 'utf8'), /href="\.\.\/assets\/doc-/);
+  // Page width from the front matter (German form too)
+  assert.match(fs.readFileSync(path.join(out, 'Lose/Notiz.html'), 'utf8'), /<div class="sd-doc" data-width="wide">/);
+  assert.match(p, /<div class="sd-doc">/);
+  // Without scripts: the too wide flow scrolls on its own with a fade at the right edge until scrolled to the end
+  const browser = await chromium.launch({ executablePath: exe });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
+  await page.goto('file://' + path.join(out, 'Prozesse.html'));
+  // (in the page: Playwright's locators would also find the flow inside the embedded .viz)
+  const flows = () => page.evaluate(() => [...document.querySelectorAll('.sd-doc [data-sd-wide]')].map((e) => ({
+    tag: e.tagName, fade: getComputedStyle(e).maskImage !== 'none', over: e.scrollWidth - e.clientWidth,
+    drawn: e.shadowRoot!.querySelector('.sd-graph')?.getBoundingClientRect().width ?? 0, width: e.clientWidth })));
+  const [fits, wide] = await flows();
+  assert.deepEqual([fits.tag, fits.fade, fits.over], ['SD-VIZ', false, 0], 'no fade at a flow that fits');
+  assert.deepEqual([wide.tag, wide.fade], ['SD-FLOW', true], 'fade at a flow too wide');
+  assert.ok(wide.over > 0 && Math.abs(wide.width + wide.over - wide.drawn) < 2, `scrolls as far as drawn (${wide.over} at ${wide.drawn})`);
+  await page.evaluate(() => { const e = document.querySelector('.sd-doc sd-flow')!; e.scrollLeft = e.scrollWidth; });
+  await page.waitForTimeout(100);
+  assert.equal((await flows())[1].fade, false, 'no fade at the right end');
+  // Without scripts the board takes as many columns as its width allows (as in the editor), not those of the render window
+  const columns = async (file: string, width: number) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('file://' + path.join(out, file));
+    return page.evaluate(() => new Set([...document.querySelector('sd-board')!.shadowRoot!.querySelectorAll('.board-item')].map((e) => e.getBoundingClientRect().left)).size);
+  };
+  assert.deepEqual([await columns('Betrieb.html', 1440), await columns('Lose/Notiz.html', 1440), await columns('Lose/Notiz.html', 390)], [2, 3, 1]);
+  // The timeline (drawn once, at the render width) stretches with a wider column and scrolls below the text column
+  // instead of squeezing its rows and labels
+  const timeline = () => page.evaluate(() => {
+    const e = document.querySelector('sd-timeline')!;
+    return { host: e.clientWidth, drawn: Math.round(e.shadowRoot!.querySelector('.tl')!.getBoundingClientRect().width) };
+  });
+  const narrow = await timeline();
+  assert.ok(narrow.host < 400 && narrow.drawn === 660, `scrolls when narrow (${JSON.stringify(narrow)})`);
+  await columns('Lose/Notiz.html', 1440);
+  const stretched = await timeline();
+  assert.ok(stretched.host > 900 && stretched.drawn === stretched.host, `stretches on a wide page (${JSON.stringify(stretched)})`);
+  await browser.close();
 } else console.log('build: HTML skipped (no Chromium or frontend not built)');
 fs.rmSync(tmp, { recursive: true, force: true });
 

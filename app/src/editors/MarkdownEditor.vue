@@ -25,12 +25,14 @@ import { resolveLink, join, dirname, stem } from '../core/paths';
 import { pageDir } from '../core/start';
 import { embedLine, createViz } from '../core/ops';
 import { useCommands, commandKeys, shortcut } from '../core/commands';
-import { getSetting, setSetting } from '../core/settings';
+import { getSetting, getViewMode, setSetting, setViewMode, type ViewMode } from '../core/settings';
 import { focusWanted } from '../ui/regions';
 import DiagramPicker, { type PickMode } from '../ui/DiagramPicker.vue';
 import CmdButton from '../ui/CmdButton.vue';
 import Icon from '../ui/Icon.vue';
 import type { PluginDef } from '../core/registry';
+import { readFrontmatter, frontmatterEdit, frontmatterRemoveEdit } from '../core/frontmatter';
+import { pageWidth, type PageWidth } from '../core/properties';
 import { t } from '../core/i18n';
 
 /** What is at the cursor that can be opened? */
@@ -51,11 +53,10 @@ function enter() {
 const props = defineProps<{ entry: Entry }>();
 const file = (props.entry as { file: string }).file;
 const host = ref<HTMLElement | null>(null);
-// Mode: edit (live preview), read (without editing aids), text (raw text)
-type Mode = 'edit' | 'read' | 'raw';
-// Settings (core/settings.ts): they also change from the settings dialog while the page is open
-const viewMode = computed<Mode>(() => getSetting('editor.mode'));
+// Mode: edit (live preview), read (without editing aids), text (raw text); it belongs to the window (core/settings.ts)
+const viewMode = computed(getViewMode);
 const raw = computed(() => viewMode.value === 'raw');
+// Settings (core/settings.ts): they also change from the settings dialog while the page is open
 const showToolbar = computed(() => getSetting('editor.toolbar'));
 const moreMenu = ref(false);
 const moreWrap = ref<HTMLElement | null>(null);
@@ -71,18 +72,26 @@ watch(moreMenu, (open) => {
   if (open) document.addEventListener('pointerdown', closeMoreOutside, true);
   else document.removeEventListener('pointerdown', closeMoreOutside, true);
 });
+// Bar buttons that the tight bar hides (here and in App.vue); the menu shows them instead
+const MOVED_TO_MENU = ['md.diagram', 'app.print', 'app.shortcuts', 'app.settings'];
 const picker = ref(false);
 const headMenu = ref(false);
-type Width = 'readable' | 'wide' | 'full';
-const WIDTHS: Record<Width, string> = { readable: '760px', wide: '1120px', full: '100%' };
-const WIDTH_LABEL: Record<Width, string> = { readable: t('editor.widthReadable'), wide: t('editor.widthWide'), full: t('editor.widthFull') };
-const width = computed<Width>(() => getSetting('editor.pageWidth'));
-function setWidth(w: Width) {
+// Page column (text plus --sd-gutter on each side, livePreview.ts) and, for readable, how far tables and diagrams may stick out
+const WIDTHS: Record<PageWidth, { page: string; wide?: string }> = { readable: { page: '740px', wide: '1160px' }, wide: { page: '1120px' }, full: { page: '100%' } };
+const WIDTH_LABEL: Record<PageWidth, string> = { readable: t('editor.widthReadable'), wide: t('editor.widthWide'), full: t('editor.widthFull') };
+// `width:` in the front matter of this page wins over the setting
+const ownWidth = ref<PageWidth | undefined>();
+const readOwnWidth = (text: string) => { ownWidth.value = pageWidth(readFrontmatter(text).data); };
+const width = computed<PageWidth>(() => ownWidth.value ?? getSetting('editor.pageWidth'));
+/** Writes `width:` into the front matter of the page (undefined removes it); an edit that Ctrl+Z undoes. */
+function setWidth(w: PageWidth | undefined) {
   moreMenu.value = false;
-  setSetting('editor.pageWidth', w);
+  if (!ed || viewMode.value === 'read') return;
+  const text = ed.view.state.doc.toString();
+  const changes = w ? frontmatterEdit(text, 'width', w) : frontmatterRemoveEdit(text, 'width');
+  if (changes) ed.view.dispatch({ changes, userEvent: 'input' });
 }
-/** Renderings break out sideways in the reading width, as far as there is room. */
-const bleed = computed(() => width.value === 'readable' ? 'clamp(0px, calc((100cqw - 760px) / 2 - 24px), 220px)' : '0px');
+const widthCmd = (w: PageWidth | undefined) => ({ run: () => setWidth(w), enabled: () => viewMode.value !== 'read' });
 const mode = new Compartment();
 const readonly = new Compartment();
 const readExt = () => viewMode.value === 'read' ? [EditorView.editable.of(false), EditorView.editorAttributes.of({ class: 'sd-read' }), readRole()] : [];
@@ -113,13 +122,15 @@ onMounted(() => {
     lang: 'md',
     lineNumbers: 'page',
     placeholder: t('editor.placeholder'),
-    onChange: (doc) => setText(file, doc, ORIGIN),
+    onChange: (doc) => { setText(file, doc, ORIGIN); readOwnWidth(doc); },
     extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), attachments(file), langAttr.of(langExt())],
   });
   setLineNumbersHidden(ed.view, viewMode.value === 'read');
+  readOwnWidth(ed.view.state.doc.toString());
   unsub = subscribe(file, (text, origin) => {
     if (origin === ORIGIN || !ed) return;
     ed.set(text);
+    readOwnWidth(text);
   });
   // Only take the focus if it is nowhere else (e.g. it stays in the file tree when working there)
   const a = document.activeElement;
@@ -142,9 +153,9 @@ watch(() => state.files, () => ed?.view.dispatch({ effects: refreshBlocks.of(nul
 function onPlugins() { ed?.view.dispatch({ effects: refreshBlocks.of(null) }); }
 onBeforeUnmount(() => { if (ed) rememberView(props.entry.id, ed.view); unsub?.(); ed?.destroy(); window.removeEventListener('sd-plugins-changed', onPlugins); document.removeEventListener('pointerdown', closeMoreOutside, true); });
 
-function setMode(m: Mode) {
+function setMode(m: ViewMode) {
   moreMenu.value = false;
-  setSetting('editor.mode', m);
+  setViewMode(m);
   if (m !== 'read') ed?.view.focus();
 }
 // Reconfigure on every change, also when it comes from the settings dialog
@@ -177,11 +188,14 @@ function gotoLine(n: number) {
   setTimeout(again, 350);
 }
 
-/** Apply a command to the editor; afterwards the focus stays in the text. */
+/** Apply a command to the editor; afterwards the focus stays in the text. Off in read mode, which must not change the page. */
 function cmd(fn: (v: EditorView) => void) {
-  return () => {
-    if (ed) { fn(ed.view); ed.view.focus(); }
-    headMenu.value = false;
+  return {
+    run: () => {
+      if (ed) { fn(ed.view); ed.view.focus(); }
+      headMenu.value = false;
+    },
+    enabled: () => viewMode.value !== 'read',
   };
 }
 
@@ -209,9 +223,10 @@ useCommands({
   'md.mode.read': () => setMode('read'),
   'md.mode.raw': () => setMode('raw'),
   'md.toggleToolbar': () => toggleToolbar(),
-  'md.width.readable': () => setWidth('readable'),
-  'md.width.wide': () => setWidth('wide'),
-  'md.width.full': () => setWidth('full'),
+  'md.width.default': widthCmd(undefined),
+  'md.width.readable': widthCmd('readable'),
+  'md.width.wide': widthCmd('wide'),
+  'md.width.full': widthCmd('full'),
   'md.gotoLine': (n) => gotoLine(Number(n)),
   'md.clearSearch': { run: clearHighlight, enabled: () => searchHighlight.file === file && !!searchHighlight.find },
   // Without a target Ctrl+Enter stays with CodeMirror (insert blank line)
@@ -250,7 +265,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 <template>
   <div class="md" :class="{ reading: viewMode === 'read' }" data-scope="editor.md">
     <Teleport to="#sd-bar-tools">
-      <CmdButton cmd="md.diagram" class="icon-btn" :label="t('editor.insertView')" keep-focus><Icon name="plus" /></CmdButton>
+      <CmdButton cmd="md.diagram" class="icon-btn insert-btn" :label="t('editor.insertView')" keep-focus><Icon name="plus" /></CmdButton>
       <div class="modes" role="group" :aria-label="t('editor.viewModes')">
         <CmdButton cmd="md.mode.edit" :label="t('common.edit')" :class="{ on: viewMode === 'edit' }" :aria-pressed="viewMode === 'edit'">{{ t('common.edit') }}</CmdButton>
         <CmdButton cmd="md.mode.read" :label="t('editor.modeRead')" :class="{ on: viewMode === 'read' }" :aria-pressed="viewMode === 'read'">{{ t('editor.modeRead') }}</CmdButton>
@@ -261,13 +276,18 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
         <button class="icon-btn" :class="{ on: moreMenu }" :title="t('editor.moreSettings')" aria-haspopup="menu" :aria-expanded="moreMenu" @click="moreMenu = !moreMenu"><Icon name="more" /></button>
         <div v-if="moreMenu" class="more-menu" role="menu">
           <div class="mm-title">{{ t('editor.pageWidth') }}</div>
-          <button v-for="(_, w) in WIDTHS" :key="w" role="menuitemradio" :aria-checked="width === w" @click="setWidth(w)">
-            <span>{{ WIDTH_LABEL[w] }}</span><Icon v-if="width === w" name="check" :size="15" />
+          <button role="menuitemradio" :aria-checked="!ownWidth" :disabled="viewMode === 'read'" @click="setWidth(undefined)">
+            <span>{{ t('editor.widthDefault', { width: WIDTH_LABEL[getSetting('editor.pageWidth')] }) }}</span><Icon v-if="!ownWidth" name="check" :size="15" />
+          </button>
+          <button v-for="(_, w) in WIDTHS" :key="w" role="menuitemradio" :aria-checked="ownWidth === w" :disabled="viewMode === 'read'" @click="setWidth(w)">
+            <span>{{ WIDTH_LABEL[w] }}</span><Icon v-if="ownWidth === w" name="check" :size="15" />
           </button>
           <hr />
           <button role="menuitemcheckbox" :aria-checked="showToolbar" @click="toggleToolbar">
             <span>{{ t('editor.showToolbar') }}</span><Icon v-if="showToolbar" name="check" :size="15" />
           </button>
+          <hr class="moved" />
+          <CmdButton v-for="c in MOVED_TO_MENU" :key="c" :cmd="c" class="moved" role="menuitem" kbd @ran="moreMenu = false" />
         </div>
       </div>
     </Teleport>
@@ -299,7 +319,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
       <CmdButton cmd="md.rule" class="tb" keep-focus><Icon name="minus" /></CmdButton>
       <CmdButton cmd="md.insertFile" class="tb" keep-focus><Icon name="paperclip" /></CmdButton>
     </div>
-    <div ref="host" class="host" :style="{ '--sd-page-width': WIDTHS[width], '--sd-bleed': bleed }" />
+    <div ref="host" class="host" :style="{ '--sd-page-width': WIDTHS[width].page, '--sd-wide-width': WIDTHS[width].wide }" />
     <DiagramPicker v-if="picker" :modes="['inline', 'file']" :hint="t('editor.pickerHint', { dir: pageDir(file) })" @choose="onPick" @close="picker = false; ed?.view.focus()" />
   </div>
 </template>
@@ -328,13 +348,25 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 .modes button:hover { color: var(--ui-text); }
 .modes button.on { background: var(--ui-raised); color: var(--ui-text); font-weight: 500; box-shadow: var(--ui-shadow-1); }
 .more-wrap { position: relative; }
-.more-menu { position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 50; width: 220px; display: flex; flex-direction: column; background: var(--ui-raised);
+.more-menu { position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 50; min-width: 220px; white-space: nowrap; display: flex; flex-direction: column; background: var(--ui-raised);
   border-radius: var(--ui-r-l); padding: 4px; box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-med); }
 .more-menu button { border: 0; background: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: var(--ui-r-s);
   cursor: pointer; text-align: left; }
-.more-menu button:hover { background: var(--ui-hover); }
+.more-menu button:hover:not(:disabled) { background: var(--ui-hover); }
+.more-menu button:disabled { color: var(--ui-faint); cursor: default; }
 .more-menu .sd-icon { color: var(--ui-accent); }
 .mm-title { font-size: 11.5px; font-weight: 500; color: var(--ui-faint); padding: 6px 8px 2px; }
+/* Tight bar (App.vue, not phones): the commands in MOVED_TO_MENU move from the bar into this menu, the mode switch gets narrower */
+.more-menu .moved { display: none; }
+@container sd-bar (max-width: 600px) {
+  @media (min-width: 761px) {
+    .insert-btn, .print-btn { display: none; }
+    .more-menu .moved { display: flex; }
+    .more-menu hr.moved { display: block; }
+    .modes { margin: 0 2px; }
+    .modes button { padding: 3px 7px; }
+  }
+}
 /* Phones: printing is no task for the phone; the mode switch gets narrower */
 @media (max-width: 760px) {
   .print-btn { display: none; }

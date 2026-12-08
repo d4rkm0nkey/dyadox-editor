@@ -518,8 +518,8 @@ const segs = (text: string) => text.split(/(\{\w+\})/).filter(Boolean);
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .chip { border: 1px solid var(--ui-border); background: var(--ui-bg); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; cursor: pointer; }
 .chip.on { background: var(--ui-accent); color: #fff; border-color: transparent; }
-.chip.on.st-risk { background: var(--doc-danger); }
-.chip.on.st-done { background: var(--doc-success); }
+.chip.on.st-risk { background: var(--doc-danger-fill); color: var(--doc-danger-ink); }
+.chip.on.st-done { background: var(--doc-success-fill); color: var(--doc-success-ink); }
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
 .row.end { justify-content: flex-end; margin-top: 12px; }
 .err { color: var(--doc-danger); white-space: pre-wrap; }

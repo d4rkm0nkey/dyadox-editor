@@ -19,6 +19,8 @@ let nextId = 1;
 export const nav = reactive({
   stack: [] as Entry[],
   dialog: null as null | { kind: string; [k: string]: unknown },
+  /** File shown as "does not exist" instead of an editor (App.vue); `deleted`: it was open and was deleted outside the app. */
+  missing: null as null | { file: string; deleted: boolean },
 });
 
 export function top(): Entry | undefined {
@@ -29,13 +31,17 @@ function release(e: Entry) {
   if (e.kind === 'plugin' || e.kind === 'fragment') untrackRange(e.ref);
 }
 
+/** Address of a file in the location bar. */
+export const hashOf = (file: string) => `#/${encodeURI(file)}`;
+
 export async function openFile(file: string) {
   nav.stack.forEach(release);
   await getText(file);
   const kind = ext(file) === '.md' ? 'page' : ext(file) === '.viz' ? 'viz' : 'file';
   nav.stack = [{ id: nextId++, kind, file } as Entry];
+  nav.missing = null;
   noteRecentFile(file);
-  const h = `#/${encodeURI(file)}`;
+  const h = hashOf(file);
   if (location.hash !== h) history.pushState(null, '', h);
 }
 

@@ -52,6 +52,7 @@ export interface LookSpec {
   style?: string;          // additional CSS for the element
   html?: string;           // custom structure of the element with {{name}}, {{desc}}, {{kind}}, {{badge}}, {{tags}}
   aliases?: KindAliases;   // other spellings of the kind, e.g. { de: ['extern'] } (see top of file)
+  rank?: 'first' | 'last'; // elements of this kind go into the first or last layer (start and end of a flow)
 }
 
 export interface ArrowSpec {
@@ -178,6 +179,7 @@ export function readYaml<T>(text: string): { data: T; fail: (msg: string, path: 
 }
 
 const SHAPES = ['box', 'rounded', 'pill', 'cylinder', 'circle'];
+const RANKS = ['first', 'last'];
 
 export class SpecError extends Error {
   constructor(message: string, readonly line?: number) { super(message); }
@@ -315,6 +317,7 @@ export function parseSpec(text: string, lang: string = getLocale()): GraphSpec {
   for (const [k, l] of Object.entries(s.tags ?? {})) {
     if (l && typeof l === 'object' && l.aliases !== undefined) l.aliases = parseAliases(l.aliases, fail, ['tags', k, 'aliases']);
     checkLook(l ?? {}, ['tags', k]);
+    if (l?.rank !== undefined && !RANKS.includes(l.rank)) fail(t('graph.specRankInvalid'), ['tags', k, 'rank']);
     for (const form of [k, ...Object.values(l?.aliases ?? {}).flat()]) {
       const other = forms.get(form.toLowerCase());
       if (other !== undefined && other !== k) fail(t('graph.specAliasTaken', { alias: form, kind: other }), ['tags', k]);

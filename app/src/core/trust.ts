@@ -76,6 +76,21 @@ export function sanitizeTree(root: ParentNode) {
 }
 
 /**
+ * Tag name and attributes of a single opening tag (inline HTML in the editor), or null if sanitizing would drop or
+ * change it – then the editor keeps showing the source. Sanitized regardless of trust: the editor never runs handlers.
+ */
+export function sanitizedTag(openTag: string): { tagName: string; attributes: Record<string, string> } | null {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = openTag;
+  const el = tpl.content.firstElementChild;
+  if (!el || el.firstChild || tpl.content.childNodes.length !== 1) return null;
+  const count = el.attributes.length;
+  sanitizeTree(tpl.content);
+  if (el.parentNode !== tpl.content || el.attributes.length !== count) return null;
+  return { tagName: el.localName, attributes: Object.fromEntries(Array.from(el.attributes, (a) => [a.name, a.value])) };
+}
+
+/**
  * Inserts HTML from the documentation. Trusted: like innerHTML. Otherwise first parse it in a <template> (loads
  * nothing, runs nothing), sanitize it and then attach it.
  */

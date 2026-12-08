@@ -283,16 +283,21 @@ export function editDistance(a: string, b: string): number {
   return d[a.length][b.length];
 }
 
+/** Candidate with the smallest typo distance to `name`, if it is close enough to be a likely typo. */
+export function closest(name: string, candidates: Iterable<string>): string | undefined {
+  let best: string | undefined, dist = Infinity;
+  for (const c of candidates) {
+    const d = editDistance(name, c);
+    if (d < dist) { dist = d; best = c; }
+  }
+  return best !== undefined && dist <= Math.max(1, Math.floor(name.length / 3)) ? best : undefined;
+}
+
 const similarity = (a: string, b: string) => 1 - editDistance(a, b) / Math.max(a.length, b.length, 1);
 
-/** Most similar candidate to `wanted`, or null if none is close enough. */
-function best(cands: string[], score: (c: string) => number | null): string | null {
-  let top: string | null = null, topScore = -Infinity;
-  for (const c of cands) {
-    const s = score(c);
-    if (s !== null && s > topScore) { top = c; topScore = s; }
-  }
-  return top;
+/** Candidates that are close enough, most similar first (stable: equal scores keep their order). */
+function ranked(cands: string[], score: (c: string) => number | null): string[] {
+  return cands.map((c) => ({ c, s: score(c) })).filter((x) => x.s !== null).sort((a, b) => b.s! - a.s!).map((x) => x.c);
 }
 
 /**
@@ -300,6 +305,11 @@ function best(cands: string[], score: (c: string) => number | null): string | nu
  * (a page for a page link). Typos via the distance, abbreviated names via fuzzyScore.
  */
 export function suggestTarget(missing: string, files: Iterable<string>): string | null {
+  return suggestTargets(missing, files)[0] ?? null;
+}
+
+/** All close enough targets for `missing`, most similar first (see suggestTarget). */
+export function suggestTargets(missing: string, files: Iterable<string>): string[] {
   const e = ext(missing);
   const all = [...files].filter((f) => f !== missing && ext(f) !== '');
   const same = all.filter((f) => ext(f) === e);
@@ -312,19 +322,20 @@ export function suggestTarget(missing: string, files: Iterable<string>): string 
     if (nameSim < 0.6 && !(fz >= 0 && name.length >= 3)) return null;
     return nameSim * 10 + similarity(dir, dirname(c).toLowerCase()) * 3 + (fz >= 0 ? 2 : 0) + (ext(c) === e ? 1 : 0);
   };
-  return best(same.length ? same : all, score) ?? (same.length ? best(all, score) : null);
+  const first = ranked(same.length ? same : all, score);
+  return first.length || !same.length ? first : ranked(all, score);
 }
 
 /** Most similar existing anchor of a page (slug). */
 export function suggestAnchor(anchor: string, targetText: string): string | null {
   const a = anchor.toLowerCase();
   const slugs = headingsOf(targetText).map((h) => h.slug);
-  return best(slugs, (s) => {
+  return ranked(slugs, (s) => {
     const sim = similarity(a, s);
     const fz = fuzzyScore(a, s);
     if (sim < 0.5 && !(fz >= 0 && a.length >= 3)) return null;
     return sim * 10 + (fz >= 0 ? 2 : 0);
-  });
+  })[0] ?? null;
 }
 
 // ---------------------------------------------------------------------------------------------

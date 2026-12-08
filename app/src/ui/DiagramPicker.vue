@@ -4,11 +4,10 @@ import Icon from './Icon.vue';
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { allPlugins, type PluginDef } from '../core/registry';
 import { mount, docSheet } from '../core/render';
-import { graphPlugins } from '../plugins';
 import { fileOf } from '../core/components';
-import { typeFolder, folderLabel, compareFolders } from '../core/typePaths';
+import { OTHER, groupOf, groupLabel, comparePlugins } from './pluginGroups';
 import { openFile, nav } from './nav';
-import { t, translate, getLocale } from '../core/i18n';
+import { t, translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
 
 export type PickMode = 'inline' | 'file';
@@ -24,17 +23,9 @@ const htmlTemplate = () => translate(docLang(), 'ui.pickerHtmlTemplate');
 
 interface Item { key: string; def: PluginDef | null; icon: string; title: string; description: string; useWhen?: string; template: string; syntax: { code: string; text: string }[]; group: string }
 
-// Category = subfolder of the type file in components/; without a file (built in, custom HTML) → "Other"
-const OTHER = '\u0000other';
-const groupOf = (d: PluginDef) => { const f = fileOf(d.alias); return f ? typeFolder(f) : OTHER; };
-const groupLabel = (g: string) => (g === OTHER ? t('ui.pickerOther') : folderLabel(g));
-const compareGroups = (a: string, b: string) => (a === b ? 0 : a === OTHER ? 1 : b === OTHER ? -1 : compareFolders(a, b));
-
 const items = computed<Item[]>(() => [
-  ...[...allPlugins()]
-    .map((d) => ({ key: d.name, def: d, icon: d.icon, title: d.title, description: d.description, useWhen: d.useWhen, template: d.template, syntax: d.syntax ?? [], group: groupOf(d) }))
-    // by category; within it diagrams before building blocks, then alphabetically
-    .sort((a, b) => compareGroups(a.group, b.group) || Number(graphPlugins.has(b.key)) - Number(graphPlugins.has(a.key)) || a.title.localeCompare(b.title, getLocale())),
+  ...[...allPlugins()].sort(comparePlugins)
+    .map((d) => ({ key: d.name, def: d, icon: d.icon, title: d.title, description: d.description, useWhen: d.useWhen, template: d.template, syntax: d.syntax ?? [], group: groupOf(d) })),
   { key: 'html', def: null, group: OTHER, icon: 'code', title: t('ui.pickerHtmlTitle'), description: t('ui.pickerHtmlDescription'), useWhen: t('ui.pickerHtmlUseWhen'), template: htmlTemplate(), syntax: [
     { code: '<div class="x">…</div>', text: t('ui.pickerHtmlSyntaxHtml') },
     { code: '<style>…</style>', text: t('ui.pickerHtmlSyntaxStyle') },

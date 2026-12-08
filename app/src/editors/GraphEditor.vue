@@ -92,18 +92,7 @@ async function redraw() {
       },
       onMove,
       onLane: (moves) => p.setRaw(Object.entries(moves).reduce((r, [id, lane]) => G.moveToGroup(r, dialect.value, id, lane), p.raw.value)),
-      onConnect: (a, b) => {
-        const label = gdef.value.newEdgeLabel(model.value, a);
-        p.setRaw(G.addEdge(p.raw.value, dialect.value, a, b, gdef.value.defaultArrow, label));
-        nextTick(() => {
-          const e = [...model.value.edges].reverse().find((x) => x.from === a && x.to === b);
-          if (!e) return;
-          nodesSel.value = [];
-          sel.value = { kind: 'edge', line: e.line };
-          // numbered types: write the activity right behind the suggested step
-          if (label) editName();
-        });
-      },
+      onConnect: connectNodes,
       onOpenNode: (id) => editPart(id),
     },
   }).catch((e) => console.error(e));
@@ -306,14 +295,17 @@ function connect() {
     .filter((n) => n.id !== from.id)
     .map((n) => ({
       key: n.id, label: n.label, detail: [n.group, ...n.tags].filter(Boolean).join(' · '), icon: '→',
-      run: async () => {
-        p.setRaw(G.addEdge(p.raw.value, dialect.value, from.id, n.id, gdef.value.defaultArrow, gdef.value.newEdgeLabel(model.value, from.id)));
-        await nextTick();
-        const e = [...model.value.edges].reverse().find((x) => x.from === from.id && x.to === n.id);
-        if (e) { nodesSel.value = []; sel.value = { kind: 'edge', line: e.line }; editName(); }
-      },
+      run: () => connectNodes(from.id, n.id),
     }));
   openPicker(t('diagramEditor.graphConnectTo', { label: from.label }), items);
+}
+
+/** New connection; afterwards the cursor is in its label. */
+async function connectNodes(from: string, to: string) {
+  p.setRaw(G.addEdge(p.raw.value, dialect.value, from, to, gdef.value.defaultArrow, gdef.value.newEdgeLabel(model.value, from)));
+  await nextTick();
+  const e = [...model.value.edges].reverse().find((x) => x.from === from && x.to === to);
+  if (e) { nodesSel.value = []; sel.value = { kind: 'edge', line: e.line }; editName(); }
 }
 
 function nextEdge(e?: unknown) {

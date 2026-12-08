@@ -25,7 +25,7 @@ As columns, e.g. for days:
 |---|---|
 | `series="A, B"` | names of the values (legend) |
 | `form="columns"` | vertical columns |
-| `scale="share"` | every line at 100 %; on the right is the share of the last series |
+| `scale="share"` | Shares in percent. With one value per line, each bar is its share of the total, which is what you would otherwise use a pie chart for. With several values, every line goes to 100 %, and on the right is the share of the last series |
 
 The colors of the series come from the theme (`--doc-series-1` to `--doc-series-4`).
 

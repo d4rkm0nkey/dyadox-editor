@@ -6,8 +6,9 @@
 // warns about it, and `dyadox convert` / the MCP tool `convert_mermaid` write the converted diagram into
 // the file.
 //
-// Supported so far: flowchart / graph → flow. Other Mermaid types are recognized (MERMAID_TYPES) so that the
-// check can name the matching Dyadox type; they stay code blocks until a converter exists.
+// Supported so far: flowchart / graph → flow, pie and xychart → bars. Other Mermaid types are recognized
+// (MERMAID_TYPES) so that the check can name the matching Dyadox type; they stay code blocks until a converter
+// exists. Types without a counterpart (gitGraph, journey …) stay code blocks; the check names them as info.
 //
 // Purely functional (no DOM, no store): runs in the app, in the CLI and in tests.
 
@@ -22,6 +23,9 @@ export const MERMAID_TYPES: Record<string, string> = {
   'statediagram-v2': 'states',
   gantt: 'timeline',
   mindmap: 'mindmap',
+  pie: 'bars',
+  xychart: 'bars',
+  'xychart-beta': 'bars',
 };
 
 /** What a conversion had to leave out; the caller words it for the user. */
@@ -31,6 +35,9 @@ export type Dropped =
   | 'shape'          // shapes without a counterpart (only the text is kept)
   | 'arrowhead'      // undirected lines, circle and cross ends, arrows in both directions
   | 'subgraph-edge'  // connections from or to a subgraph
+  | 'axis'           // axis titles and ranges of a chart (bars starts at 0 and has no axis titles)
+  | 'series'         // further data series of a chart (bars stacks several values, Mermaid draws them side by side)
+  | 'line'           // a line series drawn as columns
   | 'unparsed';      // a line the converter did not understand
 
 export interface Converted {
@@ -60,6 +67,8 @@ export function convertMermaid(code: string): MermaidResult {
   const type = stmts[0].text.split(/\s+/)[0];
   const target = MERMAID_TYPES[type.toLowerCase()];
   if (target === 'flow') return convertFlowchart(stmts);
+  if (type.toLowerCase() === 'pie') return convertPie(stmts);
+  if (target === 'bars') return convertXyChart(stmts);
   return target ? { ok: false, type, target, reason: 'unsupported' } : { ok: false, type, reason: 'unknown' };
 }
 
@@ -325,6 +334,121 @@ function writeFlow(nodes: Map<string, FNode>, groups: Map<string, FGroup>, edges
   if (out.length && edges.length) out.push('');
   for (const e of edges) out.push(`${ref(e.from)} ${e.dashed ? '-->' : '->'} ${ref(e.to)}${e.label ? `: ${e.label}` : ''}`);
   return out.join('\n');
+}
+
+// ---------------------------------------------------------------------------------------------
+// Charts: pie and xychart → bars
+
+/** Label of a bars row: no leading "#" or "//" (comment in the shorthand), no line breaks. */
+function barLabel(s: string): string {
+  return cleanText(s).replace(/^(#|\/\/)+\s*/, '').trim();
+}
+
+/** Attribute value: no double quotes (componentFor writes them unescaped). */
+const attrText = (s: string) => cleanText(s).replace(/"/g, "'");
+
+/**
+ * Number as written in Mermaid (always with a decimal point) in a form bars reads the same in every document
+ * language: "1.234" would be 1234 in bars, so it becomes "1.2340". Null if it is no number.
+ */
+function barNumber(s: string): string | null {
+  let v = s.trim().replace(/^\+/, '');
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(v)) return null;
+  v = v.replace(/^(-?)\./, '$10.').replace(/\.$/, '');
+  return /^-?\d{1,3}(\.\d{3})+$/.test(v) ? `${v}0` : v;
+}
+
+/** Items of "[a, "b, c", 3]": split at commas outside quotes. Null if it is no list. */
+function listItems(s: string): string[] | null {
+  const m = /^\[(.*)\]$/.exec(s.trim());
+  if (!m) return null;
+  const out: string[] = [];
+  let cur = '', quote = false;
+  for (const c of m[1]) {
+    if (c === '"') { quote = !quote; cur += c; } else if (c === ',' && !quote) { out.push(cur.trim()); cur = ''; } else cur += c;
+  }
+  if (cur.trim() || out.length) out.push(cur.trim());
+  return out;
+}
+
+/** pie [showData] [title …], lines "Label" : value → bars with scale="share" (each bar its share of the total). */
+function convertPie(stmts: Stmt[]): MermaidResult {
+  const dropped: Converted['dropped'] = [];
+  const drop = (kind: Dropped, line: number) => { if (!dropped.some((d) => d.kind === kind && d.line === line)) dropped.push({ kind, line }); };
+  const attrs: Record<string, string> = {};
+  const head = /^pie(?:\s+showData)?(?:\s+title\s+(.*))?$/i.exec(stmts[0].text);
+  if (!head) drop('unparsed', stmts[0].line);
+  else if (head[1]) attrs.title = attrText(head[1]);
+  const rows: string[] = [];
+  for (const s of stmts.slice(1)) {
+    const t = s.text;
+    if (/^showData$/i.test(t) || /^acc(Title|Descr)\b/i.test(t)) continue;
+    const title = /^title\s+(.*)$/i.exec(t);
+    if (title) { attrs.title = attrText(title[1]); continue; }
+    const m = /^"([^"]*)"\s*:\s*(\S+)$/.exec(t) ?? /^([^":]+?)\s*:\s*(\S+)$/.exec(t);
+    const value = m && barNumber(m[2]);
+    if (!m || value === null) { drop('unparsed', s.line); continue; }
+    rows.push(`${barLabel(m[1]) || '?'}: ${value}`);
+  }
+  attrs.scale = 'share';
+  return { ok: true, tag: 'bars', attrs, body: rows.join('\n'), dropped };
+}
+
+/**
+ * xychart-beta [horizontal]: x-axis categories (or a number range), bar and line series → bars. bars shows one
+ * series as bars or columns; several values per row would be stacked, while Mermaid draws them side by side.
+ * So the first bar series is kept (or, without bars, the first line, drawn as columns) and the rest is reported.
+ */
+function convertXyChart(stmts: Stmt[]): MermaidResult {
+  const dropped: Converted['dropped'] = [];
+  const drop = (kind: Dropped, line: number) => { if (!dropped.some((d) => d.kind === kind && d.line === line)) dropped.push({ kind, line }); };
+  const head = /^xychart(?:-beta)?(?:\s+(horizontal|vertical))?\s*$/i.exec(stmts[0].text);
+  if (!head) drop('unparsed', stmts[0].line);
+  const attrs: Record<string, string> = {};
+  let labels: string[] | null = null;
+  let range: [number, number] | null = null;
+  const series: { kind: 'bar' | 'line'; values: string[]; line: number }[] = [];
+  for (const s of stmts.slice(1)) {
+    const t = s.text;
+    if (/^acc(Title|Descr)\b/i.test(t)) continue;
+    const title = /^title\s+(.*)$/i.exec(t);
+    if (title) { attrs.title = attrText(title[1]); continue; }
+    if (/^y-axis\b/i.test(t)) { drop('axis', s.line); continue; }
+    if (/^x-axis\b/i.test(t)) {
+      // x-axis ["Title"] [a, b] | ["Title"] 0 --> 10; a title without quotes is one word
+      let rest = t.slice(6).trim();
+      const title = /^("[^"]*"|[^\s"[\d-][^\s]*)\s*(?=[[\d-]|$)/.exec(rest);
+      if (title) { drop('axis', s.line); rest = rest.slice(title[0].length).trim(); }
+      const items = listItems(rest);
+      const r = /^(-?[\d.]+)\s*-->\s*(-?[\d.]+)$/.exec(rest);
+      if (items) labels = items.map(barLabel);
+      else if (r) range = [Number(r[1]), Number(r[2])];
+      else if (rest) drop('unparsed', s.line);
+      continue;
+    }
+    const d = /^(bar|line)\s*(?:"[^"]*"\s*)?(\[.*\])$/i.exec(t);
+    const items = d && listItems(d[2]);
+    const values = items?.map(barNumber);
+    if (!d || !values || values.some((v) => v === null)) { drop('unparsed', s.line); continue; }
+    series.push({ kind: d[1].toLowerCase() as 'bar' | 'line', values: values as string[], line: s.line });
+  }
+  const kept = series.find((x) => x.kind === 'bar') ?? series[0];
+  for (const x of series) if (x !== kept) drop('series', x.line);
+  if (kept?.kind === 'line') drop('line', kept.line);
+  const n = kept?.values.length ?? 0;
+  const label = (i: number): string => {
+    if (labels?.[i]) return labels[i];
+    if (range) {
+      const v = n > 1 ? range[0] + ((range[1] - range[0]) * i) / (n - 1) : range[0];
+      return String(Math.round(v * 100) / 100);
+    }
+    return String(i + 1);
+  };
+  const rows = (kept?.values ?? []).map((v, i) => `${label(i)}: ${v}`);
+  // Mermaid draws vertical columns by default; "horizontal" gives bars, the default of bars
+  if (head?.[1]?.toLowerCase() !== 'horizontal') attrs.form = 'columns';
+  dropped.sort((a, b) => a.line - b.line);
+  return { ok: true, tag: 'bars', attrs, body: rows.join('\n'), dropped };
 }
 
 // ---------------------------------------------------------------------------------------------

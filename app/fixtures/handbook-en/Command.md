@@ -40,7 +40,7 @@ The command prints the path of the new page, with `--json` also the number. More
 
 ## Settings
 
-All settings are in one dialog: via the gear at the top right or with <kbd>Ctrl</kbd> + <kbd>,</kbd>. There you choose, among other things, the color scheme (like the system, light or dark), the language, the view and width of the pages, line numbers (also relative like `relativenumber` in Vim), the shortcut preset and the Vim mode. Changes apply immediately. Every single setting is also available as a command in the command palette, for example “Color scheme: dark”.
+All settings are in one dialog: via the gear at the top right or with <kbd>Ctrl</kbd> + <kbd>,</kbd>. There you choose, among other things, the color scheme (like the system, light or dark), the language, the default view for new windows, the width of the pages, line numbers (also relative like `relativenumber` in Vim), the shortcut preset and the Vim mode. Changes apply immediately. Every single setting is also available as a command in the command palette, for example “Color scheme: dark”.
 
 Everything is stored as a file and can also be edited by hand:
 

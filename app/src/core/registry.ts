@@ -119,6 +119,11 @@ export function pluginFor(tag: string): PluginDef | undefined {
   return byName.get(t) ?? byAlias.get(t);
 }
 
+/** May stick out of the text column (diagrams, boards, charts); text-like blocks (card, columns, kpi …) stay in it. */
+export function isWide(def: PluginDef): boolean {
+  return def.editor !== 'properties' || !!def.textContent;
+}
+
 export function isPluginTag(tag: string): boolean {
   return !!pluginFor(tag);
 }

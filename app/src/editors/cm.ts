@@ -1,5 +1,5 @@
 // Basic CodeMirror setup for all text editors of the app.
-import { EditorView, keymap, highlightActiveLine, drawSelection, placeholder as ph } from '@codemirror/view';
+import { EditorView, keymap, type Command, type KeyBinding, highlightActiveLine, drawSelection, placeholder as ph } from '@codemirror/view';
 import { EditorState, Compartment, Prec, type Extension } from '@codemirror/state';
 import { acceptCompletion } from '@codemirror/autocomplete';
 import { watch } from 'vue';
@@ -7,16 +7,18 @@ import { vimSettings } from '../core/commands';
 import { vimExtension } from './vim';
 import { lineNumbersFor, type NumbersKind } from './lineNumbers';
 import { getSetting } from '../core/settings';
-import { defaultKeymap, indentWithTab } from '@codemirror/commands';
-import { syntaxHighlighting, HighlightStyle, indentOnInput, bracketMatching } from '@codemirror/language';
+import { defaultKeymap, indentWithTab, indentMore, indentLess } from '@codemirror/commands';
+import { syntaxHighlighting, syntaxTree, HighlightStyle, indentOnInput, bracketMatching } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
+import type { SyntaxNode } from '@lezer/common';
 import { html } from '@codemirror/lang-html';
 import { css } from '@codemirror/lang-css';
 import { javascript } from '@codemirror/lang-javascript';
-import { markdown } from '@codemirror/lang-markdown';
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { htmlBlocks } from './htmlBlocks';
 import { yaml } from '@codemirror/lang-yaml';
 import { codeLanguageWrap } from '../core/codeHighlight';
+import { findInPage } from './find';
 
 export const highlight = HighlightStyle.define([
   { tag: t.heading, fontWeight: '700' },
@@ -76,8 +78,9 @@ export function langExt(lang: Lang): Extension {
     case 'html': return html({ autoCloseTags: true, selfClosingTags: false });
     case 'css': return css();
     case 'js': case 'json': return javascript();
-    // Fenced code with highlighting per language (parsers are loaded on demand)
-    case 'md': return markdown({ extensions: [codeLanguageWrap, htmlBlocks] });
+    // GFM base (strikethrough, tables, task lists, bare URLs) like markdown-it in core/render.ts;
+    // fenced code with highlighting per language (parsers are loaded on demand)
+    case 'md': return markdown({ base: markdownLanguage, extensions: [codeLanguageWrap, htmlBlocks] });
     case 'yaml': return yaml();
     default: return [];
   }
@@ -116,6 +119,60 @@ export function setLineNumbersHidden(view: EditorView, hidden: boolean) {
   view.dispatch({ effects: numbers.reconfigure(numbersExt(view)) });
 }
 
+// Markdown: Tab indents only in lists and code blocks; elsewhere it returns false so the browser moves the focus.
+// Vim mode keeps indenting everywhere.
+const inListOrCode = (state: EditorState) => {
+  for (let n: SyntaxNode | null = syntaxTree(state).resolveInner(state.doc.lineAt(state.selection.main.head).to, -1); n; n = n.parent) {
+    if (n.name === 'ListItem' || n.name === 'FencedCode' || n.name === 'CodeBlock') return true;
+  }
+  return false;
+};
+// Column of a list item's mark (contentCol: of its content; "- [ ] x" counts as "- ").
+const itemCol = (state: EditorState, item: SyntaxNode, contentCol: boolean) => {
+  const mark = item.firstChild!, line = state.doc.lineAt(mark.from);
+  if (!contentCol) return mark.from - line.from;
+  const spaces = /^ */.exec(state.sliceDoc(mark.to, line.to))![0].length;
+  return mark.to - line.from + (spaces >= 1 && spaces <= 4 ? spaces : 1);
+};
+// Target indentation of a list item line: Tab nests it under the preceding item at its level (CommonMark needs the
+// width of that item's mark, e.g. 3 under "1. "), Shift+Tab moves it back to its parent item. null: no such item.
+// `restart`: the digits of an ordered mark that starts a new sublist; only "1." may interrupt the parent's paragraph.
+const listIndentTarget = (state: EditorState, line: number, deeper: boolean) => {
+  const l = state.doc.line(line), mark = syntaxTree(state).resolveInner(l.from + /^\s*/.exec(l.text)![0].length, 1);
+  if (mark.name !== 'ListMark' || !mark.parent) return null;
+  const item = mark.parent, list = item.parent, isList = (n?: SyntaxNode | null) => /^(Bullet|Ordered)List$/.test(n?.name ?? '');
+  let target: SyntaxNode | null | undefined;
+  if (deeper) {
+    target = item.prevSibling ?? list?.prevSibling;
+    if (isList(target)) target = target!.lastChild;
+  } else target = list?.parent;
+  if (target?.name !== 'ListItem') return null;
+  const digits = /^\d+/.exec(state.sliceDoc(mark.from, mark.to))?.[0];
+  const restart = deeper && digits && digits !== '1' && !isList(target.lastChild) ? { from: mark.from, to: mark.from + digits.length } : null;
+  return { col: itemCol(state, target, deeper), restart };
+};
+// Lists: every selected line moves by the shift the first line of its range needs; otherwise `fallback`.
+const listIndent = (deeper: boolean, fallback: Command): Command => (view) => {
+  const { state } = view, changes = [];
+  for (const r of state.selection.ranges) {
+    const first = state.doc.lineAt(r.from), last = state.doc.lineAt(r.to).number;
+    const target = listIndentTarget(state, first.number, deeper);
+    if (!target) return fallback(view);
+    const delta = target.col - /^\s*/.exec(first.text)![0].length;
+    for (let n = first.number; n <= last; n++) {
+      const l = state.doc.line(n), ws = /^\s*/.exec(l.text)![0].length;
+      if (l.length) changes.push({ from: l.from, to: l.from + ws, insert: ' '.repeat(Math.max(0, ws + delta)) });
+    }
+    if (target.restart) changes.push({ ...target.restart, insert: '1' });
+  }
+  view.dispatch(state.update({ changes, scrollIntoView: true, userEvent: deeper ? 'input.indent' : 'delete.dedent' }));
+  return true;
+};
+const mdIndent = (cmd: Command): Command => (view) => (vimSettings.on || inListOrCode(view.state)) && cmd(view);
+export const markdownTab: KeyBinding = {
+  key: 'Tab', run: mdIndent(listIndent(true, indentMore)), shift: mdIndent(listIndent(false, indentLess)),
+};
+
 /** A plain code editor; `set()` applies external changes without the cursor jumping. */
 export function codeEditor(o: CodeEditorOptions) {
   let silent = false;
@@ -132,10 +189,11 @@ export function codeEditor(o: CodeEditorOptions) {
         highlightActiveLine(),
         indentOnInput(),
         bracketMatching(),
+        findInPage(),
         EditorView.lineWrapping,
-        // Tab accepts an open suggestion (like Enter, as in VS Code); without a suggestion list it indents
+        // Tab accepts an open suggestion (like Enter, as in VS Code); without a suggestion list see markdownTab / indentWithTab
         Prec.high(keymap.of([{ key: 'Tab', run: acceptCompletion }])),
-        keymap.of([...defaultKeymap, indentWithTab]),
+        keymap.of([...defaultKeymap, o.lang === 'md' ? markdownTab : indentWithTab]),
         syntaxHighlighting(highlight),
         baseTheme,
         langExt(o.lang),

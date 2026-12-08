@@ -24,6 +24,8 @@ export const en = {
   modelRefDuplicate: 'Key {ref} is already defined in line {line}',
   modelNameMissing: 'Name missing',
   modelRefUndefined: 'Key {ref} is not defined – add e.g. "{key} = Name"',
+  modelArrowUnknown: 'Unknown arrow {arrow}. Allowed are: {arrows}',
+  modelArrowUnknownSuggest: 'Unknown arrow {arrow} – did you mean {suggestion}? Allowed are: {arrows}',
 
   // preview in the HTML editor (plugins.ts)
   previewNameTaken: '"{name}" already exists in this diagram.',
@@ -58,6 +60,7 @@ export const en = {
   specNumberedUnknownKind: '"numbered.continue": the kind "{kind}" is not listed under "tags".',
   specLookExpected: 'A description with label, color, shape … is expected here.',
   specShapeInvalid: '"shape" must be one of: {shapes}.',
+  specRankInvalid: '"rank" is first or last: elements of this kind go to the start or the end of the flow.',
   specHtmlNotText: '"html" must be text, preferably as a block with "html: |".',
   specHtmlProblem: '"html": {problem}',
   specArrowInvalid: 'Arrow "{arrow}": arrows contain -- or .. or -> and no spaces, e.g. "->", "-->", "o--".',
@@ -157,6 +160,8 @@ export const de: Translation<typeof en> = {
   modelRefDuplicate: 'Kennung {ref} ist schon in Zeile {line} definiert',
   modelNameMissing: 'Name fehlt',
   modelRefUndefined: 'Kennung {ref} ist nicht definiert – z. B. „{key} = Name“ ergänzen',
+  modelArrowUnknown: 'Unbekannter Pfeil {arrow}. Erlaubt sind: {arrows}',
+  modelArrowUnknownSuggest: 'Unbekannter Pfeil {arrow} – meintest du {suggestion}? Erlaubt sind: {arrows}',
 
   previewNameTaken: '„{name}“ gibt es in diesem Diagramm schon.',
   previewNewAfter: 'Neues Element nach „{name}“',
@@ -189,6 +194,7 @@ export const de: Translation<typeof en> = {
   specNumberedUnknownKind: '„numbered.continue“: Die Art „{kind}“ steht nicht unter „tags“.',
   specLookExpected: 'Hier wird eine Beschreibung mit label, color, shape … erwartet.',
   specShapeInvalid: '„shape“ muss eins davon sein: {shapes}.',
+  specRankInvalid: '„rank“ ist first oder last: Elemente dieser Art stehen am Anfang oder am Ende des Ablaufs.',
   specHtmlNotText: '„html“ muss Text sein, am besten als Block mit „html: |“.',
   specHtmlProblem: '„html“: {problem}',
   specArrowInvalid: 'Pfeil „{arrow}“: Pfeile enthalten -- oder .. bzw. -> und keine Leerzeichen, z. B. „->“, „-->“, „o--“.',

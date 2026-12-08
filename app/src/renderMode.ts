@@ -28,7 +28,8 @@ import { forceTrust } from './core/trust';
 import { propertiesHtml, backlinksMarkdown } from './core/properties';
 import { buildBacklinks, supersededBy } from './core/backlinkIndex';
 import { readFrontmatter } from './core/frontmatter';
-import { t } from './core/i18n';
+import { t, getLocale } from './core/i18n';
+import { applyTheme } from './core/colorScheme';
 import { docLang, setDocLang, resolveDocLang, parseProjectConfig, PROJECT_CONFIG_FILE } from './core/i18n/docLang';
 
 export interface Finding { kind: 'overlap' | 'clipped' | 'too-wide' | 'contrast'; block: number; message: string }
@@ -90,15 +91,94 @@ const label = (el: Element) => (el.querySelector('.sd-title')?.textContent ?? el
 // Contrast (WCAG), colors via core/contrast.ts
 
 const rgba = parseColor;
-/** Background of an element: the first opaque one up the parents, also across shadow boundaries. */
-function backgroundOf(el: Element): number[] | null {
-  for (let e: Element | null = el; e; ) {
-    const c = rgba(getComputedStyle(e).backgroundColor);
-    if (c && c[3] >= 0.6) return c;
-    if (getComputedStyle(e).backgroundImage !== 'none') return null;   // gradient/image: cannot be measured reliably
-    e = e.parentElement ?? ((e.getRootNode() as ShadowRoot).host ?? null);
+const hostOf = (e: Element) => e.parentElement ?? ((e.getRootNode() as ShadowRoot).host ?? null);
+const opacityOf = (el: Element) => { let o = 1; for (let e: Element | null = el; e; e = hostOf(e)) o *= Number(getComputedStyle(e).opacity); return o; };
+const blend = (fg: number[], bg: number[], a: number) => bg.slice(0, 3).map((v, i) => fg[i] * a + v * (1 - a));
+/** Comma separated CSS list, commas inside parentheses not counted. */
+const cssList = (v: string) => { const out = ['']; let d = 0; for (const ch of v) { d += ch === '(' ? 1 : ch === ')' ? -1 : 0; if (ch === ',' && !d) out.push(''); else out[out.length - 1] += ch; } return out.map((x) => x.trim()); };
+/** Does background layer i of `e` (gradients drawn only in a part, e.g. a dog-ear in a corner) cover the point? */
+function layerCovers(e: Element, s: CSSStyleDeclaration, i: number, x: number, y: number): boolean {
+  if (!cssList(s.backgroundRepeat)[i]?.includes('no-repeat')) return true;
+  const r = e.getBoundingClientRect();
+  const parts = (v: string) => v.match(/calc\([^)]*\)|\S+/g) ?? [];
+  const size = parts(cssList(s.backgroundSize)[i] ?? ''), pos = parts(cssList(s.backgroundPosition)[i] ?? '');
+  const inside = (k: number, len: number, at: number) => {
+    const w = /^[\d.]+px$/.test(size[k] ?? '') ? parseFloat(size[k]) : len;
+    const p = /%$/.test(pos[k] ?? '') ? (parseFloat(pos[k]) / 100) * (len - w) : parseFloat(pos[k] ?? '') || 0;
+    return at >= p && at <= p + w;
+  };
+  return inside(0, r.width, x - r.left) && inside(1, r.height, y - r.top);
+}
+/**
+ * Colors painted under the point, composited from all layers at that point down to the page (semi-transparent
+ * areas and the opacity of ancestors included). Several when a gradient lies under it: one per gradient color, as an
+ * approximation of its least readable spot.
+ */
+function paintUnder(el: Element, x: number, y: number): number[][] {
+  const hits: Element[] = [];
+  for (let r = el.getRootNode() as Document | ShadowRoot; ; r = r.host.getRootNode() as Document | ShadowRoot) {
+    hits.push(...r.elementsFromPoint(x, y));
+    if (!(r instanceof ShadowRoot)) break;
   }
-  return rgba(getComputedStyle(document.body).backgroundColor);
+  const layers: [number[], number][][] = [];
+  const add = (cols: (number[] | null)[], op: number) => {
+    const l = cols.filter((c): c is number[] => !!c).map((c): [number[], number] => [c, c[3] * op]).filter(([, a]) => a > 0.02);
+    if (l.length) layers.push(l);
+    return l.length > 0 && l.every(([, a]) => a > 0.98);
+  };
+  for (const e of new Set(hits)) {
+    if (e.localName === 'text' || e.localName === 'tspan') continue;
+    const s = getComputedStyle(e), op = opacityOf(e);
+    if (e instanceof SVGGeometryElement) { if (add([rgba(s.fill)], op * Number(s.fillOpacity))) break; continue; }
+    const grads = cssList(s.backgroundImage).filter((g, i) => g.includes('gradient') && layerCovers(e, s, i, x, y));
+    if (grads.length && add(grads.flatMap((g) => (g.match(/rgba?\([^)]*\)|color\(srgb[^)]*\)/g) ?? []).map(rgba)), op)) break;
+    if (add([rgba(s.backgroundColor)], op)) break;
+  }
+  let bgs: number[][] = [rgba(getComputedStyle(document.body).backgroundColor) ?? [255, 255, 255]];
+  for (const l of layers.reverse()) bgs = bgs.flatMap((bg) => l.map(([c, a]) => blend(c, bg, a)));
+  return bgs;
+}
+
+/** Custom property names declared in the style sheets of the document, also inside @media. */
+function customProps(): Set<string> {
+  const names = new Set<string>();
+  const walk = (rules: CSSRuleList) => {
+    for (const r of Array.from(rules)) {
+      if (r instanceof CSSStyleRule) for (const p of Array.from(r.style)) if (p.startsWith('--')) names.add(p);
+      if ('cssRules' in r) walk((r as CSSGroupingRule).cssRules);
+    }
+  };
+  for (const s of [...Array.from(document.styleSheets), ...document.adoptedStyleSheets]) {
+    try { walk(s.cssRules); } catch { /* other origin */ }
+  }
+  return names;
+}
+
+/** Theme pairs --x-fill / --x-ink (also those of a theme.css) below 4.5 : 1, in both color schemes. */
+function themePairs(): Finding[] {
+  const names = customProps();
+  const pairs = [...names].filter((n) => n.endsWith('-fill') && names.has(n.slice(0, -'fill'.length) + 'ink'));
+  const probe = document.createElement('span');
+  document.body.appendChild(probe);
+  const color = (v: string) => { probe.style.color = `var(${v})`; return rgba(getComputedStyle(probe).color); };
+  const fmt = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const out: Finding[] = [];
+  try {
+    for (const scheme of ['light', 'dark'] as const) {
+      applyTheme(scheme);
+      for (const fill of pairs) {
+        const ink = fill.slice(0, -'fill'.length) + 'ink';
+        const bg = color(fill), fg = color(ink);
+        if (!bg || !fg) continue;
+        const ratio = contrastRatio(fg, bg);
+        if (ratio < 4.5) out.push({ kind: 'contrast', block: 0, message: t('tools.renderThemePair', { ratio: fmt.format(ratio), fill, ink, scheme: t(scheme === 'dark' ? 'tools.renderSchemeDark' : 'tools.renderSchemeLight') }) });
+      }
+    }
+  } finally {
+    applyTheme('auto');
+    probe.remove();
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -106,6 +186,9 @@ function backgroundOf(el: Element): number[] | null {
 
 function measure(blocks: HTMLElement[], contentWidth: number): Finding[] {
   const out: Finding[] = [];
+  // Hit testing for the contrast check also finds areas that let the pointer through
+  const hittable = [document.head, ...[...deep(document.body)].flatMap((e) => (e.shadowRoot ? [e.shadowRoot] : []))]
+    .map((r) => r.appendChild(Object.assign(document.createElement('style'), { textContent: '*{pointer-events:auto!important}' })));
   blocks.forEach((b, i) => {
     const n = i + 1;
     const all = [...deep(b)];
@@ -141,22 +224,33 @@ function measure(blocks: HTMLElement[], contentWidth: number): Finding[] {
     // Contrast: report each color pair only once
     const seen = new Set<string>();
     for (const e of all) {
-      if (!Array.from(e.childNodes).some((c) => c.nodeType === Node.TEXT_NODE && c.textContent!.trim())) continue;
+      const text = Array.from(e.childNodes).find((c) => c.nodeType === Node.TEXT_NODE && c.textContent!.trim());
+      if (!text) continue;
       if (e.closest('.sd-sr')) continue; // text version for screen readers, not painted
       const s = getComputedStyle(e);
       if (s.visibility === 'hidden' || s.display === 'none') continue;
-      const fg = rgba(s.color), bg = backgroundOf(e);
-      if (!fg || !bg || fg[3] < 0.5) continue;
-      const ratio = contrastRatio(fg, bg);
+      const svg = e instanceof SVGElement;
+      const fg = rgba(svg ? s.fill : s.color), a = (fg?.[3] ?? 0) * opacityOf(e) * (svg ? Number(s.fillOpacity) : 1);
+      if (!fg || a < 0.1) continue;
+      // Measured at the start of the text: hit testing needs it in the window
+      e.scrollIntoView({ block: 'center', inline: 'center' });
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const r = range.getBoundingClientRect();
+      const x = r.left + Math.min(r.width / 2, 6), y = r.top + r.height / 2;
+      if (!r.width || x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+      const [ratio, bg] = paintUnder(e, x, y).map((b) => [contrastRatio(blend(fg, b, a), b), b] as const).sort((p, q) => p[0] - q[0])[0];
       const px = parseFloat(s.fontSize), bold = Number(s.fontWeight) >= 700;
       const need = px >= 24 || (bold && px >= 18.6) ? 3 : 4.5;
-      const key = `${s.color}|${bg.join(',')}`;
+      const key = `${fg.join(',')}|${bg.map(Math.round).join(',')}`;
       if (ratio < need && !seen.has(key)) {
         seen.add(key);
-        out.push({ kind: 'contrast', block: n, message: t('tools.renderContrast', { text: (e.textContent ?? '').trim().slice(0, 30), ratio: ratio.toFixed(1), need }) });
+        out.push({ kind: 'contrast', block: n, message: t('tools.renderContrast', { text: (e.textContent ?? '').trim().slice(0, 30), ratio: (Math.floor(ratio * 10) / 10).toFixed(1), need }) });
       }
     }
   });
+  for (const st of hittable) st.remove();
+  scrollTo(0, 0);
   return out;
 }
 
@@ -334,7 +428,7 @@ async function run(): Promise<RenderOutcome> {
   }
   const single = at !== null || !!block;
   if (mark) for (const c of chosen) applyMark(c, mark);
-  const findings = measure(chosen, width).map((f) => (single ? { ...f, block: num } : f));
+  const findings = [...measure(chosen, width).map((f) => (single ? { ...f, block: num } : f)), ...themePairs()];
   const errors = [...new Set([...deep(single ? chosen[0] : sr)].filter((e) => e.matches(ERROR_SEL)).map((e) => (e.textContent ?? '').trim()).filter(Boolean))];
 
   let exported: Exported | undefined;

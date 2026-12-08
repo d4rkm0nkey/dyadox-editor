@@ -23,6 +23,8 @@ Dieses Handbuch hat ein eigenes `theme.css`. Darin stehen nur die Werte, die vom
 
 Wichtige Variablen: `--doc-primary`, `--doc-system`, `--doc-person`, `--doc-external`, `--doc-success`, `--doc-warning`, `--doc-danger`, `--doc-bg`, `--doc-surface`, `--doc-text`, `--doc-muted`, `--doc-border`, `--doc-font`, `--doc-font-mono`, `--doc-radius`, `--doc-node-radius`, `--doc-series-1` … `--doc-series-4`.
 
+Für gefüllte Flächen mit Schrift darauf (Teilnehmer im Sequenzdiagramm, Kopfzeilen der Story-Map, Endknoten) gibt es je Rolle ein Paar: `--doc-<rolle>-fill` ist die Fläche, `--doc-<rolle>-ink` die Schrift darauf. Rollen: `primary`, `person`, `system`, `external`, `success`, `warning`, `danger`, `dark`. Ohne eigene Werte ist die Fläche die Farbe der Rolle (`--doc-person-fill` = `--doc-person`) und die Schrift `--doc-on-primary`: weiß im hellen, fast schwarz im dunklen Design, wo die Farben hell sind. Bleibt eine Farbe im dunklen Design dunkel, setz dort die Schrift selbst, z. B. `--doc-system-ink: #fff;`. Jedes Paar braucht mindestens 4,5 : 1, hell und dunkel; `dyadox render` meldet ein zu schwaches Paar mit den Namen der Variablen und dem Farbschema. Eigenes HTML nutzt die Paare genauso: `background: var(--doc-primary-fill); color: var(--doc-primary-ink);`.
+
 <card title="Probier's aus" tone="erfolg">
 Öffne <code>theme.css</code> im Doku-Ordner mit einem Texteditor und setz <code>--doc-primary</code> auf <code>#c2410c</code>. Dyadox übernimmt die Farbe sofort, ohne Neuladen.
 </card>
@@ -102,7 +104,7 @@ template: |
 
 Als `icon` passt der Name eines App-Icons, etwa `network`, `chart` oder `workflow`, oder eines der Diagramm-Icons wie `flow`, `erd` oder `swimlane`. Die **Felder-Hilfe** listet alle. Emojis gehen auch, passen aber optisch nicht zu den anderen Icons.
 
-Zwei Felder ändern die Anordnung: `layout` wählt zwischen `layered` (Schichten, Standard), `tree` (kompakter Baum) und `radial` (um die Mitte, wie die [Mindmap](Darstellungen/Diagramme.md#mindmap)). Mit `lanes: true` werden die Gruppen der obersten Ebene zu Bahnen, wie bei der [Swimlane](Darstellungen/Diagramme.md#swimlane). Mit `numbered:` wird eine Zahl am Anfang einer Pfeil-Beschriftung zum Schritt im Kreis, und der Editor schlägt beim Verbinden die nächste Nummer vor, wie bei der [Domain Story](Darstellungen/Fachlichkeit.md#domain-storytelling).
+Zwei Felder ändern die Anordnung: `layout` wählt zwischen `layered` (Schichten, Standard), `tree` (kompakter Baum) und `radial` (um die Mitte, wie die [Mindmap](Darstellungen/Diagramme.md#mindmap)). Mit `lanes: true` werden die Gruppen der obersten Ebene zu Bahnen, wie bei der [Swimlane](Darstellungen/Diagramme.md#swimlane). Mit `numbered:` wird eine Zahl am Anfang einer Pfeil-Beschriftung zum Schritt im Kreis, und der Editor schlägt beim Verbinden die nächste Nummer vor, wie bei der [Domain Story](Darstellungen/Fachlichkeit.md#domain-storytelling). Eine Art mit `rank: first` steht immer am Anfang des Ablaufs, eine mit `rank: last` am Ende, so wie Start und Ende im [Ablauf](Darstellungen/Diagramme.md#ablauf).
 
 ## Eine Variante mit eigenem Namen
 

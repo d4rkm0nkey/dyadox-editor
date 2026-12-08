@@ -92,8 +92,8 @@ css: |                      # only colors from the theme (--doc-*), then it fits
   .box { border: 1px solid var(--doc-border); border-radius: var(--doc-radius); padding: 10px 14px; background: var(--doc-surface); }
   .head { font-weight: 650; display: flex; justify-content: space-between; gap: 8px; }
   .status { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: var(--doc-surface-2); }
-  .active .status { background: var(--doc-primary); color: var(--doc-on-primary); }
-  .done .status { background: var(--doc-success); color: #fff; }
+  .active .status { background: var(--doc-primary-fill); color: var(--doc-primary-ink); }
+  .done .status { background: var(--doc-success-fill); color: var(--doc-success-ink); }
   .content > :first-child { margin-top: 4px; } .content > :last-child { margin-bottom: 0; }
 
 template: |                 # example for the picker dialog and the preview
@@ -193,8 +193,8 @@ css: |                      # nur Farben aus dem Theme (--doc-*), dann passt es 
   .box { border: 1px solid var(--doc-border); border-radius: var(--doc-radius); padding: 10px 14px; background: var(--doc-surface); }
   .kopf { font-weight: 650; display: flex; justify-content: space-between; gap: 8px; }
   .status { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: var(--doc-surface-2); }
-  .aktiv .status { background: var(--doc-primary); color: var(--doc-on-primary); }
-  .fertig .status { background: var(--doc-success); color: #fff; }
+  .aktiv .status { background: var(--doc-primary-fill); color: var(--doc-primary-ink); }
+  .fertig .status { background: var(--doc-success-fill); color: var(--doc-success-ink); }
   .inhalt > :first-child { margin-top: 4px; } .inhalt > :last-child { margin-bottom: 0; }
 
 template: |                 # Beispiel für Auswahl-Dialog und Vorschau

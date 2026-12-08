@@ -28,10 +28,15 @@ export const state = reactive({
   saving: 0,
   error: '' as string,
   notice: '' as string,
-  /** Button on the notice (e.g. "Delete", "Undo"); only valid as long as `notice` is still `text` */
-  noticeAction: null as null | { text: string; label: string; run: () => void },
+  /**
+   * Button on the notice (e.g. "Delete", "Undo"); only valid as long as `notice` is still `text`
+   * and, with `step`, as long as that step is the last one in the history (undoStep)
+   */
+  noticeAction: null as null | { text: string; label: string; run: () => void; step?: number },
   canUndo: false,
   canRedo: false,
+  /** Id of the step that undo would revert next (0 = none) */
+  undoStep: 0,
   /**
    * Document language of the open page ('en', 'de' …), set by updateDocLang(). Reactive, so that editors can
    * bind it, e.g. `:lang="state.docLang"` or `watch(() => state.docLang, …)`. Same value as docLang().
@@ -45,6 +50,8 @@ const listeners = new Map<string, Set<Listener>>();
 const anyListeners = new Set<(file: string) => void>();
 const ranges = new Set<RangeRef>();
 const saveTimers = new Map<string, number>();
+/** Files deleted outside the app: saving does not write them again until they come back or are created anew (createFile). */
+const deletedOutside = new Set<string>();
 
 export const TEXT_EXT = new Set(['.md', '.viz', '.css', '.json', '.txt', '.html', '.js']);
 
@@ -167,7 +174,7 @@ export async function saveNow(path: string) {
   clearTimeout(saveTimers.get(path));
   saveTimers.delete(path);
   const body = texts.get(path);
-  if (body === undefined) return;
+  if (body === undefined || deletedOutside.has(path)) return;
   state.saving++;
   try {
     const r = await fetch(api(`/api/file?path=${encodeURIComponent(path)}`), { method: 'PUT', body });
@@ -185,6 +192,7 @@ export async function flushAll() {
 }
 
 export async function createFile(path: string, text: string) {
+  deletedOutside.delete(path);
   record(path, null, text, 'create');
   texts.set(path, text);
   await saveNow(path);
@@ -226,23 +234,26 @@ export async function makeDir(path: string) {
 //
 // A step can span several files (e.g. diagram + layout.json). Merged into one step are:
 // - everything inside transact(...)
-// - changes shortly after each other (< 120 ms), e.g. creating an id + saving a position
+// - changes shortly after each other (< 120 ms), e.g. creating an id + saving a position; not into a
+//   finished transact step, so that typing right after replacing is not undone with it
 // - typing in the same editor in the same file (pauses < 900 ms, at most 5 s per step)
 
 interface FileChange { before: string | null; after: string | null }   // null = file does not exist
 /** Rename of a (binary) file that belongs to the step (e.g. attachment named after inserting) */
 interface Rename { from: string; to: string }
-interface Step { files: Map<string, FileChange>; origin: unknown; start: number; time: number; renames?: Rename[] }
+interface Step { id: number; files: Map<string, FileChange>; origin: unknown; start: number; time: number; renames?: Rename[] }
 
 const undoStack: Step[] = [];
 const redoStack: Step[] = [];
 let applying = false;
 let group: Step | null = null;
 let groupDepth = 0;
+let lastId = 0;
 
 function syncFlags() {
   state.canUndo = undoStack.length > 0;
   state.canRedo = redoStack.length > 0;
+  state.undoStep = undoStack[undoStack.length - 1]?.id ?? 0;
 }
 
 /** Files whose changes should not go into the history right now (pauseHistory) */
@@ -260,7 +271,7 @@ export function recordStep(path: string, before: string, after: string, renames:
   if (before === after && !renames.length) return;
   const now = Date.now();
   // own step: do not merge with the next typing (time lies outside the 120 ms)
-  undoStack.push({ files: new Map([[path, { before, after }]]), origin: 'rename', start: now, time: now - 1000, renames });
+  undoStack.push({ id: ++lastId, files: new Map([[path, { before, after }]]), origin: 'rename', start: now, time: now - 1000, renames });
   if (undoStack.length > 500) undoStack.shift();
   redoStack.length = 0;
   syncFlags();
@@ -279,9 +290,9 @@ function record(path: string, before: string | null, after: string | null, origi
   const last = undoStack[undoStack.length - 1];
   const typing = last && origin !== undefined && typeof origin === 'symbol' && origin === last.origin
     && last.files.size === 1 && last.files.has(path) && now - last.time < 900 && now - last.start < 5000;
-  if (last && (now - last.time < 120 || typing)) add(last);
+  if (last && ((now - last.time < 120 && last.origin !== 'transact') || typing)) add(last);
   else {
-    undoStack.push({ files: new Map([[path, { before, after }]]), origin, start: now, time: now });
+    undoStack.push({ id: ++lastId, files: new Map([[path, { before, after }]]), origin, start: now, time: now });
     if (undoStack.length > 500) undoStack.shift();
   }
   redoStack.length = 0;
@@ -290,7 +301,7 @@ function record(path: string, before: string | null, after: string | null, origi
 
 /** Runs several changes as one step. */
 export async function transact<T>(fn: () => Promise<T> | T): Promise<T> {
-  if (groupDepth++ === 0) group = { files: new Map(), origin: 'transact', start: Date.now(), time: Date.now() };
+  if (groupDepth++ === 0) group = { id: ++lastId, files: new Map(), origin: 'transact', start: Date.now(), time: Date.now() };
   try {
     return await fn();
   } finally {
@@ -374,15 +385,26 @@ export function onFsEvent(fn: FsListener): () => void {
   return () => fsListeners.delete(fn);
 }
 
-export function connectEvents() {
+/** `isOpen`: whether the file is shown right now; changes to other files are counted in one notice. */
+export function connectEvents(isOpen: (path: string) => boolean) {
   let listTimer = 0;
+  const others = new Set<string>();
+  let othersNotice = '';
   const onEvent = async ({ event, path, own }: { event: string; path: string; own: boolean }) => {
     for (const l of fsListeners) l(event, path, own);
+    if (event === 'unlink' && !own) deletedOutside.add(path);
+    else deletedOutside.delete(path);
     if (event === 'add' || event === 'unlink' || event === 'addDir' || event === 'unlinkDir') {
       clearTimeout(listTimer);
       listTimer = window.setTimeout(loadFiles, 150);
     }
     if (own) return;
+    // New page from outside: load its text, otherwise its links are missing from the index until reload
+    if (event === 'add' && !texts.has(path) && (ext(path) === '.md' || ext(path) === '.viz')) {
+      await getText(path);
+      state.version++;
+      return;
+    }
     if ((event === 'change' || event === 'add') && texts.has(path) && !saveTimers.has(path)) {
       const r = await fetch(api(`/api/file?path=${encodeURIComponent(path)}`));
       if (!r.ok) return;
@@ -391,7 +413,12 @@ export function connectEvents() {
         for (const rr of ranges) if (rr.file === path) rr.valid = false;
         clearHistory();
         texts.set(path, fresh);
-        state.notice = t('content.storeChangedOutside', { path });
+        if (isOpen(path)) state.notice = t('content.storeChangedOutside', { path });
+        else {
+          if (state.notice !== othersNotice) others.clear();
+          others.add(path);
+          state.notice = othersNotice = t('content.storeChangedOutsideOthers', { n: others.size, path });
+        }
         notify(path, 'external');
       }
     }

@@ -40,7 +40,7 @@ Der Befehl gibt den Pfad der neuen Seite aus, mit `--json` auch die Nummer. Mehr
 
 ## Einstellungen
 
-Alle Einstellungen stehen in einem Dialog: über das Zahnrad oben rechts oder mit <kbd>Strg</kbd> + <kbd>,</kbd>. Dort wählst du unter anderem das Farbschema (wie das System, hell oder dunkel), die Sprache, die Ansicht und Breite der Seiten, Zeilennummern (auch relativ wie `relativenumber` in Vim), die Tastenkürzel-Vorlage und den Vim-Modus. Änderungen gelten sofort. Jede einzelne Einstellung gibt es auch als Befehl in der Befehlspalette, zum Beispiel „Farbschema: dunkel“.
+Alle Einstellungen stehen in einem Dialog: über das Zahnrad oben rechts oder mit <kbd>Strg</kbd> + <kbd>,</kbd>. Dort wählst du unter anderem das Farbschema (wie das System, hell oder dunkel), die Sprache, die Standard-Ansicht für neue Fenster, die Breite der Seiten, Zeilennummern (auch relativ wie `relativenumber` in Vim), die Tastenkürzel-Vorlage und den Vim-Modus. Änderungen gelten sofort. Jede einzelne Einstellung gibt es auch als Befehl in der Befehlspalette, zum Beispiel „Farbschema: dunkel“.
 
 Alles liegt als Datei vor und lässt sich auch von Hand bearbeiten:
 

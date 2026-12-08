@@ -6,6 +6,7 @@
 // Known problems are listed below (KNOWN_AXE, gap(); A11Y_VERBOSE=1 shows why each gap fails). The test fails on new problems and also when a known one is
 // gone, so the lists stay true: fix something → remove it from the list. Skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { build } from 'esbuild';
@@ -29,6 +30,7 @@ const KNOWN_AXE: Record<string, string[]> = {
   'command palette, en, light': [],
   'settings dialog, de, light': [],
   'settings dialog, de, dark (forced)': [],
+  'unknown address, de, light': [],
 };
 
 const failures: string[] = [];
@@ -112,6 +114,34 @@ try {
     await page.keyboard.press('Control+Shift+P');
     await page.getByRole('dialog').waitFor();
     await axe(h, 'command palette, en, light', page);
+    await page.context().close();
+  }
+  {
+    // An unknown address (e.g. an old link with a typo) shows a notice with similar pages instead of the start page
+    const page = await h.open('#/Einstieg.md');
+    await page.evaluate(() => { location.hash = '#/Einsteig.md'; });
+    await page.getByRole('heading', { name: 'Diese Seite gibt es nicht' }).waitFor();
+    await axe(h, 'unknown address, de, light', page);
+    await check('unknown address: keeps the address, suggests the similar page, which opens on click', async () => {
+      assert.equal(await page.evaluate(() => location.hash), '#/Einsteig.md');
+      assert.equal(await page.locator('main .cm-content').count(), 0, 'no editor');
+      await page.locator('main .empty').getByRole('link', { name: 'Einstieg', exact: true }).click();
+      await page.locator('main .cm-content').first().waitFor();
+      assert.equal(await page.evaluate(() => location.hash), '#/Einstieg.md');
+    });
+    await check('unknown address: the focus is on "create page", Enter creates it; without that button on the first link', async () => {
+      const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim());
+      await page.evaluate(() => { location.hash = '#/Neu.md'; });
+      await page.waitForFunction(() => document.activeElement?.matches('main .empty .actions button'));
+      assert.equal(await focused(), 'Seite anlegen');
+      await page.keyboard.press('Enter');
+      await page.locator('main .cm-content').first().waitFor();
+      assert.ok(fs.existsSync(path.join(h.root, 'Neu.md')), 'page created');
+      fs.rmSync(path.join(h.root, 'Neu.md'));
+      await page.evaluate(() => { location.hash = '#/Einsteig.png'; });
+      await page.waitForFunction(() => document.activeElement?.matches('main .empty a'));
+      assert.equal(await focused(), 'Einstieg');
+    });
     await page.context().close();
   }
 
@@ -240,10 +270,12 @@ try {
     await axe(h, 'settings dialog, de, dark (forced)', page);
     await check('settings: page width changes the open page right away', async () => {
       const w = () => page.locator('main .host').evaluate((el) => getComputedStyle(el).getPropertyValue('--sd-page-width').trim());
-      // Default is the full width (settings.ts)
+      // Default is the readable width (settings.ts, MarkdownEditor.vue)
+      assert.equal(await w(), '740px');
+      await dialog.getByRole('radio', { name: 'Voll' }).check();
       assert.equal(await w(), '100%');
       await dialog.getByRole('radio', { name: 'Lesbar' }).check();
-      assert.equal(await w(), '760px');
+      assert.equal(await w(), '740px');
     });
     await check('settings: Esc closes and returns the focus; the choice survives a reload', async () => {
       await page.keyboard.press('Escape');
@@ -261,7 +293,7 @@ try {
       await menu.waitFor();
       // Move down slowly from the button through the gap into the menu
       const b = (await more.boundingBox())!;
-      const item = menu.getByRole('menuitemradio', { name: 'Lesbar' });
+      const item = menu.getByRole('menuitemradio', { name: 'Standard (Lesbar)' });
       const target = (await item.boundingBox())!;
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
       await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
@@ -271,6 +303,123 @@ try {
       await menu.waitFor();
       await page.mouse.click(700, 500);
       await menu.waitFor({ state: 'detached' });
+    });
+    await check('header bar at 1100px with the side panel open: page column at least 420px, nothing cut off, the rest in "…"', async () => {
+      await page.setViewportSize({ width: 1100, height: 800 });
+      await page.keyboard.press('Control+Shift+F');
+      await page.locator('.app.with-chat').waitFor();
+      const bar = page.locator('main .crumbs');
+      const { main, cut } = await bar.evaluate((el) => {
+        const right = el.getBoundingClientRect().right;
+        const cut = [...el.querySelectorAll('button')].filter((b) => b.offsetWidth && b.getBoundingClientRect().right > right + 1).map((b) => b.title);
+        return { main: el.getBoundingClientRect().width, cut };
+      });
+      assert.ok(main >= 420, `page column ${main}px`);
+      assert.deepEqual(cut, [], 'no bar button outside the bar');
+      assert.ok(await bar.getByRole('button', { name: /^Diagramme/ }).isVisible(), 'the current page stays in the trail');
+      await page.getByRole('button', { name: 'Weitere Einstellungen' }).click();
+      await page.getByRole('menu').getByRole('menuitem', { name: /Einstellungen/ }).click();
+      await page.getByRole('dialog', { name: 'Einstellungen' }).waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('.srp').getByRole('button', { name: 'Schließen (Esc)' }).click();
+      await page.locator('.app.with-chat').waitFor({ state: 'detached' });
+      await page.setViewportSize({ width: 1400, height: 900 });
+    });
+    await check('below 1100px the side panel overlays the page: no sideways scrolling, bar stays whole, Esc closes it', async () => {
+      for (const width of [1024, 900]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.keyboard.press('Control+Shift+F');
+        const panel = page.locator('.srp');
+        await panel.waitFor();
+        const m = await page.evaluate(() => {
+          const main = document.querySelector('main')!.getBoundingClientRect();
+          const srp = document.querySelector('.srp')!.getBoundingClientRect();
+          const bar = document.querySelector('main .crumbs')!;
+          const cut = [...bar.querySelectorAll('button')].filter((b) => b.offsetWidth && b.getBoundingClientRect().right > bar.getBoundingClientRect().right + 1);
+          return { scroll: document.documentElement.scrollWidth, main: main.right, srp: srp.right, top: srp.top, bar: bar.getBoundingClientRect().bottom, cut: cut.length };
+        });
+        assert.ok(m.scroll <= width, `${width}px: window scrolls sideways (${m.scroll}px)`);
+        assert.equal(m.main, width, `${width}px: the page keeps the full width under the panel`);
+        assert.equal(m.srp, width, `${width}px: panel at the right edge`);
+        assert.ok(m.top >= m.bar - 1, `${width}px: panel leaves the header bar free`);
+        assert.equal(m.cut, 0, `${width}px: no bar button outside the bar`);
+        await page.keyboard.press('Escape');
+        await page.locator('.app.with-chat').waitFor({ state: 'detached' });
+        assert.ok(await page.evaluate(() => !!document.activeElement?.closest('main')), `${width}px: focus back on the page`);
+      }
+      await page.setViewportSize({ width: 1400, height: 900 });
+    });
+    await check('390px: "broken links" in the drawer closes it, the panel is not covered, Esc returns the focus to the page', async () => {
+      // The manual has no broken link: a page with one, written while the app is open
+      const file = path.join(h.root, 'Kaputt.md');
+      fs.writeFileSync(file, '# Kaputt\n\n[x](Fehlt.md)\n');
+      try {
+        await page.locator('#sd-side .broken').waitFor({ state: 'attached', timeout: 3000 });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.locator('.menu-btn').click();
+        await page.locator('#sd-side .broken').click();
+        await page.locator('.blp').waitFor();
+        await page.locator('#sd-side').waitFor({ state: 'hidden', timeout: 2000 });
+        const shown = await page.evaluate(() => {
+          const r = document.querySelector('.blp')!.getBoundingClientRect();
+          return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.blp');
+        });
+        assert.ok(shown, 'panel covered by the drawer');
+        await page.keyboard.press('Escape');
+        await page.locator('.blp').waitFor({ state: 'detached' });
+        assert.ok(await page.evaluate(() => !!document.activeElement?.closest('main')), 'focus back on the page');
+      } finally {
+        fs.rmSync(file);
+        await page.setViewportSize({ width: 1400, height: 900 });
+        await page.locator('#sd-side .broken').waitFor({ state: 'detached', timeout: 3000 });
+      }
+    });
+    await check('AI panel: Esc in the input closes it and returns the focus to the page', async () => {
+      await page.keyboard.press('Control+Shift+L');
+      await page.waitForFunction(() => document.activeElement?.matches('.chat textarea'));
+      await page.keyboard.press('Escape');
+      await page.locator('.chat').waitFor({ state: 'detached' });
+      assert.ok(await page.evaluate(() => !!document.activeElement?.closest('main')), 'focus back on the page');
+    });
+    await check('page tree: width by dragging or arrow keys (200–420px), Ctrl+Shift+B hides it, both survive a reload', async () => {
+      const side = page.locator('#sd-side');
+      const grip = page.getByRole('separator', { name: 'Breite des Dateibaums' });
+      const width = () => side.evaluate((el) => el.getBoundingClientRect().width);
+      assert.equal(await grip.getAttribute('aria-valuenow'), '252');
+      await grip.focus();
+      await page.keyboard.press('End');
+      assert.equal(await width(), 420);
+      await page.keyboard.press('Home');
+      assert.equal(await width(), 200);
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await grip.getAttribute('aria-valuenow'), '216');
+      const drag = async (to: number) => {
+        const b = (await grip.boundingBox())!;
+        await page.mouse.move(b.x + 3, b.y + 100);
+        await page.mouse.down();
+        await page.mouse.move(b.x + 3 + to - await width(), b.y + 100, { steps: 4 });
+        await page.mouse.up();
+      };
+      await drag(300);
+      assert.equal(await width(), 300);
+      const toggle = page.getByRole('button', { name: /^Seiten ausblenden/ });
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+      await page.getByRole('treeitem', { name: 'Einstieg' }).focus();
+      await page.keyboard.press('Control+Shift+B');
+      await side.waitFor({ state: 'hidden' });
+      assert.ok(await page.evaluate(() => !!document.activeElement?.closest('main')), 'focus moves to the page');
+      assert.equal(await page.locator('main').evaluate((el) => el.getBoundingClientRect().left), 0, 'page takes the full width');
+      await page.waitForTimeout(500); // saving is debounced
+      await page.reload();
+      await page.locator('main .cm-content').first().waitFor();
+      assert.ok(await side.isHidden(), 'still hidden after reload');
+      await page.getByRole('button', { name: /^Seiten zeigen/ }).click();
+      assert.equal(await width(), 300, 'width kept');
+      await page.keyboard.press('Control+Shift+B');
+      await page.keyboard.press('Control+Shift+E');
+      assert.ok(await side.evaluate((el) => el.contains(document.activeElement)), '"go to file tree" shows it again');
+      await drag(252);
+      assert.equal(await width(), 252);
     });
     await check('line numbers: off by default, relative follow the cursor, hidden in read mode, absolute when on', async () => {
       const gutter = page.locator('main .cm-lineNumbers');

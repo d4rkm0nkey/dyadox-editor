@@ -45,7 +45,7 @@
     },
     "c4-container": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "architecture/c4-container.plugin.yaml",
         "de": "architektur/c4-container.plugin.yaml"
@@ -54,6 +54,10 @@
         "1": {
           "en": "183864356263c2",
           "de": "11d1ecc3d491d6"
+        },
+        "2": {
+          "en": "09a75fa6aeeebe",
+          "de": "0c9e7028e3a3ca"
         }
       }
     },
@@ -185,7 +189,7 @@
     },
     "eventstorming": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "processes/eventstorming.plugin.yaml",
         "de": "prozesse/eventstorming.plugin.yaml"
@@ -194,12 +198,16 @@
         "1": {
           "en": "0513a18d5b249a",
           "de": "01dcdf7f44a426"
+        },
+        "2": {
+          "en": "18b2075318d56e",
+          "de": "0897d493e04959"
         }
       }
     },
     "flow": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "processes/flow.plugin.yaml",
         "de": "prozesse/flow.plugin.yaml"
@@ -208,6 +216,10 @@
         "1": {
           "en": "0996e61d329303",
           "de": "1c2a8078dd9e19"
+        },
+        "2": {
+          "en": "142e932874075a",
+          "de": "155780331018d4"
         }
       }
     },
@@ -241,7 +253,7 @@
     },
     "kpi": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "numbers/kpi.plugin.yaml",
         "de": "zahlen/kpi.plugin.yaml"
@@ -250,6 +262,10 @@
         "1": {
           "en": "0bbf57e283c490",
           "de": "023e7b20416c61"
+        },
+        "2": {
+          "en": "1a22f05e59ba47",
+          "de": "023356267c8d9a"
         }
       }
     },
@@ -297,7 +313,7 @@
     },
     "org-chart": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "organization/org-chart.plugin.yaml",
         "de": "organisation/org-chart.plugin.yaml"
@@ -306,6 +322,10 @@
         "1": {
           "en": "17b4219fe9d321",
           "de": "13573f20ff02c2"
+        },
+        "2": {
+          "en": "1a40c306e01dde",
+          "de": "1594c0b14c6321"
         }
       }
     },
@@ -339,7 +359,7 @@
     },
     "risk-matrix": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "architecture/risk-matrix.plugin.yaml",
         "de": "architektur/risk-matrix.plugin.yaml"
@@ -348,6 +368,10 @@
         "1": {
           "en": "090be5540ea20b",
           "de": "14fd754206a1ff"
+        },
+        "2": {
+          "en": "0e30bf3779900c",
+          "de": "0175d56f8ef22e"
         }
       }
     },
@@ -367,7 +391,7 @@
     },
     "states": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "processes/states.plugin.yaml",
         "de": "prozesse/states.plugin.yaml"
@@ -376,6 +400,10 @@
         "1": {
           "en": "1afd1e568552b5",
           "de": "17dd925b609c25"
+        },
+        "2": {
+          "en": "1e510a43668fb9",
+          "de": "08d0479de9fa82"
         }
       }
     },
@@ -407,7 +435,7 @@
     },
     "swimlane": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "processes/swimlane.plugin.yaml",
         "de": "prozesse/swimlane.plugin.yaml"
@@ -416,6 +444,10 @@
         "1": {
           "en": "1006be9dc9f85c",
           "de": "0b9dc7e385e4dd"
+        },
+        "2": {
+          "en": "183dba32130147",
+          "de": "0556d9ec14f466"
         }
       }
     },

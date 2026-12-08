@@ -58,7 +58,7 @@
 .thumb i.wide { width: 90%; }
 .thumb i.btn { width: 40%; height: 8px; background: var(--doc-primary); }
 .try { flex: none; font: inherit; font-weight: 600; padding: 8px 16px; border: 0; border-radius: var(--doc-radius); cursor: pointer;
-  background: var(--doc-primary); color: var(--doc-on-primary); }
+  background: var(--doc-primary-fill); color: var(--doc-primary-ink); }
 
 /* Full screen: native if possible, otherwise a fixed layer over the page */
 .stage { display: flex; flex-direction: column; background: var(--doc-surface-2); }

@@ -23,12 +23,22 @@ Dieses Handbuch schreibt die Kürzel für Windows und Linux. Auf dem Mac gilt: <
 | <kbd>G</kbd> <kbd>H</kbd> | Startseite |
 | <kbd>G</kbd> <kbd>P</kbd> | übergeordnete Seite |
 | <kbd>G</kbd> <kbd>T</kbd> / <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>E</kbd> | zum Dateibaum |
+| <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>B</kbd> | Dateibaum aus- und wieder einblenden (Knopf links in der Kopfleiste). Seine Breite ziehst du an der rechten Kante oder stellst sie dort mit <kbd>←</kbd> <kbd>→</kbd> ein. |
 | <kbd>G</kbd> <kbd>E</kbd> | zum Editor |
 | <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> | zurück / vor im Verlauf |
 | <kbd>Strg</kbd>+<kbd>Enter</kbd> | öffnen, was unter dem Cursor steht: Link, Darstellung, Diagramm |
 | <kbd>Esc</kbd> | eine Ebene zurück |
 
 Zwei Buchstaben wie <kbd>G</kbd> <kbd>H</kbd> drückst du nacheinander, nicht gleichzeitig. Sie wirken, wenn der Cursor nicht im Text steht.
+
+## Suchen
+
+| Kürzel | Wirkung |
+|---|---|
+| <kbd>Strg</kbd>+<kbd>F</kbd> | **in der Seite suchen.** Die Leiste zählt alle Treffer der Seite und kann ersetzen. Markierter Text wird zum Suchbegriff. Im Lesemodus nur suchen. |
+| <kbd>Enter</kbd> / <kbd>Umschalt</kbd>+<kbd>Enter</kbd> | nächster / vorheriger Treffer |
+| <kbd>Esc</kbd> | Leiste schließen, zurück in den Text |
+| <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>F</kbd> | suchen und ersetzen in allen Seiten. „In allen Seiten weitersuchen“ in der Leiste nimmt den Suchbegriff und die Schalter mit. |
 
 ## Im Dateibaum
 
@@ -47,6 +57,7 @@ Für Vim-Fans: Befehlspalette → „Tastenkürzel-Vorlage: Vim“. Dann gilt:
 
 - Im Text ein Neovim-artiger Vim-Modus. `y` und `p` benutzen die System-Zwischenablage. <kbd>Strg</kbd>+<kbd>C</kbd> und <kbd>Strg</kbd>+<kbd>V</kbd> funktionieren weiter wie gewohnt. Block-Markierung mit <kbd>Strg</kbd>+<kbd>Q</kbd> oder <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd>.
 - Im Baum <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd>, <kbd>G</kbd> <kbd>G</kbd> und <kbd>Umschalt</kbd>+<kbd>G</kbd>.
+- Im Normal-Modus blättert <kbd>Strg</kbd>+<kbd>F</kbd> wie in Vim eine Seite weiter, gesucht wird mit `/`. Im Einfüge-Modus öffnet <kbd>Strg</kbd>+<kbd>F</kbd> die Suchleiste.
 
 Nur den Vim-Modus im Text schaltest du mit „Vim-Modus im Text ein/aus“ um.
 

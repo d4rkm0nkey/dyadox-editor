@@ -7,7 +7,7 @@
 .zaehler { display: flex; align-items: center; gap: 12px; padding: 14px 18px;
   background: var(--doc-surface); border-radius: var(--doc-radius); }
 .knopf { font: inherit; padding: 6px 14px; border-radius: var(--doc-radius); border: 0; cursor: pointer;
-  background: var(--doc-primary); color: var(--doc-on-primary); }
+  background: var(--doc-primary-fill); color: var(--doc-primary-ink); }
 .stand { color: var(--doc-muted); font-variant-numeric: tabular-nums; }
 </style>
 

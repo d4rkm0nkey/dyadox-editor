@@ -21,11 +21,15 @@ In the editor you choose how you see the page (also via the command palette, key
 | **Read** | The page without editing aids, e.g. for reading aloud or sharing your screen. |
 | **Text** | The raw Markdown text, exactly as it is in the file. |
 
-You set the page width (Readable, Wide, Full) via the command palette: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, then “page width”.
+The view applies only to the window in which you switch it and stays when you reload. Other windows and projects keep their view. Which view new windows start with is set in the settings under “Default view”.
+
+You set the page width (Readable, Wide, Full) for all pages in the settings. The default is “Readable”: the text stands in a column with a comfortable line length, while tables and diagrams may grow wider as far as the window has room. The site built with `dyadox build` uses the same layout.
+
+If a page needs more room, e.g. for a large board, you set its width in the “…” menu at the top right under “Width of this page”, or via the command palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, then “page width”). Dyadox then writes `width: wide` or `width: full` into the front matter. It applies when editing, when reading and on the built site, for everyone who opens the page. “Default” removes the line again. In the “Read” view the choice is locked, because it changes the file.
 
 ## Saving
 
-You don't have to do anything. Dyadox saves by itself after a short pause. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves immediately. If someone changes the file outside (Git, VS Code), Dyadox reloads it.
+You don't have to do anything. Dyadox saves by itself after a short pause. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves immediately. If someone changes the file outside (Git, VS Code), Dyadox reloads it. If someone deletes the open page outside, Dyadox shows a notice. You can then create it again with your last text.
 
 ## Undo
 

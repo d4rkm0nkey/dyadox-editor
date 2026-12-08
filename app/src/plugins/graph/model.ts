@@ -16,6 +16,7 @@
 // dialect lists them (Dialect.tagAliases). The written forms are kept, so that editing keeps them.
 import { findParts, blankParts, type PartMatch } from '../../core/scan';
 import { t as tr } from '../../core/i18n';
+import { closest } from '../../core/linkCheck';
 
 export interface GNode {
   id: string;                 // name, or "$key" for elements with a key
@@ -85,6 +86,9 @@ export const isRef = (id: string) => id.startsWith('$');
 export function declHead(n: Pick<GNode, 'id' | 'label'>): string {
   return isRef(n.id) ? `${n.id.slice(1)} = ${n.label}` : n.id;
 }
+
+/** Arrow-like token between two name parts, e.g. "--" in "A -- B": at least two of - . = < > | o * x, one of them - . or =. An ellipsis "..." is text. */
+const ARROW_LIKE_RE = /\S\s+(?=[-.=<>|ox*]{2,}\s)(?!\.{3,}\s)([<>|ox*]*[-.=][-.=<>|ox*]*)\s+\S/;
 
 function escRe(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -193,6 +197,12 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
         groups.set(h.text, { id: h.text, line: i, parent: group, indent: ind, tags: canon(h.tags), desc: '' });
         stack.push({ indent: ind, kind: 'group', id: h.text });
       }
+      continue;
+    }
+    const arrow = ARROW_LIKE_RE.exec(head)?.[1];
+    if (arrow) {
+      const suggestion = closest(arrow, dialect.arrows);
+      errors.push({ line: i, message: tr(suggestion ? 'graph.modelArrowUnknownSuggest' : 'graph.modelArrowUnknown', { arrow, suggestion: suggestion ?? '', arrows: dialect.arrows.join(', ') }) });
       continue;
     }
     const n = ensure(h.text, group);

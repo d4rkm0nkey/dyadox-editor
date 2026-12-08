@@ -9,7 +9,7 @@ import { parseGraph, type GraphModel } from '../src/plugins/graph/model';
 import { parseBlockSpec, parseExtendSpec, buildBlockPlugin, extendPlugin, specKind } from '../src/plugins/block/block';
 import { findElements, findClose } from '../src/core/scan';
 import { findFences } from '../src/core/codeInfo';
-import { lineCol, editDistance } from '../src/core/linkCheck';
+import { lineCol, closest } from '../src/core/linkCheck';
 import type { CheckIssue } from './check';
 import { t, translate } from '../src/core/i18n/index';
 import { requiresNewer, specName, type Catalog } from '../src/core/catalog';
@@ -158,15 +158,6 @@ function sameKeyword(value: string, allowed: string[]): boolean {
     const c = canonicalKeyword(g, value);
     return c !== undefined && allowed.some((v) => canonicalKeyword(g, v) === c);
   });
-}
-
-function closest(name: string, candidates: Iterable<string>): string | undefined {
-  let best: string | undefined, dist = Infinity;
-  for (const c of candidates) {
-    const d = editDistance(name, c);
-    if (d < dist) { dist = d; best = c; }
-  }
-  return best !== undefined && dist <= Math.max(1, Math.floor(name.length / 3)) ? best : undefined;
 }
 
 /** Checks all component tags of a .md or .viz file. */

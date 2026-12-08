@@ -159,22 +159,24 @@ const SEQ_CSS = `
 :host { display: block; }
 .seq { position: relative; overflow-x: auto; font-family: var(--doc-font); color: var(--doc-text); }
 svg { display: block; }
-.p-box { fill: var(--doc-system); stroke: color-mix(in srgb, var(--doc-system) 70%, #000); stroke-width: 1; }
-.p-name { fill: #fff; font-size: 13px; font-weight: 650; }
-.p-desc { fill: #fff; font-size: 11px; opacity: .85; }
-.t-person .p-box { fill: var(--doc-person); stroke: color-mix(in srgb, var(--doc-person) 70%, #000); }
-.t-external .p-box { fill: var(--doc-external); stroke: color-mix(in srgb, var(--doc-external) 70%, #000); }
+.p-box { fill: var(--doc-system-fill); stroke: color-mix(in srgb, var(--doc-system-fill) 70%, #000); stroke-width: 1; }
+.p-name { fill: var(--doc-system-ink); font-size: 13px; font-weight: 650; }
+.p-desc { fill: var(--doc-system-ink); font-size: 11px; }
+.t-person .p-box { fill: var(--doc-person-fill); stroke: color-mix(in srgb, var(--doc-person-fill) 70%, #000); }
+.t-person .p-name, .t-person .p-desc { fill: var(--doc-person-ink); }
+.t-external .p-box { fill: var(--doc-external-fill); stroke: color-mix(in srgb, var(--doc-external-fill) 70%, #000); }
+.t-external .p-name, .t-external .p-desc { fill: var(--doc-external-ink); }
 .t-queue .p-box, .t-db .p-box { fill: var(--doc-surface-2); stroke: var(--doc-muted); }
 .t-queue .p-name, .t-db .p-name { fill: var(--doc-text); }
-.t-queue .p-desc, .t-db .p-desc { fill: var(--doc-muted); opacity: 1; }
+.t-queue .p-desc, .t-db .p-desc { fill: var(--doc-muted); }
 .life { stroke: var(--doc-border); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .act { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: 1; }
 .m-line { stroke: var(--doc-text); stroke-width: 1.5; fill: none; }
 .m-async .m-line { stroke-dasharray: 6 4; stroke: var(--doc-muted); }
 .m-label { fill: var(--doc-text); font-size: 12px; }
 .m-async .m-label { fill: var(--doc-muted); }
-.m-num { fill: var(--doc-primary); }
-.m-num-t { fill: var(--doc-on-primary, #fff); font-size: 10px; font-weight: 700; }
+.m-num { fill: var(--doc-primary-fill); }
+.m-num-t { fill: var(--doc-primary-ink); font-size: 10px; font-weight: 700; }
 .m-hit { stroke: transparent; stroke-width: 14; fill: none; }
 .msg:hover .m-line { stroke: var(--doc-primary); }
 .mk-fill { fill: var(--doc-text); } .m-async .mk-open { stroke: var(--doc-muted); }
@@ -396,7 +398,7 @@ const PIPE_CSS = `
 .sv { font-size: 11px; color: color-mix(in srgb, var(--doc-muted) 55%, var(--doc-text)); font-variant-numeric: tabular-nums; margin-top: 2px; }
 .sv b { color: var(--doc-text); font-weight: 650; }
 .bar { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--doc-series-1, var(--doc-primary)); border-radius: 0 2px 2px 0; }
-.ic { font-size: 10.5px; margin-left: 3px; color: var(--doc-primary); }
+.ic { font-size: 10.5px; margin-left: 3px; color: color-mix(in srgb, var(--doc-primary) 80%, var(--doc-text)); }
 .t-ai { background: color-mix(in srgb, var(--doc-series-3, #00b894) 18%, var(--doc-surface-2)); }
 .t-external .sn::after { content: ''; }
 .lg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11.5px; color: var(--doc-muted); padding-top: 6px; border-top: 1px solid var(--doc-border); }
@@ -550,8 +552,14 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
 
   const total = (r: { values: number[] }) => r.values.reduce((a, b) => a + b, 0);
   const pctOf = (r: { values: number[] }, i: number) => (total(r) ? (r.values[i] / total(r)) * 100 : 0);
+  // Share with one series: each bar is its share of the total of all rows (like a pie chart). Several series:
+  // each row to 100 %.
+  const ofAll = share && nSeries === 1;
+  const grand = rows.reduce((a, r) => a + total(r), 0);
+  const pctAll = (r: { values: number[] }) => (grand ? (total(r) / grand) * 100 : 0);
+  const maxAll = Math.max(...rows.map(pctAll), 1e-9);
   const tipFor = (r: { label: string; values: number[] }) => `<b>${esc(r.label)}</b><br>` + r.values.map((v, i) =>
-    `<span class="sw ${sc(i)}"></span>${esc(series[i])}: ${fmt(v, 2)}${unit}${nSeries > 1 ? ` (${fmt(pctOf(r, i), 1)} %)` : ''}`).join('<br>')
+    `<span class="sw ${sc(i)}"></span>${esc(series[i])}: ${fmt(v, 2)}${unit}${nSeries > 1 ? ` (${fmt(pctOf(r, i), 1)} %)` : ofAll ? ` (${fmt(pctAll(r), 1)} %)` : ''}`).join('<br>')
     + (nSeries > 1 ? `<br>${esc(dt('views.barsSum'))}: ${fmt(total(r), 2)}${unit}` : '');
 
   let html = attrs.title ? `<div class="title">${esc(attrs.title)}</div>` : '';
@@ -561,24 +569,24 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
     const max = share ? 100 : Math.max(...rows.map(total), 1);
     html += '<div class="hb">' + rows.map((r, ri) => {
       const segs = r.values.map((v, i) => {
-        const w = share ? pctOf(r, i) : (v / max) * 100;
+        const w = ofAll ? (pctAll(r) / maxAll) * 100 : share ? pctOf(r, i) : (v / max) * 100;
         return w > 0 ? `<div class="seg ${sc(i)}" style="width:${w}%"></div>` : '';
       }).join('');
-      const val = share && nSeries > 1 ? `${fmt(pctOf(r, nSeries - 1), 1)} % ${esc(series[nSeries - 1])}` : `${fmt(total(r), 2)}${unit}`;
+      const val = ofAll ? `${fmt(pctAll(r), 1)} %` : share ? `${fmt(pctOf(r, nSeries - 1), 1)} % ${esc(series[nSeries - 1])}` : `${fmt(total(r), 2)}${unit}`;
       return `<div class="lab" title="${esc(r.label)}">${esc(r.label)}</div><div class="track grp" data-i="${ri}">${segs}</div><div class="val">${val}</div>`;
     }).join('') + '</div>';
   } else {
     const h = Number(attrs.height) || 180;
-    const top = share ? 100 : Math.max(...rows.map(total), 1);
-    const step = share ? 25 : niceStep(top);
-    const axisMax = share ? 100 : Math.ceil(top / step) * step;
+    const top = ofAll ? maxAll : share ? 100 : Math.max(...rows.map(total), 1);
+    const step = share && !ofAll ? 25 : niceStep(top);
+    const axisMax = share && !ofAll ? 100 : Math.ceil(top / step) * step;
     const ticks: number[] = [];
     for (let v = 0; v <= axisMax + 1e-9; v += step) ticks.push(v);
     const every = Math.ceil(rows.length / 14);
     html += `<div class="vb"><div class="ax" style="height:${h}px">${ticks.map((v) => `<span style="top:${h - (v / axisMax) * h}px">${fmt(v)}${share ? ' %' : ''}</span>`).join('')}</div>`
       + `<div class="plot" style="height:${h}px">${ticks.slice(1).map((v) => `<div class="grid" style="top:${h - (v / axisMax) * h}px"></div>`).join('')}`
       + `<div class="cols">${rows.map((r, ri) => `<div class="col grp" data-i="${ri}">${r.values.map((v, i) => {
-        const px = share ? (pctOf(r, i) / 100) * h : (v / axisMax) * h;
+        const px = ofAll ? (pctAll(r) / axisMax) * h : share ? (pctOf(r, i) / 100) * h : (v / axisMax) * h;
         return px > 0 ? `<div class="seg ${sc(i)}" style="height:${Math.max(1, px - 2)}px"></div>` : '';
       }).join('')}</div>`).join('')}</div></div>`
       + `<div class="xl">${rows.map((r, i) => `<span>${i % every === 0 ? esc(r.label) : ''}</span>`).join('')}</div></div>`;

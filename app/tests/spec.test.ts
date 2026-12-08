@@ -207,6 +207,10 @@ assert.equal(sw.m.nodes.get('Freigeben')!.group, 'Teamleitung');
 assert.equal(sw.m.nodes.get('Resturlaub buchen')!.group, 'Personal');
 bad('name: x\ntitle: X\nlanes: yes-please', /„lanes“ ist true oder false/, 3); // i18n-ok: German message
 bad('name: x\ntitle: X\nlanes: true\nlayout: radial', /„lanes“ geht nur/, 4); // i18n-ok: German message
+// rank: start and end of a flow, also through an alias
+assert.equal(st.def.style({}).rank!(st.m.nodes.get('Start')!), 'first');
+assert.equal(example('flow').def.style({}).rank!(parseGraph('X [ende]', example('flow').def.dialect).nodes.get('X')!), 'last');
+bad('name: x\ntitle: X\ntags:\n  a:\n    rank: middle', /„rank“ ist first oder last/, 5); // i18n-ok: German message
 
 // icons of the examples: own diagram icons or app icons (Lucide), no emojis
 const APP_ICONS = ['chart', 'workflow', 'columns', 'panel-top'];

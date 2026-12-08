@@ -4,6 +4,7 @@
   --doc-system: #1e5aa8;
   --doc-person: #0f2f5c;
   --doc-external: #7b8494;
+  --doc-external-ink: #16181d;  /* dark text on gray, in dark mode too */
   --doc-radius: 12px;
   --doc-node-radius: 10px;
 }

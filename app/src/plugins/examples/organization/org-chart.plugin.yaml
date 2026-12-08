@@ -36,7 +36,7 @@ tags:
     label: { en: open position, de: offene Stelle }
     kind: { en: open, de: offen }
     shape: rounded
-    style: "border-style: dashed; opacity: .75"
+    style: "border-style: dashed; background: var(--doc-bg); color: var(--doc-muted)"
   external:
     aliases: { de: extern }
     label: { en: External, de: Extern }

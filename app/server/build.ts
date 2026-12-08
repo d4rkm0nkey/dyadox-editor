@@ -20,6 +20,7 @@ import { START_FILE, START_DIR, START_TITLE } from '../src/core/start';
 import { COMPONENTS_DIR } from '../src/core/typePaths';
 import { TEMPLATES_DIR } from '../src/core/templates';
 import { readFrontmatter, asText } from '../src/core/frontmatter';
+import { pageWidth, type PageWidth } from '../src/core/properties';
 import { t, translate } from '../src/core/i18n/index';
 import { PROJECT_CONFIG_FILE, compareText, detectLang, docLang, parseProjectConfig, resolveDocLang, setDocLang } from '../src/core/i18n/docLang';
 import { projectDocLang } from './agentDocs';
@@ -174,13 +175,32 @@ body { margin: 0; display: grid; grid-template-columns: minmax(200px, 260px) min
 .sd-nav a:hover { background: color-mix(in srgb, var(--doc-text) 8%, transparent); }
 .sd-nav a[aria-current] { background: color-mix(in srgb, var(--doc-primary, #2563eb) 15%, transparent); font-weight: 600; }
 main { padding: 24px 32px 64px; min-width: 0; }
-.sd-doc { max-width: 900px; overflow-x: auto; }
+/* Text column and wider area for tables and diagrams as in the editor's readable width (src/editors/MarkdownEditor.vue).
+   sd-column: diagrams wider than the area shrink to fit (GRAPH_CSS in src/plugins/graph/draw.ts).
+   --sd-static-min: no script redraws here, so drawings that follow the width (timeline) scroll below the text column */
+.sd-doc { max-width: 1080px; overflow-x: auto; container: sd-column / inline-size; --sd-static-min: 660px; }
+.sd-doc > div > :not(table, [data-sd-wide]) { max-width: 660px; }
+.sd-doc > div > [data-sd-wide] { width: fit-content; min-width: min(100%, 660px); max-width: 100%; }
+/* width: wide or full in the front matter: as in the editor, the text takes the whole column */
+.sd-doc[data-width] > div > :not(table, [data-sd-wide]) { max-width: none; }
+.sd-doc[data-width] > div > [data-sd-wide] { min-width: 100%; }
+.sd-doc[data-width="wide"] { max-width: 1040px; }
+.sd-doc[data-width="full"] { max-width: none; }
+/* Still too wide after shrinking: the diagram scrolls on its own and fades at the right edge until scrolled to the end,
+   as in the editor (.cm-lp-more). Without scroll-driven animations (Firefox) only the scroll bar */
+@keyframes sd-fade { from, to { mask-image: linear-gradient(to left, transparent, #000 72px); } }
+@media screen {
+  .sd-doc [data-sd-wide] { overflow-x: auto; }
+  @supports (animation-timeline: scroll()) {
+    .sd-doc [data-sd-wide] { animation: sd-fade linear backwards; animation-timeline: scroll(self x); animation-range: 0 calc(100% - 2px); }
+  }
+}
 @media (max-width: 760px) { body { display: block; } .sd-nav { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--doc-border, #8884); } main { padding: 16px; } }
 @media print { .sd-nav { display: none; } body { display: block; } }
 `;
 
 /** HTML of a page; `lang` and the label of the navigation follow the current document language. */
-function pageHtml(o: { page: string; title: string; site: string; nav: NavNode[]; body: string; theme: string; css: string[] }): string {
+function pageHtml(o: { page: string; title: string; site: string; nav: NavNode[]; body: string; theme: string; css: string[]; width?: PageWidth }): string {
   const lang = docLang();
   const own = htmlName(o.page);
   const links = o.css.map((c) => `<link rel="stylesheet" href="${esc(relHref(own, c))}">`).join('\n');
@@ -196,7 +216,7 @@ ${links}
 </head>
 <body>
 <nav class="sd-nav" aria-label="${esc(translate(lang, 'cli.buildPages'))}">${navHtml(o.nav, o.page)}</nav>
-<main><div class="sd-doc">${o.body}</div></main>
+<main><div class="sd-doc"${o.width && o.width !== 'readable' ? ` data-width="${o.width}"` : ''}>${o.body}</div></main>
 </body>
 </html>
 `;
@@ -310,7 +330,7 @@ export async function runBuild(root: string, distDir: string, o: BuildOptions): 
         if (!copy(target) && !copied.has(target)) result.problems.push({ page, message: t('cli.buildFileMissing', { file: target }) });
         return esc(relHref(own, target) + anchor);
       });
-      const html = pageHtml({ page, title: ex.title, site, nav, body, theme, css: [pageCss, siteCss] });
+      const html = pageHtml({ page, title: ex.title, site, nav, body, theme, css: [pageCss, siteCss], width: pageWidth(readFrontmatter(read(page)).data) });
       fs.mkdirSync(path.dirname(path.join(out, own)), { recursive: true });
       fs.writeFileSync(path.join(out, own), html);
       result.pages.push(own);

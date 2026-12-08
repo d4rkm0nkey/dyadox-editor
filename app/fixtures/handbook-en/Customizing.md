@@ -23,6 +23,8 @@ This handbook has its own `theme.css`. It only contains the values that differ f
 
 Important variables: `--doc-primary`, `--doc-system`, `--doc-person`, `--doc-external`, `--doc-success`, `--doc-warning`, `--doc-danger`, `--doc-bg`, `--doc-surface`, `--doc-text`, `--doc-muted`, `--doc-border`, `--doc-font`, `--doc-font-mono`, `--doc-radius`, `--doc-node-radius`, `--doc-series-1` … `--doc-series-4`.
 
+For filled areas with text on them (participants in the sequence diagram, story map headers, end nodes) every role has a pair: `--doc-<role>-fill` is the area, `--doc-<role>-ink` the text on it. Roles: `primary`, `person`, `system`, `external`, `success`, `warning`, `danger`, `dark`. Without own values the area is the role's color (`--doc-person-fill` = `--doc-person`) and the text is `--doc-on-primary`: white in the light design, almost black in the dark one, where the colors are light. If a color stays dark in the dark design, set the text there yourself, e.g. `--doc-system-ink: #fff;`. Every pair needs at least 4.5 : 1, light and dark; `dyadox render` reports a weak pair with the names of the variables and the color scheme. Custom HTML uses the pairs the same way: `background: var(--doc-primary-fill); color: var(--doc-primary-ink);`.
+
 <card title="Try it" tone="success">
 Open <code>theme.css</code> in the docs folder with a text editor and set <code>--doc-primary</code> to <code>#c2410c</code>. Dyadox picks up the color immediately, without reloading.
 </card>
@@ -102,7 +104,7 @@ template: |
 
 For `icon`, use the name of an app icon such as `network`, `chart` or `workflow`, or one of the diagram icons such as `flow`, `erd` or `swimlane`. The **Field help** lists them all. Emojis work too, but do not match the other icons visually.
 
-Two fields change the arrangement: `layout` chooses between `layered` (layers, default), `tree` (compact tree) and `radial` (around the center, like the [mindmap](Visuals/Diagrams.md#mindmap)). With `lanes: true` the top-level groups become lanes, as in the [swimlane](Visuals/Diagrams.md#swimlane). With `numbered:` a number at the start of an arrow label becomes a step in a circle, and the editor suggests the next number when connecting, as in the [domain story](Visuals/Domain.md#domain-storytelling).
+Two fields change the arrangement: `layout` chooses between `layered` (layers, default), `tree` (compact tree) and `radial` (around the center, like the [mindmap](Visuals/Diagrams.md#mindmap)). With `lanes: true` the top-level groups become lanes, as in the [swimlane](Visuals/Diagrams.md#swimlane). With `numbered:` a number at the start of an arrow label becomes a step in a circle, and the editor suggests the next number when connecting, as in the [domain story](Visuals/Domain.md#domain-storytelling). A kind with `rank: first` always stands at the start of the flow, one with `rank: last` at the end, like start and end in the [flow](Visuals/Diagrams.md#flow).
 
 ## A variant with its own name
 

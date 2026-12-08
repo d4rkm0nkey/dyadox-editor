@@ -60,7 +60,7 @@ class PropsWidget extends WidgetType {
     };
     btn.addEventListener('click', (e) => {
       e.preventDefault();
-      // Only keys the bar hides (e.g. `order`) or `properties: false`: nothing to expand, show the YAML text instead
+      // Broken YAML: nothing to expand, show the YAML text instead
       if (!this.html) { editYaml(); return; }
       if (this.open) expandedFiles.delete(this.file); else expandedFiles.add(this.file);
       view.dispatch({ effects: refreshProps.of(null) });
@@ -118,14 +118,16 @@ function build(state: EditorState, file: string): DecorationSet {
   const r = frontmatterRange(text);
   const sel = state.selection.main;
   if (r) {
-    const end = text[r.to - 1] === '\n' ? r.to - 1 : r.to;
-    const touching = isEngaged(state) && (sel.empty ? sel.head > 0 && sel.head <= end : sel.from <= end);
     const opts = { titleOf, supersededBy: supersededBy(index, file), interactive: true };
     const html = propertiesHtml(file, text, opts);
+    // Only hidden keys (`width`, `order` …) or `properties: false`: no bar, and the blank lines after the header are
+    // hidden too, so the first line stands where it would without a header. Broken YAML keeps the bar to show it is there.
+    const bar = !!html || !!readFrontmatter(text).error;
+    const to = bar ? r.to : r.to + /^(?:[ \t]*\n)*/.exec(text.slice(r.to))![0].length;
+    const end = text[to - 1] === '\n' ? to - 1 : to;
+    const touching = isEngaged(state) && (sel.empty ? sel.head > 0 && sel.head <= end : sel.from <= end);
     if (!touching) {
-      // Without visible entries count all keys, so the collapsed line still says what is behind it
-      const count = html ? propertyItems(file, text, opts).length : Object.keys(readFrontmatter(text).data).length;
-      const widget = new PropsWidget(html, file, expandedFiles.has(file), count);
+      const widget = bar ? new PropsWidget(html, file, expandedFiles.has(file), html ? propertyItems(file, text, opts).length : 0) : undefined;
       b.add(0, end, Decoration.replace({ widget, block: true }));
     }
   }
@@ -157,15 +159,15 @@ export function pageProperties(file: string): Extension {
     destroy() { this.unsub(); clearTimeout(this.timer); }
   });
   const theme = EditorView.theme({
-    // The arrow hangs into the left margin like a <details> head, the label is roughly aligned with the text
-    '.cm-lp-props': { margin: '0 40px 0 21px', whiteSpace: 'normal', fontFamily: 'var(--doc-font)' },
+    // The arrow hangs into the left margin like a <details> head, the label starts on the text edge (23px: padding, arrow, gap)
+    '.cm-lp-props': { margin: '0 var(--sd-gutter) 0 calc(var(--sd-gutter) - 23px)', whiteSpace: 'normal', fontFamily: 'var(--doc-font)' },
     '.cm-lp-props-toggle': { display: 'inline-flex', alignItems: 'center', gap: '5px', border: '0', background: 'transparent', color: 'var(--doc-muted)',
       font: '500 .82em var(--doc-font)', padding: '2px 8px 2px 4px', borderRadius: '6px', cursor: 'pointer' },
     '.cm-lp-props-toggle:hover': { background: 'var(--ui-hover)' },
     '.cm-lp-props-toggle svg': { flex: 'none' },
     '.cm-lp-props-meta': { fontWeight: '400', marginLeft: '2px' },
-    '.cm-lp-props-body': { cursor: 'pointer', margin: '4px 0 0 19px' },
-    '.cm-lp-backlinks': { margin: '24px 40px 0', whiteSpace: 'normal', fontFamily: 'var(--doc-font)' },
+    '.cm-lp-props-body': { cursor: 'pointer', margin: '4px 0 0 23px' },
+    '.cm-lp-backlinks': { margin: '24px var(--sd-gutter) 0', whiteSpace: 'normal', fontFamily: 'var(--doc-font)' },
   });
   return [field, watch, theme];
 }

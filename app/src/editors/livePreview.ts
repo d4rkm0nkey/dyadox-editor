@@ -8,7 +8,8 @@ import { shortcut, openPicker, showNotice } from '../core/commands';
 import { vimIdleNormal } from './vim';
 import { BLOCK_KEYS, blockAction, verticalKey } from './vimPolicy';
 import { syntaxTree } from '@codemirror/language';
-import { segment, findElements } from '../core/scan';
+import { segment, findElements, readOpenTag, INLINE_TAGS } from '../core/scan';
+import { sanitizedTag } from '../core/trust';
 import { getCached } from '../core/store';
 import { graphPlugins } from '../plugins';
 import { isPluginTag, pluginFor } from '../core/registry';
@@ -35,6 +36,11 @@ import { t } from '../core/i18n';
 
 const hide = Decoration.replace({});
 const headingLinkMark = Decoration.widget({ widget: new HeadingLinkWidget(), side: 1 });
+
+class BrWidget extends WidgetType {
+  toDOM() { return document.createElement('br'); }
+}
+const brMark = Decoration.replace({ widget: new BrWidget() });
 
 class BulletWidget extends WidgetType {
   toDOM() {
@@ -87,16 +93,31 @@ function inlineDecorations(view: EditorView): DecorationSet {
           const parent = node.node.parent?.name;
           if (parent !== 'FencedCode') deco.push({ from: node.from, to: node.to, d: hide });
         }
-        // Keys as in GitLab: <kbd>Ctrl</kbd> appears as a key, the tags only on the cursor line
-        if (n === 'HTMLTag' && /^<kbd\s*>$/i.test(state.doc.sliceString(node.from, node.to))) {
+        if (n === 'HTMLTag') {
+          const html = state.doc.sliceString(node.from, node.to);
+          if (/^<br\s*\/?>$/i.test(html)) {
+            if (!onActive(node.from)) deco.push({ from: node.from, to: node.to, d: brMark });
+            return;
+          }
+          // Inline HTML (<mark>, <kbd>, <span style> …) as on the built page: the content stays editable text in an
+          // element with the sanitized tag; the tags only on the cursor line. Pairs within one line, not nested.
+          const open = readOpenTag(html, 0);
+          const name = open?.name.toLowerCase() ?? '';
+          if (!open || open.end !== html.length || open.selfClosing || !INLINE_TAGS.has(name) || ['a', 'br', 'img'].includes(name)) return;
+          const line = state.doc.lineAt(node.from);
           let close = node.node.nextSibling;
-          while (close && !(close.name === 'HTMLTag' && /^<\/kbd\s*>$/i.test(state.doc.sliceString(close.from, close.to)))) close = close.nextSibling;
-          if (close && close.from > node.to) {
-            deco.push({ from: node.to, to: close.from, d: Decoration.mark({ class: 'cm-lp-kbd' }) });
-            if (!onActive(node.from)) {
-              deco.push({ from: node.from, to: node.to, d: hide });
-              deco.push({ from: close.from, to: close.to, d: hide });
-            }
+          for (; close && close.from <= line.to; close = close.nextSibling) {
+            if (close.name !== 'HTMLTag') continue;
+            const tag = state.doc.sliceString(close.from, close.to);
+            if (new RegExp(`^</${name}\\s*>$`, 'i').test(tag)) break;
+            if (readOpenTag(tag, 0)?.name.toLowerCase() === name) return;
+          }
+          const el = close && close.to <= line.to && close.from > node.to ? sanitizedTag(html) : null;
+          if (!close || !el) return;
+          deco.push({ from: node.to, to: close.from, d: Decoration.mark(el) });
+          if (!onActive(node.from)) {
+            deco.push({ from: node.from, to: node.to, d: hide });
+            deco.push({ from: close.from, to: close.to, d: hide });
           }
           return;
         }
@@ -114,6 +135,11 @@ function inlineDecorations(view: EditorView): DecorationSet {
             }
           }
           return false;
+        }
+        // Bare URL (GFM autolink) or <url>: a link as in read mode (markdown-it linkify)
+        if (n === 'URL' && !['Image', 'LinkReference'].includes(node.node.parent?.name ?? '')) {
+          const url = state.doc.sliceString(node.from, node.to);
+          deco.push({ from: node.from, to: node.to, d: Decoration.mark({ class: 'cm-lp-link', attributes: { 'data-href': url.startsWith('www.') ? `https://${url}` : url, title: t('editor.linkOpenHint') } }) });
         }
         if (n === 'ListMark') {
           // Todo: "- [ ] " becomes a checkbox (editors/tasks.ts), on the cursor line the raw text stays
@@ -238,6 +264,7 @@ class BlockWidget extends WidgetType {
       btnEdit.onclick = (e) => { e.preventDefault(); openViz(this.vizPath!); };
       const v = document.createElement('sd-viz');
       v.setAttribute('src', this.vizPath!);
+      v.dataset.sdWide = '';
       const params = /"([^"]*)"\s*\)\s*$/.exec(this.text)?.[1];
       if (params) v.dataset.params = params;
       body.appendChild(v);
@@ -311,11 +338,32 @@ class BlockWidget extends WidgetType {
     // Vim normal mode: letter per button (badge via CSS, triggered in stopAtBlocks)
     for (const b of [btnEdit, btnSrc, btnFull, btnExport]) b.dataset.key = BLOCK_KEYS[b.dataset.act as keyof typeof BLOCK_KEYS];
     bar.append(label, btnEdit, btnSrc, btnFull, btnExport);
-    wrap.append(bar, body);
-    return spaced(wrap, 16, 16);
+    // Still too wide after shrinking (GRAPH_CSS): fade at the right edge until scrolled to the end, plus "Enlarge"
+    const more = document.createElement('div');
+    more.className = 'cm-lp-more';
+    const btnMore = document.createElement('button');
+    btnMore.textContent = t('editor.blockEnlarge');
+    btnMore.title = btnFull.title;
+    btnMore.onclick = (e) => { e.preventDefault(); btnFull.click(); };
+    more.append(btnMore);
+    wrap.append(bar, body, more);
+    // An embedded .viz scrolls in its own element
+    const scroller = body.querySelector<HTMLElement>(':scope > sd-viz') ?? body;
+    const sync = () => { more.hidden = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 1; };
+    sync();
+    scroller.addEventListener('scroll', sync, { passive: true });
+    // The body changes size when the diagram is drawn and when the column gets wider or narrower
+    const ro = new ResizeObserver(sync);
+    ro.observe(scroller);
+    const dom = spaced(wrap, 16, 16);
+    overflowObservers.set(dom, ro);
+    return dom;
   }
+  destroy(dom: HTMLElement) { overflowObservers.get(dom)?.disconnect(); }
   ignoreEvent() { return true; }
 }
+
+const overflowObservers = new WeakMap<HTMLElement, ResizeObserver>();
 
 /** Fixed size (graph, sequence): the text consists only of such components (plus <style>). */
 function hasFixedSize(text: string): boolean {
@@ -558,6 +606,16 @@ function blockField(file: string) {
 // ---------------------------------------------------------------------------------------------
 
 export const livePreviewTheme = EditorView.theme({
+  // How far tables and wide renderings may stick out of the text column on each side: up to --sd-wide-width,
+  // as far as the pane has room (100cqw: the editor's .host). --sd-bleed is registered as a length (app.css),
+  // so it is resolved here and not again inside .cm-lp-body, which is a container of its own.
+  // --sd-gutter is the one content edge: text starts on it, and so does the surface of a block that has one (code, card,
+  // table, diagram), with its text indented inside. The frame of a rendering that shows on hover sticks out by --sd-outdent,
+  // wide renderings and tables by --sd-bleed.
+  '&': { '--sd-bleed': 'clamp(0px, calc((100cqw - var(--sd-page-width)) / 2 - 24px), calc((var(--sd-wide-width, var(--sd-page-width)) - var(--sd-page-width)) / 2))',
+    '--sd-gutter': '40px', '--sd-outdent': '15px' },
+  // Phones: a narrower edge (as in app.css; inside an @-block only descendants can be addressed)
+  '@media (max-width: 760px)': { '.cm-content': { '--sd-gutter': '20px' } },
   '.cm-content': { fontFamily: 'var(--doc-font)', fontSize: 'var(--doc-font-size)', lineHeight: '1.7', padding: '40px 0 40vh', maxWidth: 'var(--sd-page-width, 760px)', margin: '0 auto' },
   // With line numbers (lineNumbers.ts) numbers and text are centered together, the numbers right next to the text
   '&.sd-numbers .cm-gutters': { marginLeft: 'auto', paddingRight: '14px' },
@@ -567,7 +625,7 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lineNumbers .cm-gutterElement.cm-gutH1': { paddingBottom: '.55em' },
   '.cm-lineNumbers .cm-gutterElement.cm-gutH2': { paddingBottom: '.2em' },
   '.cm-lineNumbers .cm-gutterElement.cm-gutH3': { paddingBottom: '.1em' },
-  '.cm-line': { padding: '0 40px' },
+  '.cm-line': { padding: '0 var(--sd-gutter)' },
   // No active line highlight in the live preview: the page should look like a document, not like code
   '.cm-activeLine': { backgroundColor: 'transparent !important' },
   '.cm-lp-h': { fontWeight: '650', lineHeight: '1.25', letterSpacing: '-.015em' },
@@ -580,19 +638,27 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-code': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em', background: 'var(--doc-surface)', borderRadius: '5px', padding: '1px 4px' },
   '.cm-lp-link': { color: 'var(--doc-primary)', textDecoration: 'underline', textDecorationThickness: '1px', textUnderlineOffset: '3px',
     textDecorationColor: 'color-mix(in srgb, var(--doc-primary) 40%, transparent)', cursor: 'pointer' },
-  '.cm-lp-kbd': { fontFamily: 'var(--doc-font)', fontSize: '.82em', padding: '1px 6px', margin: '0 1px', border: '1px solid var(--doc-border)',
+  // A bare URL is also highlighted as `url` (muted); in a link it takes the link color
+  '.cm-lp-link span': { color: 'inherit' },
+  '.cm-line kbd': { fontFamily: 'var(--doc-font)', fontSize: '.82em', padding: '1px 6px', margin: '0 1px', border: '1px solid var(--doc-border)',
     borderBottomWidth: '2px', borderRadius: '5px', background: 'var(--doc-surface)', whiteSpace: 'nowrap' },
   '.cm-lp-done': { color: 'var(--doc-muted)' },
   '.cm-lp-bullet': { color: 'var(--doc-muted)', padding: '0 4px 0 2px' },
-  '.cm-lp-quote': { borderLeft: '2px solid var(--doc-border)', color: 'var(--doc-muted)', paddingLeft: '52px !important' },
+  // The bar stands on the text edge, not on the line's left side (a pseudo-element, so the line of a details body stays)
+  '.cm-lp-quote': { position: 'relative', color: 'var(--doc-muted)', paddingLeft: 'calc(var(--sd-gutter) + 16px) !important' },
+  '.cm-lp-quote::before': { content: '""', position: 'absolute', inset: '0 auto 0 var(--sd-gutter)', width: '2px', background: 'var(--doc-border)' },
   '.cm-lp-codeblock': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em', background: 'var(--doc-surface)' },
   '.cm-lp-table': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em' },
-  '.cm-lp-tablewrap': { whiteSpace: 'normal', margin: '0 40px', cursor: 'text', fontFamily: 'var(--doc-font)', overflowX: 'auto' },
-  '.cm-lp-hr': { borderBottom: '1px solid var(--doc-border)', color: 'transparent' },
-  // Renderings may break out sideways in the reading width (--sd-bleed is set by the editor)
+  // contain: a wide table scrolls here instead of widening the page on narrow screens
+  '.cm-lp-tablewrap': { whiteSpace: 'normal', margin: '0 calc(var(--sd-gutter) - var(--sd-bleed))', cursor: 'text', fontFamily: 'var(--doc-font)', overflowX: 'auto', contain: 'inline-size' },
+  '.cm-lp-hr': { background: 'linear-gradient(var(--doc-border), var(--doc-border)) bottom / 100% 1px no-repeat content-box', color: 'transparent' },
   // Space above/below lies in the wrapper (blockSpace.ts), not as margin
-  '.cm-lp-block': { whiteSpace: 'normal', margin: '0 calc(40px - var(--sd-bleed, 0px))', border: '1px solid transparent', borderRadius: '14px',
-    padding: '12px 14px', position: 'relative', fontFamily: 'var(--doc-font)', transition: 'border-color var(--ui-fast), box-shadow var(--ui-fast)' },
+  '.cm-lp-block': { whiteSpace: 'normal', margin: '0 calc(var(--sd-gutter) - var(--sd-outdent))', border: '1px solid transparent', borderRadius: '14px',
+    padding: '12px calc(var(--sd-outdent) - 1px)', position: 'relative', fontFamily: 'var(--doc-font)', transition: 'border-color var(--ui-fast), box-shadow var(--ui-fast)' },
+  // Tables and wide renderings: the wrapper takes the bleed; the content is at least as wide as the text column and
+  // centered, so a narrow one stays at the text edge and a wider one sticks out evenly on both sides
+  '.cm-lp-block:has(> .cm-lp-body > [data-sd-wide])': { margin: '0 calc(var(--sd-gutter) - var(--sd-outdent) - var(--sd-bleed))' },
+  '.cm-lp-body > [data-sd-wide], .cm-lp-tablewrap > div': { width: 'fit-content', minWidth: 'calc(100% - 2 * var(--sd-bleed))', maxWidth: '100%', marginInline: 'auto' },
   '.cm-lp-block:hover': { borderColor: 'var(--ui-border-strong)' },
   '.cm-lp-bar': { position: 'absolute', top: '-17px', right: '12px', zIndex: '40', display: 'flex', gap: '2px', alignItems: 'center', fontSize: '12.5px',
     color: 'var(--ui-muted)', opacity: '0', transform: 'translateY(2px)', transition: 'opacity var(--ui-fast), transform var(--ui-fast)',
@@ -614,7 +680,17 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-bar button.with-text': { display: 'inline-flex', gap: '6px', width: 'auto', padding: '0 10px' },
   '.cm-lp-bar button.primary': { background: 'var(--ui-accent)', color: 'var(--ui-on-accent)' },
   '.cm-lp-bar button.primary:hover': { background: 'var(--ui-accent)', color: 'var(--ui-on-accent)', filter: 'brightness(1.08)' },
-  '.cm-lp-body': { fontSize: 'var(--doc-font-size)', lineHeight: '1.55', overflowX: 'auto' },
+  // sd-column: diagrams wider than the column shrink to fit (GRAPH_CSS in plugins/graph/draw.ts)
+  '.cm-lp-body': { fontSize: 'var(--doc-font-size)', lineHeight: '1.55', overflowX: 'auto', container: 'sd-column / inline-size' },
+  // The fade covers the body's right edge; the button sits on the block's bottom edge, below the drawing, so it covers no node
+  '.cm-lp-more': { position: 'absolute', top: '12px', right: 'calc(var(--sd-outdent) - 1px)', bottom: '12px', width: '72px', pointerEvents: 'none', zIndex: '30',
+    background: 'linear-gradient(to right, transparent, var(--doc-bg))' },
+  '.cm-lp-more[hidden]': { display: 'none' },
+  '.cm-lp-more button': { position: 'absolute', right: '0', top: 'calc(100% + 12px)', transform: 'translateY(-50%)',
+    pointerEvents: 'auto', whiteSpace: 'nowrap', font: '500 12px var(--ui-font, var(--doc-font))', cursor: 'pointer',
+    background: 'var(--ui-raised, var(--doc-bg))', color: 'var(--ui-text, var(--doc-text))', border: '1px solid var(--ui-border, var(--doc-border))',
+    borderRadius: '7px', padding: '4px 10px', boxShadow: 'var(--ui-shadow-2)' },
+  '.cm-lp-more button:hover': { color: 'var(--ui-accent, var(--doc-primary))' },
   // Reading: no editing aids
   '&.sd-read .cm-lp-bar, &.sd-read .cm-lp-active::after': { display: 'none' },
   '&.sd-read .cm-lp-block:hover': { borderColor: 'transparent' },

@@ -201,8 +201,8 @@ export function collapsedRanges(state: EditorState): { from: number; to: number 
 }
 
 const detailsTheme = EditorView.theme({
-  // The arrow hangs into the left margin (center at 32 px), the summary is roughly aligned with the text
-  '.cm-lp-details-head': { display: 'flex', alignItems: 'center', gap: '4px', margin: '0 40px 0 21px', fontFamily: 'var(--doc-font)' },
+  // The arrow hangs into the left margin (center 14px before the text edge), the summary starts on the edge (25px: padding, arrow, gap)
+  '.cm-lp-details-head': { display: 'flex', alignItems: 'center', gap: '4px', margin: '0 var(--sd-gutter) 0 calc(var(--sd-gutter) - 25px)', fontFamily: 'var(--doc-font)' },
   '.cm-lp-details-toggle': { display: 'inline-flex', alignItems: 'center', gap: '6px', minHeight: '32px', maxWidth: '100%', border: '0', background: 'transparent',
     color: 'var(--doc-text)', font: '600 1em var(--doc-font)', padding: '2px 10px 2px 4px', borderRadius: '8px', cursor: 'pointer', textAlign: 'left' },
   '.cm-lp-details-toggle:hover': { background: 'var(--ui-hover)' },
@@ -215,10 +215,11 @@ const detailsTheme = EditorView.theme({
   '.cm-lp-details-edit:hover': { background: 'var(--ui-hover)', color: 'var(--ui-text)' },
   '.cm-lp-details-head.unclosed .cm-lp-details-meta::after': { content: JSON.stringify(` · ${t('editor.detailsUnclosed')}`), color: 'var(--doc-danger)' },
   // Content: line in the left margin below the arrow; indentation and spacing of the lines stay as they are
-  // (code blocks, quotes and tables have their own). Over code lines with their own background the line is missing.
+  // (code blocks and tables have their own). A quote shows its bar next to this line; over code lines with their own
+  // background the line is missing.
   '.cm-line.cm-lp-details-body:not(.cm-lp-codeblock)': { backgroundImage: 'linear-gradient(var(--doc-border), var(--doc-border))', backgroundSize: '2px 100%',
-    backgroundPosition: '31px 0', backgroundRepeat: 'no-repeat' },
-  '.cm-lp-details-end': { margin: '0 40px 0 31px', width: '18px', height: '2px', background: 'var(--doc-border)' },
+    backgroundPosition: 'calc(var(--sd-gutter) - 15px) 0', backgroundRepeat: 'no-repeat' },
+  '.cm-lp-details-end': { margin: '0 var(--sd-gutter) 0 calc(var(--sd-gutter) - 15px)', width: '18px', height: '2px', background: 'var(--doc-border)' },
   '&.sd-read .cm-lp-details-edit': { display: 'none' },
 });
 

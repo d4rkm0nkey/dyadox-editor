@@ -4,8 +4,9 @@
 //   - heading renamed: links to the old anchor → offer "Update links" for them.
 // Inside the app, ops.ts (relocate) already updates the links itself when renaming.
 import {
-  state, getCached, getText, setText, transact, loadFiles, onFsEvent, subscribeAny, allLinks, TEXT_EXT,
+  state, getCached, getText, setText, transact, loadFiles, onFsEvent, subscribeAny, allLinks, hasFile, TEXT_EXT,
 } from '../core/store';
+import { nav, openFile, popTo, entryFile } from './nav';
 import { pairRenames, planRelinks, isLinkSource, headingsOf, renamedHeading, rewriteLinks, linksIn, type FsEvent, type Heading, type Move } from '../core/linkCheck';
 import { ext } from '../core/paths';
 import { showOffer } from './linkFix';
@@ -36,6 +37,14 @@ async function settle() {
     if (e.kind === 'add' && e.text === undefined && TEXT_EXT.has(ext(e.path))) e.text = await getText(e.path).catch(() => undefined);
   }
   const moves = pairRenames(batch, WINDOW);
+  // The open file disappeared: follow it only if the same text appeared under a new name, otherwise say so (no guessing).
+  // Only if its last event is the unlink: the batch keeps older events, and the file list may be ahead of the events.
+  const open = nav.stack[0] && entryFile(nav.stack[0]);
+  if (open && !hasFile(open) && batch.filter((e) => e.path === open).pop()?.kind === 'unlink') {
+    const to = moves.find((m) => m.from === open && getCached(m.to) === getCached(open))?.to;
+    if (to) await openFile(to);
+    else { popTo(-1); nav.missing = { file: open, deleted: true }; }
+  }
   if (!moves.length) return;
   const used = new Set(moves.flatMap((m) => [m.from, m.to]));
   events = events.filter((e) => !used.has(e.path));

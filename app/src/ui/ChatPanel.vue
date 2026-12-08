@@ -140,9 +140,10 @@ function openPage(path: string) {
 const off = registerFocuser('chat', () => { inputEl.value?.focus(); return !!inputEl.value; });
 onBeforeUnmount(off);
 onMounted(async () => {
+  // Focus first, not after loading: Esc right after opening must already reach the panel
+  inputEl.value?.focus();
   try { await loadConfig(); } catch (e) { test.error = (e as Error).message; }
   if (!connected()) { fillForm(); showSettings.value = true; }
-  inputEl.value?.focus();
   scrollDown();
 });
 
@@ -151,7 +152,7 @@ function useExample(q: string) { input.value = q; send(); }
 </script>
 
 <template>
-  <aside class="chat" data-region="chat" :aria-label="t('ui.aiAssistant')">
+  <aside class="chat" data-region="chat" :aria-label="t('ui.aiAssistant')" @keydown.esc.stop.prevent="conn.generating ? stopGenerating() : emit('close')">
     <header class="head">
       <span class="title"><Icon name="sparkles" :size="15" />{{ t('ui.aiAssistant') }}</span>
       <span class="spacer" />

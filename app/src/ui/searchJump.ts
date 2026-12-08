@@ -4,7 +4,7 @@
 import { nextTick, reactive } from 'vue';
 import { openFile, pushPlugin } from './nav';
 import { ext } from '../core/paths';
-import { findRanges, type Hit, type HighlightSpec } from '../core/search';
+import { findRanges, type FindOptions, type Hit, type HighlightSpec } from '../core/search';
 import { setHighlight, setPendingJump, setPendingNode, type RangeFinder, type NodeTarget } from '../editors/searchMarks';
 
 export function specFinder(spec: HighlightSpec): RangeFinder {
@@ -55,11 +55,13 @@ export async function openHit(hit: Hit, find: RangeFinder) {
 // ---------------------------------------------------------------------------------------------
 // Side panel "Find & Replace"
 
-export const replacePanel = reactive({ open: false, find: '', seq: 0 });
+/** `options`: handed over with this opening only (find in the page), otherwise the panel keeps its own. */
+export const replacePanel = reactive({ open: false, find: '', options: null as FindOptions | null, seq: 0 });
 
-export function openReplacePanel(find = '') {
+export function openReplacePanel(find = '', options: FindOptions | null = null) {
   replacePanel.open = true;
   if (find) replacePanel.find = find;
+  replacePanel.options = options;
   replacePanel.seq++;   // focus into the search field, even if already open
 }
 

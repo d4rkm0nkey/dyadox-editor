@@ -87,7 +87,7 @@ ul.sd-task-list, ol.sd-task-list { padding-left: 1.4em; }
 li.sd-task-item > input.sd-task, li.sd-task-item > p > input.sd-task { margin: 0 .45em 0 -1.4em; vertical-align: -2px; accent-color: var(--doc-primary); }
 li.sd-task-done { color: var(--doc-muted); }
 
-/* Keys (<kbd>), as in the editor (.cm-lp-kbd) */
+/* Keys (<kbd>), as in the editor (livePreview.ts) */
 kbd { font: .82em var(--doc-font); padding: 1px 6px; margin: 0 1px; border: 1px solid var(--doc-border); border-bottom-width: 2px; border-radius: 5px; background: var(--doc-surface); white-space: nowrap; }
 
 /* Collapsible sections (<details>, core/scan.ts): arrow and summary, content with a line on the left as in the editor */

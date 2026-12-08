@@ -121,8 +121,9 @@ export const en = {
                       at once and the findings go back to the AI.
       --read-only     only reading, checking and rendering
   dyadox convert [folder|file] [--write] [--json]
-                      Mermaid blocks to Dyadox diagrams (flowchart → flow). Without
-                      --write only shows what would change and what is left out.
+                      Mermaid blocks to Dyadox diagrams (flowchart → flow, pie and
+                      xychart → bars). Without --write only shows what would change
+                      and what is left out.
 
 Options
   -n, --new-window    New window, even if the project is already open
@@ -147,6 +148,7 @@ Environment
   mcpStarted: 'Dyadox MCP server for {path} (stdio)',
   checkMermaidConvertible: 'Mermaid block – the docs have <{tag}> for this. Convert it with `{command}` (or the button in the app); then it follows the theme and the checks',
   checkMermaidUseType: 'Mermaid block ({type}) – the docs have <{tag}> for this. Write the diagram in its shorthand (see AGENTS.md)',
+  checkMermaidNoType: 'Mermaid block ({type}) – Dyadox has no diagram type for this, so it is shown as a code block',
   convertNone: 'No Mermaid blocks found.',
   convertDone: '{type} → <{tag}> converted',
   convertWould: '{type} → <{tag}>',
@@ -158,6 +160,9 @@ Environment
   convertDroppedShape: 'shape shown as a box (line {lines})',
   convertDroppedArrowhead: 'line ends shown as arrows (line {lines})',
   convertDroppedSubgraphEdge: 'connection to a subgraph left out (line {lines})',
+  convertDroppedAxis: 'axis title and range left out (line {lines})',
+  convertDroppedSeries: 'further data series left out (line {lines})',
+  convertDroppedLine: 'line shown as columns (line {lines})',
   convertDroppedUnparsed: 'not understood, left out (line {lines})',
   convertSummaryWritten: { one: '1 block converted, files changed: {files}', other: '{n} blocks converted, files changed: {files}' },
   convertSummaryDry: { one: '1 block can be converted. Write with --write.', other: '{n} blocks can be converted. Write with --write.' },
@@ -349,6 +354,7 @@ This folder is Dyadox documentation: Markdown with embedded diagrams that follow
 
   // checkPages.ts
   frontmatterYaml: 'Front matter is not valid YAML: {error}',
+  pageWidthUnknown: 'Unknown page width "{value}": use readable, wide or full',
   templateWithoutKey: 'Page in templates/ without “template:” in the front matter – it does not appear as a template. Pages of the docs do not belong in templates/',
   supersedesStatus: 'Superseded by {pages}, but the status is “{status}” (dyadox check --fix sets it)',
   supersedesNoStatus: 'Superseded by {pages}, but the status is not set (dyadox check --fix sets it)',
@@ -612,7 +618,8 @@ export const de: Translation<typeof en> = {
                       sofort geprüft, die Befunde gehen an die KI zurück.
       --read-only     nur lesen, prüfen und rendern
   dyadox convert [ordner|datei] [--write] [--json]
-                      Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow).
+                      Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow,
+                      pie und xychart → bars).
                       Ohne --write nur anzeigen, was sich ändert und was wegfällt.
 
 Optionen
@@ -638,6 +645,7 @@ Umgebung
   mcpStarted: 'Dyadox-MCP-Server für {path} (stdio)',
   checkMermaidConvertible: 'Mermaid-Block – die Doku hat dafür <{tag}>. Umwandeln mit `{command}` (oder dem Knopf in der App); dann folgt es dem Theme und der Prüfung',
   checkMermaidUseType: 'Mermaid-Block ({type}) – die Doku hat dafür <{tag}>. Das Diagramm in dessen Kurzschreibweise schreiben (siehe AGENTS.md)',
+  checkMermaidNoType: 'Mermaid-Block ({type}) – Dyadox hat dafür keinen Diagrammtyp, er wird als Codeblock angezeigt',
   convertNone: 'Keine Mermaid-Blöcke gefunden.',
   convertDone: '{type} → <{tag}> umgewandelt',
   convertWould: '{type} → <{tag}>',
@@ -649,6 +657,9 @@ Umgebung
   convertDroppedShape: 'Form als Kasten gezeigt (Zeile {lines})',
   convertDroppedArrowhead: 'Linienenden als Pfeil gezeigt (Zeile {lines})',
   convertDroppedSubgraphEdge: 'Verbindung zu einem Subgraph weggelassen (Zeile {lines})',
+  convertDroppedAxis: 'Achsentitel und Wertebereich weggelassen (Zeile {lines})',
+  convertDroppedSeries: 'weitere Datenreihen weggelassen (Zeile {lines})',
+  convertDroppedLine: 'Linie als Säulen gezeigt (Zeile {lines})',
   convertDroppedUnparsed: 'nicht verstanden, weggelassen (Zeile {lines})',
   convertSummaryWritten: { one: '1 Block umgewandelt, geänderte Dateien: {files}', other: '{n} Blöcke umgewandelt, geänderte Dateien: {files}' },
   convertSummaryDry: { one: '1 Block lässt sich umwandeln. Schreiben mit --write.', other: '{n} Blöcke lassen sich umwandeln. Schreiben mit --write.' },
@@ -836,6 +847,7 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
 
   // checkPages.ts
   frontmatterYaml: 'Seitenkopf ist kein gültiges YAML: {error}',
+  pageWidthUnknown: 'Unbekannte Seitenbreite „{value}“: erlaubt sind readable, wide oder full',
   templateWithoutKey: 'Seite in templates/ ohne „template:“ im Seitenkopf – sie erscheint nicht als Vorlage. Seiten der Doku gehören nicht nach templates/',
   supersedesStatus: 'Wird von {pages} abgelöst, Status ist aber „{status}“ (dyadox check --fix setzt ihn)',
   supersedesNoStatus: 'Wird von {pages} abgelöst, Status ist aber nicht gesetzt (dyadox check --fix setzt ihn)',

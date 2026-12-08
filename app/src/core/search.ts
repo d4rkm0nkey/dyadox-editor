@@ -677,9 +677,12 @@ export interface TextMatch {
 export function makePattern(find: string, opts: FindOptions = {}): RegExp | null {
   if (!find) return null;
   let src = opts.regex ? find : find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  if (opts.wholeWord) src = `(?<![\\p{L}\\p{N}_])(?:${src})(?![\\p{L}\\p{N}_])`;
+  // As in the find in the page (@codemirror/search): a match edge only fails if it cuts a word, so a match may start
+  // or end with a space; ^ and $ hold per line
+  const w = '[\\p{Alphabetic}\\p{N}_]';
+  if (opts.wholeWord) src = `(?:(?<!${w})|(?!${w}))(?:${src})(?:(?!${w})|(?<!${w}))`;
   try {
-    return new RegExp(src, `gu${opts.caseSensitive ? '' : 'i'}`);
+    return new RegExp(src, `gmu${opts.caseSensitive ? '' : 'i'}`);
   } catch (e) {
     throw new Error(t('content.searchInvalidPattern', { message: (e as Error).message.replace(/^Invalid regular expression: /, '') }));
   }

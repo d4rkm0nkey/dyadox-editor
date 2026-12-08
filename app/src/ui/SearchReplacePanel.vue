@@ -9,7 +9,8 @@ import { ext } from '../core/paths';
 import { makePattern, findMatches, applyReplacements, inSubtree, titleOf, type TextMatch } from '../core/search';
 import { replacePanel, closeReplacePanel, openAt, regexFinder } from './searchJump';
 import { registerFocuser, focusRegion } from './regions';
-import { shortcut, mac } from '../core/commands';
+import { shortcut, mac, runCommand } from '../core/commands';
+import { nav } from './nav';
 import { t } from '../core/i18n';
 import { compareText } from '../core/i18n/docLang';
 
@@ -17,9 +18,9 @@ const findEl = ref<HTMLInputElement | null>(null);
 const find = ref(replacePanel.find);
 const replace = ref('');
 const within = ref('');
-const caseSensitive = ref(false);
-const wholeWord = ref(false);
-const regex = ref(false);
+const caseSensitive = ref(replacePanel.options?.caseSensitive ?? false);
+const wholeWord = ref(replacePanel.options?.wholeWord ?? false);
+const regex = ref(replacePanel.options?.regex ?? false);
 /** deselected pages and places ("path" or "path:start") */
 const off = ref(new Set<string>());
 const collapsed = ref(new Set<string>());
@@ -124,8 +125,22 @@ async function run(only?: PageResult) {
       files++;
     }
   });
-  if (n) state.notice = t('ui.replaceDone', { places: t('ui.replacePlaces', { n }), pages: t('ui.replacePages', { n: files }), key: replaceKey.value });
+  if (n) {
+    const text = t(replace.value ? 'ui.replaceDone' : 'ui.replaceDeleted', { places: t('ui.replacePlaces', { n }), pages: t('ui.replacePages', { n: files }) });
+    state.noticeAction = { text, label: t('editor.undo'), run: () => runCommand('app.undo'), step: state.undoStep };
+    state.notice = text;
+  }
   compute();
+}
+
+/** Deleting (replacing with nothing) is a side action and always asks first */
+function askDelete() {
+  nav.dialog = {
+    kind: 'confirm',
+    title: t('ui.replaceDeleteTitle'),
+    text: t('ui.replaceDeleteText', { places: t('ui.replacePlaces', { n: counts.value.n }), pages: t('ui.replacePages', { n: counts.value.pages }) }),
+    actions: [{ label: t('common.delete'), primary: true, run: () => run() }],
+  };
 }
 
 function close() {
@@ -142,6 +157,8 @@ const unreg = registerFocuser('search', focusFind);
 onBeforeUnmount(unreg);
 watch(() => replacePanel.seq, async () => {
   if (replacePanel.find) find.value = replacePanel.find;
+  const o = replacePanel.options;
+  if (o) [caseSensitive.value, wholeWord.value, regex.value] = [!!o.caseSensitive, !!o.wholeWord, !!o.regex];
   await nextTick();
   focusFind();
 });
@@ -164,14 +181,15 @@ onMounted(() => { focusFind(); compute(); });
           <button :class="{ on: regex }" :aria-pressed="regex" :title="t('ui.replaceRegex')" @click="regex = !regex">.*</button>
         </div>
       </div>
-      <input v-model="replace" :placeholder="t('ui.replaceWithPlaceholder')" spellcheck="false" :aria-label="t('ui.replaceWith')" @keydown.enter.prevent="(e) => (e.ctrlKey || e.metaKey) && counts.n && run()" />
+      <input v-model="replace" :placeholder="t('ui.replaceWithPlaceholder')" spellcheck="false" :aria-label="t('ui.replaceWith')" @keydown.enter.prevent="(e) => (e.ctrlKey || e.metaKey) && replace && counts.n && run()" />
       <input v-model="within" class="small" :placeholder="t('ui.replaceWithinPlaceholder')" spellcheck="false" :aria-label="t('ui.replaceWithin')" />
       <div v-if="error" class="err">{{ error }}</div>
       <div v-else-if="find" class="sum">
         <span>{{ t('ui.replaceSummary', { hits: t('ui.replaceHits', { n: counts.all }), pages: t('ui.replacePages', { n: results.length }) }) }}<template v-if="truncated"> {{ t('ui.replaceTruncated') }}</template></span>
         <span class="spacer" />
-        <button class="primary" :disabled="!counts.n" :title="t('ui.replaceRunTitle', { mod: mac ? '⌘' : t('ui.keyCtrl'), key: replaceKey })" @click="run()">
-          {{ counts.n === counts.all ? (replace ? t('ui.replaceAllButton') : t('ui.replaceDeleteAllButton')) : (replace ? t('ui.replaceNButton', { n: counts.n }) : t('ui.replaceDeleteNButton', { n: counts.n })) }}
+        <button v-if="!replace && counts.n" class="mini" @click="askDelete">{{ t('ui.replaceDeleteButton') }}</button>
+        <button class="primary" :disabled="!replace || !counts.n" :title="t('ui.replaceRunTitle', { mod: mac ? '⌘' : t('ui.keyCtrl'), key: replaceKey })" @click="run()">
+          {{ counts.n === counts.all ? t('ui.replaceAllButton') : t('ui.replaceNButton', { n: counts.n }) }}
         </button>
       </div>
     </div>
@@ -185,7 +203,7 @@ onMounted(() => { focusFind(); compute(); });
             <b>{{ p.title }}</b><span class="dir">{{ p.dir }}</span>
           </button>
           <span class="cnt">{{ p.matches.length }}</span>
-          <button class="mini" :disabled="off.has(p.path)" :title="t('ui.replaceOnlyPage')" @click="run(p)">{{ t('ui.replaceButton') }}</button>
+          <button class="mini" :disabled="!replace || off.has(p.path)" :title="t('ui.replaceOnlyPage')" @click="run(p)">{{ t('ui.replaceButton') }}</button>
         </div>
         <template v-if="!collapsed.has(p.path)">
           <div v-for="m in p.matches" :key="m.start" class="m" :class="{ dim: !chosen(p, m) }">
@@ -221,7 +239,7 @@ onMounted(() => { focusFind(); compute(); });
 .opts button.on { background: var(--ui-active); color: var(--ui-accent); border-color: color-mix(in srgb, var(--ui-accent) 30%, transparent); }
 .sum { display: flex; align-items: center; gap: 6px; color: var(--ui-muted); font-size: 12px; }
 .primary { border: 0; background: var(--ui-accent); color: var(--ui-on-accent); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12.5px; }
-.primary:disabled { opacity: .4; cursor: default; }
+.primary:disabled { background: var(--ui-hover); color: var(--ui-muted); cursor: default; }
 .err { color: var(--ui-danger); font-size: 12px; }
 .list { flex: 1; overflow: auto; padding: 4px 6px 12px; }
 .page { margin-top: 6px; }

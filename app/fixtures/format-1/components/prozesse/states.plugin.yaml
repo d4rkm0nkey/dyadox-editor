@@ -1,3 +1,4 @@
+origin: states@2/de
 name: states
 title: Zustandsautomat
 icon: states
@@ -17,11 +18,13 @@ node:
 tags:
   start:
     label: Startpunkt
+    rank: first
     shape: circle
     html: "<span></span>"
     style: "min-width: 0; width: 22px; height: 22px; padding: 0; background: var(--doc-text); border-color: var(--doc-text)"
   ende:
     label: Endpunkt
+    rank: last
     shape: circle
     html: "<span></span>"
     style: "min-width: 0; width: 22px; height: 22px; padding: 0; margin: 4px; background: var(--doc-text); border-color: var(--doc-text); box-shadow: 0 0 0 3px var(--doc-bg), 0 0 0 4.5px var(--doc-text); overflow: visible"

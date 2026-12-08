@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { defaultPng, formatRender, renderPage, type RenderResult } from '../server/render';
+import { defaultPng, formatRender, renderPage, openRenderer, type RenderResult } from '../server/render';
 import { findRenderBrowser } from '../server/browser';
 import { setLocale } from '../src/core/i18n/index';
 
@@ -22,6 +22,7 @@ const bad = formatRender({ ...base, blocks: 2, errors: ['Unbekannt'], findings: 
 assert.match(bad, /2 Darstellungen/);
 assert.match(bad, /Fehler {8}Unbekannt/);
 assert.match(bad, /Überlappung {3}Block 1: „A“ und „B“/);
+assert.match(formatRender({ ...base, findings: [{ kind: 'contrast', block: 0, message: 'zu schwach' }] }, '/d'), /\n {2}Kontrast {6}zu schwach\n$/);
 setLocale('en');
 assert.match(formatRender(base, '/d'), /\(948 × 400 px, 1 diagram\)\n {2}no findings\n$/);
 assert.match(formatRender({ ...base, blocks: 2, errors: ['Unknown'] }, '/d'), /2 diagrams\)\n {2}Error {9}Unknown/);
@@ -42,8 +43,8 @@ if (!exe || !fs.existsSync(path.join(dist, 'index.html'))) {
   put('A.md', '# A\n\n![Ablauf](A/d.viz)\n\n![Fehlt](fehlt.png)\n');
   put('A/d.viz', '<flow id="f">\n  Erster Schritt -> Zweiter Schritt\n</flow>\n');
   put('A/d/layout.json', JSON.stringify({ f: { 'Erster Schritt': { x: 40, y: 40 }, 'Zweiter Schritt': { x: 60, y: 50 } } }));
-  // Very wide diagram
-  put('B.viz', `<flow direction="lr">\n${Array.from({ length: 11 }, (_, i) => `  Schritt Nummer ${i + 1} -> Schritt Nummer ${i + 2}`).join('\n')}\n</flow>\n`);
+  // Very wide diagram (with a shortcut over the whole length: other long flows wrap into rows)
+  put('B.viz', `<flow direction="lr">\n${Array.from({ length: 11 }, (_, i) => `  Schritt Nummer ${i + 1} -> Schritt Nummer ${i + 2}`).join('\n')}\n  Schritt Nummer 1 -> Schritt Nummer 12\n</flow>\n`);
   put('C.md', '# C\n\n<flow>\n  Start -> Ende\n</flow>\n');
 
   const a = await renderPage(root, dist, { file: 'A.md' });
@@ -59,6 +60,39 @@ if (!exe || !fs.existsSync(path.join(dist, 'index.html'))) {
   assert.deepEqual([c.findings, c.errors, c.pending, c.broken], [[], [], [], []]);
   assert.ok(c.png.endsWith('C.md-block1-dark.png'));
   await assert.rejects(renderPage(root, dist, { file: 'C.md', block: 5 }), /Block 5 gibt es nicht/);
+
+  // Theme pairs --x-fill / --x-ink: the default theme (C.md above) and the example themes reach 4.5 : 1 in both
+  // schemes; a bad pair is reported once per run, with both names and the scheme
+  const renderer = await openRenderer(dist);
+  try {
+    const withTheme = async (name: string, css: string) => {
+      const r = path.join(root, name);
+      fs.mkdirSync(r);
+      fs.writeFileSync(path.join(r, 'theme.css'), css);
+      fs.writeFileSync(path.join(r, 'A.md'), '# A\n');
+      return (await renderer.render(r, { file: 'A.md' })).findings;
+    };
+    for (const theme of ['handbuch', 'handbook-en', 'beispiel-doku']) {
+      assert.deepEqual(await withTheme(theme, fs.readFileSync(`fixtures/${theme}/theme.css`, 'utf8')), [], theme);
+    }
+    const broken = await withTheme('broken', '@media (prefers-color-scheme: dark) { :root { --doc-system-ink: #cccccc; } }');
+    assert.equal(broken.length, 1, JSON.stringify(broken));
+    assert.equal(broken[0].block, 0);
+    assert.match(broken[0].message, /^Kontrast \d,\d : 1 zwischen --doc-system-fill und --doc-system-ink \(dunkel\), mindestens 4,5 : 1$/);
+  } finally { renderer.close(); }
+
+  // Pages of a new folder drawn at the same time share one read server, and close() frees it
+  const listening = async () => { await new Promise((r) => setTimeout(r, 0)); return process.getActiveResourcesInfo().filter((r) => r === 'TCPServerWrap').length; };
+  const before = await listening();
+  const shared = await openRenderer(dist);
+  try {
+    const r = path.join(root, 'shared');
+    fs.mkdirSync(r);
+    fs.writeFileSync(path.join(r, 'A.md'), '# A\n');
+    await Promise.all([1, 2, 3, 4].map(() => shared.render(r, { file: 'A.md', export: true })));
+    assert.equal(await listening(), before + 1);
+  } finally { shared.close(); }
+  assert.equal(await listening(), before);
   fs.rmSync(root, { recursive: true, force: true });
 }
 
@@ -73,5 +107,6 @@ if (!exe || !fs.existsSync(path.join(dist, 'index.html'))) {
   assert.equal(Math.round(contrastRatio([0, 0, 0], [255, 255, 255])), 21);
   assert.equal(readableOn([240, 112, 48]), '#16181d');   // orange: dark text
   assert.equal(readableOn([30, 60, 140]), '#fff');       // dark blue: white text
+
 }
 console.log('render: ok');

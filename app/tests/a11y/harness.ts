@@ -24,7 +24,7 @@ export interface Harness {
   browser: Browser;
   /**
    * New page in the given UI language and color scheme, already navigated to `hash` (e.g. '#/Einstieg.md').
-   * `mode` sets the page view (default: edit); the view is a stored preference, so it is set every time.
+   * `mode` sets the page view (default: edit); the view belongs to the window and a new context starts with the default, so it is clicked when needed.
    */
   open(hash: string, o?: { locale?: 'de' | 'en'; dark?: boolean; mode?: 'edit' | 'read'; scale?: number }): Promise<Page>;
   close(): Promise<void>;

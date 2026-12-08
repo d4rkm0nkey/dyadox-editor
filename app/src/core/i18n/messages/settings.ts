@@ -31,8 +31,8 @@ export const en = {
   uiLanguageOptEn: 'English',
   uiLanguageOptDe: 'Deutsch',
 
-  editorModeLabel: 'View',
-  editorModeHint: 'How pages open; also the buttons above the page.',
+  editorModeLabel: 'Default view',
+  editorModeHint: 'How pages open in new windows. The buttons above the page switch only the current window.',
   editorModeOptEdit: 'Edit',
   editorModeOptRead: 'Read',
   editorModeOptRaw: 'Text (Markdown)',
@@ -102,8 +102,8 @@ export const de: Translation<typeof en> = {
   uiLanguageOptEn: 'English',
   uiLanguageOptDe: 'Deutsch',
 
-  editorModeLabel: 'Ansicht',
-  editorModeHint: 'So öffnen sich Seiten; auch über die Knöpfe über der Seite.',
+  editorModeLabel: 'Standard-Ansicht',
+  editorModeHint: 'So öffnen sich Seiten in neuen Fenstern. Die Knöpfe über der Seite wechseln nur im aktuellen Fenster.',
   editorModeOptEdit: 'Bearbeiten',
   editorModeOptRead: 'Lesen',
   editorModeOptRaw: 'Text (Markdown)',
