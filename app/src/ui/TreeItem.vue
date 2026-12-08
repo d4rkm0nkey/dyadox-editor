@@ -234,7 +234,7 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
       <span v-if="typeState === 'outdated' || typeState === 'diverged'" class="tag upd" :title="t('ui.treeTypeOutdatedTitle')">{{ t('ui.treeTypeOutdated') }}</span>
       <span v-else-if="typeState === 'retired'" class="tag" :title="t('ui.treeTypeRetiredTitle')">{{ t('ui.treeTypeRetired') }}</span>
       <button v-if="elements.length" class="els-count" tabindex="-1" :class="{ on: showElements, dot: unreferencedCount > 0 }"
-        :title="elementsTitle" @click.stop="toggleElements">{{ elements.length }}</button>
+        :title="elementsTitle" @click.stop="toggleElements"><Icon name="chart" :size="12" />{{ elements.length }}</button>
       <button v-if="usageCount !== null" class="els-count" :class="{ zero: usageCount === 0 }" tabindex="-1" :title="usageTitle" @click.stop="click">{{ usageCount }}</button>
       <button class="more" tabindex="-1" :title="t('ui.treeActions', { key: shortcut('tree.menu') })" @click.stop="menu ? closeMenu(false) : openMenu()"><Icon name="more" :size="15" /></button>
     </div>
@@ -302,7 +302,7 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
 .row.cut { opacity: .5; outline: 1px dashed var(--ui-muted); outline-offset: -1px; }
 .more:hover { background: var(--ui-border-strong); color: var(--ui-text); }
 .els-count { border: 0; background: none; font-size: 11.5px; color: var(--ui-faint); padding: 0 6px; height: 20px; border-radius: 99px; cursor: pointer;
-  white-space: nowrap; position: relative; font-weight: 500; font-variant-numeric: tabular-nums; }
+  display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; position: relative; font-weight: 500; font-variant-numeric: tabular-nums; }
 .els-count:hover { background: var(--ui-border-strong); color: var(--ui-text); }
 .els-count.zero { opacity: .55; }
 .els-count.on { color: var(--ui-accent); background: var(--ui-active); }
