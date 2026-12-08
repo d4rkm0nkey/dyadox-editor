@@ -31,6 +31,24 @@ For an existing repo, `dyadox init` sets everything up: start page, diagram type
 
 `dyadox build --out public` turns the docs into a static website with navigation. Next to every page lies its Markdown under the same address with `.md`; at the top of the page “Markdown” and “Copy as Markdown” lead to it, so readers can hand a page to an assistant. `llms.txt` lists all pages for AI tools, `llms-full.txt` holds them in one file. With `--no-html` only the Markdown and the llms files are made, without a browser.
 
+## Embedding in other pages
+
+For portals like Backstage or a wiki the diagrams are available as a web component. The package contains the folder `dist-embed/` for that (from the repo: `npm run build:embed`). Put it on the server of the page and include the script:
+
+```html
+<script type="module" src="/dyadox/dyadox-embed.js"></script>
+
+<dyadox-diagram src="/docs/architecture.viz"></dyadox-diagram>
+
+<dyadox-diagram><script type="text/plain">
+<flow>
+  Order -> Check -> Shipping
+</flow>
+</script></dyadox-diagram>
+```
+
+`src` loads a `.viz` file with its `layout.json`; without `src` the element draws the shorthand in its `<script type="text/plain">`. Step player and tag filter work as in the app. A link to a page of the docs leads to the built page (`Page.md` → `Page.html`, relative to the `.viz` file), so it fits when the output of `dyadox build` lies next to it. The shipped diagram types apply, not your own from `components/`. Colors come from the `--doc-*` variables, which the page can override. Serve the folder from the same server as the page: the layout is computed in a web worker, and the browser loads that only from the page's own server.
+
 ## Comparing diagrams in a merge request
 
 `dyadox diff` compares the diagrams with the target branch and writes a report with images before and after. New elements, groups and connections are marked green, changed ones yellow, removed ones red in the before image.

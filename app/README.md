@@ -79,6 +79,10 @@ Vorlagen liegen im Paket unter `ci/` (`npm root -g` zeigt, wo):
 | `dyadox-pages.gitlab-ci.yml`, `dyadox-pages.github-workflow.yml` | Doku als statische Seite auf GitLab oder GitHub Pages |
 | `pre-commit` | Git-Hook: prüft vor jedem Commit, was sich geändert hat |
 
+## Einbetten
+
+`dist-embed/dyadox-embed.js` (im Paket, aus dem Repo mit `npm run build:embed`) zeigt Diagramme auf fremden Seiten, etwa in Backstage: `<dyadox-diagram src="x.viz"></dyadox-diagram>` oder die Kurzschreibweise in einem `<script type="text/plain">` im Element. Mit Schrittwiedergabe und Links, ohne Server. Details im Handbuch unter „Befehl“.
+
 ## Mit KI-Agenten
 
 - `dyadox init` legt eine `AGENTS.md` an: Regeln und alle Diagrammtypen mit Attributen und Beispiel. Codex, Cursor, Copilot und Claude lesen sie.

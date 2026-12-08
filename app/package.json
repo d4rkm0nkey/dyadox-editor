@@ -16,6 +16,7 @@
     "ci/",
     "dist/",
     "dist-cli/",
+    "dist-embed/",
     "fixtures/handbuch/",
     "fixtures/handbook-en/",
     "src/plugins/examples/",
@@ -27,7 +28,7 @@
   "scripts": {
     "dev": "vite --open",
     "typecheck": "vue-tsc --noEmit",
-    "build": "vite build && npm run build:cli",
+    "build": "vite build && npm run build:cli && npm run build:embed",
     "test": "node scripts/test.mjs",
     "test:a11y": "node scripts/test.mjs a11y",
     "test:all": "node scripts/test.mjs --all",
@@ -37,6 +38,7 @@
     "dev:en": "DOCS=../examples/en/example-docs vite --open",
     "catalog": "tsx scripts/catalog.ts",
     "build:cli": "esbuild server/cli.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist-cli/dyadox.mjs --log-level=warning --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "build:embed": "vite build --config vite.embed.config.ts",
     "dev:handbuch": "DOCS=fixtures/handbuch vite --open",
     "dev:handbook": "DOCS=fixtures/handbook-en vite --open",
     "paket": "npm run build && npm pack"

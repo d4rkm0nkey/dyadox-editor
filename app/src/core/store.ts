@@ -78,6 +78,11 @@ export function getCached(path: string): string | undefined {
   return texts.get(path);
 }
 
+/** Puts a text into the cache without saving it (embed bundle, src/embed.ts: files come from addresses, not from a docs folder). */
+export function cacheText(path: string, text: string) {
+  texts.set(path, text);
+}
+
 export async function getText(path: string): Promise<string> {
   if (texts.has(path)) return texts.get(path)!;
   if (loading.has(path)) return loading.get(path)!;

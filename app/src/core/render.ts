@@ -4,7 +4,7 @@ import MarkdownIt from 'markdown-it';
 import { segment, findElements, readOpenTag, readElement, escapeAttr, findParts } from './scan';
 import { pluginFor, isPluginTag, isWide, onPluginRegistered, typeRestore, type PluginCtx } from './registry';
 import { resolveLink, ext, dirname, isOutside } from './paths';
-import { getText, getCached, subscribe, readLayout, ensureLayoutLoaded, layoutPath, writeLayout, replaceRange, hasFile, hasDir } from './store';
+import { state, getText, getCached, subscribe, readLayout, ensureLayoutLoaded, layoutPath, writeLayout, replaceRange, hasFile, hasDir } from './store';
 import { headingSlug, headingsOf, lineAnchor } from './linkCheck';
 import { pageTitle } from './printDoc';
 import { mediaFor, mediaCards } from './mediaRender';
@@ -31,8 +31,8 @@ const BROKEN_CSS = `
 `;
 docSheet.replaceSync(docCss + BROKEN_CSS);
 
-/** Is the target of a link missing in the space? (folders count as present) */
-const missing = (target: string) => !hasFile(target) && !hasDir(target);
+/** Is the target of a link missing in the space? (folders count as present; without a docs folder, as in the embed bundle, nothing is) */
+const missing = (target: string) => !!state.root && !hasFile(target) && !hasDir(target);
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** Placeholder for a missing .viz embed (instead of an empty box). */
 export function missingVizHtml(path: string): string {
