@@ -389,9 +389,11 @@ onBeforeUnmount(() => {
         <CmdButton cmd="app.undo" class="icon-btn"><Icon name="undo" /></CmdButton>
         <CmdButton cmd="app.redo" class="icon-btn"><Icon name="redo" /></CmdButton>
         <div id="sd-bar-tools" class="bar-tools" />
-        <CmdButton cmd="app.shortcuts" class="icon-btn shortcuts-btn" :label="t('ui.shortcutsButton')"><Icon name="keyboard" /></CmdButton>
-        <CmdButton cmd="app.settings" class="icon-btn settings-btn" :label="t('settings.title')"><Icon name="settings" /></CmdButton>
-        <CmdButton cmd="ai.toggleChat" class="icon-btn" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="sparkles" /></CmdButton>
+        <div class="app-tools">
+          <CmdButton cmd="app.shortcuts" class="icon-btn shortcuts-btn" :label="t('ui.shortcutsButton')"><Icon name="keyboard" /></CmdButton>
+          <CmdButton cmd="app.settings" class="icon-btn settings-btn" :label="t('settings.title')"><Icon name="settings" /></CmdButton>
+          <CmdButton cmd="ai.toggleChat" class="icon-btn labeled" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="message" /><span>{{ t('ui.aiShort') }}</span></CmdButton>
+        </div>
       </nav>
       <div class="editor" v-if="current" data-editor-root data-region="editor">
         <MarkdownEditor v-if="editorKind === 'page'" :key="current.id" :entry="current" />
@@ -504,6 +506,7 @@ onBeforeUnmount(() => {
 .save.busy::before { background: var(--ui-accent); animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
 .bar-tools { display: contents; }
+.app-tools { display: flex; align-items: center; gap: 2px; margin-left: 12px; }
 /* Tight bar (window with a side panel, not phones): the save state keeps only its dot, only the current page stays in
    the trail, and where the page editor has its "…" menu, shortcuts and settings move into it (MarkdownEditor.vue) */
 @container sd-bar (max-width: 600px) {

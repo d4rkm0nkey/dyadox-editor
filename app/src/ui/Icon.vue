@@ -12,7 +12,7 @@ import {
   Italic, Strikethrough, Heading1, Heading2, Heading3, Pilcrow, List, ListOrdered, ListChecks, Quote, Table, Minus,
   ChevronRight, ChevronDown, Check, Sparkles, BookOpen, Hourglass, Star, ArrowUpRight, Puzzle, Shapes, FilePlus,
   FolderPlus, Eye, PanelLeft, Network, Clock, Info, Type, LayoutGrid, Command, Palette, FileCode, Settings,
-  Copy, ChevronUp, Printer,
+  Copy, ChevronUp, Printer, MessageSquare,
 } from 'lucide-vue-next';
 
 const BY_NAME: Record<string, Component> = {
@@ -28,7 +28,7 @@ const BY_NAME: Record<string, Component> = {
   hourglass: Hourglass, star: Star, 'arrow-up-right': ArrowUpRight, puzzle: Puzzle, shapes: Shapes,
   'file-plus': FilePlus, 'folder-plus': FolderPlus, eye: Eye, 'panel-left': PanelLeft, network: Network, clock: Clock,
   info: Info, type: Type, grid: LayoutGrid, command: Command, palette: Palette, 'file-code': FileCode, settings: Settings,
-  copy: Copy, 'chevron-up': ChevronUp, printer: Printer,
+  copy: Copy, 'chevron-up': ChevronUp, printer: Printer, message: MessageSquare,
 };
 
 // Characters from existing *.plugin.yaml and code plugins

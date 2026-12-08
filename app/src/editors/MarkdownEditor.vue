@@ -288,7 +288,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 <template>
   <div class="md" :class="{ reading: viewMode === 'read' }" data-scope="editor.md">
     <Teleport to="#sd-bar-tools">
-      <CmdButton cmd="md.diagram" class="icon-btn insert-btn" :label="t('editor.insertView')" keep-focus><Icon name="plus" /></CmdButton>
+      <CmdButton cmd="md.diagram" class="icon-btn labeled insert-btn" :label="t('editor.insertView')" keep-focus><Icon name="plus" /><span>{{ t('editor.insert') }}</span></CmdButton>
       <div class="modes" role="group" :aria-label="t('editor.viewModes')">
         <CmdButton cmd="md.mode.edit" :label="t('common.edit')" :class="{ on: viewMode === 'edit' }" :aria-pressed="viewMode === 'edit'">{{ t('common.edit') }}</CmdButton>
         <CmdButton cmd="md.mode.read" :label="t('editor.modeRead')" :class="{ on: viewMode === 'read' }" :aria-pressed="viewMode === 'read'">{{ t('editor.modeRead') }}</CmdButton>
@@ -382,7 +382,8 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 .outline button:hover { background: var(--ui-hover); color: var(--ui-text); }
 .outline button[aria-current] { background: var(--ui-active); color: var(--ui-text); font-weight: 500; }
 /* Parts in the header bar (via teleport) */
-.modes { display: flex; background: var(--ui-hover); border-radius: var(--ui-r-m); padding: 2px; margin: 0 4px; }
+/* The bar is grouped Edit | View | App (App.vue); the mode switch opens the View group */
+.modes { display: flex; background: var(--ui-hover); border-radius: var(--ui-r-m); padding: 2px; margin: 0 4px 0 12px; }
 .modes button { border: 0; background: none; padding: 3px 10px; border-radius: var(--ui-r-s); color: var(--ui-muted); font-size: 12.5px; cursor: pointer;
   transition: background var(--ui-fast), color var(--ui-fast); }
 .modes button:hover { color: var(--ui-text); }

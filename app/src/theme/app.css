@@ -97,6 +97,9 @@ button { font: inherit; color: inherit; }
 .icon-btn:hover:not(:disabled) { background: var(--ui-hover); color: var(--ui-text); }
 .icon-btn.on { background: var(--ui-hover); color: var(--ui-text); }
 .icon-btn:disabled { opacity: .35; cursor: default; }
+/* Icon with a word; in a narrow header bar (App.vue) only the icon is left */
+.icon-btn.labeled { display: inline-flex; gap: 5px; width: auto; padding: 0 8px 0 6px; font-size: 12.5px; }
+@container sd-bar (max-width: 800px) { .icon-btn.labeled { width: 30px; padding: 0; justify-content: center; } .icon-btn.labeled > span { display: none; } }
 
 input, select, textarea { font: inherit; color: inherit; background: var(--ui-raised); border: 1px solid var(--ui-border-strong);
   border-radius: var(--ui-r-m); padding: 6px 9px; width: 100%; box-shadow: var(--ui-shadow-1); transition: border-color var(--ui-fast), box-shadow var(--ui-fast); }
