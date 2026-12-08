@@ -31,7 +31,7 @@ import { details, collapsedRanges, detailsToggled } from './details';
 import { pageProperties } from './properties';
 import { t } from '../core/i18n';
 import { tablePads, tableRanges } from '../core/mdTable';
-import { alignOnLeave, tablesIn } from './tableEdit';
+import { alignOnLeave, tablesIn, editableTable, tableKeys, tableTheme } from './tableEdit';
 
 // ---------------------------------------------------------------------------------------------
 // Inline formatting
@@ -395,11 +395,13 @@ function hasFixedSize(text: string): boolean {
   return !rest.trim();
 }
 
-/** Markdown table: shown rendered; a click puts the cursor inside and shows the raw text. */
+/** Markdown table: shown rendered, its cells editable in place (editors/tableEdit.ts). */
 class TableWidget extends WidgetType {
   constructor(readonly text: string, readonly file: string) { super(); }
   eq(o: TableWidget) { return o.text === this.text && o.file === this.file; }
   toDOM(view: EditorView) {
+    const box = document.createElement('div');
+    box.className = 'cm-lp-tablebox';
     const wrap = document.createElement('div');
     wrap.className = 'cm-lp-tablewrap';
     wrap.title = t('editor.clickToEdit');
@@ -407,16 +409,12 @@ class TableWidget extends WidgetType {
     const sr = host.attachShadow({ mode: 'open' });
     sr.adoptedStyleSheets = [docSheet];
     wrap.appendChild(host);
-    requestAnimationFrame(() => mount(sr, this.text, { file: this.file, base: view.posAtDOM(wrap), depth: 0, editable: false }));
-    wrap.addEventListener('mousedown', (e) => {
-      // Links in the table should keep working
-      if (e.composedPath().some((x) => x instanceof HTMLAnchorElement)) return;
-      e.preventDefault();
-      const p = view.posAtDOM(wrap);
-      view.focus();
-      view.dispatch({ selection: { anchor: p + Math.min(2, this.text.length) } });
+    box.appendChild(wrap);
+    requestAnimationFrame(() => {
+      mount(sr, this.text, { file: this.file, base: view.posAtDOM(box), depth: 0, editable: false });
+      editableTable(view, box, sr, this.text);
     });
-    return spaced(wrap, 8, 8);
+    return spaced(box, 8, 8);
   }
   ignoreEvent() { return true; }
 }
@@ -639,7 +637,8 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-quote::before': { content: '""', position: 'absolute', inset: '0 auto 0 var(--sd-gutter)', width: '2px', background: 'var(--doc-border)' },
   '.cm-lp-codeblock': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em', background: 'var(--doc-surface)' },
   // No wrapping: a wrapped row would break the lined-up pipes; a wider table sticks out to the right
-  '.cm-lp-table': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em', whiteSpace: 'pre' },
+  // (contain: it does not widen the text column, which would make the other lines wrap wider than the pane)
+  '.cm-lp-table': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em', whiteSpace: 'pre', contain: 'inline-size' },
   // contain: a wide table scrolls here instead of widening the page on narrow screens
   '.cm-lp-tablewrap': { whiteSpace: 'normal', margin: '0 calc(var(--sd-gutter) - var(--sd-bleed))', cursor: 'text', fontFamily: 'var(--doc-font)', overflowX: 'auto', contain: 'inline-size' },
   '.cm-lp-hr': { background: 'linear-gradient(var(--doc-border), var(--doc-border)) bottom / 100% 1px no-repeat content-box', color: 'transparent' },
@@ -704,6 +703,8 @@ export function livePreview(file: string, onOpenLink: (href: string) => void): E
     taskTheme,
     headingLinkTheme,
     alignOnLeave,
+    tableKeys,
+    tableTheme,
     stopAtBlocks(blocks),
     activeBlockMarker(blocks),
     widgetResize,

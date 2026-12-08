@@ -50,7 +50,11 @@ Go to the empty line below this card, type <code>/kpi</code> and press <kbd>Ente
 | Tables | are | drawn |
 | and stay | readable | in the text |
 
-A click into the table shows its text in a monospace font with the columns lined up. If you changed something there, Dyadox lines up the vertical bars in the text too when you leave the table.
+Click into a cell and just type. <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd> move to the next or previous cell, <kbd>Enter</kbd> goes one row down; in the last cell or row this adds a new row. <kbd>Esc</kbd> takes you back to the text. With the keyboard you get in like this: arrow keys up to the table, then <kbd>Tab</kbd>. Bold, links and code are written in the cell as Markdown.
+
+When you move the mouse over the table, small handles appear at the left of the row and above the column. They open a menu to insert, move and delete rows and columns; in a cell <kbd>Shift</kbd>+<kbd>F10</kbd> opens the same menu. Every step can be undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>.
+
+The button with the angle brackets at the bottom right shows the text of the table. There the columns stand one below the other in a monospace font; if you changed something, Dyadox lines up the vertical bars in the text too when you leave the table.
 
 ## Quote and code
 

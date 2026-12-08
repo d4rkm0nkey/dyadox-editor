@@ -1,4 +1,4 @@
-// GFM tables as text: cells of a row, display width, aligning the pipes.
+// GFM tables as text: cells of a row, display width, aligning the pipes, changes for editing a drawn table.
 // Only pure text functions here; the live preview uses them in editors/tableEdit.ts and editors/livePreview.ts.
 
 export interface Span { from: number; to: number }
@@ -83,4 +83,83 @@ export function alignTable(text: string): string {
     const left = c.startsWith(':'), right = c.length > 1 && c.endsWith(':');
     return (left ? ':' : '-') + '-'.repeat(widths[k] - 2) + (right ? ':' : '-');
   }).join(' | ') + ' |').join('\n');
+}
+
+// ---------------------------------------------------------------------------------------------
+// Editing a drawn table: every step is a small change of the table text (positions in it). Rows are counted as lines:
+// 0 the header, 1 the delimiter row, 2… the body.
+
+export interface Change { from: number; to: number; insert: string }
+
+interface Row { from: number; text: string; cells: Span[] }
+
+function rowsOf(text: string): Row[] {
+  let p = 0;
+  return text.split('\n').map((l) => { const r = { from: p, text: l, cells: splitRow(l) }; p += l.length + 1; return r; });
+}
+
+/** Text of a cell as typed, a `\|` as a pipe. */
+export function cellText(text: string, row: number, col: number): string {
+  const r = rowsOf(text)[row], c = r?.cells[col];
+  return c ? r.text.slice(c.from, c.to).trim().replace(/\\\|/g, '|') : '';
+}
+
+/** Sets the text of a cell; a pipe in it is escaped. A row that is too short gets the missing cells. */
+export function setCell(text: string, row: number, col: number, value: string): Change[] {
+  const r = rowsOf(text)[row], c = r.cells[col], v = value.trim().replace(/\|/g, '\\|');
+  if (c) {
+    const raw = r.text.slice(c.from, c.to);
+    if (!raw.trim()) return v ? [{ from: r.from + c.from, to: r.from + c.to, insert: ` ${v} ` }] : [];
+    return [{ from: r.from + c.from + raw.length - raw.trimStart().length, to: r.from + c.to - (raw.length - raw.trimEnd().length), insert: v }];
+  }
+  const end = r.text.trimEnd().length, closed = !r.cells.length || r.cells[r.cells.length - 1].to < end;
+  return [{ from: r.from + end, to: r.from + end, insert: (closed ? '' : ' |') + '  |'.repeat(col - r.cells.length) + ` ${v} |` }];
+}
+
+/** An empty row before row `at` (2 … number of rows): as wide as the cells of the delimiter row, so an aligned table stays aligned. */
+export function insertRow(text: string, at: number): Change[] {
+  const rows = rowsOf(text), d = rows[1];
+  const line = /^\s*/.exec(d.text)![0] + '|' + d.cells.map((c) => ' '.repeat(Math.max(2, c.to - c.from))).join('|') + '|';
+  return at < rows.length ? [{ from: rows[at].from, to: rows[at].from, insert: line + '\n' }] : [{ from: text.length, to: text.length, insert: '\n' + line }];
+}
+
+export function deleteRow(text: string, row: number): Change[] {
+  const rows = rowsOf(text);
+  return [{ from: rows[row].from - 1, to: rows[row].from + rows[row].text.length, insert: '' }];
+}
+
+/** Swaps body row `row` with the one above (by -1) or below (by 1). */
+export function moveRow(text: string, row: number, by: 1 | -1): Change[] {
+  const rows = rowsOf(text), a = rows[Math.min(row, row + by)], b = rows[Math.max(row, row + by)];
+  return [{ from: a.from, to: b.from + b.text.length, insert: b.text + '\n' + a.text }];
+}
+
+/** An empty column before column `at` (0 … number of columns); ` --- ` in the delimiter row, as wide in the others. */
+export function insertColumn(text: string, at: number): Change[] {
+  return rowsOf(text).flatMap((r, i) => {
+    const cell = i === 1 ? ' --- ' : '     ', c = r.cells[at], last = r.cells[at - 1];
+    if (c) return [{ from: r.from + c.from, to: r.from + c.from, insert: at === 0 && r.text[c.from - 1] !== '|' ? `|${cell}|` : `${cell}|` }];
+    if (!last || r.cells.length !== at) return [];
+    const closed = last.to < r.text.trimEnd().length;
+    return [{ from: r.from + last.to, to: r.from + last.to, insert: closed ? `|${cell}` : ` |${cell}|` }];
+  });
+}
+
+/** Removes column `col` with one of its pipes. */
+export function deleteColumn(text: string, col: number): Change[] {
+  return rowsOf(text).flatMap((r) => {
+    const c = r.cells[col];
+    if (!c) return [];
+    return [col > 0 ? { from: r.from + c.from - 1, to: r.from + c.to, insert: '' } : { from: r.from + c.from, to: r.from + Math.min(c.to + 1, r.text.length), insert: '' }];
+  });
+}
+
+/** Swaps column `col` with the one to the left (by -1) or right (by 1), in every row; the alignment goes along. */
+export function moveColumn(text: string, col: number, by: 1 | -1): Change[] {
+  const a = Math.min(col, col + by), b = Math.max(col, col + by);
+  return rowsOf(text).flatMap((r) => {
+    const ca = r.cells[a], cb = r.cells[b];
+    if (!ca || !cb) return [];
+    return [{ from: r.from + ca.from, to: r.from + cb.to, insert: r.text.slice(cb.from, cb.to) + '|' + r.text.slice(ca.from, ca.to) }];
+  });
 }
