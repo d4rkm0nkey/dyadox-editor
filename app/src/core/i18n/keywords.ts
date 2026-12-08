@@ -81,6 +81,11 @@ export const KEYWORDS = {
   sequenceKind: {
     person: {}, external: { de: ['extern'] }, queue: {}, db: {},
   },
+  /** Sequence diagram: frames `alt: label` … `else: label` … `end`; the frame shows the UML operator (alt, opt, loop, par). */
+  sequenceBlock: {
+    alt: { de: ['alternative'] }, opt: { de: ['optional'] }, loop: { de: ['schleife'] }, par: { de: ['parallel'] },
+    else: { de: ['sonst'] }, end: { de: ['ende'] },
+  },
   /** Pipeline: kinds of steps with an icon `Step [ai]`. */
   pipelineTag: {
     external: { de: ['extern'] },

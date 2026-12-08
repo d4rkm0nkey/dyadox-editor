@@ -20,7 +20,7 @@ if (skip) {
 
 // short pages count as English: the bar speaks the document language
 const STORY = '<domain-story>\n  Kundin [person] -> Schein [dokument]: 1 füllt aus\n  Schein -> Shop [system]: im\n  Shop -> Paket [ding]: 2 packt\n  Lager [system] -> Paket: holt ab\n</domain-story>';
-const SEQ = '<sequence>\n  A -> B: eins\n  B --> A: zwei\n  A -> C: drei\n</sequence>';
+const SEQ = '<sequence>\n  A -> B: eins\n  alt: ok\n    B --> A: zwei\n  end\n  A -> C: drei\n</sequence>';
 
 const h = await startHarness(dist, path.resolve('fixtures/handbuch'));
 try {
@@ -54,13 +54,17 @@ try {
   await bar.getByRole('button', { name: 'Show all steps' }).click();
   assert.equal(await bright('sd-domain-story'), 'all', 'end: everything again');
 
-  // sequence: every message is a step, also without numbers
+  // sequence: every message is a step, also without numbers; a frame is none, the activation bar of B is lit from call to reply
   const seqBar = page.locator('sd-sequence').getByRole('toolbar');
+  const seq = page.locator('sd-sequence');
+  assert.equal(await seq.locator('.blk-op').textContent(), 'alt');
+  assert.equal(await seq.locator('rect.act').getAttribute('data-steps'), '1 2');
   await seqBar.getByRole('button', { name: 'Step by step' }).click();
+  assert.equal(await seqBar.locator('.sd-play-at').innerText(), '1 / 3');
   await page.keyboard.press('ArrowRight');
-  assert.equal(await bright('sd-sequence'), '2');
+  assert.equal(await bright('sd-sequence'), ',2', 'message 2 and the bar');
   await page.keyboard.press('ArrowLeft');
-  assert.equal(await bright('sd-sequence'), '1');
+  assert.equal(await bright('sd-sequence'), ',1');
 
   // a flow plays its connections in the order of the text, with their ends
   await page.locator('sd-flow').getByRole('button', { name: 'Step by step' }).click();

@@ -7,6 +7,7 @@ import { convertMermaid, findMermaidBlocks, convertMermaidInText, type Converted
 import { runCheck } from '../server/check';
 import { runConvert, formatConvert } from '../server/convert';
 import { DocsTools } from '../server/mcp';
+import { parseSequence } from '../src/plugins/charts';
 import { setLocale } from '../src/core/i18n/index';
 import { setDocLang } from '../src/core/i18n/docLang';
 
@@ -130,9 +131,27 @@ const lines = (r: Converted) => r.body.split('\n');
 
 // --- other Mermaid types -------------------------------------------------------------------------
 
-assert.deepEqual(convertMermaid('sequenceDiagram\n  A->>B: hi'), { ok: false, type: 'sequenceDiagram', target: 'sequence', reason: 'unsupported' });
+assert.deepEqual(convertMermaid('classDiagram\n  A <|-- B'), { ok: false, type: 'classDiagram', target: 'classes', reason: 'unsupported' });
 assert.deepEqual(convertMermaid('stateDiagram-v2\n  [*] --> A'), { ok: false, type: 'stateDiagram-v2', target: 'states', reason: 'unsupported' });
 assert.deepEqual(convertMermaid('gitGraph\n  commit'), { ok: false, type: 'gitGraph', reason: 'unknown' });
+
+// --- sequenceDiagram → sequence: participants, arrows, notes, frames -----------------------------------
+
+{
+  const r = ok([
+    'sequenceDiagram', '  autonumber', '  actor U as User', '  participant S as Shop', '  activate S',
+    '  U->>+S: order', '  loop Every minute', '    S-)Q: poll', '    alt paid', '      S-->>-U: ok', '    else open', '      S--xU: fail',
+    '    end', '  end', '  par', '    S->>A: x', '  and', '    S->>B: y', '  end', '  rect rgb(0,0,0)', '    Note right of U: hi', '  end', '  opt', '    U->U: self',
+  ].join('\n'));
+  assert.deepEqual(r.attrs, { numbered: 'yes' });
+  assert.deepEqual(lines(r), [
+    'User [person]', 'Shop', 'User -> Shop: order', 'loop: Every minute', '  Shop --> Q: poll', '  alt: paid', '    Shop --> User: ok', '  else: open', '    Shop --> User: fail',
+    '  end', 'end', 'par:', '  Shop -> A: x', 'else:', '  Shop -> B: y', 'end', 'note User: hi', 'opt:', '  User -> User: self', 'end',
+  ]);
+  assert.deepEqual(r.dropped, [{ kind: 'arrowhead', line: 12 }, { kind: 'styling', line: 20 }, { kind: 'arrowhead', line: 24 }]);
+  // the result is valid sequence shorthand: frames nest and close
+  assert.deepEqual(parseSequence(r.body).problems, []);
+}
 
 // --- pie → bars -------------------------------------------------------------------------------------
 
@@ -223,14 +242,14 @@ function dir(files: Record<string, string>) {
   return root;
 }
 const ex = (p: string) => fs.readFileSync(path.join('src/plugins/examples', p), 'utf8');
-const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\n  B -->|yes| C[Ship]\n  classDef x fill:red\n```\n\n```mermaid\nsequenceDiagram\n  A->>B: hi\n```\n\n```mermaid\ngitGraph\n  commit\n```\n';
+const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\n  B -->|yes| C[Ship]\n  classDef x fill:red\n```\n\n```mermaid\nclassDiagram\n  A <|-- B\n```\n\n```mermaid\ngitGraph\n  commit\n```\n';
 
 {
-  const root = dir({ 'components/flow.plugin.yaml': ex('processes/flow.plugin.yaml'), 'components/sequence.plugin.yaml': ex('processes/sequence.plugin.yaml'), 'Orders.md': flowPage });
+  const root = dir({ 'components/flow.plugin.yaml': ex('processes/flow.plugin.yaml'), 'components/classes.plugin.yaml': ex('models/classes.plugin.yaml'), 'Orders.md': flowPage });
   const issues = runCheck(root).issues.filter((i) => i.code === 'mermaid');
   assert.deepEqual(issues.map((i) => `${i.file}:${i.line} ${i.severity}`), ['Orders.md:3 warning', 'Orders.md:10 warning']);
   assert.match(issues[0].message, /<flow>.*dyadox convert Orders\.md --write/);
-  assert.match(issues[1].message, /sequenceDiagram.*<sequence>/);
+  assert.match(issues[1].message, /classDiagram.*<classes>/);
   // Without a counterpart: info, not a warning
   const info = runCheck(root).issues.filter((i) => i.code === 'mermaid-unsupported');
   assert.deepEqual(info.map((i) => `${i.line} ${i.severity}`), ['15 info']);
@@ -239,7 +258,7 @@ const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\
   // Dry run changes nothing
   const dry = runConvert(root);
   assert.equal(fs.readFileSync(path.join(root, 'Orders.md'), 'utf8'), flowPage);
-  assert.deepEqual(dry.items.map((i) => `${i.line} ${i.type} ${i.converted} ${i.reason ?? ''}`), ['3 flowchart true ', '10 sequenceDiagram false unsupported', '15 gitGraph false unknown']);
+  assert.deepEqual(dry.items.map((i) => `${i.line} ${i.type} ${i.converted} ${i.reason ?? ''}`), ['3 flowchart true ', '10 classDiagram false unsupported', '15 gitGraph false unknown']);
   const text = formatConvert(dry);
   assert.match(text, /Orders\.md:3 {2}flowchart → <flow> – styling left out \(line 7\)/);
   assert.match(text, /1 block can be converted/);
@@ -250,7 +269,7 @@ const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\
   assert.ok(after.includes('<flow direction="lr">\n  Paid? [decision]\n\n  Order -> Paid?\n  Paid? -> Ship: yes\n</flow>'), after);
   const left = runCheck(root).issues;
   assert.deepEqual(left.map((i) => i.code), ['mermaid', 'mermaid-unsupported'], JSON.stringify(left));
-  assert.match(left[0].message, /sequenceDiagram/);
+  assert.match(left[0].message, /classDiagram/);
 }
 {
   // Without the flow type: no conversion, no warning for flowchart
@@ -268,7 +287,7 @@ const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\
   const r = await new DocsTools({ root, distDir: '', version: 't' }).call('convert_mermaid', { path: 'Orders.md' });
   const out = r.content.map((c) => (c.type === 'text' ? c.text : '')).join('\n');
   assert.match(out, /line 3: flowchart → <flow> converted \(left out: styling\)/);
-  assert.match(out, /line 10: sequenceDiagram no converter yet: rewrite it yourself as <sequence>/);
+  assert.match(out, /line 10: classDiagram no converter yet: rewrite it yourself as <classes>/);
   assert.match(out, /Orders\.md changed/);
   assert.ok(fs.readFileSync(path.join(root, 'Orders.md'), 'utf8').includes('<flow direction="lr">'));
 }

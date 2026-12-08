@@ -11,13 +11,15 @@ A sequence diagram shows messages between participants in chronological order. G
   Customer -> Shop: places order
   Shop -> API: POST /orders
   API -> API: checks stock
-  API -> DB: save
-  API --> Queue: order.created
-  API --> Shop: 201 Created
-  == Error case ==
-  Shop -> API: POST /orders
-  note API: not enough stock
-  API --> Shop: 409 Conflict
+  alt: in stock
+    API -> DB: save
+    API --> Queue: order.created
+    API --> Shop: 201 Created
+  else: out of stock
+    note API: not enough stock
+    API --> Shop: 409 Conflict
+  end
+  Shop --> Customer: confirmation
 </sequence>
 
 ## Notation
@@ -28,9 +30,12 @@ A sequence diagram shows messages between participants in chronological order. G
 | `B --> A: reply` | asynchronous message or reply, dashed with an open head |
 | `A -> A: calculates` | message to itself |
 | `== Error case ==` | section with a title |
+| `alt: condition` … `else: otherwise` … `end` | frame around messages: `alt` alternatives, `opt` optional, `loop` loop, `par` parallel; `else` separates the cases of `alt` and `par`. Frames can be nested |
 | `note A: Text` | note above one participant, `note A, B: …` above several |
 | `Name [person]` | declare a participant up front; the order of first mention sets the columns |
 | `[person]` `[external]` `[queue]` `[db]` | kind of participant |
 | `numbered="yes"` | number the messages |
+
+**Activation bars** follow by themselves: a call `A -> B` opens a bar on the lifeline of B, the next message from B back to A closes it. A call without a reply gets no bar.
 
 **Step by step** below the diagram plays the messages in order: only the current one stands out. Go on and back with ‹ and ›, the arrow keys or a click on a message, ✕ shows all again.

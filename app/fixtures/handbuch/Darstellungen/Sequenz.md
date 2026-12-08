@@ -11,13 +11,15 @@ Ein Sequenzdiagramm zeigt Nachrichten zwischen Beteiligten in zeitlicher Reihenf
   Kundin -> Shop: bestellt
   Shop -> API: POST /orders
   API -> API: prüft Bestand
-  API -> DB: speichern
-  API --> Queue: order.created
-  API --> Shop: 201 Created
-  == Fehlerfall ==
-  Shop -> API: POST /orders
-  note API: Bestand reicht nicht
-  API --> Shop: 409 Conflict
+  alt: Bestand reicht
+    API -> DB: speichern
+    API --> Queue: order.created
+    API --> Shop: 201 Created
+  else: Bestand fehlt
+    note API: Bestand reicht nicht
+    API --> Shop: 409 Conflict
+  end
+  Shop --> Kundin: Bestätigung
 </sequence>
 
 ## Schreibweise
@@ -28,9 +30,12 @@ Ein Sequenzdiagramm zeigt Nachrichten zwischen Beteiligten in zeitlicher Reihenf
 | `B --> A: Antwort` | asynchrone Nachricht oder Antwort, gestrichelt mit offener Spitze |
 | `A -> A: rechnet` | Nachricht an sich selbst |
 | `== Fehlerfall ==` | Abschnitt mit Titel |
+| `alt: Bedingung` … `else: sonst` … `end` | Rahmen um Nachrichten: `alt` Alternativen, `opt` optional, `loop` Schleife, `par` parallel; `else` trennt bei `alt` und `par` die Fälle. Rahmen lassen sich verschachteln. Deutsch auch `alternative`, `optional`, `schleife`, `parallel`, `sonst`, `ende` |
 | `note A: Text` | Notiz über einem Beteiligten, `note A, B: …` über mehreren |
 | `Name [person]` | Beteiligter vorab; die Reihenfolge der ersten Nennung bestimmt die Spalten |
 | `[person]` `[extern]` `[queue]` `[db]` | Art des Beteiligten |
 | `numbered="ja"` | Nachrichten durchnummerieren |
+
+**Aktivierungsbalken** entstehen von selbst: Ein Aufruf `A -> B` öffnet einen Balken auf der Lebenslinie von B, die nächste Nachricht von B zurück an A schließt ihn. Ein Aufruf ohne Antwort bekommt keinen Balken.
 
 **Schritt für Schritt** unter dem Diagramm spielt die Nachrichten der Reihe nach ab: Nur die aktuelle ist hervorgehoben. Weiter und zurück mit ‹ und ›, den Pfeiltasten oder einem Klick auf eine Nachricht, ✕ zeigt wieder alle.

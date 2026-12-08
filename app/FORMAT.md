@@ -131,7 +131,7 @@ Eine Komponente ist ein HTML-Tag, dessen Name ein Diagrammtyp ist: `<flow>`, `<c
 
 **Wo eine Komponente steht, ist eine Komponente.** Ausnahme: Code-Blöcke, Inline-Code und der Seitenkopf. Soll ein Tag als Text erscheinen, gehört es in Backticks.
 
-**Mermaid** ist kein Teil des Formats. Ein Codeblock mit der Sprache `mermaid` bleibt in der Datei ein Codeblock. Die App zeigt ihn als Dyadox-Diagramm an, wenn er sich übersetzen lässt (bisher `flowchart` → `flow`), und `dyadox check` warnt. `dyadox convert --write` ersetzt ihn durch die Komponente.
+**Mermaid** ist kein Teil des Formats. Ein Codeblock mit der Sprache `mermaid` bleibt in der Datei ein Codeblock. Die App zeigt ihn als Dyadox-Diagramm an, wenn er sich übersetzen lässt (bisher `flowchart` → `flow`, `sequenceDiagram` → `sequence`, `pie` und `xychart` → `bars`), und `dyadox check` warnt. `dyadox convert --write` ersetzt ihn durch die Komponente.
 
 ### Kurzschreibweise der Graph-Diagramme
 
@@ -285,7 +285,7 @@ Die Sprache der Oberfläche ist davon unabhängig und eine Einstellung der Perso
 | Story Map: Status | `done`, `in-progress`, `risk` | `fertig`, `in-arbeit`, `risiko` |
 | Journey: Zeilen | `Pain`, `Problem`, `Opportunity`, `Idea` (auch als Teil des Namens) | `Schmerz`, `Problem`, `Chance`, `Idee` |
 | Entscheidungstabelle | `any`, `not`, `or`, `to` | `egal`, `nicht`, `oder`, `bis` |
-| Sequenz | `note A: …`, `[external]` | `notiz A: …`, `[extern]` |
+| Sequenz | `note A: …`, `[external]`, `alt`, `opt`, `loop`, `par`, `else`, `end` | `notiz A: …`, `[extern]`, `alternative`, `optional`, `schleife`, `parallel`, `sonst`, `ende` |
 | Pipeline | `[external]`, `[ai]`, `[check]`, `[new]`, `[legacy]` | `[extern]`, `[ki]`, `[prüfung]`, `[neu]`, `[alt]` |
 | Balken | `form="bars"`/`"columns"`, `scale="absolute"`/`"share"` | `balken`/`säulen`, `absolut`/`anteil` |
 | Seitenliste: Spalten | `number`, `title`, `path`, `links` | `nummer`, `titel`, `pfad` |

@@ -686,9 +686,10 @@ Messages between participants in chronological order. Who calls whom in which or
 Attributes: `numbered` (no | yes)
 
 - `A -> B: call` synchronous message (call), solid
-- `B --> A: event` asynchronous message or reply, dashed
+- `B --> A: event` asynchronous message or reply, dashed; a reply to a call draws the activation bar
 - `A -> A: computes` message to itself
 - `== Error case ==` section (divider with title)
+- `alt: paid … else: open … end` frame: alt (alternatives with else), opt (optional), loop (repeated), par (parallel with else); nestable
 - `note A: Text` note above a participant; "note A, B: …" above several
 - `Name [person]: description` participant up front, order = first mention
 - `[person] [external] [queue] [db]` kind of participant

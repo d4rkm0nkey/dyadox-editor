@@ -6,7 +6,7 @@
 // warns about it, and `dyadox convert` / the MCP tool `convert_mermaid` write the converted diagram into
 // the file.
 //
-// Supported so far: flowchart / graph → flow, pie and xychart → bars. Other Mermaid types are recognized
+// Supported so far: flowchart / graph → flow, sequenceDiagram → sequence, pie and xychart → bars. Other Mermaid types are recognized
 // (MERMAID_TYPES) so that the check can name the matching Dyadox type; they stay code blocks until a converter
 // exists. Types without a counterpart (gitGraph, journey …) stay code blocks; the check names them as info.
 //
@@ -67,6 +67,7 @@ export function convertMermaid(code: string): MermaidResult {
   const type = stmts[0].text.split(/\s+/)[0];
   const target = MERMAID_TYPES[type.toLowerCase()];
   if (target === 'flow') return convertFlowchart(stmts);
+  if (target === 'sequence') return convertSequence(stmts);
   if (type.toLowerCase() === 'pie') return convertPie(stmts);
   if (target === 'bars') return convertXyChart(stmts);
   return target ? { ok: false, type, target, reason: 'unsupported' } : { ok: false, type, reason: 'unknown' };
@@ -334,6 +335,75 @@ function writeFlow(nodes: Map<string, FNode>, groups: Map<string, FGroup>, edges
   if (out.length && edges.length) out.push('');
   for (const e of edges) out.push(`${ref(e.from)} ${e.dashed ? '-->' : '->'} ${ref(e.to)}${e.label ? `: ${e.label}` : ''}`);
   return out.join('\n');
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sequence diagram
+
+/** Mermaid arrows, longest first: dashed ("--") or solid, head ">>" (arrow), ")" (async), "x" (cross) or none. */
+const SEQ_MSG_RE = /^(.+?)\s*(<<-->>|<<->>|-->>|->>|--[x)]|-[x)]|-->|->)\s*([+-]?)\s*(.+?)\s*(?::\s*(.*))?$/;
+
+/**
+ * sequenceDiagram → sequence. Participants keep their order (declared ones up front, actors as [person]),
+ * frames (loop, alt/else, opt, par/and) keep their nesting, activations follow from call and reply in Dyadox,
+ * so activate/deactivate and +/- are not needed.
+ */
+function convertSequence(stmts: Stmt[]): MermaidResult {
+  const dropped: Converted['dropped'] = [];
+  const drop = (kind: Dropped, line: number) => { if (!dropped.some((d) => d.kind === kind && d.line === line)) dropped.push({ kind, line }); };
+  const attrs: Record<string, string> = {};
+  const names = new Map<string, string>();
+  const name = (id: string) => names.get(id) ?? (safeName(cleanText(id)) || id);
+  const decls: string[] = [];
+  const body: string[] = [];
+  /** Open frames: true if written (loop, alt …), false if left out (box, rect, critical, break) */
+  const stack: boolean[] = [];
+  const indent = () => '  '.repeat(stack.filter(Boolean).length);
+  if (!/^sequenceDiagram\s*$/i.test(stmts[0].text)) drop('unparsed', stmts[0].line);
+  for (const s of stmts.slice(1)) {
+    const t = s.text;
+    let m: RegExpExecArray | null;
+    if (/^(title|acc(Title|Descr))\b/i.test(t) || /^(de)?activate\s/i.test(t)) continue;
+    if (/^autonumber\b/i.test(t)) { attrs.numbered = 'yes'; continue; }
+    if ((m = /^(participant|actor)\s+(.+?)(?:\s+as\s+(.+))?$/i.exec(t))) {
+      const n = safeName(cleanText(m[3] ?? m[2])) || m[2];
+      names.set(m[2], n);
+      decls.push(`${n}${m[1].toLowerCase() === 'actor' ? ' [person]' : ''}`);
+      continue;
+    }
+    if ((m = /^(loop|alt|opt|par)\b\s*(.*)$/i.exec(t))) {
+      body.push(`${indent()}${m[1].toLowerCase()}: ${cleanText(m[2])}`.trimEnd());
+      stack.push(true);
+      continue;
+    }
+    if ((m = /^(else|and)\b\s*(.*)$/i.exec(t)) && stack.at(-1)) {
+      body.push(`${indent().slice(2)}else: ${cleanText(m[2])}`.trimEnd());
+      continue;
+    }
+    if (/^(box|rect|critical|break|option)\b/i.test(t)) {
+      drop(/^(box|rect)/i.test(t) ? 'styling' : 'unparsed', s.line);
+      if (!/^option\b/i.test(t)) stack.push(false);
+      continue;
+    }
+    if (/^end$/i.test(t)) {
+      if (stack.pop()) body.push(`${indent()}end`);
+      continue;
+    }
+    if ((m = /^note\s+(?:over|left of|right of)\s+([^:]+?)\s*:\s*(.*)$/i.exec(t))) {
+      body.push(`${indent()}note ${m[1].split(',').map((x) => name(x.trim())).join(', ')}: ${cleanText(m[2])}`);
+      continue;
+    }
+    if ((m = SEQ_MSG_RE.exec(t))) {
+      const arrow = m[2];
+      if (!/(>>|\))$/.test(arrow) || arrow.startsWith('<<')) drop('arrowhead', s.line);
+      const label = cleanText(m[5] ?? '');
+      body.push(`${indent()}${name(m[1])} ${arrow.includes('--') || arrow.endsWith(')') ? '-->' : '->'} ${name(m[4])}${label ? `: ${label}` : ''}`);
+      continue;
+    }
+    drop('unparsed', s.line);
+  }
+  while (stack.length) if (stack.pop()) body.push(`${indent()}end`);
+  return { ok: true, tag: 'sequence', attrs, body: [...decls, ...body].join('\n'), dropped: dropped.sort((a, b) => a.line - b.line) };
 }
 
 // ---------------------------------------------------------------------------------------------

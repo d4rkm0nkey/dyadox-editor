@@ -118,12 +118,18 @@ interface SeqParticipant { name: string; tags: string[]; desc: string }
 type SeqStep =
   | { kind: 'msg'; from: string; to: string; label: string; async: boolean; n: number; line: number }
   | { kind: 'divider'; label: string; line: number }
-  | { kind: 'note'; over: string[]; label: string; line: number };
+  | { kind: 'note'; over: string[]; label: string; line: number }
+  | { kind: 'block'; op: string; label: string; line: number }
+  | { kind: 'else'; label: string; line: number }
+  | { kind: 'end'; line: number };
 
 const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 let noteRe: RegExp | null = null;
 /** Note line in every language: "note A: text", "notiz A: text". */
 const noteRegExp = () => (noteRe ??= new RegExp(`^(?:${allKeywordForms('sequenceNote').map(escRe).join('|')})\\s+(.+?)\\s*:\\s*(.*)$`, 'i'));
+let blockRe: RegExp | null = null;
+/** Frame line in every language: "loop: every minute", "alt paid", "else", "end"; keyword, then ":", a space or nothing. */
+const blockRegExp = () => (blockRe ??= new RegExp(`^(${allKeywordForms('sequenceBlock').map(escRe).join('|')})(?:\\s*:\\s*|\\s+|$)(.*)$`, 'i'));
 /** Canonical kind of a participant tag (`extern` → `external`), or undefined for other tags. */
 const seqKind = (tag: string) => canonicalKeyword('sequenceKind', tag);
 
@@ -139,6 +145,7 @@ export function parseSequence(raw: string) {
     return p;
   };
   let n = 0;
+  const open: { op: string; line: number }[] = [];
   for (const { text: tx, line } of contentLines(raw)) {
     let m: RegExpExecArray | null;
     if ((m = /^==+\s*(.*?)\s*=*$/.exec(tx))) { steps.push({ kind: 'divider', label: m[1], line }); continue; }
@@ -152,10 +159,29 @@ export function parseSequence(raw: string) {
       steps.push({ kind: 'msg', from: a.name, to: b.name, label: m[4] ?? '', async: m[2] === '-->', n: ++n, line });
       continue;
     }
+    // after messages, so that a participant "Loop Service -> B" still sends a message
+    if ((m = blockRegExp().exec(tx))) {
+      const op = canonicalKeyword('sequenceBlock', m[1])!;
+      if (op === 'end') {
+        if (open.pop()) steps.push({ kind: 'end', line });
+        else problems.push({ line, message: t('views.sequenceEndWithoutBlock') });
+      } else if (op === 'else') {
+        if (open.at(-1)?.op === 'alt' || open.at(-1)?.op === 'par') steps.push({ kind: 'else', label: m[2], line });
+        else problems.push({ line, message: t('views.sequenceElseOutside') });
+      } else {
+        open.push({ op, line });
+        steps.push({ kind: 'block', op, label: m[2], line });
+      }
+      continue;
+    }
     const ci = tx.indexOf(':');
     const p = ensure(ci >= 0 ? tx.slice(0, ci) : tx);
     if (ci >= 0) p.desc = tx.slice(ci + 1).trim();
     if (!p.name) problems.push({ line, message: t('views.sequenceMissingName') });
+  }
+  for (const b of open.reverse()) {
+    problems.push({ line: b.line, message: t('views.sequenceBlockOpen') });
+    steps.push({ kind: 'end', line: b.line });
   }
   return { participants: [...parts.values()], steps, errors: problems.map(lineMessage), problems };
 }
@@ -191,6 +217,11 @@ ${STEP_PLAYER_CSS}
 .div-line { stroke: var(--doc-muted); stroke-width: 1; stroke-dasharray: 2 3; }
 .div-box { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: var(--doc-node-line-width); }
 .div-t { fill: var(--doc-muted); font-size: 11.5px; font-weight: 650; }
+.blk-box { fill: none; stroke: var(--doc-muted); stroke-width: 1; }
+.blk-tab { fill: var(--doc-surface-2); stroke: var(--doc-muted); stroke-width: 1; }
+.blk-op { fill: var(--doc-text); font-size: 11.5px; font-weight: 650; }
+.blk-t { fill: var(--doc-muted); font-size: 12px; paint-order: stroke; stroke: var(--doc-bg); stroke-width: 4px; stroke-linejoin: round; }
+.blk-else { stroke: var(--doc-muted); stroke-width: 1; stroke-dasharray: 5 4; }
 .note-box { fill: var(--doc-warning-bg); stroke: var(--doc-warning); stroke-width: var(--doc-node-line-width); }
 .note-t { fill: var(--doc-text); font-size: 12px; }
 .sd-err { color: var(--doc-danger); font: 12px var(--doc-font-mono); }
@@ -255,12 +286,38 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
   let y = headH + 26;
   const out: string[] = [];
   const msgs: { el: string; tip: string }[] = [];
+  /** Activation bars and frames: drawn over the lifelines and under the messages, frames over bars. */
+  const bars: string[] = [], blocks: string[] = [];
+  /** Open frames, innermost last: horizontal extent of their content and how many frames they contain in depth. */
+  const frames: { op: string; label: string; top: number; elses: { y: number; label: string }[]; l: number; r: number; depth: number }[] = [];
+  const extend = (l: number, r: number) => frames.forEach((f) => { f.l = Math.min(f.l, l); f.r = Math.max(f.r, r); });
+  /** Open activations per participant: who called, where and in which step; a reply to the caller closes it. */
+  const calls = ps.map(() => [] as { from: number; y: number; n: number }[]);
   /** Label at (lx, ly) as in graph edges: HTML in a foreignObject, lines from labelSize. */
   const labelEl = (lab: { w: number; h: number; lines: string[] }, n: number, lx: number, ly: number) => (lab.lines.length || numbered
     ? `<foreignObject x="${lx}" y="${ly}" width="${lab.w}" height="${lab.h}"><div class="m-label">${numbered ? `<span class="sd-step">${n}</span>` : ''}${esc(lab.lines.join('\n'))}</div></foreignObject>`
     : '');
   for (const s of steps) {
-    if (s.kind === 'divider') {
+    if (s.kind === 'block') {
+      frames.push({ op: s.op, label: s.label, top: y - 14, elses: [], l: Infinity, r: -Infinity, depth: 0 });
+      y += 30;
+    } else if (s.kind === 'else') {
+      frames[frames.length - 1].elses.push({ y: y - 14, label: s.label });
+      y += 26;
+    } else if (s.kind === 'end') {
+      const f = frames.pop()!;
+      if (frames.length) frames[frames.length - 1].depth = Math.max(frames[frames.length - 1].depth, f.depth + 1);
+      const m = 16 + 8 * f.depth, tw = textWidth(f.op, 11.5, 650) + 16;
+      const l = Math.max(2, f.l === Infinity ? pad : f.l - m);
+      const r = Math.min(width - 2, Math.max(f.r === -Infinity ? width - pad : f.r + m, l + tw + textWidth(f.label, 12) + 24));
+      const guard = (gy: number, label: string, gx: number) => (label ? `<text class="blk-t" x="${gx}" y="${gy + 14}">[${esc(label)}]</text>` : '');
+      blocks.push(`<g class="blk"><rect class="blk-box" x="${l}" y="${f.top}" width="${r - l}" height="${y - 18 - f.top}"/>`
+        + `<path class="blk-tab" d="M${l} ${f.top} h${tw} v12 l-6 8 H${l} Z"/><text class="blk-op" x="${l + 7}" y="${f.top + 14}">${esc(f.op)}</text>`
+        + guard(f.top, f.label, l + tw + 8)
+        + f.elses.map((e) => `<line class="blk-else" x1="${l}" x2="${r}" y1="${e.y}" y2="${e.y}"/>${guard(e.y, e.label, l + 8)}`).join('')
+        + '</g>');
+      y += 6;
+    } else if (s.kind === 'divider') {
       y += 6;
       const tw = textWidth(s.label, 11.5, 650) + 18;
       out.push(`<line class="div-line" x1="${pad}" x2="${width - pad}" y1="${y}" y2="${y}"/>`);
@@ -273,6 +330,7 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
       const w = Math.max(tw, r - l + 40);
       const nx = Math.max(2, Math.min((l + r) / 2 - w / 2, width - w - 2));
       out.push(`<rect class="note-box" x="${nx}" y="${y - 12}" width="${w}" height="26" rx="4"/><text class="note-t" x="${nx + w / 2}" y="${y + 5}" text-anchor="middle">${esc(s.label)}</text>`);
+      extend(nx, nx + w);
       y += 36;
     } else {
       const a = idx.get(s.from)!, b = idx.get(s.to)!;
@@ -286,6 +344,7 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
         y += Math.max(0, lab.h / 2 - 11) - 14;
         g = `<g class="${cls}" data-step="${s.n}"><path class="m-hit" d="M${x0} ${y} h30 v18 h-30"/><path class="m-line" d="M${x0 + 4} ${y} h30 v18 h-28" marker-end="${mk}"/>`
           + labelEl(lab, s.n, x0 + 40, y + 9 - lab.h / 2) + '</g>';
+        extend(x0, x0 + 40 + lab.w);
         y += lab.h / 2 + 40;
       } else {
         // above the line, starting at the sender: 6 px between text and line
@@ -293,6 +352,16 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
         const x1 = cx[a] + (b > a ? 4 : -4), x2 = cx[b] + (b > a ? -6 : 6);
         g = `<g class="${cls}" data-step="${s.n}"><line class="m-hit" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}"/><line class="m-line" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" marker-end="${mk}"/>`
           + labelEl(lab, s.n, b > a ? cx[a] + 6 : cx[a] - 6 - lab.w, y - 4 - lab.h) + '</g>';
+        extend(Math.min(cx[a], cx[b]), Math.max(cx[a], cx[b]));
+        // a message back to the caller closes the innermost activation it opened; a call opens one on the callee
+        let k = calls[a].length - 1;
+        while (k >= 0 && calls[a][k].from !== b) k--;
+        if (k >= 0) {
+          const [c] = calls[a].splice(k, 1);
+          const during = Array.from({ length: s.n - c.n + 1 }, (_, i) => c.n + i).join(' ');
+          bars.push(`<rect class="act" x="${cx[a] - 5 + 4 * k}" y="${c.y}" width="10" height="${y - c.y}" data-steps="${during}"/>`);
+        }
+        if (!s.async) calls[b].push({ from: a, y, n: s.n });
         y += 38;
       }
       msgs.push({ el: g, tip: `<b>${numbered ? `${s.n}. ` : ''}${esc(s.from)} → ${esc(s.to)}</b><br>${esc(s.label) || '–'}<br><span style="opacity:.75">${esc(dt(s.async ? 'views.sequenceAsync' : 'views.sequenceSync'))}</span>` });
@@ -325,7 +394,7 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
   wrap.style.setProperty('--sd-w', `${width}px`);
   wrap.style.setProperty('--sd-h', `${height}px`);
   wrap.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(dt('views.sequenceTitle'))}">
-    <defs>${ARROW_MARKERS}</defs>${heads}${body}</svg>`
+    <defs>${ARROW_MARKERS}</defs>${heads}${bars.join('')}${blocks.join('')}${body}</svg>`
     + (errors.length ? `<div class="sd-err">${errors.map(esc).join('<br>')}</div>` : '');
   const tip = tooltip(root, wrap);
   wrap.querySelectorAll<SVGGElement>('g.msg').forEach((g) => {
@@ -358,6 +427,7 @@ const sequencePlugin: PluginDef = {
       { code: t('views.sequenceSyntaxAsync'), text: t('views.sequenceSyntaxAsyncText') },
       { code: t('views.sequenceSyntaxSelf'), text: t('views.sequenceSyntaxSelfText') },
       { code: t('views.sequenceSyntaxDivider'), text: t('views.sequenceSyntaxDividerText') },
+      { code: t('views.sequenceSyntaxBlock'), text: t('views.sequenceSyntaxBlockText') },
       { code: 'note A: Text', text: t('views.sequenceSyntaxNoteText') },
       { code: t('views.sequenceSyntaxParticipant'), text: t('views.sequenceSyntaxParticipantText') },
       { code: t('views.sequenceSyntaxKinds'), text: t('views.sequenceSyntaxKindsText') },

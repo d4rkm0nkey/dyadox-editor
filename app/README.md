@@ -62,7 +62,7 @@ dyadox diff [ordner] [--base ref]  # Diagramme vorher/nachher seit dem Ziel-Bran
 dyadox drift [ordner] [--fix]      # Seiten, deren Code sich geändert hat, ohne dass die Seite angepasst wurde
 dyadox build [ordner] --out public # statische Seite mit Navigation, dazu llms.txt und llms-full.txt
 dyadox mcp [ordner] [--read-only] # MCP-Server für KI-Clients (stdio)
-dyadox convert [ordner|datei] [--write]  # Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow, pie und xychart → bars)
+dyadox convert [ordner|datei] [--write]  # Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow, sequenceDiagram → sequence, pie und xychart → bars)
 ```
 
 `dyadox --help` zeigt alle Optionen. `render`, die Bilder von `diff` und das HTML von `build` brauchen einen Chromium-Browser. Findet Dyadox keinen, hilft `DYADOX_RENDER_BROWSER=/pfad/zum/browser` oder `npx playwright install chromium-headless-shell`.
