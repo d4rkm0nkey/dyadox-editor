@@ -70,11 +70,9 @@ try {
   await page.waitForTimeout(500);
   assert.equal(fs.readFileSync(ki, 'utf8'), '# KI\n\nRewritten outside.\n Last words.', 'created again with the last text');
 
-  // Deleted, then back from outside later with other text: the page opens again with the text from disk
-  await page.waitForTimeout(1500);   // the server counts events up to 1.5 s after an own write as own
+  // Deleted right after the own write, then back from outside with other text: the page opens again with the text from disk
   fs.rmSync(ki);
-  await page.waitForTimeout(1500);
-  assert.ok((await page.locator('main').innerText()).includes('Sie wurde außerhalb von Dyadox gelöscht.'), 'deleted hint again');
+  await page.getByText('Sie wurde außerhalb von Dyadox gelöscht.').waitFor({ timeout: 3000 });   // not taken for the own write
   fs.writeFileSync(ki, '# KI\n\nBack from outside.\n');
   await page.locator('main .cm-content').waitFor();
   await page.waitForTimeout(500);
@@ -84,6 +82,38 @@ try {
   fs.renameSync(ki, path.join(h.root, 'KI2.md'));
   await page.waitForFunction(() => location.hash === '#/KI2.md', null, { timeout: 5000 });   // follows the rename
   assert.ok((await page.locator('main .cm-content').innerText()).includes('Back from outside.'), 'renamed page shown');
+
+  // Changed outside right after the own save: the page shows the text from outside
+  const editor = page.locator('main .cm-content');
+  const saved = async (file: string, text: string) => {
+    while (!fs.readFileSync(file, 'utf8').includes(text)) await new Promise((r) => setTimeout(r, 10));
+  };
+  const schreiben = path.join(h.root, 'Schreiben.md');
+  await page.goto(`${h.base}?ui=de#/Schreiben.md`);
+  await editor.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(' Mine.');
+  await saved(schreiben, ' Mine.');
+  fs.writeFileSync(schreiben, '# Schreiben\n\nTheirs.\n');
+  await page.waitForFunction(() => document.querySelector('main .cm-content')?.textContent?.includes('Theirs.'), null, { timeout: 3000 });
+  assert.ok(!(await editor.innerText()).includes('Mine.'), 'the text from outside replaces the own one');
+
+  // Typing over several seconds with short pauses around the autosave delay (350 ms), so that saves follow each other
+  // closely: no reload, no notice, the text arrives complete
+  const words = ' Typing in bursts, every keystroke lands where the cursor was before it, saves follow each other.'.split(/(?= )/);
+  const typed = words.join('');
+  const bearbeiten = path.join(h.root, 'Bearbeiten.md');
+  await page.goto(`${h.base}?ui=de#/Bearbeiten.md`);
+  await editor.click();
+  await page.keyboard.press('Control+End');
+  for (const [i, w] of words.entries()) {
+    await page.keyboard.type(w, { delay: 20 });
+    await page.waitForTimeout(330 + (i % 4) * 30);
+  }
+  await saved(bearbeiten, typed);
+  assert.ok(fs.readFileSync(bearbeiten, 'utf8').endsWith(typed), 'the text arrives complete on disk');
+  assert.ok((await editor.innerText()).includes(typed), 'the editor shows the text in one piece');
+  assert.ok(!(await toast.allInnerTexts()).some((s) => s.includes('Bearbeiten.md')), 'no "changed outside" notice');
   await page.context().close();
 } finally {
   await h.close();
