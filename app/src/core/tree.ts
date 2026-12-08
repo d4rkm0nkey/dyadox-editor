@@ -106,14 +106,15 @@ export function buildTree(): TreeNode[] {
   };
 
   const root = build('', orderOwner(''));
-  // page templates (templates/) as a section of their own at the end: pages like others, but not documentation pages
-  if (state.files.some((f) => f.path === TEMPLATES_DIR && f.type === 'dir')) {
-    root.push({ key: TEMPLATES_DIR + '/', name: t('core.treeTemplates'), kind: 'folder', dir: TEMPLATES_DIR, icon: 'file-plus', special: 'templates', children: build(TEMPLATES_DIR) });
-  }
-  // diagram types of the documentation as a section of their own at the end
+  // page templates (templates/) as a section of their own at the end: pages like others, but not documentation pages.
+  // Always there, also before the first template: its "+" is the way to create one (the folder comes with it)
+  const hasTemplatesDir = state.files.some((f) => f.path === TEMPLATES_DIR && f.type === 'dir');
+  root.push({ key: TEMPLATES_DIR + '/', name: t('core.treeTemplates'), kind: 'folder', dir: TEMPLATES_DIR, icon: 'file-plus', special: 'templates', children: hasTemplatesDir ? build(TEMPLATES_DIR) : [] });
+  // diagram types of the documentation as a section of their own at the end; always there like the templates,
+  // its "+" creates the first type
   void types.version;
   const specs = state.files.filter((f) => f.type === 'file' && isSpecFile(f.path));
-  if (specs.length || state.files.some((f) => f.path === COMPONENTS_DIR)) {
+  {
     const typeNode = (file: string): TreeNode => {
       const name = specFileName(file);
       const def = pluginFor(name);

@@ -242,7 +242,7 @@ useCommands({
     run: () => { pendingKey = neighbourKey(currentKey()) ?? ''; current()?.action('delete'); },
     enabled: () => canEdit(node()) || node()?.special === 'type',
   },
-  'tree.newPage': { run: () => current()?.action('newPage'), enabled: () => canChildren(node()) },
+  'tree.newPage': { run: () => current()?.action('newPage'), enabled: () => canChildren(node()) || node()?.special === 'templates' },
   'tree.newViz': { run: () => current()?.action('newViz'), enabled: () => canChildren(node()) },
   'tree.fromTemplate': { run: () => { nav.dialog = { kind: 'fromTemplate', node: node() }; }, enabled: () => canChildren(node()) },
   'tree.newFolder': { run: () => current()?.action('newFolder'), enabled: () => canChildren(node()) },

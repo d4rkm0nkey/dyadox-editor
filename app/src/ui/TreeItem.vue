@@ -66,6 +66,8 @@ const typeState = computed(() => {
 
 const open = computed(() => props.expanded.has(props.node.key));
 const hasChildren = computed(() => props.node.children.length > 0);
+/** Sections with a "+" instead of a menu: new template, new diagram type. */
+const addKind = computed(() => (props.node.special === 'templates' ? 'newPage' : props.node.special === 'types' ? 'newType' : null));
 const selected = computed(() => !!props.node.file && props.node.file === props.current);
 const unreferenced = computed(() => isUnused(props.node));
 /** Pages show their title, the file name is in the tooltip; sorting and renaming stay with the file name */
@@ -236,7 +238,9 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
       <button v-if="elements.length" class="els-count" tabindex="-1" :class="{ on: showElements, dot: unreferencedCount > 0 }"
         :title="elementsTitle" @click.stop="toggleElements"><Icon name="chart" :size="12" />{{ elements.length }}</button>
       <button v-if="usageCount !== null" class="els-count" :class="{ zero: usageCount === 0 }" tabindex="-1" :title="usageTitle" @click.stop="click">{{ usageCount }}</button>
-      <button class="more" tabindex="-1" :title="t('ui.treeActions', { key: shortcut('tree.menu') })" @click.stop="menu ? closeMenu(false) : openMenu()"><Icon name="more" :size="15" /></button>
+      <!-- Sections templates / diagram types (and type categories): "+" is their only action, so no "…" menu -->
+      <button v-if="addKind" class="more add" :class="{ empty: !hasChildren }" tabindex="-1" :title="addKind === 'newPage' ? t('ui.dialogNewTemplate') : t('ui.dialogNewType')" @click.stop="action(addKind)"><Icon name="plus" :size="15" /></button>
+      <button v-else class="more" tabindex="-1" :title="t('ui.treeActions', { key: shortcut('tree.menu') })" @click.stop="menu ? closeMenu(false) : openMenu()"><Icon name="more" :size="15" /></button>
     </div>
     <Teleport to="body">
     <div v-if="menu" ref="menuEl" class="menu" role="menu" data-scope="tree" :style="{ left: `${menuPos.x}px`, top: `${menuPos.y}px` }"
@@ -298,6 +302,8 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
 .more { border: 0; background: none; opacity: 0; cursor: pointer; padding: 0; width: 22px; height: 22px; border-radius: var(--ui-r-s); display: grid; place-items: center;
   color: var(--ui-muted); transition: opacity var(--ui-fast), background var(--ui-fast); }
 .row:hover .more, .row:focus-visible .more { opacity: 1; }
+/* Section still empty: the "+" stays in sight, it is the only way to start */
+.more.add.empty { opacity: .6; }
 .row:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
 .row.cut { opacity: .5; outline: 1px dashed var(--ui-muted); outline-offset: -1px; }
 .more:hover { background: var(--ui-border-strong); color: var(--ui-text); }
