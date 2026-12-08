@@ -122,12 +122,12 @@ Eine Doku darf eigenes HTML, CSS und JavaScript enthalten. JavaScript läuft abe
 | Diagramm-Code schreiben | Vorschläge kommen beim Tippen: nach `<` die Komponenten, im Tag die Attribute und Werte, im Diagramm Element-Namen, Pfeile und Tags in `[…]`. <kbd>Strg</kbd>+<kbd>Leertaste</kbd> öffnet sie jederzeit, <kbd>Tab</kbd> oder <kbd>Enter</kbd> übernimmt. |
 | eine Darstellung bearbeiten | Maus über die Darstellung → **✎ Bearbeiten** |
 | den Rohtext eines Blocks sehen | Maus über die Darstellung → **</> Quelltext** |
-| im Diagramm ein Element anlegen | **＋ Element**, rechts benennen. In der Vorschau neben dem Code: **＋ Element** über dem Diagramm oder Doppelklick auf eine freie Stelle, dann Name und Beschreibung eingeben. In einer Gruppe landet es in der Gruppe; ist ein Element markiert, wird das neue damit verbunden. |
-| ein Element umbenennen oder löschen | In der Vorschau neben dem Code: Doppelklick auf das Element (oder markieren und <kbd>Enter</kbd>), Löschen im Dialog oder mit <kbd>Entf</kbd>. |
+| im Diagramm ein Element anlegen | **＋ Element** oder Doppelklick auf eine freie Stelle, rechts benennen. In der Vorschau neben dem Code: **＋ Element** über dem Diagramm oder Doppelklick auf eine freie Stelle, dann Name und Beschreibung eingeben. In einer Gruppe landet es in der Gruppe; ist ein Element markiert, wird das neue damit verbunden. |
+| ein Element umbenennen oder löschen | Doppelklick auf das Element: im Graph-Editor landet der Cursor rechts im Namensfeld, in der Vorschau neben dem Code öffnet sich ein Dialog (dort auch markieren und <kbd>Enter</kbd>). Löschen im Dialog oder mit <kbd>Entf</kbd>. |
 | zwei Elemente verbinden | Element anklicken, den blauen Punkt auf ein anderes Element ziehen (auch in der Vorschau neben dem Code) |
-| eine Verbindung beschriften oder löschen | In der Vorschau neben dem Code: Linie oder Beschriftung doppelt anklicken (oder anklicken und <kbd>Enter</kbd>); löschen im Dialog oder mit <kbd>Entf</kbd>. Nach dem Verbinden fragt der Dialog gleich nach der Beschriftung. |
+| eine Verbindung beschriften oder löschen | Linie oder Beschriftung doppelt anklicken: im Graph-Editor landet der Cursor rechts im Feld, in der Vorschau neben dem Code öffnet sich ein Dialog (oder anklicken und <kbd>Enter</kbd>); löschen im Dialog oder mit <kbd>Entf</kbd>. Nach dem Verbinden fragt der Dialog gleich nach der Beschriftung. |
 | ein Element verschieben | Ziehen, im Graph-Editor oder direkt in der Vorschau neben dem Code. Die Position wird gemerkt (📌), **Position lösen** gibt sie frei: im Graph-Editor, in der Vorschau im Dialog des Elements oder mit <kbd>P</kbd> (<kbd>Umschalt</kbd>+<kbd>P</kbd> löst alle). Linien weichen den anderen Kästen aus. |
-| eigenes HTML in ein Element | Doppelklick auf das Element oder **＋ HTML-Inhalt** |
+| eigenes HTML in ein Element | **＋ HTML-Inhalt** im Graph-Editor |
 | eine Ebene zurück | <kbd>Esc</kbd> oder Brotkrumen oben |
 | mehrere Elemente markieren | Umschalt/Strg + Klick, Rahmen auf freier Fläche ziehen oder <kbd>Strg</kbd>+<kbd>A</kbd>. Ziehen, Pfeiltasten (mit Umschalt größere Schritte) und <kbd>Entf</kbd> wirken auf alle. |
 | eine Seite als PDF speichern | <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> oder Drucker-Knopf oben; mit Unterseiten als ein Dokument mit Inhaltsverzeichnis. Im Baum: **⋯ → Als PDF …** |

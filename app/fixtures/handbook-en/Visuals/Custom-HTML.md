@@ -51,4 +51,4 @@ The file `context.viz` contains:
 </part>
 ```
 
-This works with the mouse as well: double-click an element in the diagram editor or **＋ HTML content**.
+This works with the mouse as well: select an element in the diagram editor, then **＋ HTML content**.

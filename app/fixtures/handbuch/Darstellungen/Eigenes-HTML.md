@@ -51,4 +51,4 @@ In der Datei `kontext.viz` steht dafür:
 </part>
 ```
 
-Mit der Maus geht das auch: Doppelklick auf ein Element im Diagramm-Editor oder **＋ HTML-Inhalt**.
+Mit der Maus geht das auch: Element im Diagramm-Editor markieren, dann **＋ HTML-Inhalt**.

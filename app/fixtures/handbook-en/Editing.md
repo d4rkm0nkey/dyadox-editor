@@ -26,13 +26,13 @@ Move the mouse over a visual:
 | add an element | **＋ Element** or double-click on an empty spot. Inside a group it ends up in the group. If an element is selected, the new one is connected to it right away. |
 | rename | double-click the element, or select it and press <kbd>Enter</kbd> |
 | connect | click an element and drag the **blue dot** onto another one. A dialog then asks for the label. By keyboard: <kbd>C</kbd> |
-| label a connection | double-click the line |
+| label a connection | double-click the line or its label |
 | move | drag. The position is remembered (📌), lines route around other boxes. |
 | release a position | **Unpin position** in the dialog or <kbd>P</kbd>; <kbd>Shift</kbd>+<kbd>P</kbd> releases all |
 | select several | <kbd>Shift</kbd>/<kbd>Ctrl</kbd> + click, drag a frame on an empty area or <kbd>Ctrl</kbd>+<kbd>A</kbd> |
 | delete | <kbd>Del</kbd> |
 | move precisely | arrow keys, with <kbd>Shift</kbd> for bigger steps |
-| put custom HTML into an element | double-click in the graph editor or **＋ HTML content**, see [Custom HTML](Visuals/Custom-HTML.md) |
+| put custom HTML into an element | **＋ HTML content** in the graph editor, see [Custom HTML](Visuals/Custom-HTML.md) |
 
 ## KPIs and cards
 

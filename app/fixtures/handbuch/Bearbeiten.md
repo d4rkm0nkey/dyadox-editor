@@ -26,13 +26,13 @@ Fahr mit der Maus über eine Darstellung:
 | ein Element anlegen | **＋ Element** oder Doppelklick auf eine freie Stelle. In einer Gruppe landet es in der Gruppe. Ist ein Element markiert, wird das neue gleich damit verbunden. |
 | umbenennen | Doppelklick auf das Element, oder markieren und <kbd>Enter</kbd> |
 | verbinden | Element anklicken und den **blauen Punkt** auf ein anderes ziehen. Danach fragt ein Dialog nach der Beschriftung. Per Tastatur: <kbd>C</kbd> |
-| Verbindung beschriften | Linie doppelt anklicken |
+| Verbindung beschriften | Linie oder Beschriftung doppelt anklicken |
 | verschieben | ziehen. Die Position wird gemerkt (📌), Linien weichen anderen Kästen aus. |
 | Position freigeben | **Position lösen** im Dialog oder <kbd>P</kbd>; <kbd>Umschalt</kbd>+<kbd>P</kbd> löst alle |
 | mehrere markieren | <kbd>Umschalt</kbd>/<kbd>Strg</kbd> + Klick, Rahmen auf freier Fläche ziehen oder <kbd>Strg</kbd>+<kbd>A</kbd> |
 | löschen | <kbd>Entf</kbd> |
 | fein verschieben | Pfeiltasten, mit <kbd>Umschalt</kbd> größere Schritte |
-| eigenes HTML in ein Element | Doppelklick im Graph-Editor oder **＋ HTML-Inhalt**, siehe [Eigenes HTML](Darstellungen/Eigenes-HTML.md) |
+| eigenes HTML in ein Element | **＋ HTML-Inhalt** im Graph-Editor, siehe [Eigenes HTML](Darstellungen/Eigenes-HTML.md) |
 
 ## Kennzahlen und Karten
 

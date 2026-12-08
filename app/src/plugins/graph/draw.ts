@@ -211,19 +211,18 @@ export interface Interaction {
   onSelectNodes(ids: string[], additive: boolean): void;
   onMove(moves: Record<string, { x: number; y: number }>): void;
   onConnect(from: string, to: string): void;
-  onOpenNode?(id: string): void;
   /**
    * Preview in the HTML editor: drag, click, connect via the dot. No selection rectangle, no selection
-   * of edges and groups, no double-click on nodes; double-click on an empty area calls onAddAt.
+   * of groups; a button "＋ Element".
    */
   moveOnly?: boolean;
   /** Double-click on an empty area: new element. Position (top left corner) and group under the pointer. */
   onAddAt?(pos: { x: number; y: number }, group: string | undefined): void;
   /** Swimlanes: elements were dragged into another lane (id → lane). */
   onLane?(moves: Record<string, string>): void;
-  /** Preview: double-click on an element (edit name and description). */
+  /** Double-click on an element: edit its name. */
   onEditNode?(id: string): void;
-  /** Preview: double-click on a connection or its label. */
+  /** Double-click on a connection or its label: edit the label. */
   onEditEdge?(line: number): void;
 }
 
@@ -794,6 +793,9 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   for (const id of selNodes) nodeEls.get(id)?.classList.add('sd-selected');
   if (sel?.kind === 'group') groupEls.get(sel.id)?.classList.add('sd-selected');
   const isBackground = (t: EventTarget | null) => t === wrap || t === svg || (t as Element)?.classList?.contains('sd-graph-edges');
+  const freeSpot = (t: EventTarget | null) => isBackground(t) || (t as Element)?.classList?.contains('sd-group') || (t as Element)?.classList?.contains('sd-group-label');
+  // Clear only shortly after the click: on a double-click the selection should stay (the new element is connected to it)
+  let clearTimer = 0;
 
   if (it.moveOnly) {
     // Focus on the area, so Delete/Enter (commands in the "preview" scope) work
@@ -815,29 +817,27 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       });
       wrap.appendChild(add);
     }
-    // Preview: click on an empty area clears the selection, double-click adds an element
-    const freeSpot = (t: EventTarget | null) => isBackground(t) || (t as Element)?.classList?.contains('sd-group') || (t as Element)?.classList?.contains('sd-group-label');
-    // Clear only shortly after the click: on a double-click the selection should stay (the new element is connected to it)
-    let clearTimer = 0;
+    // Preview: click on an empty area clears the selection
     wrap.addEventListener('click', (ev) => {
       if (!freeSpot(ev.target) || !selNodes.size || ev.detail > 1) return;
       clearTimeout(clearTimer);
       clearTimer = window.setTimeout(() => it.onSelect(null), 280);
     });
-    wrap.addEventListener('dblclick', (ev) => {
-      clearTimeout(clearTimer);
-      if (!freeSpot(ev.target) || !it.onAddAt) return;
-      ev.preventDefault();
-      const wr = wrap.getBoundingClientRect(), scale = scaleOf(wrap);
-      const x = (ev.clientX - wr.left) / scale, y = (ev.clientY - wr.top) / scale;
-      // innermost group under the pointer
-      let group: string | undefined, area = Infinity;
-      for (const [gid, r] of groupRects) {
-        if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h && r.w * r.h < area) { group = gid; area = r.w * r.h; }
-      }
-      it.onAddAt(stored(x - 70, y - 25), group);
-    });
   }
+  // Double-click on an empty area adds an element there
+  wrap.addEventListener('dblclick', (ev) => {
+    clearTimeout(clearTimer);
+    if (!freeSpot(ev.target) || !it.onAddAt) return;
+    ev.preventDefault();
+    const wr = wrap.getBoundingClientRect(), scale = scaleOf(wrap);
+    const x = (ev.clientX - wr.left) / scale, y = (ev.clientY - wr.top) / scale;
+    // innermost group under the pointer
+    let group: string | undefined, area = Infinity;
+    for (const [gid, r] of groupRects) {
+      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h && r.w * r.h < area) { group = gid; area = r.w * r.h; }
+    }
+    it.onAddAt(stored(x - 70, y - 25), group);
+  });
   // Selection rectangle on an empty area
   if (!it.moveOnly) wrap.addEventListener('pointerdown', (ev) => {
     if (!isBackground(ev.target) || (ev.target as Element).closest?.('[data-line]')) return;
@@ -877,13 +877,13 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     if (it.moveOnly) wrap.focus({ preventScroll: true });
     it.onSelect({ kind: 'edge', line: Number(t.getAttribute('data-line')) });
   });
-  if (it.moveOnly) svg.addEventListener('dblclick', (ev) => {
+  svg.addEventListener('dblclick', (ev) => {
     const t = (ev.target as Element).closest('[data-line]');
     if (t) { ev.stopPropagation(); it.onEditEdge?.(Number(t.getAttribute('data-line'))); }
   });
 
   for (const [id, el] of nodeEls) {
-    el.addEventListener('dblclick', () => (it.moveOnly ? it.onEditNode?.(id) : it.onOpenNode?.(id)));
+    el.addEventListener('dblclick', () => it.onEditNode?.(id));
     el.addEventListener('pointerdown', (ev) => {
       if ((ev.target as Element).closest('.sd-connect')) return;
       ev.preventDefault();
@@ -1317,7 +1317,7 @@ ${fitToColumn('.sd-graph')}
 .sd-graph-edit .sd-graph-edges { pointer-events: auto; }
 .sd-graph-move .sd-graph-edges { pointer-events: none; }
 .sd-graph-move .sd-edge-hit { pointer-events: stroke; cursor: pointer; }
-.sd-graph-move .sd-edge-label { pointer-events: auto; cursor: pointer; }
+.sd-graph-move .sd-edge-label, .sd-graph-edit .sd-edge-label { pointer-events: auto; cursor: pointer; }
 .sd-graph-move { outline: none; margin-top: 30px; }
 .sd-add { position: absolute; left: 0; top: -30px; z-index: 9; border: 1px solid var(--doc-border); background: var(--doc-bg); color: var(--doc-muted);
   font: 500 12px var(--doc-font); padding: 3px 9px; border-radius: 7px; cursor: pointer; opacity: .75; }
