@@ -399,6 +399,12 @@ export function connectEvents(isOpen: (path: string) => boolean) {
       listTimer = window.setTimeout(loadFiles, 150);
     }
     if (own) return;
+    // New page from outside: load its text, otherwise its links are missing from the index until reload
+    if (event === 'add' && !texts.has(path) && (ext(path) === '.md' || ext(path) === '.viz')) {
+      await getText(path);
+      state.version++;
+      return;
+    }
     if ((event === 'change' || event === 'add') && texts.has(path) && !saveTimers.has(path)) {
       const r = await fetch(api(`/api/file?path=${encodeURIComponent(path)}`));
       if (!r.ok) return;

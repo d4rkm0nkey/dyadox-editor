@@ -32,6 +32,20 @@ try {
   await page.locator('main .cm-content').press('Control+End');   // the editor only renders lines near the view
   assert.ok((await page.locator('main .cm-content').innerText()).includes('Outside paragraph.'), 'the new text is shown');
 
+  // Broken links follow pages added, deleted or changed outside (counter in the sidebar), without reloading
+  const broken = page.locator('#sd-side .broken');
+  assert.equal(await broken.count(), 0, 'no broken link at the start');
+  fs.writeFileSync(path.join(h.root, 'Kaputt.md'), '# Kaputt\n\n[x](Fehlt.md)\n');
+  await broken.waitFor({ timeout: 3000 });   // new page with a broken link
+  fs.writeFileSync(path.join(h.root, 'Fehlt.md'), '# Fehlt\n');
+  await broken.waitFor({ state: 'detached', timeout: 3000 });   // missing target created
+  fs.rmSync(path.join(h.root, 'Fehlt.md'));
+  await broken.waitFor({ timeout: 3000 });   // target deleted
+  fs.rmSync(path.join(h.root, 'Kaputt.md'));
+  await broken.waitFor({ state: 'detached', timeout: 3000 });
+  fs.appendFileSync(path.join(h.root, 'Anpassen.md'), '\n[y](Nirgends.md)\n');
+  await broken.waitFor({ timeout: 3000 });   // existing page changed
+
   // Deleted and written again at once (editors, git checkout): reloads, no "does not exist" view
   const ki = path.join(h.root, 'KI.md');
   await page.goto(`${h.base}?ui=de#/KI.md`);
