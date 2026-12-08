@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { skipReason, startHarness } from './a11y/harness';
+import { shownNode, skipReason, startHarness } from './a11y/harness';
 
 const dist = path.resolve('dist');
 const skip = skipReason(dist);
@@ -19,7 +19,7 @@ try {
   fs.writeFileSync(file, '<flow id="m">\n  A -> B\n  A -> C\n  B -> D\n  C -> E\n  D -> F\n  E -> F\n</flow>\n');
   const page = await h.open('#/Darstellungen/Diagramme.md');
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('sd-open', { detail: { kind: 'plugin', file: 'Motion.viz', start: 0 } })));
-  const node = (id: string) => page.locator(`.sd-node[data-id="${id}"]`);
+  const node = (id: string) => page.locator(shownNode(id));
   await node('F').waitFor();
   // Record the animations the drawing starts
   await page.evaluate(() => {
@@ -34,9 +34,9 @@ try {
   const anims = () => page.evaluate(() => (window as unknown as { anims: string[] }).anims.splice(0));
   const lefts = () => page.locator('.ge .sd-graph .sd-node').evaluateAll((els) => els.map((e) => `${(e as HTMLElement).dataset.id}@${(e as HTMLElement).style.left},${(e as HTMLElement).style.top}`).join(' '));
   const connect = async (from: string, to: string) => {
-    await node(from).click();
-    await page.locator('.sd-selected > .sd-connect-right').waitFor();
-    const a = (await page.locator('.sd-selected > .sd-connect-right').boundingBox())!;
+    // Point at it (a click would redraw the diagram under the pointer); the handles show on hover
+    await node(from).hover();
+    const a = (await node(from).locator('.sd-connect-right').boundingBox())!;
     const b = (await node(to).boundingBox())!;
     await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
     await page.mouse.down();

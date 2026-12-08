@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Locator, Page } from 'playwright-core';
-import { skipReason, startHarness } from './a11y/harness';
+import { shownNode, skipReason, startHarness } from './a11y/harness';
 
 const dist = path.resolve('dist');
 const skip = skipReason(dist);
@@ -27,7 +27,7 @@ async function drag(page: Page, from: Locator, to: Locator | { x: number; y: num
 
 /** Connects two elements: points at `from` (no click) and drags the handle at its right edge onto `to`. */
 async function connect(page: Page, from: string, to: string) {
-  const node = (id: string) => page.locator(`.sd-node[data-id="${id}"]`);
+  const node = (id: string) => page.locator(shownNode(id));
   await node(from).hover();
   await drag(page, node(from).locator('.sd-connect-right'), node(to));
 }
@@ -38,7 +38,7 @@ try {
   const start = fs.readFileSync(file, 'utf8').indexOf('<flow>');
   const page = await h.open('#/Darstellungen/Diagramme.md');
   await page.evaluate((start) => window.dispatchEvent(new CustomEvent('sd-open', { detail: { kind: 'plugin', file: 'Darstellungen/Diagramme.md', start } })), start);
-  await page.locator('.sd-node[data-id="Fertig"]').waitFor();
+  await page.locator(shownNode('Fertig')).waitFor();
 
   await connect(page, 'Eingang', 'Fertig');
   await page.keyboard.type('Retoure');
@@ -59,7 +59,7 @@ try {
   const grip = page.locator('.sd-edge-grip[data-end="to"]');
   await grip.waitFor({ timeout: 3000 });
   await page.waitForTimeout(500); // the selection redraws the diagram
-  await drag(page, grip, page.locator('.sd-node[data-id="Versand"]'));
+  await drag(page, grip, page.locator(shownNode('Versand')));
   await page.waitForTimeout(1500);
   assert.match(fs.readFileSync(file, 'utf8'), /Eingang -> Versand: Retoure\n/, 'the end of the connection moved to Versand');
 
@@ -94,7 +94,7 @@ try {
   fs.mkdirSync(path.join(h.root, 'Conn'));
   fs.writeFileSync(path.join(h.root, 'Conn/layout.json'), JSON.stringify({ c: { A: { x: 16, y: 16 }, B: { x: 216, y: 16 } } }));
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('sd-open', { detail: { kind: 'plugin', file: 'Conn.viz', start: 0 } })));
-  const a = page.locator('.sd-node[data-id="A"]');
+  const a = page.locator(shownNode('A'));
   await a.waitFor();
   const bottom = a.locator('.sd-connect-bottom');
   assert.equal(await bottom.isVisible(), false, 'no handle before pointing at the element');

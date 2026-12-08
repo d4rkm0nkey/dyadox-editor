@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { skipReason, startHarness } from './a11y/harness';
+import { shownNode, skipReason, startHarness } from './a11y/harness';
 
 const dist = path.resolve('dist');
 const skip = skipReason(dist);
@@ -23,7 +23,7 @@ try {
   fs.writeFileSync(path.join(h.root, 'Dbl/layout.json'), JSON.stringify({ d: { Eingang: { x: 16, y: 16 }, Versand: { x: 216, y: 16 } } }));
   const page = await h.open('#/Darstellungen/Diagramme.md');
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('sd-open', { detail: { kind: 'plugin', file: 'Dbl.viz', start: 0 } })));
-  const node = (id: string) => page.locator(`.sd-node[data-id="${id}"]`);
+  const node = (id: string) => page.locator(shownNode(id));
   await node('Versand').waitFor();
   const focused = () => page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.value);
 

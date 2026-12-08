@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { skipReason, startHarness } from './a11y/harness';
+import { shownNode, skipReason, startHarness } from './a11y/harness';
 
 const dist = path.resolve('dist');
 const skip = skipReason(dist);
@@ -21,7 +21,7 @@ try {
   const page = await h.open('#/Darstellungen/Diagramme.md');
   const openEditor = () => page.evaluate(() => window.dispatchEvent(new CustomEvent('sd-open', { detail: { kind: 'plugin', file: 'Zoom.viz', start: 0 } })));
   await openEditor();
-  const node = (id: string) => page.locator(`.sd-node[data-id="${id}"]`);
+  const node = (id: string) => page.locator(shownNode(id));
   const box = async (id: string) => (await node(id).boundingBox())!;
   const zoomLabel = page.locator('.ge .zoom');
   await node('Fertig').waitFor();
