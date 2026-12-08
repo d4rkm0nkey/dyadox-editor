@@ -240,7 +240,7 @@ Arten: `[ziel]`, `[akteur]`, `[wirkung]`, `[lieferung]`.
 
 ## Mindmap
 
-Die Mitte ist das erste Element ohne eingehende Verbindung, `A -- B` hängt B als Ast an A.
+Die Mitte ist das erste Element ohne eingehende Verbindung, `A -- B` hängt B als Ast an A. Die Hauptäste verteilen sich rechts und links der Mitte, jeder in einer eigenen Farbe; ihre Zweige stehen als unterstrichener Text daneben.
 
 <mindmap>
   Kundenportal [mitte]
@@ -356,7 +356,7 @@ Weitere Rollen wie QA oder UX ergänzt man in `components/organisation/org-chart
 
 ## Anordnung
 
-Jedes Diagramm mit Kästen und Pfeilen kennt das Attribut `layout`: `layered` (Schichten, Standard), `tree` (kompakter Baum) und `radial` (um die Mitte, wie bei der Mindmap). Zum Beispiel `<flow layout="tree">`. Ein Diagrammtyp legt seinen Standard mit `layout:` in der Beschreibung fest.
+Jedes Diagramm mit Kästen und Pfeilen kennt das Attribut `layout`: `layered` (Schichten, Standard), `tree` (kompakter Baum) und `radial` (Äste rechts und links der Mitte, wie bei der Mindmap). Zum Beispiel `<flow layout="tree">`. Ein Diagrammtyp legt seinen Standard mit `layout:` in der Beschreibung fest.
 
 ## Gleicher Name, zwei Elemente
 

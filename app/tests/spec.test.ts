@@ -191,7 +191,6 @@ const rollen = parseGraph('Team -- Anna [tl, be]', org.def.dialect);
 assert.deepEqual(rollen.nodes.get('Anna')!.tags, ['tl', 'be']);
 assert.equal(org.def.spec.tags!.tl.badge, 'TL');
 bad('name: x\ntitle: X\nlayout: circle', /„layout“ muss/, 3);
-assert.equal(elkLayoutOptions('radial', 'DOWN')['elk.algorithm'], 'radial');
 assert.equal(elkLayoutOptions('tree', 'RIGHT')['elk.direction'], 'RIGHT');
 assert.equal(elkLayoutOptions(undefined, 'DOWN')['elk.algorithm'], 'layered');
 // state machine: condition and action stay in the label

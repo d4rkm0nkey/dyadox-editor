@@ -239,7 +239,7 @@ Kinds: `[goal]`, `[actor]`, `[impact]`, `[deliverable]`.
 
 ## Mindmap
 
-The center is the first element without an incoming connection, `A -- B` attaches B as a branch to A.
+The center is the first element without an incoming connection, `A -- B` attaches B as a branch to A. The main branches spread right and left of the center, each in a colour of its own; their twigs stand beside them as underlined text.
 
 <mindmap>
   Customer portal [center]
@@ -355,7 +355,7 @@ You add more roles such as QA or UX in `components/organization/org-chart.plugin
 
 ## Arrangement
 
-Every diagram with boxes and arrows knows the attribute `layout`: `layered` (layers, the default), `tree` (compact tree) and `radial` (around the center, as in the mindmap). For example `<flow layout="tree">`. A diagram type sets its default with `layout:` in its description.
+Every diagram with boxes and arrows knows the attribute `layout`: `layered` (layers, the default), `tree` (compact tree) and `radial` (branches right and left of the center, as in the mindmap). For example `<flow layout="tree">`. A diagram type sets its default with `layout:` in its description.
 
 ## Same name, two elements
 

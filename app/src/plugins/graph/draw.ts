@@ -6,6 +6,7 @@ import { nodePart } from './model';
 import type { Positions } from '../../core/store';
 import { orthoRoute, segmentHits, placeLabels, labelSize, selfLoop, loopArea, isBackEdge, separateRoutes, layerRoutes, LABEL_FONT, FONT, type Crossing, type Measure } from './route';
 import { layoutLanes, laneAt } from './lanes';
+import { buildTree, layoutTree, treeLink } from './tree';
 import { splitStep, stepLead, STEP_CSS } from './steps';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang } from '../../core/i18n/docLang';
@@ -24,7 +25,7 @@ export interface GraphStyle {
   renderNode(n: GNode, el: HTMLElement, body: HTMLElement | null): void;
   edge(arrow: string): { dashed?: boolean; start?: Marker; end?: Marker };
   direction: 'DOWN' | 'RIGHT';
-  /** Arrangement: layered (layers, default), tree (compact tree), radial (mind map around the root) */
+  /** Arrangement: layered (layers, default), tree (compact tree), radial (mind map: branches right and left of the root) */
   layout?: GraphLayout;
   /** Top-level groups as continuous lanes (swimlanes) */
   lanes?: boolean;
@@ -59,11 +60,6 @@ export { GRAPH_LAYOUTS, type GraphLayout, type Marker };
 
 /** ELK options per arrangement (without the shared ones). */
 export function elkLayoutOptions(layout: GraphLayout | undefined, direction: 'DOWN' | 'RIGHT'): Record<string, string> {
-  if (layout === 'radial') return {
-    // root = first node without incoming edge; edges straight from the center outwards
-    'elk.algorithm': 'radial',
-    'elk.spacing.nodeNode': '40',
-  };
   if (layout === 'tree') return {
     'elk.algorithm': 'mrtree',
     'elk.direction': direction,
@@ -275,8 +271,10 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     while (g?.parent && model.groups.has(g.parent)) g = model.groups.get(g.parent);
     return g?.id ?? '';
   };
+  // Mind map: tree of the solid connections (tree.ts), its depth and main branch set the look of boxes and lines
+  const mind = style.layout === 'radial' ? buildTree([...model.nodes.keys()], model.edges.filter((e) => !style.edge(e.arrow).dashed)) : undefined;
   const wrap = document.createElement('div');
-  wrap.className = 'sd-graph' + (lanesOn ? ` sd-lanes sd-lanes-${laneDir}` : '') + (opts.interaction ? ' sd-graph-edit' : '') + (opts.interaction?.moveOnly ? ' sd-graph-move' : '');
+  wrap.className = 'sd-graph' + (mind ? ' sd-mind' : '') + (lanesOn ? ` sd-lanes sd-lanes-${laneDir}` : '') + (opts.interaction ? ' sd-graph-edit' : '') + (opts.interaction?.moveOnly ? ' sd-graph-move' : '');
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.classList.add('sd-graph-edges');
   const groupLayer = document.createElement('div');
@@ -312,6 +310,9 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       opts.renderPart(body, raw.slice(part.tag.innerStart, part.tag.innerEnd), part.tag.innerStart);
     }
     style.renderNode(n, el, body);
+    const depth = mind?.depth.get(n.id), branch = mind?.branch.get(n.id);
+    if (depth !== undefined) el.dataset.depth = String(Math.min(depth, 2));
+    if (branch !== undefined) el.style.setProperty('--sd-branch', BRANCH(branch));
     const shape = style.shape?.(n);
     if (shape && NODE_SHAPES[shape]) {
       el.dataset.shape = shape;
@@ -428,7 +429,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   // Wrapping into rows: only left-to-right flows. Top to bottom it would put columns side by side (wider), and
   // lanes keep the flow in one line.
   const wrapRows = !lanesOn && (!style.layout || style.layout === 'layered') && style.direction === 'RIGHT';
-  const laid = await elkLayout(await elk(), {
+  const laid = mind ? { id: 'root' } : await elkLayout(await elk(), {
     id: 'root',
     layoutOptions: lanesOn
       // Lanes: only the position in the flow counts
@@ -464,9 +465,9 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const o = offsets.get(e.container ?? 'root') ?? { x: 0, y: 0 };
     routes.set(Number(e.id.slice(1)), [sec.startPoint, ...(sec.bendPoints ?? []), sec.endPoint].map((p) => ({ x: p.x + o.x + PAD, y: p.y + o.y + PAD })));
   }
-  // ELK's routes only in the layered layout: tree draws diagonal lines, mind maps are drawn from center to center,
-  // swimlanes move the boxes afterwards
+  // ELK's routes only in the layered layout: tree draws diagonal lines, swimlanes move the boxes afterwards
   if (lanesOn || (style.layout ?? 'layered') !== 'layered') routes.clear();
+  if (mind) for (const [id, r] of layoutTree(mind, size, 'both')) rects.set(id, { ...r, x: r.x + PAD, y: r.y + PAD });
   const manual = new Set<string>();
 
   // Swimlanes: position in the flow from ELK, lane from the text. Our own router lays routes around the boxes.
@@ -564,7 +565,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   const drawEdges = () => {
     svg.innerHTML = MARKER_DEFS;
     const pairCount = new Map<string, number>();
-    type Route = { pts: P[]; label?: P };
+    type Route = { pts: P[]; label?: P; curve?: boolean };
     const items: { e: GEdge; a: Rect; b: Rect; k: number; rt: Route; back?: boolean }[] = [];
     const loops = loopAreas();
     const crossesLoop = (pts: P[]) => pts.slice(0, -1).some((p, i) => loops.some((o) => segmentHits(p, pts[i + 1], o, 0)));
@@ -579,10 +580,9 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
         items.push({ e, a, b, k, rt: selfLoop(a, style.direction, k, w, h) });
         continue;
       }
-      // Radial (mind map): straight from center to center; the boxes lie on top and cover the end,
-      // so the line also meets rounded shapes exactly at the border
-      if (style.layout === 'radial') {
-        items.push({ e, a, b, k, rt: { pts: [{ x: a.x + a.w / 2, y: a.y + a.h / 2 }, { x: b.x + b.w / 2, y: b.y + b.h / 2 }] } });
+      // Mind map: a curve from the parent to the child, below the main branches to the line under the text
+      if (mind?.parent.get(e.to) === e.from && !style.edge(e.arrow).dashed) {
+        items.push({ e, a, b, k, rt: { pts: treeLink(a, b, [mind.depth.get(e.from)! > 1, mind.depth.get(e.to)! > 1]), curve: true } });
         continue;
       }
       const back = !lanesOn && style.layout !== 'tree' && isBackEdge(a, b, style.direction);
@@ -621,14 +621,17 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const outlines = [...groupRects.values()].map((r) => [{ x: r.x, y: r.y }, { x: r.x + r.w, y: r.y }, { x: r.x + r.w, y: r.y + r.h }, { x: r.x, y: r.y + r.h }, { x: r.x, y: r.y }]);
     const spots = placeLabels(onLine.map((it) => {
       const { w, h } = labelOf(it.e);
-      // In mind maps the line ends lie under the boxes: only offer the free part in between
-      const pts = style.layout === 'radial' && it.a !== it.b ? [{ x: clip(it.a, it.rt.pts[1].x, it.rt.pts[1].y)[0], y: clip(it.a, it.rt.pts[1].x, it.rt.pts[1].y)[1] }, { x: clip(it.b, it.rt.pts[0].x, it.rt.pts[0].y)[0], y: clip(it.b, it.rt.pts[0].x, it.rt.pts[0].y)[1] }] : it.rt.pts;
-      return { pts, w, h, line: items.indexOf(it) };
+      return { pts: it.rt.pts, w, h, line: items.indexOf(it) };
     }), [...rects.values(), ...titles, ...labelled.filter((it) => it.e.from === it.e.to).map(labelBox)], [...items.map((it) => it.rt.pts), ...outlines]);
     onLine.forEach((it, i) => { it.rt.label = spots[i]; });
     // Shorter lines on top; where one crosses a line below it, a halo in the background colour cuts a gap into that line
-    const { order, over } = layerRoutes(items.map((it) => it.rt.pts));
-    for (const n of order) { const it = items[n]; drawEdge(svg, it.e, it.a, it.b, it.k, style, opts.interaction, it.rt, it.back ? BACK_RADIUS : undefined, over[n], labelOf(it.e)); }
+    // (the corners of a curve are its control points, not where it runs)
+    const { order, over } = layerRoutes(items.map((it) => (it.rt.curve ? [] : it.rt.pts)));
+    for (const n of order) {
+      const it = items[n], branch = mind?.branch.get(it.e.to);
+      drawEdge(svg, it.e, it.a, it.b, it.k, style, opts.interaction, it.rt, it.back ? BACK_RADIUS : undefined, over[n], labelOf(it.e));
+      if (it.rt.curve && branch !== undefined) (svg.lastElementChild as SVGElement).style.setProperty('--sd-branch', BRANCH(branch));
+    }
     // Put labels above all lines, so no other connection strikes through them
     for (const fo of [...svg.querySelectorAll('foreignObject')]) svg.appendChild(fo);
     // Room the lines and labels take
@@ -933,7 +936,7 @@ function straight(a: Rect, b: Rect, k: number): { x: number; y: number }[] {
   return [{ x: x1 + nx * off, y: y1 + ny * off }, { x: x2 + nx * off, y: y2 + ny * off }];
 }
 
-function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, style: GraphStyle, it?: Interaction, route?: { pts: { x: number; y: number }[]; label?: { x: number; y: number } }, radius?: number, halo: Crossing[] = [], lab?: LabelLayout) {
+function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, style: GraphStyle, it?: Interaction, route?: { pts: { x: number; y: number }[]; label?: { x: number; y: number }; curve?: boolean }, radius?: number, halo: Crossing[] = [], lab?: LabelLayout) {
   const st = style.edge(e.arrow);
   const ac = [a.x + a.w / 2, a.y + a.h / 2], bc = [b.x + b.w / 2, b.y + b.h / 2];
   // Offset several edges between the same nodes sideways
@@ -950,7 +953,8 @@ function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, sty
   const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   let lx = (x1 + x2) / 2 + nx * off, ly = (y1 + y2) / 2 + ny * off;
   if (route) {
-    p.setAttribute('d', roundedPath(route.pts, radius));
+    const [s, c1, c2, z] = route.pts;
+    p.setAttribute('d', route.curve ? `M${s.x},${s.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${z.x},${z.y}` : roundedPath(route.pts, radius));
     if (route.label) { lx = route.label.x; ly = route.label.y; }
     else { const m = Math.floor((route.pts.length - 1) / 2); lx = (route.pts[m].x + route.pts[m + 1].x) / 2; ly = (route.pts[m].y + route.pts[m + 1].y) / 2; }
   } else {
@@ -1002,6 +1006,9 @@ function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, sty
   }
   svg.appendChild(g);
 }
+
+/** Colour of a mind map's main branch: the theme's series colours in turn */
+const BRANCH = (i: number) => `var(--doc-series-${i % 4 + 1})`;
 
 /** Half the length of a halo along the upper line: enough to cover the lower line and its selection outline. */
 const HALO = 4;
@@ -1144,4 +1151,9 @@ ${STEP_CSS}
 .sd-node:has(.sd-connect) { overflow: visible; }
 .sd-rubber { position: absolute; border: 1.5px solid var(--doc-primary); background: color-mix(in srgb, var(--doc-primary) 10%, transparent); border-radius: 3px; z-index: 8; pointer-events: none; }
 .sd-connect-line { stroke: var(--doc-primary); stroke-width: 2; stroke-dasharray: 4 3; }
+/* Mind map: main branches tinted in their colour, below them text on a line that continues the branch */
+.sd-mind :where(.sd-edge[style]) .sd-edge-line { stroke: var(--sd-branch); stroke-width: 2px; }
+.sd-mind .sd-node[data-depth="1"] { --n-line: var(--sd-branch); --n-fill: color-mix(in srgb, var(--sd-branch) 10%, var(--doc-bg)); border-color: var(--n-line); background: var(--n-fill); }
+.sd-mind .sd-node[data-depth="2"] { background: none; border-width: 0 0 2px; border-color: var(--sd-branch); border-radius: 0; box-shadow: none; padding: 2px 4px; justify-content: flex-end; }
+.sd-mind .sd-node[data-depth="2"] .sd-title { font-weight: 500; }
 `;
