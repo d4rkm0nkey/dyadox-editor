@@ -1,6 +1,7 @@
 // One content edge (--sd-gutter, editors/livePreview.ts): text starts on it, and so does the surface of a block that has
 // one (code block, card, table line, diagram); the properties label too. Edit and read mode, readable width at 1440px.
-// Text mode keeps that edge at the readable and the full width, its line numbers stand in the margin left of it.
+// Text mode keeps that edge at the readable and the full width, its line numbers stand in the margin left of it; so does
+// read mode with its outline of the sections, which stands in the margin right of the column.
 // Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -81,13 +82,14 @@ try {
     await page.context().close();
   }
   for (const width of ['readable', 'full']) {
-    fs.writeFileSync(path.join(h.root, 'Modes.md'), `---\nwidth: ${width}\n---\n\nA paragraph.\n`);
+    fs.writeFileSync(path.join(h.root, 'Modes.md'), `---\nwidth: ${width}\n---\n\nA paragraph.\n\n## One\n\n## Two\n\n## Three\n`);
     const page = await h.open('#/Modes.md');
     await page.setViewportSize({ width: 1440, height: 1200 });
     const left: Record<string, number> = {};
     for (const [mode, button] of [['edit', 'Bearbeiten'], ['read', 'Lesen'], ['text', /^Text/]] as const) {
       await page.getByRole('group', { name: 'Ansicht' }).getByRole('button', { name: button, exact: mode !== 'text' }).click();
       await page.waitForTimeout(500);
+      if (mode === 'read') assert.equal(await page.locator('main nav.outline').isVisible(), width === 'readable', `${width}: outline when reading`);
       left[mode] = await page.evaluate(() => {
         const r = document.createRange();
         r.selectNodeContents([...document.querySelectorAll('main .cm-line')].find((l) => l.textContent === 'A paragraph.')!);

@@ -79,6 +79,8 @@ const picker = ref(false);
 const headMenu = ref(false);
 // Page column (text plus --sd-gutter on each side, livePreview.ts) and, for readable, how far tables and diagrams may stick out
 const WIDTHS: Record<PageWidth, { page: string; wide?: string }> = { readable: { page: '740px', wide: '1160px' }, wide: { page: '1120px' }, full: { page: '100%' } };
+// With an outline, wide renderings stick out only up to it (2 × its 200 px in the margins, see .outline)
+const OUTLINE_WIDE = 'min(1160px, calc(100cqw - 400px))';
 const WIDTH_LABEL: Record<PageWidth, string> = { readable: t('editor.widthReadable'), wide: t('editor.widthWide'), full: t('editor.widthFull') };
 const pageText = shallowRef('');
 // `width:` in the front matter of this page wins over the setting; reading always gets the readable width unless the page says otherwise
@@ -341,7 +343,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
       <CmdButton cmd="md.insertFile" class="tb" keep-focus><Icon name="paperclip" /></CmdButton>
     </div>
     <div class="page">
-      <div ref="host" class="host" :style="{ '--sd-page-width': WIDTHS[width].page, '--sd-wide-width': WIDTHS[width].wide }" />
+      <div ref="host" class="host" :style="{ '--sd-page-width': WIDTHS[width].page, '--sd-wide-width': outline.length ? OUTLINE_WIDE : WIDTHS[width].wide }" />
       <nav v-if="outline.length" class="outline" :aria-label="t('editor.outline')">
         <div class="ol-title" aria-hidden="true">{{ t('editor.outline') }}</div>
         <button v-for="(h, i) in outline" :key="h.from" :class="`h${h.level}`" :aria-current="i === currentSection ? 'location' : undefined" @click="gotoLine(h.line)">{{ h.text }}</button>
@@ -353,7 +355,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 
 <style scoped>
 .md { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.page { flex: 1; min-height: 0; display: flex; container-type: inline-size; }
+.page { flex: 1; min-height: 0; display: flex; container-type: inline-size; position: relative; }
 .host { flex: 1; min-width: 0; overflow: hidden; container-type: inline-size; }
 .host :deep(.cm-editor) { height: 100%; }
 .fmt { display: flex; align-items: center; gap: 1px; padding: 4px 12px; border-bottom: 1px solid var(--ui-border); flex-wrap: wrap; animation: sd-fade var(--ui-med); }
@@ -369,9 +371,10 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
   justify-content: space-between; align-items: center; gap: 12px; }
 .menu button:hover { background: var(--ui-hover); }
 .menu .h1 { font-size: 18px; font-weight: 700; } .menu .h2 { font-size: 16px; font-weight: 650; } .menu .h3 { font-size: 14px; font-weight: 650; }
-/* Outline beside the host, so wide renderings stop short of it; only where the readable column still fits next to it */
-.outline { flex: none; width: 220px; overflow: auto; padding: 40px 16px 24px 0; display: flex; flex-direction: column; font-size: 13px; }
-@container (max-width: 1060px) { .outline { display: none; } }
+/* Outline in the free margin right of the page column (200 px with the gap to the scroll bar), so the column stays where it
+   is in the other views; only where that margin is wide enough: 740 px column + 2 × 200 px */
+.outline { position: absolute; top: 0; bottom: 0; right: 12px; width: 188px; overflow: auto; padding: 40px 4px 24px 0; display: flex; flex-direction: column; font-size: 13px; }
+@container (max-width: 1139px) { .outline { display: none; } }
 .ol-title { font-size: 11.5px; font-weight: 500; color: var(--ui-faint); padding: 0 8px 6px; }
 .outline button { border: 0; background: none; text-align: left; padding: 4px 8px; border-radius: var(--ui-r-s); color: var(--ui-muted); line-height: 1.4; cursor: pointer;
   transition: background var(--ui-fast), color var(--ui-fast); }
