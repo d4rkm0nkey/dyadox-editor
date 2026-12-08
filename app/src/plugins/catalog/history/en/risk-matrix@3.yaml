@@ -1,0 +1,33 @@
+# Risk matrix: the shorthand of the 2×2 matrix as a 5×5 grid of likelihood and impact.
+# The behavior is built in; texts, example and look can be changed here.
+extends: risk-matrix
+title:
+  en: Risk matrix
+  de: Risikomatrix
+icon: risk-matrix
+description:
+  en: Risks by likelihood and impact
+  de: Risiken nach Eintrittswahrscheinlichkeit und Schaden
+useWhen:
+  en: Assess technical risks and debt (arc42 chapter 11) – what is likely and expensive?
+  de: Technische Risiken und Schulden einschätzen (arc42 Kapitel 11) – was ist wahrscheinlich und teuer?
+
+# Classes: .c (cell) with .lo, .mid, .hi (product of the levels up to 4, up to 9, above), .n (number of a risk), .rl (list)
+css: |
+  /* e.g. .hi { background: #f8d7d3; } */
+
+template:
+  en: |
+    <risk-matrix x="Likelihood" y="Impact" max="5">
+      Parcel service API goes down: 3, 4 – no second provider
+      Database full: 1, 5
+      Certificate expires: 4, 2 – reminder missing
+      Old library: 4, 3
+    </risk-matrix>
+  de: |
+    <risk-matrix x="Wahrscheinlichkeit" y="Schaden" max="5">
+      Paketdienst-API fällt aus: 3, 4 – kein zweiter Anbieter
+      Datenbank voll: 1, 5
+      Zertifikat wird ungültig: 4, 2 – Erinnerung fehlt
+      Alte Bibliothek: 4, 3
+    </risk-matrix>

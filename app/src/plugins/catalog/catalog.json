@@ -411,7 +411,7 @@
     },
     "risk-matrix": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "architecture/risk-matrix.plugin.yaml",
         "de": "architektur/risk-matrix.plugin.yaml"
@@ -424,6 +424,10 @@
         "2": {
           "en": "0e30bf3779900c",
           "de": "0175d56f8ef22e"
+        },
+        "3": {
+          "en": "06ccf151ff8c02",
+          "de": "1a701ed2e77ba1"
         }
       }
     },

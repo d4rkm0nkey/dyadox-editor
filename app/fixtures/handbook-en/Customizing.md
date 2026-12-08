@@ -112,20 +112,20 @@ Two fields change the arrangement: `layout` chooses between `layered` (layers, d
 
 Some visuals have built-in behavior that cannot be described: timeline, sequence diagram, matrix, board, columns and a few more. From them you derive a variant with `extends`. The behavior stays the same; title, example and look are yours.
 
-The [risk matrix](Visuals/Planning.md) in this handbook was created this way, from `components/architecture/risk-matrix.plugin.yaml`:
+For example a matrix for priorities under a name of its own, as `components/planning/priority-matrix.plugin.yaml`:
 
 ```yaml
 extends: matrix          # the behavior of the 2×2 matrix
-name: risk-matrix        # new tag <risk-matrix>; without name, <matrix> itself is customized
-title: Risk matrix
-icon: ⚠️
-description: Risks by likelihood and impact
+name: priority-matrix    # new tag <priority-matrix>; without name, <matrix> itself is customized
+title: Priorities
+icon: ⭐
+description: Initiatives by effort and value
 css: |
-  .q1 { fill: color-mix(in srgb, var(--doc-danger) 14%, var(--doc-bg)); }
+  .q0 { fill: color-mix(in srgb, var(--doc-success) 14%, var(--doc-bg)); }
 template: |
-  <risk-matrix x="Likelihood" y="Impact" quadrants="monitor, act now, accept, prevent">
-    Database full: 2, 9
-  </risk-matrix>
+  <priority-matrix x="Effort" y="Value" quadrants="Quick wins, Big projects, Fill-ins, Time sinks">
+    Size advisor: 3, 8
+  </priority-matrix>
 ```
 
 Only `extends`, `name`, `title`, `icon`, `description`, `useWhen`, `css` and `template` are allowed here. Your own CSS is appended after the built-in CSS and overrides it. Which classes exist is listed as a comment at the end of the file that **✎ Customize type** opens.

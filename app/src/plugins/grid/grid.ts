@@ -1,12 +1,13 @@
 // Drawing the grid views (reading in model.ts):
 //   <story-map>  user story map    <journey>  customer journey
 //   <matrix>     2×2 matrix        <decisions> decision table with check
+//   <risk-matrix> the matrix shorthand as a 5×5 grid
 // All of them only read text (editing in the source or the properties editor) and use the theme variables.
 // Labels inside the diagrams follow the document language, messages and type descriptions the UI language.
 import { registerPlugin, type PluginDef } from '../../core/registry';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang, formatNumber } from '../../core/i18n/docLang';
-import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, NO_RELEASE, type Problem, type DecisionTable } from './model';
+import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, NO_RELEASE, type Problem, type DecisionTable, type MatrixItem } from './model';
 import { parseNumber, textWidth } from '../charts';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -232,6 +233,10 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 
 const SERIES = ['var(--doc-series-1, var(--doc-primary))', 'var(--doc-series-2, var(--doc-system))', 'var(--doc-series-3, var(--doc-success))', 'var(--doc-series-4, var(--doc-warning))'];
 
+/** "Effort 3, Value 8 – note" of an entry, for tooltips and the list of the risk matrix. */
+const matrixValues = (it: MatrixItem, attrs: Record<string, string>) =>
+  `${attrs.x ?? 'x'} ${fmt(it.x)}, ${attrs.y ?? 'y'} ${fmt(it.y)}${it.note ? ` – ${it.note}` : ''}`;
+
 type Box = { x: number; y: number; w: number; h: number };
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -255,6 +260,13 @@ export function placeLabels(points: { x: number; y: number; w: number }[], area:
     return box;
   });
 }
+
+const matrixAttributes = () => ({
+  x: { label: t('views.matrixAttrX'), type: 'text' as const, default: dt('views.matrixDefaultX') },
+  y: { label: t('views.matrixAttrY'), type: 'text' as const, default: dt('views.matrixDefaultY') },
+  quadrants: { label: t('views.matrixAttrQuadrants'), type: 'text' as const, help: t('views.matrixAttrQuadrantsHelp') },
+  max: { label: t('views.matrixAttrMax'), type: 'number' as const, default: '10' },
+});
 
 function renderMatrix(root: ShadowRoot, raw: string, attrs: Record<string, string>, width: number) {
   const m = parseMatrix(raw, attrs);
@@ -295,7 +307,7 @@ function renderMatrix(root: ShadowRoot, raw: string, attrs: Record<string, strin
     const b = boxes[i], n = p.its.length;
     // a label moved away from its point gets a thin line to the nearest point of its box
     const nx = Math.max(b.x, Math.min(p.x, b.x + b.w)), ny = Math.max(b.y, Math.min(p.y, b.y + b.h));
-    svg += `<g><title>${esc(p.its.map((it) => `${it.name}: ${attrs.x ?? 'x'} ${fmt(it.x)}, ${attrs.y ?? 'y'} ${fmt(it.y)}${it.note ? ` – ${it.note}` : ''}`).join('\n'))}</title>`
+    svg += `<g><title>${esc(p.its.map((it) => `${it.name}: ${matrixValues(it, attrs)}`).join('\n'))}</title>`
       + (Math.hypot(nx - p.x, ny - p.y) > 12 ? `<line class="lk" x1="${p.x}" y1="${p.y}" x2="${nx}" y2="${ny}"/>` : '')
       + `<circle class="pt" cx="${p.x}" cy="${p.y}" r="7" fill="${color(p.its[0])}"/>`
       + (n > 1 ? `<circle class="pb" cx="${p.x + 7}" cy="${p.y - 7}" r="7"/><text class="pn" x="${p.x + 7}" y="${p.y - 3.5}" text-anchor="middle">${n}</text>` : '')
@@ -315,14 +327,7 @@ textPlugin({
   icon: 'matrix',
   get description() { return t('views.matrixDescription'); },
   get useWhen() { return t('views.matrixUseWhen'); },
-  get attributes() {
-    return {
-      x: { label: t('views.matrixAttrX'), type: 'text' as const, default: dt('views.matrixDefaultX') },
-      y: { label: t('views.matrixAttrY'), type: 'text' as const, default: dt('views.matrixDefaultY') },
-      quadrants: { label: t('views.matrixAttrQuadrants'), type: 'text' as const, help: t('views.matrixAttrQuadrantsHelp') },
-      max: { label: t('views.matrixAttrMax'), type: 'number' as const, default: '10' },
-    };
-  },
+  get attributes() { return matrixAttributes(); },
   get syntax() {
     return [
       { code: t('views.matrixSyntaxItem'), text: t('views.matrixSyntaxItemText') },
@@ -344,6 +349,77 @@ textPlugin({
       el.__mxRO.observe(el);
     }
   },
+  validate: (raw, attrs) => parseMatrix(raw, attrs).errors,
+});
+
+// ---------------------------------------------------------------------------------------------
+// Risk matrix: likelihood (x) and impact (y) in five levels each, the cells tinted by their product
+
+const RISK_CSS = BASE_CSS + `
+.rg { display: grid; grid-template-columns: auto auto repeat(5, minmax(0, 1fr)); gap: 3px; font: 12px/1.3 var(--doc-font); color: var(--doc-text); }
+.yt { grid-row: 1 / span 5; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-weight: 600; }
+.xt { grid-column: 3 / span 5; text-align: center; font-weight: 600; }
+.tk { font-size: 10.5px; color: var(--doc-muted); text-align: center; align-self: center; padding: 0 4px; }
+.c { min-height: 48px; border-radius: var(--doc-radius-s); padding: 5px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 3px; }
+.lo { background: color-mix(in srgb, var(--doc-success) 22%, var(--doc-bg)); }
+.mid { background: color-mix(in srgb, var(--doc-warning) 34%, var(--doc-bg)); }
+.hi { background: color-mix(in srgb, var(--doc-danger) 26%, var(--doc-bg)); }
+@media (prefers-color-scheme: dark) {
+  .lo { background: color-mix(in srgb, var(--doc-success) 26%, var(--doc-bg)); }
+  .mid { background: color-mix(in srgb, var(--doc-warning) 28%, var(--doc-bg)); }
+  .hi { background: color-mix(in srgb, var(--doc-danger) 30%, var(--doc-bg)); }
+}
+.n { min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--doc-bg); font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; }
+.rl { margin: 10px 0 0; padding-left: 26px; font: 13px/1.45 var(--doc-font); color: var(--doc-text); }
+.rl .v { color: color-mix(in srgb, var(--doc-muted) 75%, var(--doc-text)); }
+`;
+
+/** Level 1–5 of a value from 0 to max, rounded (with max="5" the nearest whole number, with 10 two points per level). */
+export const riskLevel = (v: number, max: number) => Math.min(5, Math.max(1, Math.round((v * 5) / max)));
+/** More numbers than this do not fit into a cell at narrow widths: the rest is counted. */
+const CELL_MAX = 6;
+
+function renderRiskMatrix(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+  const m = parseMatrix(raw, attrs);
+  const cells = new Map<string, number[]>();
+  m.items.forEach((it, i) => { const k = `${riskLevel(it.x, m.max)};${riskLevel(it.y, m.max)}`; cells.set(k, [...(cells.get(k) ?? []), i]); });
+  const levels = [1, 2, 3, 4, 5];
+  const rows = [...levels].reverse().map((y) => `<div class="tk">${y}</div>` + levels.map((x) => {
+    const its = cells.get(`${x};${y}`) ?? [];
+    const shown = its.length > CELL_MAX ? its.slice(0, CELL_MAX - 1) : its;
+    const tip = its.map((i) => `${i + 1}. ${m.items[i].name}`).join('\n');
+    return `<div class="c ${x * y <= 4 ? 'lo' : x * y <= 9 ? 'mid' : 'hi'}"${tip ? ` title="${esc(tip)}"` : ''}>`
+      + shown.map((i) => `<span class="n">${i + 1}</span>`).join('')
+      + (shown.length < its.length ? `<span class="n">+${its.length - shown.length}</span>` : '') + '</div>';
+  }).join('')).join('');
+  const grid = `<div class="rg" role="img" aria-label="${esc(dt('views.matrixAria', { x: attrs.x ?? 'x', y: attrs.y ?? 'y' }))}">`
+    + `<div class="yt">${esc(attrs.y ?? 'y')} →</div>${rows}<div></div><div></div>${levels.map((x) => `<div class="tk">${x}</div>`).join('')}`
+    + `<div class="xt">${esc(attrs.x ?? 'x')} →</div></div>`;
+  const list = m.items.length
+    ? `<ol class="rl">${m.items.map((it) => `<li>${esc(it.name)}: <span class="v">${esc(matrixValues(it, attrs))}</span></li>`).join('')}</ol>`
+    : `<div class="empty">${esc(t('views.matrixEmpty'))}</div>`;
+  root.innerHTML = grid + list + errBox(m.errors);
+}
+
+textPlugin({
+  name: 'sd-risk-matrix',
+  alias: 'risk-matrix',
+  get title() { return t('views.riskMatrixTitle'); },
+  icon: 'risk-matrix',
+  get description() { return t('views.riskMatrixDescription'); },
+  get useWhen() { return t('views.matrixUseWhen'); },
+  // the attributes of the matrix: risk matrices written for it (with quadrants) stay valid
+  get attributes() { return matrixAttributes(); },
+  get syntax() {
+    return [
+      { code: t('views.matrixSyntaxItem'), text: t('views.matrixSyntaxItemText') },
+      { code: t('views.matrixSyntaxNote'), text: t('views.riskMatrixSyntaxNoteText') },
+      { code: t('views.riskMatrixSyntaxAxes'), text: t('views.riskMatrixSyntaxAxesText') },
+    ];
+  },
+  get template() { return dt('views.riskMatrixTemplate'); },
+  css: RISK_CSS,
+  render(ctx) { renderRiskMatrix(ctx.root, ctx.raw, ctx.attrs); },
   validate: (raw, attrs) => parseMatrix(raw, attrs).errors,
 });
 

@@ -628,16 +628,15 @@ Risks by likelihood and impact. Assess technical risks and debt (arc42 chapter 1
 Attributes: `x`, `y`, `quadrants`, `max`
 
 - `Item: 3, 8` x value, y value (0 to max)
-- `Item: 3, 8 – note` the note appears on hover
-- `Item [r2]: 6, 7` the first kind sets the color (legend)
-- `x="Effort" y="Value" quadrants="Quick wins, Big projects, Fill-ins, Time sinks"` axes and quadrants (top left, top right, bottom left, bottom right)
+- `Item: 3, 8 – note` the note appears in the list below the grid
+- `x="Likelihood" y="Impact" max="5"` axes; values from 0 to max are rounded to five levels (with max="5" to the nearest whole number)
 
 ```html
-<risk-matrix x="Likelihood" y="Impact" quadrants="monitor, act now, accept, prevent">
-  Parcel service API goes down: 6, 8 – no second provider
-  Database full: 2, 9
-  Certificate expires: 8, 3 – reminder missing
-  Old library: 7, 6
+<risk-matrix x="Likelihood" y="Impact" max="5">
+  Parcel service API goes down: 3, 4 – no second provider
+  Database full: 1, 5
+  Certificate expires: 4, 2 – reminder missing
+  Old library: 4, 3
 </risk-matrix>
 ```
 

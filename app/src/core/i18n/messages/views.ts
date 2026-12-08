@@ -161,6 +161,19 @@ export const en = {
   Newsletter survey: 2, 2
 </matrix>`,
 
+  // risk matrix: the shorthand of the matrix as a 5×5 grid
+  riskMatrixTitle: 'Risk matrix',
+  riskMatrixDescription: 'Risks by likelihood and impact in a 5×5 grid',
+  riskMatrixSyntaxNoteText: 'the note appears in the list below the grid',
+  riskMatrixSyntaxAxes: 'x="Likelihood" y="Impact" max="5"',
+  riskMatrixSyntaxAxesText: 'axes; values from 0 to max are rounded to five levels (with max="5" to the nearest whole number)',
+  riskMatrixTemplate: `<risk-matrix x="Likelihood" y="Impact" max="5">
+  Parcel service API goes down: 3, 4 – no second provider
+  Database full: 1, 5
+  Certificate expires: 4, 2 – reminder missing
+  Old library: 4, 3
+</risk-matrix>`,
+
   // decision table
   decisionsTitle: 'Decision table',
   decisionsDescription: 'Business rules as a table of conditions and results, checked for gaps and contradictions',
@@ -499,6 +512,19 @@ export const de: Translation<typeof en> = {
   Neues Design: 9, 4
   Newsletter-Umfrage: 2, 2
 </matrix>`,
+
+  // risk matrix: the shorthand of the matrix as a 5×5 grid
+  riskMatrixTitle: 'Risikomatrix',
+  riskMatrixDescription: 'Risiken nach Eintrittswahrscheinlichkeit und Schaden als Raster 5×5',
+  riskMatrixSyntaxNoteText: 'Notiz steht in der Liste unter dem Raster',
+  riskMatrixSyntaxAxes: 'x="Wahrscheinlichkeit" y="Schaden" max="5"',
+  riskMatrixSyntaxAxesText: 'Achsen; Werte von 0 bis max werden auf fünf Stufen gerundet (mit max="5" auf die nächste ganze Zahl)',
+  riskMatrixTemplate: `<risk-matrix x="Wahrscheinlichkeit" y="Schaden" max="5">
+  Paketdienst-API fällt aus: 3, 4 – kein zweiter Anbieter
+  Datenbank voll: 1, 5
+  Zertifikat wird ungültig: 4, 2 – Erinnerung fehlt
+  Alte Bibliothek: 4, 3
+</risk-matrix>`,
 
   // decision table
   decisionsTitle: 'Entscheidungstabelle',

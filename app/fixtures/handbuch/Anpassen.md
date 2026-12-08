@@ -112,20 +112,20 @@ Zwei Felder ändern die Anordnung: `layout` wählt zwischen `layered` (Schichten
 
 Einige Darstellungen haben eingebautes Verhalten, das sich nicht beschreiben lässt: Zeitachse, Sequenzdiagramm, Matrix, Board, Spalten und ein paar mehr. Von ihnen leitest du mit `extends` eine Variante ab. Das Verhalten bleibt gleich, Titel, Beispiel und Aussehen sind deine.
 
-Die [Risikomatrix](Darstellungen/Planung.md) in diesem Handbuch ist so entstanden, aus `components/architektur/risk-matrix.plugin.yaml`:
+Zum Beispiel eine Matrix für Prioritäten unter eigenem Namen, als `components/planung/priority-matrix.plugin.yaml`:
 
 ```yaml
 extends: matrix          # das Verhalten der 2×2-Matrix
-name: risk-matrix        # neuer Tag <risk-matrix>; ohne name wird <matrix> selbst angepasst
-title: Risikomatrix
-icon: ⚠️
-description: Risiken nach Eintrittswahrscheinlichkeit und Schaden
+name: priority-matrix    # neuer Tag <priority-matrix>; ohne name wird <matrix> selbst angepasst
+title: Prioritäten
+icon: ⭐
+description: Vorhaben nach Aufwand und Nutzen
 css: |
-  .q1 { fill: color-mix(in srgb, var(--doc-danger) 14%, var(--doc-bg)); }
+  .q0 { fill: color-mix(in srgb, var(--doc-success) 14%, var(--doc-bg)); }
 template: |
-  <risk-matrix x="Wahrscheinlichkeit" y="Schaden" quadrants="beobachten, sofort handeln, hinnehmen, vorbeugen">
-    Datenbank voll: 2, 9
-  </risk-matrix>
+  <priority-matrix x="Aufwand" y="Nutzen" quadrants="Quick Wins, Große Projekte, Lückenfüller, Zeitfresser">
+    Größenberater: 3, 8
+  </priority-matrix>
 ```
 
 Erlaubt sind hier nur `extends`, `name`, `title`, `icon`, `description`, `useWhen`, `css` und `template`. Eigenes CSS wird nach dem eingebauten angehängt und überschreibt es. Welche Klassen es gibt, steht als Kommentar am Ende der Datei, die **✎ Typ anpassen** öffnet.

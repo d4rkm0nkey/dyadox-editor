@@ -1,27 +1,19 @@
-# Risikomatrix: Variante der 2×2-Matrix mit eigenem Namen, Achsen und Farben.
-# Zeigt, wie ein eingebautes Verhalten mit „extends“ und „name“ zu einem neuen Typ wird.
-extends: matrix
-name: risk-matrix
+# Risikomatrix: die Kurzschreibweise der 2×2-Matrix als Raster 5×5 aus Wahrscheinlichkeit und Schaden.
+# Das Verhalten ist eingebaut; hier lassen sich Texte, Beispiel und Aussehen ändern.
+extends: risk-matrix
 title: Risikomatrix
 icon: risk-matrix
 description: Risiken nach Eintrittswahrscheinlichkeit und Schaden
 useWhen: Technische Risiken und Schulden einschätzen (arc42 Kapitel 11) – was ist wahrscheinlich und teuer?
 
+# Klassen: .c (Feld) mit .lo, .mid, .hi (Produkt der Stufen bis 4, bis 9, darüber), .n (Nummer eines Risikos), .rl (Liste)
 css: |
-  .q0 { fill: color-mix(in srgb, var(--doc-warning) 12%, var(--doc-bg)); }
-  .q1 { fill: color-mix(in srgb, var(--doc-danger) 14%, var(--doc-bg)); }
-  .q2 { fill: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); }
-  .q3 { fill: color-mix(in srgb, var(--doc-warning) 12%, var(--doc-bg)); }
-  @media (prefers-color-scheme: dark) {
-    .q0, .q3 { fill: color-mix(in srgb, var(--doc-warning) 22%, var(--doc-bg)); }
-    .q1 { fill: color-mix(in srgb, var(--doc-danger) 26%, var(--doc-bg)); }
-    .q2 { fill: color-mix(in srgb, var(--doc-success) 18%, var(--doc-bg)); }
-  }
+  /* z. B. .hi { background: #f8d7d3; } */
 
 template: |
-  <risk-matrix x="Wahrscheinlichkeit" y="Schaden" quadrants="beobachten, sofort handeln, hinnehmen, vorbeugen">
-    Paketdienst-API fällt aus: 6, 8 – kein zweiter Anbieter
-    Datenbank voll: 2, 9
-    Zertifikat wird ungültig: 8, 3 – Erinnerung fehlt
-    Alte Bibliothek: 7, 6
+  <risk-matrix x="Wahrscheinlichkeit" y="Schaden" max="5">
+    Paketdienst-API fällt aus: 3, 4 – kein zweiter Anbieter
+    Datenbank voll: 1, 5
+    Zertifikat wird ungültig: 4, 2 – Erinnerung fehlt
+    Alte Bibliothek: 4, 3
   </risk-matrix>

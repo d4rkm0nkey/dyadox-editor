@@ -3,7 +3,7 @@ import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseCond, NO
 import { setLocale } from '../src/core/i18n/index';
 import { setDocLang } from '../src/core/i18n/docLang';
 import { parseNumber } from '../src/plugins/charts';
-import { placeLabels } from '../src/plugins/grid/grid';
+import { placeLabels, riskLevel } from '../src/plugins/grid/grid';
 
 // The German part is the proof that existing German docs keep working (German messages and labels).
 setLocale('de');
@@ -54,6 +54,10 @@ assert.equal(m.items[0].note, 'schnell gebaut');
 assert.deepEqual(m.items[1].tags, ['r2']);
 assert.equal(m.errors.length, 2);
 assert.equal(parseMatrix('Halb: 2,5; 7,5').items[0].x, 2.5);
+// Risk matrix: values are rounded to five levels; the former scale 0–10 counts two points per level
+assert.deepEqual([1, 2.4, 2.6, 5].map((v) => riskLevel(v, 5)), [1, 2, 3, 5]);
+assert.deepEqual([0, 2, 3, 6, 8, 9, 10].map((v) => riskLevel(v, 10)), [1, 1, 2, 3, 4, 5, 5]);
+assert.equal(parseMatrix('Zu groß: 6, 1', { max: '5' }).errors.length, 1);
 // Labels of close points and of points on the border do not overlap each other or the points and stay inside the area
 const area = { x: 0, y: 0, w: 300, h: 200 };
 const near = [{ x: 60, y: 100, w: 120 }, { x: 60, y: 106, w: 110 }, { x: 64, y: 110, w: 90 }, { x: 300, y: 0, w: 100 }];

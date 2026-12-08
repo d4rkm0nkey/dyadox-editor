@@ -469,16 +469,15 @@ Risiken nach Eintrittswahrscheinlichkeit und Schaden. Technische Risiken und Sch
 Attribute: `x`, `y`, `quadrants`, `max`
 
 - `Eintrag: 3, 8` x-Wert, y-Wert (0 bis max)
-- `Eintrag: 3, 8 – Notiz` Notiz erscheint beim Darüberfahren
-- `Eintrag [r2]: 6, 7` erste Art bestimmt die Farbe (Legende)
-- `x="Aufwand" y="Nutzen" quadrants="Quick Wins, Große Projekte, Lückenfüller, Zeitfresser"` Achsen und Quadranten (oben links, oben rechts, unten links, unten rechts)
+- `Eintrag: 3, 8 – Notiz` Notiz steht in der Liste unter dem Raster
+- `x="Wahrscheinlichkeit" y="Schaden" max="5"` Achsen; Werte von 0 bis max werden auf fünf Stufen gerundet (mit max="5" auf die nächste ganze Zahl)
 
 ```html
-<risk-matrix x="Wahrscheinlichkeit" y="Schaden" quadrants="beobachten, sofort handeln, hinnehmen, vorbeugen">
-  Paketdienst-API fällt aus: 6, 8 – kein zweiter Anbieter
-  Datenbank voll: 2, 9
-  Zertifikat wird ungültig: 8, 3 – Erinnerung fehlt
-  Alte Bibliothek: 7, 6
+<risk-matrix x="Wahrscheinlichkeit" y="Schaden" max="5">
+  Paketdienst-API fällt aus: 3, 4 – kein zweiter Anbieter
+  Datenbank voll: 1, 5
+  Zertifikat wird ungültig: 4, 2 – Erinnerung fehlt
+  Alte Bibliothek: 4, 3
 </risk-matrix>
 ```
 
