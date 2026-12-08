@@ -428,7 +428,7 @@ Write the name of an element or group as a Markdown link, and a click on the nam
   Order API -> Order DB: SQL
 </c4-container>
 
-The link counts like any other: `dyadox check` reports it if the target is missing, and when you move the target page, it is updated. It may point to a section (`[Order API](Ordering.md#intake)`) or to code in the repo, with lines as on GitHub and GitLab (`[Order API](../src/OrderApi.cs#L40-L72)`). Hover over the name to see the title of the target page and section.
+The link counts like any other: `dyadox check` reports it if the target is missing, and when you move the target page, it is updated. It may point to a section (`[Order API](Ordering.md#intake)`) or to code in the repo, with lines as on GitHub and GitLab (`[Order API](../src/OrderApi.cs#L40-L72)`). Hover over the name to see the title of the target page and section. In the PDF a linked element gets a small number, and below the diagram that number lists the target.
 
 ## One element in several diagrams
 

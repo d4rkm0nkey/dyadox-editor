@@ -141,6 +141,7 @@ pre, .cf pre.sd-code { max-height: none !important; overflow: visible !important
 * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 /* Chrome would insert shadows as images in the PDF: omit them so everything stays vector */
 * { box-shadow: none !important; text-shadow: none !important; }
+.sd-print-note { position: absolute; top: 3px; right: 5px; font: 600 9px/1 var(--doc-font); color: var(--doc-muted); }
 `;
 
 /** Type area of the print document (also applies to the measuring in the iframe, hence not only @media print). */
@@ -183,6 +184,7 @@ table { max-width: 100%; }
 td, th { overflow-wrap: anywhere; }
 .sd-img { cursor: default; max-height: ${CONTENT_H - 40}px; object-fit: contain; }
 a { text-decoration: none; }
+.sd-print-notes { margin: .4em 0 1em; padding-left: 1.8em; font-size: .85em; color: var(--doc-muted); }
 .sd-print-xref .sd-print-path { color: var(--doc-muted); font-size: .85em; }
 /* Cover */
 .sd-print-cover { page: cover; height: ${CONTENT_H - 4}px; display: flex; flex-direction: column; justify-content: center; break-after: page; }
@@ -275,13 +277,40 @@ function rewriteLinks(sec: Section, pages: Map<string, { anchor: string; ids: Se
     span.className = 'sd-print-xref';
     span.append(...Array.from(a.childNodes));
     const label = span.textContent?.trim() ?? '';
-    if (label !== xref.path) {
+    // A linked diagram element has its target in the notes under the diagram (noteLinks)
+    if (label !== xref.path && !a.classList.contains('sd-link')) {
       const p = document.createElement('span');
       p.className = 'sd-print-path';
       p.textContent = ` (${xref.path})`;
       span.append(p);
     }
     a.replaceWith(span);
+  }
+}
+
+/**
+ * Linked diagram elements and groups: a number at the element, and under the diagram the numbered list of
+ * what hovering shows (page and section title, path, address), as D2 does in its image export.
+ */
+function noteLinks(body: HTMLElement) {
+  const all = Array.from(body.querySelectorAll<HTMLElement>('sd-viz, [data-sd-file]'));
+  for (const el of all.filter((el) => !all.some((o) => o !== el && o.contains(el)))) {
+    const links = deepLinks(el.shadowRoot ?? el).filter((a) => a.classList.contains('sd-link') && a.title);
+    if (!links.length) continue;
+    const ol = document.createElement('ol');
+    ol.className = 'sd-print-notes';
+    links.forEach((a, i) => {
+      const mark = document.createElement('span');
+      mark.className = 'sd-print-note';
+      mark.textContent = String(i + 1);
+      (a.closest('.sd-node, .sd-group') ?? a).append(mark);
+      const target = a.getAttribute('data-sd-link');
+      const li = document.createElement('li');
+      li.textContent = target && !a.title.includes(target) ? `${a.title} (${target})` : a.title;
+      ol.append(li);
+    });
+    // An embed (![…](x.viz)) stands in a paragraph, which cannot hold a list
+    (el.parentElement?.localName === 'p' ? el.parentElement : el).after(ol);
   }
 }
 
@@ -525,7 +554,7 @@ export async function preparePrint(target: PrintTarget, withChildren: boolean): 
       }
       pages.set(sec.entry.file!, { anchor: sec.anchor, ids });
     }
-    for (const sec of sections) rewriteLinks(sec, pages);
+    for (const sec of sections) { noteLinks(sec.body); rewriteLinks(sec, pages); }
     const figs = new Map<Element, FigureCase>();
     for (const sec of sections) planFigures(sec, figs);
 

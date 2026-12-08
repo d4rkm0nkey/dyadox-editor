@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { skipReason, startHarness } from './a11y/harness';
 import {
   subtreePages, hasSubpages, stripFrontmatter, pageTitle, pathSlug, pageAnchors, headingAnchor, resolveXref, anchorOfHref,
   shiftLevels, stripDarkMedia, countSheets, type PrintTreeNode,
@@ -80,3 +83,27 @@ assert.equal(countSheets([{ top: 0, bottom: 100 }, { top: 110, bottom: 600, land
 assert.equal(countSheets([{ top: 0, bottom: 960 }, { top: 970, bottom: 995, keepWithNext: true }, { top: 1000, bottom: 1100 }], 1000, 600), 2);
 
 console.log('print ok');
+
+// In the print view a linked diagram element gets a number, its target is listed under the diagram.
+// Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
+const dist = path.resolve('dist');
+const skip = skipReason(dist);
+if (skip) console.log(`print: browser part skipped (${skip})`);
+else {
+  const h = await startHarness(dist, path.resolve('fixtures/handbuch'));
+  try {
+    fs.writeFileSync(path.join(h.root, 'Notes.md'), '# Notes\n\n<c4-container>\n  [API](Darstellungen/Diagramme.md#verlinkte-elemente): eins\n  Plain: zwei\n  API -> Plain\n</c4-container>\n');
+    const page = await h.open('#/Notes.md', { mode: 'read' });
+    await page.locator('a.sd-link', { hasText: 'API' }).waitFor();
+    await page.evaluate('window.print = () => {}');
+    await page.keyboard.press('ControlOrMeta+Alt+P');
+    const frame = page.frameLocator('iframe.sd-print-frame');
+    await frame.locator('.sd-print-notes').waitFor();
+    assert.deepEqual(await frame.locator('.sd-print-notes li').allInnerTexts(), ['Diagramme › Verlinkte Elemente (Darstellungen/Diagramme.md)']);
+    assert.equal(await frame.locator('.sd-node[data-id="API"] .sd-print-note').innerText(), '1', 'the linked element has the number');
+    assert.equal(await frame.locator('.sd-node[data-id="Plain"] .sd-print-note').count(), 0, 'no number without a link');
+    await page.context().close();
+  } finally {
+    await h.close();
+  }
+}
