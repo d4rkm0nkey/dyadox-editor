@@ -50,6 +50,8 @@ Go to the empty line below this card, type <code>/kpi</code> and press <kbd>Ente
 | Tables | are | drawn |
 | and stay | readable | in the text |
 
+A click into the table shows its text in a monospace font with the columns lined up. If you changed something there, Dyadox lines up the vertical bars in the text too when you leave the table.
+
 ## Quote and code
 
 > Content over presentation: the docs say *what* applies.

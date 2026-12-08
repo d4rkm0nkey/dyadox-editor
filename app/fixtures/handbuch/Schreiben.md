@@ -50,6 +50,8 @@ Geh in die leere Zeile unter dieser Karte, tipp <code>/kenn</code> und drück <k
 | Tabellen | werden | gezeichnet |
 | und bleiben | im Text | lesbar |
 
+Ein Klick in die Tabelle zeigt ihren Text in Festbreitenschrift, die Spalten stehen untereinander. Hast du darin etwas geändert, richtet Dyadox beim Verlassen der Tabelle die senkrechten Striche auch im Text aus.
+
 ## Zitat und Code
 
 > Inhalt statt Darstellung: In der Doku steht, *was* gilt.

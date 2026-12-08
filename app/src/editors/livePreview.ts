@@ -30,6 +30,8 @@ import { HeadingLinkWidget, headingLinkTheme } from './headingLink';
 import { details, collapsedRanges, detailsToggled } from './details';
 import { pageProperties } from './properties';
 import { t } from '../core/i18n';
+import { tablePads, tableRanges } from '../core/mdTable';
+import { alignOnLeave, tablesIn } from './tableEdit';
 
 // ---------------------------------------------------------------------------------------------
 // Inline formatting
@@ -41,6 +43,18 @@ class BrWidget extends WidgetType {
   toDOM() { return document.createElement('br'); }
 }
 const brMark = Decoration.replace({ widget: new BrWidget() });
+const tableLine = Decoration.line({ class: 'cm-lp-table' });
+
+class PadWidget extends WidgetType {
+  constructor(readonly text: string) { super(); }
+  eq(o: PadWidget) { return o.text === this.text; }
+  toDOM() {
+    const s = document.createElement('span');
+    s.textContent = this.text;
+    s.setAttribute('aria-hidden', 'true');
+    return s;
+  }
+}
 
 class BulletWidget extends WidgetType {
   toDOM() {
@@ -178,16 +192,22 @@ function inlineDecorations(view: EditorView): DecorationSet {
         if (n === 'HorizontalRule' && !onActive(node.from)) {
           deco.push({ from: node.from, to: node.from, d: Decoration.line({ class: 'cm-lp-hr' }) });
         }
-        if (n === 'Table') {
-          for (let l = state.doc.lineAt(node.from).number; l <= state.doc.lineAt(node.to).number; l++) {
-            const line = state.doc.line(l);
-            deco.push({ from: line.from, to: line.from, d: Decoration.line({ class: 'cm-lp-table' }) });
-          }
-        }
         if (n === 'FrontMatter' || (n === 'Paragraph' && false)) return false;
         return undefined;
       },
     });
+    // The source of a table (the one the cursor is in; the others are drawn): every character as typed in monospace,
+    // the pipes lined up by padding widgets. Not by the syntax tree: while a row has a cell too many it is no table there.
+    for (const t of tablesIn(state, from, to)) {
+      for (let i = deco.length - 1; i >= 0; i--) if (deco[i].from >= t.from && deco[i].to <= t.to) deco.splice(i, 1);
+      const lines = [];
+      for (let l = state.doc.lineAt(t.from).number; l <= state.doc.lineAt(t.to).number; l++) lines.push(state.doc.line(l));
+      for (const line of lines) deco.push({ from: line.from, to: line.from, d: tableLine });
+      for (const p of tablePads(lines.map((l) => l.text))) {
+        const at = lines[p.row].from + p.at;
+        deco.push({ from: at, to: at, d: Decoration.widget({ widget: new PadWidget(p.text), side: -1 }) });
+      }
+    }
   }
   deco.sort((a, b) => a.from - b.from || a.to - b.to);
   const b = new RangeSetBuilder<Decoration>();
@@ -400,30 +420,6 @@ class TableWidget extends WidgetType {
   }
   ignoreEvent() { return true; }
 }
-
-const TABLE_DELIM = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
-
-/** Ranges of Markdown tables (header row + delimiter row + rows), outside of code blocks. */
-function tableRanges(text: string, from: number, to: number): { from: number; to: number }[] {
-  const out: { from: number; to: number }[] = [];
-  const lines = text.slice(from, to).split('\n');
-  const starts: number[] = [];
-  let p = from;
-  for (const l of lines) { starts.push(p); p += l.length + 1; }
-  let fence = false;
-  for (let i = 0; i < lines.length; i++) {
-    if (/^\s*(```|~~~)/.test(lines[i])) { fence = !fence; continue; }
-    if (fence) continue;
-    if (lines[i].includes('|') && i + 1 < lines.length && lines[i + 1].includes('-') && TABLE_DELIM.test(lines[i + 1])) {
-      let j = i + 2;
-      while (j < lines.length && lines[j].trim() && lines[j].includes('|')) j++;
-      out.push({ from: starts[i], to: starts[j - 1] + lines[j - 1].length });
-      i = j - 1;
-    }
-  }
-  return out;
-}
-
 
 function blockDecorations(state: EditorState, file: string): DecorationSet {
   const text = state.doc.toString();
@@ -642,7 +638,8 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-quote': { position: 'relative', color: 'var(--doc-muted)', paddingLeft: 'calc(var(--sd-gutter) + 16px) !important' },
   '.cm-lp-quote::before': { content: '""', position: 'absolute', inset: '0 auto 0 var(--sd-gutter)', width: '2px', background: 'var(--doc-border)' },
   '.cm-lp-codeblock': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em', background: 'var(--doc-surface)' },
-  '.cm-lp-table': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em' },
+  // No wrapping: a wrapped row would break the lined-up pipes; a wider table sticks out to the right
+  '.cm-lp-table': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em', whiteSpace: 'pre' },
   // contain: a wide table scrolls here instead of widening the page on narrow screens
   '.cm-lp-tablewrap': { whiteSpace: 'normal', margin: '0 calc(var(--sd-gutter) - var(--sd-bleed))', cursor: 'text', fontFamily: 'var(--doc-font)', overflowX: 'auto', contain: 'inline-size' },
   '.cm-lp-hr': { background: 'linear-gradient(var(--doc-border), var(--doc-border)) bottom / 100% 1px no-repeat content-box', color: 'transparent' },
@@ -706,6 +703,7 @@ export function livePreview(file: string, onOpenLink: (href: string) => void): E
     mediaTheme,
     taskTheme,
     headingLinkTheme,
+    alignOnLeave,
     stopAtBlocks(blocks),
     activeBlockMarker(blocks),
     widgetResize,
