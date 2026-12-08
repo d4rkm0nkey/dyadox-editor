@@ -15,6 +15,8 @@ npm run dev:en                       # englische Beispiel-Doku (examples/en/exam
 npm run dev:handbuch                 # Handbuch-Wiki (fixtures/handbuch) direkt bearbeiten
 npm run dev:handbook                 # englisches Handbuch (fixtures/handbook-en) direkt bearbeiten
 npm test                             # alle Tests (einige brauchen ein Chromium, sonst übersprungen)
+npm test -- graph layout             # nur einzelne Testdateien (tests/graph.test.ts, tests/layout.test.ts)
+npm run test:all                     # alle Tests und zusätzlich die Barrierefreiheit (tests/a11y.test.ts)
 npm run typecheck
 ```
 
@@ -32,6 +34,8 @@ npm install -g ./dyadox-x.y.z.tgz  # beim Empfänger (Node.js ab 20)
 ```
 
 `npm test` deckt auch die Teile mit Browser ab (`render`, `diff`, `build`, Vertrauen pro Ordner). Dafür braucht es ein Chromium (siehe README) und das gebaute Frontend (`npm run build`).
+
+Die Testdateien laufen parallel, jede in einem eigenen Prozess (`scripts/test.mjs`); jede Datei `tests/*.test.ts` läuft automatisch mit. `DYADOX_TEST_JOBS` legt fest, wie viele gleichzeitig laufen (Vorgabe: die Hälfte der Kerne, höchstens 6). Ein vollständiger Lauf wartet, solange auf dem Rechner schon zwei vollständige Läufe unterwegs sind, etwa aus anderen Arbeitskopien; `DYADOX_TEST_RUNS` ändert diese Zahl. Die Browser-Tests prüfen das gebaute Frontend: Nach Änderungen am Code erst `npm run build`, sonst testen sie den alten Stand.
 
 ## Aufbau
 
