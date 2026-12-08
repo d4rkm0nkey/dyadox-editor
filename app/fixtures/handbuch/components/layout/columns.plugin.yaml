@@ -1,12 +1,12 @@
-# Spalten: Inhalte nebeneinander, jedes Element ist eine Spalte. Das Verhalten ist eingebaut;
+# Spalten: Inhalte nebeneinander, jedes Element oder <column> ist eine Spalte. Das Verhalten ist eingebaut;
 # hier lassen sich Texte, Beispiel und Aussehen ändern.
 extends: columns
 title: Spalten
 icon: columns
-description: Inhalte nebeneinander; jedes Element ist eine Spalte
-useWhen: Mehrere Karten, Kennzahlen oder Diagramme nebeneinander stellen.
+description: Inhalte nebeneinander; Karten, Diagramme oder Text in Spalten
+useWhen: Mehrere Karten, Kennzahlen oder Diagramme nebeneinander stellen, oder Text neben ein Diagramm.
 
-# Wird nach dem eingebauten CSS angehängt. Klasse: .cols (Raster)
+# Wird nach dem eingebauten CSS angehängt. Klassen: .cols (Raster), .col (eine <column>)
 css: |
   /* z. B. .cols { align-items: stretch; } */
 

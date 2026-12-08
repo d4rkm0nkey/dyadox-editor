@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Other files: show images, edit text files (CSS, JSON …).
+// Other files: show images, edit text files (CSS, JSON, YAML …).
 import { onMounted, onBeforeUnmount, ref } from 'vue';
 import { codeEditor, type Lang } from './cm';
 import { getText, setText, subscribe } from '../core/store';
@@ -11,7 +11,7 @@ const props = defineProps<{ entry: Entry }>();
 const file = (props.entry as { file: string }).file;
 const e = ext(file);
 const isImage = /\.(svg|png|jpe?g|gif|webp)$/i.test(file);
-const isText = ['.css', '.json', '.txt', '.js', '.html'].includes(e);
+const isText = ['.css', '.json', '.txt', '.js', '.html', '.yaml', '.yml'].includes(e);
 const host = ref<HTMLElement | null>(null);
 let ed: ReturnType<typeof codeEditor> | null = null;
 let unsub: (() => void) | null = null;

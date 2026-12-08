@@ -1,3 +1,7 @@
+---
+width: wide
+---
+
 # Betrieb
 
 Das Lagebild zeigt, wie es dem Shop gerade geht. Die Zahlen sind Beispiele.

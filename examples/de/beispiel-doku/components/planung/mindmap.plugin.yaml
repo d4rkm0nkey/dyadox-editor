@@ -1,3 +1,4 @@
+origin: mindmap@2/de
 name: mindmap
 title: Mindmap
 icon: mindmap
@@ -31,13 +32,13 @@ arrows:
 template: |
   Kundenportal [mitte]
   Kundenportal -- Bestellungen [ast]
-  Kundenportal -- Rücksendung [ast]
+  Kundenportal -- Retouren [ast]
   Kundenportal -- Konto [ast]
   Bestellungen -- Status verfolgen
   Bestellungen -- Rechnung laden
-  Rücksendung -- Label drucken
-  Rücksendung -- Foto hochladen
-  Rücksendung -- Abholung? [offen]
+  Retouren -- Label drucken
+  Retouren -- Foto hochladen
+  Retouren -- Abholung? [offen]
   Konto -- Adressen
   Konto -- Newsletter
 

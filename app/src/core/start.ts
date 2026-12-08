@@ -7,6 +7,7 @@
 // For its own files (images, views) it therefore has a folder of its own, README/, which like
 // components/ does not appear in the tree.
 import { companionDir, stem } from './paths';
+import { PROJECT_CONFIG_FILE } from './i18n/docLang';
 
 /** File of the home page, relative to the space. */
 export const START_FILE = 'README.md';
@@ -34,5 +35,5 @@ export function pageTitle(file: string): string {
   return isStart(file) ? START_TITLE : stem(file);
 }
 
-/** Entries in the root folder that the tree does not show. */
-export const HIDDEN_ROOT: ReadonlySet<string> = new Set(['components', 'theme.css', START_FILE, START_DIR]);
+/** Entries in the root folder that the tree does not show. The project settings (dyadox.yaml) are edited in the settings dialog. */
+export const HIDDEN_ROOT: ReadonlySet<string> = new Set(['components', 'theme.css', PROJECT_CONFIG_FILE, START_FILE, START_DIR]);

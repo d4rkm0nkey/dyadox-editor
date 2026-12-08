@@ -1,3 +1,4 @@
+origin: impact-map@4/de
 name: impact-map
 title: Impact Map
 icon: impact-map
@@ -37,16 +38,16 @@ arrows:
   "-->": { label: Annahme, dashed: true }
 
 template: |
-  Warenkorbabbrüche -15 % [ziel]
-  Warenkorbabbrüche -15 % -> Kundin [akteur]
-  Warenkorbabbrüche -15 % -> Service-Team [akteur]
-  Kundin -> kennt Versandkosten früh [wirkung]
-  Kundin -> bezahlt ohne Umwege [wirkung]
-  Service-Team -> beantwortet Fragen sofort [wirkung]
-  kennt Versandkosten früh -> Versandrechner am Artikel [lieferung]
-  kennt Versandkosten früh --> Hinweis auf Gratisversand [lieferung]
-  bezahlt ohne Umwege -> Express-Checkout [lieferung]
-  beantwortet Fragen sofort -> Chat im Warenkorb [lieferung]
+  Retourenquote -20 % [ziel]
+  Retourenquote -20 % -> Kundin [akteur]
+  Retourenquote -20 % -> Service-Team [akteur]
+  Kundin -> wählt die richtige Größe [wirkung]
+  Kundin -> meldet Mängel vor dem Rückversand [wirkung]
+  Service-Team -> klärt Fälle ohne Rücksendung [wirkung]
+  wählt die richtige Größe -> Größenberater [lieferung]
+  wählt die richtige Größe --> mehr Produktfotos [lieferung]
+  meldet Mängel vor dem Rückversand -> Foto-Upload im Retourenportal [lieferung]
+  klärt Fälle ohne Rücksendung -> Teilerstattung per Klick [lieferung]
 
 syntax:
   - code: "Ziel [ziel] -> Akteur [akteur]"

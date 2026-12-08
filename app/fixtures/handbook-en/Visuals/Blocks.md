@@ -35,6 +35,57 @@ Every element in `<columns>` is a column. `widths` sets the widths. On narrow sc
 
 Columns may also contain diagrams, and diagrams may sit in cards. Everything can be nested.
 
+### Text next to a diagram
+
+For plain text in a column there is `<column>`. Everything inside it is one column, including several paragraphs, headings, lists and diagrams. Without `<column>`, every paragraph would be a column of its own.
+
+<columns widths="2fr 3fr" align="center">
+<column>
+
+**How a return works**
+
+The customer registers the return in the portal. The warehouse checks the goods, then the customer gets the money back.
+
+- Checked within two days
+- Refunded on the same day
+
+</column>
+<column>
+
+<flow direction="tb">
+  Registered -> Received
+  Received -> Checked
+  Checked -> Refunded
+</flow>
+
+</column>
+</columns>
+
+```html
+<columns widths="2fr 3fr" align="center">
+<column>
+
+**How a return works**
+
+The customer registers the return in the portal. …
+
+</column>
+<column>
+
+<flow direction="tb">
+  Registered -> Received
+  Received -> Checked
+  Checked -> Refunded
+</flow>
+
+</column>
+</columns>
+```
+
+Leave a blank line around the content of a `<column>`. Then GitLab and GitHub also show the text as Markdown, with the columns stacked. `align` aligns columns of different height: `top` (default), `center` or `bottom`. Once there is a `<column>`, Dyadox does not show text outside of it.
+
+There is deliberately nothing beyond columns side by side. To arrange tiles freely, use a board, and for everything else there is [custom HTML](Custom-HTML.md).
+
 ## Board
 
 On a board, tiles are positioned freely. Every element needs an `id`. The positions are not in the text but in `layout.json` in the page's folder. This keeps the text short.

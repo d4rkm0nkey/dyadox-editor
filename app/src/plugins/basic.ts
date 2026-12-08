@@ -4,6 +4,7 @@
 import { registerPlugin } from '../core/registry';
 import { t, translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
+import { canonicalKeyword, spellKeyword } from '../core/i18n/keywords';
 import { findElements, attr } from '../core/scan';
 
 
@@ -20,13 +21,22 @@ registerPlugin({
   get useWhen() { return t('graph.columnsUseWhen'); },
   syntax: [
     { code: '<columns>\n  <card>…</card>\n  <card>…</card>\n</columns>', get text() { return t('graph.columnsSyntaxEach'); } },
+    { code: '<columns>\n<column>\n\nText …\n\n</column>\n<column>\n\n<flow>…</flow>\n\n</column>\n</columns>', get text() { return t('graph.columnsSyntaxColumn'); } },
     { code: 'widths="2fr 1fr"', get text() { return t('graph.columnsWidths'); } },
+    { get code() { return `align="${spellKeyword('columnsAlign', 'center', docLang())}"`; }, get text() { return t('graph.columnsAlignHelp'); } },
   ],
   editor: 'properties',
   htmlContent: true,
   attributes: {
     widths: { get label() { return t('graph.columnsWidths'); }, type: 'text', get help() { return t('graph.columnsWidthsHelp'); } },
     gap: { get label() { return t('graph.columnsGap'); }, type: 'enum', values: ['s', 'm', 'l'], default: 'l' },
+    align: {
+      get label() { return t('graph.columnsAlign'); },
+      type: 'enum',
+      get values() { return COLUMN_ALIGNS.map((a) => spellKeyword('columnsAlign', a, docLang())); },
+      get default() { return spellKeyword('columnsAlign', 'top', docLang()); },
+      get help() { return t('graph.columnsAlignHelp'); },
+    },
   },
   // example in the document language of the open page
   get template() { return translate(docLang(), 'graph.columnsTemplate'); },
@@ -34,6 +44,8 @@ registerPlugin({
 :host { display: block; }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, ${COLUMN_MIN}px), 1fr)); align-items: start; }
 .cols > * { min-width: 0; margin-top: 0; margin-bottom: 0; }
+.col > :first-child { margin-top: 0; }
+.col > :last-child { margin-bottom: 0; }
 @media (max-width: 700px) { .cols { grid-template-columns: 1fr !important; } }
 `,
   render(ctx) {
@@ -41,10 +53,32 @@ registerPlugin({
     box.className = 'cols';
     box.style.gap = `var(--doc-space-${ctx.attrs.gap ?? 'l'})`;
     if (ctx.attrs.widths) box.style.gridTemplateColumns = ctx.attrs.widths;
+    const align = canonicalKeyword('columnsAlign', ctx.attrs.align ?? '');
+    if (align) box.style.alignItems = ALIGN_CSS[align];
     ctx.root.replaceChildren(box);
-    ctx.renderFragment(box, ctx.raw, 0);
+    const cols = columnParts(ctx.raw);
+    if (!cols.length) {
+      ctx.renderFragment(box, ctx.raw, 0);
+      return;
+    }
+    // <column> holds Markdown of its own: everything inside is one column, text outside is ignored
+    for (const c of cols) {
+      const d = document.createElement('div');
+      d.className = 'col';
+      box.appendChild(d);
+      ctx.renderFragment(d, ctx.raw.slice(c.start, c.end), c.start);
+    }
   },
 });
+
+const COLUMN_ALIGNS = ['top', 'center', 'bottom'] as const;
+const ALIGN_CSS: Record<string, string> = { top: 'start', center: 'center', bottom: 'end' };
+
+/** Content ranges of the <column> elements in the content of <columns>; empty if it has none. */
+export function columnParts(raw: string): { start: number; end: number }[] {
+  return findElements(raw, (n) => n.toLowerCase() === 'column')
+    .map((el) => ({ start: el.innerStart, end: el.selfClosing ? el.innerStart : el.innerEnd }));
+}
 
 // ---------------------------------------------------------------------------------------------
 // Board: freely positioned elements. Every top-level element is a board element.

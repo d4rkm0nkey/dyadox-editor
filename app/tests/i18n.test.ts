@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { catalogs } from '../src/core/i18n/catalog';
 import { t, setLocale, translate, pseudo } from '../src/core/i18n/index';
-import { detectLang, resolveDocLang, parseProjectConfig, cleanLang } from '../src/core/i18n/docLang';
+import { detectLang, resolveDocLang, parseProjectConfig, withProjectLang, cleanLang } from '../src/core/i18n/docLang';
 import { canonicalKeyword, spellKeyword, keywordLang } from '../src/core/i18n/keywords';
 
 // --- 1. catalogs ---------------------------------------------------------------------------------
@@ -55,6 +55,12 @@ assert.equal(resolveDocLang({ project: 'en', text: 'Das ist ein Text, der auf De
 assert.equal(resolveDocLang({}), 'en');
 assert.deepEqual(parseProjectConfig('# settings\nlang: "de"\ntheme: x\n'), { lang: 'de' });
 assert.equal(cleanLang('nonsense!'), null);
+// writing `lang` keeps comments and unknown keys
+assert.equal(withProjectLang('# settings\nlang: "de" # all pages\ntheme: x\n', 'en'), '# settings\nlang: en # all pages\ntheme: x\n');
+assert.equal(withProjectLang('theme: x', 'de'), 'theme: x\nlang: de\n');
+assert.equal(withProjectLang('', 'de'), 'lang: de\n');
+assert.equal(withProjectLang('# settings\nlang: de\ntheme: x\n', null), '# settings\ntheme: x\n');
+assert.equal(withProjectLang('language: x\n', 'de'), 'language: x\nlang: de\n');
 
 // keywords
 assert.equal(canonicalKeyword('storyStatus', 'Fertig'), 'done'); // i18n-ok

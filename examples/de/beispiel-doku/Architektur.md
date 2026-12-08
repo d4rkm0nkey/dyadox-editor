@@ -1,3 +1,7 @@
+---
+width: wide
+---
+
 # Architektur
 
 Der Lumora-Shop besteht aus einem Web-Shop, einem Bestellservice und einem Lager-System. Bezahlung und Versand übernehmen externe Partner.

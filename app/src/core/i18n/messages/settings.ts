@@ -72,6 +72,15 @@ export const en = {
   tipsEnabledHint: 'After the third click on a button, its shortcut is shown once.',
   hintsEnabledLabel: 'Shortcut bar in keyboard mode',
   hintsEnabledHint: 'The line at the bottom after Tab or an F key.',
+
+  // --- settings of the documentation (dyadox.yaml in the docs folder), not from the registry ---
+  sectionProject: 'This documentation',
+  projectNote: 'Applies to everyone who works on these docs. Saved in dyadox.yaml in the docs folder.',
+  projectLangLabel: 'Language of the docs',
+  projectLangHint: 'For spell check, hyphenation, number and date formats. A page can set its own with lang: in its header.',
+  projectLangOptAuto: 'Detect from the text',
+  projectLangOptEn: 'English',
+  projectLangOptDe: 'Deutsch',
 } satisfies Messages;
 
 export const de: Translation<typeof en> = {
@@ -143,4 +152,12 @@ export const de: Translation<typeof en> = {
   tipsEnabledHint: 'Nach dem dritten Klick auf einen Knopf wird sein Kürzel einmal gezeigt.',
   hintsEnabledLabel: 'Kürzelleiste im Tastaturmodus',
   hintsEnabledHint: 'Die Zeile am unteren Rand nach Tab oder einer F-Taste.',
+
+  sectionProject: 'Diese Doku',
+  projectNote: 'Gilt für alle, die an dieser Doku arbeiten. Gespeichert in dyadox.yaml im Doku-Ordner.',
+  projectLangLabel: 'Sprache der Doku',
+  projectLangHint: 'Für Rechtschreibprüfung, Silbentrennung, Zahlen- und Datumsformate. Eine Seite kann mit lang: im Seitenkopf eine eigene setzen.',
+  projectLangOptAuto: 'Aus dem Text erkennen',
+  projectLangOptEn: 'English',
+  projectLangOptDe: 'Deutsch',
 };

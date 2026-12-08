@@ -182,12 +182,14 @@ Attribute: `src`, `lines`, `title`
 
 ### columns – Spalten
 
-Inhalte nebeneinander; jedes Element ist eine Spalte. Mehrere Karten, Kennzahlen oder Diagramme nebeneinander stellen.
+Inhalte nebeneinander; Karten, Diagramme oder Text in Spalten. Mehrere Karten, Kennzahlen oder Diagramme nebeneinander stellen, oder Text neben ein Diagramm.
 
-Attribute: `widths`, `gap` (s | m | l)
+Attribute: `widths`, `gap` (s | m | l), `align` (oben | mittig | unten)
 
 - `<columns> ⏎ <card>…</card> ⏎ <card>…</card> ⏎ </columns>` jedes Element ist eine Spalte
+- `<columns> ⏎ <column> ⏎ Text … ⏎ </column> ⏎ <column> ⏎ <flow>…</flow> ⏎ </column> ⏎ </columns>` column enthält Markdown: Text, Listen und Diagramme in einer Spalte
 - `widths="2fr 1fr"` Spaltenbreiten
+- `align="mittig"` Spalten unterschiedlicher Höhe: oben, mittig oder unten
 
 ```html
 <columns>
@@ -327,31 +329,31 @@ Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (kl
 
 ### eventstorming – Eventstorming
 
-Ablauf einer Domäne aus Ereignissen, Befehlen, Aggregaten und Regeln. Wie läuft ein Geschäftsprozess fachlich ab und wer löst was aus?
+Ablauf einer Domäne aus Ereignissen, Befehlen, Aggregaten und Regeln. Wie läuft ein Geschäftsprozess fachlich ab und wer löst was aus? Um das Ergebnis eines Eventstorming-Workshops festzuhalten.
 
 Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
-- `Name [actor]` Akteur
-- `Name [command]` Command
-- `Name [event]` Domain Event
-- `Name [aggregate]` Aggregat
-- `Name [policy]` Policy
-- `Name [readmodel]` Read Model
-- `Name [system]` Externes System
+- `Name [akteur]` Akteur
+- `Name [befehl]` Command
+- `Name [ereignis]` Domain Event
+- `Name [aggregat]` Aggregat
+- `Name [regel]` Policy
+- `Name [lesemodell]` Read Model
+- `Name [extern]` Externes System
 - `Name [hotspot]` Hotspot
 - `A --> B` liest
 
 ```html
 <eventstorming>
-  Kundin [actor] -> Retoure anmelden [command]
-  Retoure anmelden -> Retoure [aggregate]
-  Retoure -> Retoure angemeldet [event]
-  Retoure angemeldet -> Bei Eingang prüfen [policy]
-  Bei Eingang prüfen -> Gutschrift buchen [command]
-  Gutschrift buchen -> Sage [system]
-  Sage -> Gutschrift gebucht [event]
-  Kundin --> Retourenstatus [readmodel]
-  Wer prüft Sonderfälle? [hotspot]
+  Leserin [akteur] -> Buch vormerken [command]
+  Buch vormerken -> Vormerkung [aggregat]
+  Vormerkung -> Buch vorgemerkt [event]
+  Buch vorgemerkt -> Bei Rückgabe benachrichtigen [policy]
+  Bei Rückgabe benachrichtigen -> Abholung ankündigen [command]
+  Abholung ankündigen -> Mailversand [extern]
+  Mailversand -> Leserin benachrichtigt [event]
+  Leserin --> Verfügbarkeit [readmodel]
+  Wie lange bleibt ein Buch liegen? [hotspot]
 </eventstorming>
 ```
 
@@ -391,16 +393,16 @@ Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (kl
 
 ```html
 <impact-map>
-  Warenkorbabbrüche -15 % [ziel]
-  Warenkorbabbrüche -15 % -> Kundin [akteur]
-  Warenkorbabbrüche -15 % -> Service-Team [akteur]
-  Kundin -> kennt Versandkosten früh [wirkung]
-  Kundin -> bezahlt ohne Umwege [wirkung]
-  Service-Team -> beantwortet Fragen sofort [wirkung]
-  kennt Versandkosten früh -> Versandrechner am Artikel [lieferung]
-  kennt Versandkosten früh --> Hinweis auf Gratisversand [lieferung]
-  bezahlt ohne Umwege -> Express-Checkout [lieferung]
-  beantwortet Fragen sofort -> Chat im Warenkorb [lieferung]
+  Retourenquote -20 % [ziel]
+  Retourenquote -20 % -> Kundin [akteur]
+  Retourenquote -20 % -> Service-Team [akteur]
+  Kundin -> wählt die richtige Größe [wirkung]
+  Kundin -> meldet Mängel vor dem Rückversand [wirkung]
+  Service-Team -> klärt Fälle ohne Rücksendung [wirkung]
+  wählt die richtige Größe -> Größenberater [lieferung]
+  wählt die richtige Größe --> mehr Produktfotos [lieferung]
+  meldet Mängel vor dem Rückversand -> Foto-Upload im Retourenportal [lieferung]
+  klärt Fälle ohne Rücksendung -> Teilerstattung per Klick [lieferung]
 </impact-map>
 ```
 
@@ -510,13 +512,13 @@ Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (kl
 <mindmap>
   Kundenportal [mitte]
   Kundenportal -- Bestellungen [ast]
-  Kundenportal -- Rücksendung [ast]
+  Kundenportal -- Retouren [ast]
   Kundenportal -- Konto [ast]
   Bestellungen -- Status verfolgen
   Bestellungen -- Rechnung laden
-  Rücksendung -- Label drucken
-  Rücksendung -- Foto hochladen
-  Rücksendung -- Abholung? [offen]
+  Retouren -- Label drucken
+  Retouren -- Foto hochladen
+  Retouren -- Abholung? [offen]
   Konto -- Adressen
   Konto -- Newsletter
 </mindmap>

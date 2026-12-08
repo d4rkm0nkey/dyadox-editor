@@ -131,7 +131,8 @@ const HTML_TAGS = new Set((
   'a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite code col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link main map mark menu meta meter nav noscript object ol optgroup option output p param picture pre progress q rp rt ruby s samp script search section select slot small source span strong style sub summary sup table tbody td template textarea tfoot th thead time title tr track u ul var video wbr center font big tt strike nobr marquee '
   + 'svg g path rect circle ellipse line polyline polygon text tspan textpath defs use symbol marker lineargradient radialgradient stop clippath mask pattern filter foreignobject image desc animate animatemotion animatetransform set fegaussianblur feoffset feblend fecolormatrix femerge femergenode feflood fecomposite '
   + 'math mi mn mo ms mrow msup msub mfrac msqrt '
-  + 'part'   // <part> in diagrams, part of the format
+  + 'part '   // <part> in diagrams, part of the format
+  + 'column'  // <column> in <columns>, part of the format
 ).split(/\s+/).filter(Boolean));
 
 const GLOBAL_ATTRS = new Set(['id', 'class', 'style', 'title', 'hidden', 'lang', 'dir', 'slot', 'tabindex', 'role']);

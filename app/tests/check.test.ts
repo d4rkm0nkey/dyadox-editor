@@ -65,6 +65,15 @@ const base = {
   assert.deepEqual(codes(r), []);
 }
 
+// <column> inside <columns> is part of the format; components inside it are still checked; align takes both spellings
+{
+  const cols = { ...base, 'components/columns.plugin.yaml': ex('layout/columns.plugin.yaml') };
+  const ok = doc({ ...cols, 'A.md': '<columns align="mittig">\n<column>\n\nText\n\n</column>\n<column>\n\n<flow>\n  A -> B\n</flow>\n\n</column>\n</columns>\n\n<columns align="bottom"></columns>\n' });
+  assert.deepEqual(codes(ok), []);
+  const bad = doc({ ...cols, 'A.md': '<columns align="links">\n<column>\n\n<flwo></flwo>\n\n</column>\n</columns>\n' });
+  assert.deepEqual(codes(bad), ['A.md:1 attribute-value', 'A.md:4 unknown-component']);
+}
+
 // Unknown component with a suggestion; examples in code stay untouched
 {
   const r = doc({ ...base, 'A.md': '# A\n\n<flwo>\n  A -> B\n</flwo>\n\n`<gibtsnicht>` und\n\n```html\n<auchnicht></auchnicht>\n```\n' });

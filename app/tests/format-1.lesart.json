@@ -99,6 +99,7 @@
       "name": "columns",
       "file": "components/layout/columns.plugin.yaml",
       "attributes": [
+        "align",
         "gap",
         "widths"
       ]

@@ -53,6 +53,12 @@ export const KEYWORDS = {
     mono: { de: ['einfarbig'] },
     sketch: { de: ['skizze'] },
   },
+  /** Vertical alignment of columns of different height, `<columns align="center">` */
+  columnsAlign: {
+    top: { de: ['oben'] },
+    center: { de: ['mittig', 'mitte'] },
+    bottom: { de: ['unten'] },
+  },
   /**
    * Customer journey: row names that color a row. A row matches if its name contains one of the forms
    * (`Pain points`, `Schmerzpunkte`).

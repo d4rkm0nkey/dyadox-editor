@@ -1,0 +1,29 @@
+# Columns: contents side by side, every element or <column> is a column. The behavior is built in;
+# texts, example and look can be changed here.
+extends: columns
+title:
+  en: Columns
+  de: Spalten
+icon: columns
+description:
+  en: Contents side by side; cards, diagrams or text in columns
+  de: Inhalte nebeneinander; Karten, Diagramme oder Text in Spalten
+useWhen:
+  en: Put several cards, KPIs or diagrams side by side, or text next to a diagram.
+  de: Mehrere Karten, Kennzahlen oder Diagramme nebeneinander stellen, oder Text neben ein Diagramm.
+
+# Appended after the built-in CSS. Classes: .cols (grid), .col (one <column>)
+css: |
+  /* e.g. .cols { align-items: stretch; } */
+
+template:
+  en: |
+    <columns>
+      <card title="Left">Content</card>
+      <card title="Right">Content</card>
+    </columns>
+  de: |
+    <columns>
+      <card title="Links">Inhalt</card>
+      <card title="Rechts">Inhalt</card>
+    </columns>
