@@ -58,6 +58,9 @@ assert.deepEqual(hunks.get('src/weg.cs'), [h(1, 3, 0, 0)]);
   put('docs/U.md', '# U\n\nAuch [B](../src/B.cs).\n');                                    // adjusted in the MR
   put('docs/R.md', '---\ncovers: src/neu/**\n---\n# R\n');
   put('docs/T.md', '# T\n\n<code-file src="../src/weg.cs"></code-file>\n');
+  put('src/M.cs', lines(10, 'M'));
+  put('src/N.cs', lines(10, 'N'));
+  put('docs/M.md', '# M\n\n<code-file src="../src/M.cs" lines="2-3"></code-file>\n\n[N](../src/N.cs#L2)\n');   // both files get moved
   put('docs/Z.md', '# Z\n\n<code-file src="../src/A.cs" lines="11-12"></code-file>\n');  // shifted, but already adjusted in the MR
   g('add', '-A');
   g('-c', 'user.email=t@x', '-c', 'user.name=t', 'commit', '-qm', 'base');
@@ -70,25 +73,32 @@ assert.deepEqual(hunks.get('src/weg.cs'), [h(1, 3, 0, 0)]);
   fs.rmSync(path.join(repo, 'src/weg.cs'));
   put('docs/U.md', '# U\n\nAuch [B](../src/B.cs), jetzt mit vier Zeilen.\n');
   put('docs/Z.md', '# Z\n\n<code-file src="../src/A.cs" lines="13-14"></code-file>\n');
+  // M.cs moved and one line on top, N.cs only moved
+  fs.mkdirSync(path.join(repo, 'src/lib'));
+  g('mv', 'src/M.cs', 'src/lib/M.cs');
+  g('mv', 'src/N.cs', 'src/lib/N.cs');
+  put('src/lib/M.cs', 'neu\n' + lines(10, 'M'));
 
   const root = path.join(repo, 'docs');
   const r = runDrift(root, { commit, base: 'main' });
   const got = r.issues.map((i) => `${i.file} ${i.code}`);
-  assert.deepEqual(got, ['P.md drift-lines-shifted', 'Q.md drift-file-changed', 'R.md drift-new-file', 'S.md drift-code-changed', 'T.md drift-deleted'], got.join('\n'));
-  assert.equal(r.issues[0].suggestion, 'lines="6-8"');
+  assert.deepEqual(got, ['M.md drift-moved', 'M.md drift-lines-shifted', 'M.md drift-moved', 'P.md drift-lines-shifted', 'Q.md drift-file-changed', 'R.md drift-new-file', 'S.md drift-code-changed', 'T.md drift-deleted'], got.join('\n'));
+  assert.deepEqual(r.issues.slice(0, 4).map((i) => i.suggestion), ['../src/lib/M.cs', 'lines="3-4"', '../src/lib/N.cs#L2', 'lines="6-8"']);
+  assert.match(r.issues[0].message, /src\/M\.cs wurde im MR nach src\/lib\/M\.cs umbenannt/);
   assert.equal(r.issues.find((i) => i.file === 'T.md')!.severity, 'error');
   assert.deepEqual([...new Set(r.adjusted.map((x) => x.page))], ['U.md']);
   assert.match(formatDrift(r), /Im MR mit angepasst: U\.md/);
   assert.match(formatDrift(r), /^ {5}3 {2}Fehler {3}src\/weg\.cs wurde im MR gelöscht/m);
   setLocale('en');
-  assert.match(formatDrift(r), /Adjusted in the MR as well: U\.md\n\nCheck 5 places \(compared with main\)\.\n$/);
+  assert.match(formatDrift(r), /Adjusted in the MR as well: U\.md\n\nCheck 8 places \(compared with main\)\.\n$/);
   setLocale('de');
 
   // --fix writes the new range and no longer reports it
   const f = runDrift(root, { commit, base: 'main', fix: true });
-  assert.deepEqual(f.fixed, ['P.md']);
+  assert.deepEqual(f.fixed, ['M.md', 'P.md']);
+  assert.equal(fs.readFileSync(path.join(root, 'M.md'), 'utf8'), '# M\n\n<code-file src="../src/lib/M.cs" lines="3-4"></code-file>\n\n[N](../src/lib/N.cs#L2)\n');
   assert.match(fs.readFileSync(path.join(root, 'P.md'), 'utf8'), /lines="6-8"/);
-  assert.ok(!f.issues.some((i) => i.code === 'drift-lines-shifted'));
+  assert.ok(!f.issues.some((i) => i.code === 'drift-lines-shifted' || i.code === 'drift-moved'));
   fs.rmSync(repo, { recursive: true, force: true });
 }
 

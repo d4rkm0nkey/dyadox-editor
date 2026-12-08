@@ -380,6 +380,7 @@ This folder is Dyadox documentation: Markdown with embedded diagrams that follow
   // drift.ts
   driftNeedsGit: 'dyadox drift needs a Git repo.',
   driftDeleted: '{file} was deleted or renamed in the MR, {page} still refers to it',
+  driftMoved: '{file} was renamed or moved to {now} in the MR',
   driftLinesShifted: 'Lines {lines} in {file} have shifted, the same code is now at {now}',
   driftCodeChanged: 'The embedded code ({file}, lines {lines}) changed in the MR, the page did not. Check the text next to it',
   driftIsNew: 'is new',
@@ -392,7 +393,7 @@ This folder is Dyadox documentation: Markdown with embedded diagrams that follow
   driftFile: '{file} {what} and {why}, {todo}',
   driftLabelError: 'Error',
   driftLabelCheck: 'check',
-  driftFixed: 'Line ranges corrected in: {pages}',
+  driftFixed: 'References corrected in: {pages}',
   driftAdjusted: 'Adjusted in the MR as well: {pages}',
   driftSummary: { one: 'Check 1 place (compared with {base}).', other: 'Check {n} places (compared with {base}).' },
   driftAllGood: 'All good: no page refers to code that changed since {base} without being adjusted.',
@@ -889,6 +890,7 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
   // drift.ts
   driftNeedsGit: 'dyadox drift braucht ein Git-Repo.',
   driftDeleted: '{file} wurde im MR gelöscht oder umbenannt, {page} verweist noch darauf',
+  driftMoved: '{file} wurde im MR nach {now} umbenannt oder verschoben',
   driftLinesShifted: 'Zeilen {lines} in {file} sind verrutscht, derselbe Code steht jetzt in {now}',
   driftCodeChanged: 'Der eingebundene Code ({file}, Zeilen {lines}) hat sich im MR geändert, die Seite nicht. Text daneben prüfen',
   driftIsNew: 'ist neu',
@@ -901,7 +903,7 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
   driftFile: '{file} {what} und {why}, {todo}',
   driftLabelError: 'Fehler',
   driftLabelCheck: 'prüfen',
-  driftFixed: 'Zeilenbereiche korrigiert in: {pages}',
+  driftFixed: 'Verweise korrigiert in: {pages}',
   driftAdjusted: 'Im MR mit angepasst: {pages}',
   driftSummary: '{n} Stelle(n) prüfen (Vergleich mit {base}).',
   driftAllGood: 'Alles passt: keine Seite verweist auf Code, der sich seit {base} geändert hat, ohne angepasst zu sein.',

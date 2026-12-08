@@ -175,7 +175,7 @@ Gleicher Name heißt gleiches Element. Soll derselbe Name mehrmals als eigenes E
 <code-file src="../src/Retoure/Gutschrift.cs" lines="40-72" title="Gutschrift"></code-file>
 ```
 
-`src` ist relativ zur Seite und darf aus dem Doku-Ordner hinaus bis zum Git-Root zeigen. `lines` ist optional (`40-72`, `40-`, `40`). Fehlt die Datei oder der Bereich, ist das ein kaputter Verweis.
+`src` ist relativ zur Seite und darf aus dem Doku-Ordner hinaus bis zum Git-Root zeigen. `lines` ist optional (`40-72`, `40-`, `40`). Fehlt die Datei oder der Bereich, ist das ein kaputter Verweis. Wird die Datei im MR umbenannt oder verschoben, meldet `dyadox drift` den neuen Pfad und `dyadox drift --fix` trägt ihn ein, ebenso bei Markdown-Links auf Code.
 
 ## Darstellungen (.viz)
 
