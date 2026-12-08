@@ -6,13 +6,14 @@ import { readFrontmatter, asList, asText, isPageValue } from './frontmatter';
 import { statusBadge, isClosedStatus } from './status';
 import { resolveLink, relativeFrom, encodeLinkPath } from './paths';
 import { leadingNumber } from './templates';
+import { pageTitle } from './printDoc';
 import type { Backlink } from './backlinkIndex';
 import { t, type MessageKey } from './i18n';
 import { formatDate } from './i18n/docLang';
 import { canonicalKeyword } from './i18n/keywords';
 
 /** Keys that do not appear in the bar */
-export const HIDDEN_PROPERTY_KEYS = new Set(['format', 'order', 'template', 'properties', 'width']);
+export const HIDDEN_PROPERTY_KEYS = new Set(['format', 'order', 'template', 'properties', 'width', 'title']);
 
 export type PageWidth = 'readable' | 'wide' | 'full';
 
@@ -50,6 +51,18 @@ export function pageLabel(path: string, title: string | undefined): string {
   const text = title ?? path.slice(path.lastIndexOf('/') + 1).replace(/\.md$/i, '');
   const n = leadingNumber(path);
   return n !== null && !new RegExp(`^0*${n}[.:]\\s`).test(text) ? `${n}. ${text}` : text;
+}
+
+/**
+ * Name of a page in tree, breadcrumbs and quick open: its title. A decision (number at the start of the
+ * file name and a status) shows as "2 · Title" and brings its status along for the dot.
+ */
+export function pageName(path: string, text: string): { label: string; status?: string } {
+  const title = pageTitle(path, text);
+  const n = leadingNumber(path);
+  const status = asText(readFrontmatter(text).data.status);
+  if (n === null || !status) return { label: title };
+  return { label: `${n} · ${title.replace(new RegExp(`^0*${n}(?:[.:]\\s*|[-_\\s]+)`), '')}`, status };
 }
 
 export interface PropertyItem { key: string; label: string; html: string }

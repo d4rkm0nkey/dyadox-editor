@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from './Icon.vue';
+import StatusDot from './StatusDot.vue';
 // One input field for everything (as in VS Code):
 //   text  → open pages and views, below them hits in the text (full-text search, core/search.ts)
 //   >     → commands
@@ -9,7 +10,7 @@ import { ui, allCommands, hasHandler, canRun, runCommand, bindingsOf, pushModal,
 import { SCOPE_NAMES } from '../core/commandDefs';
 import { fuzzyScore } from '../core/keys';
 import { state, getCached } from '../core/store';
-import { nav, openFile, popTo } from './nav';
+import { nav, openFile, popTo, pageNameOf } from './nav';
 import { ext, stem } from '../core/paths';
 import { liveIndex } from '../core/liveSearch';
 import { parseQuery, inSubtree, type Hit } from '../core/search';
@@ -25,6 +26,9 @@ interface Item {
   section?: string;
   /** Excerpt with marked matches (as parts: [text, marked?]) */
   excerpt?: [string, boolean][];
+  /** Status of a decision (dot) and file of a page (second line) */
+  status?: string;
+  file?: string;
 }
 
 const p = ui.palette!;
@@ -72,12 +76,13 @@ function fileItems(): Item[] {
     const rec = recentFiles().filter((f) => files.includes(f));
     sorted = [...rec, ...files.filter((f) => !rec.includes(f)).sort((a, b) => order(a) - order(b) || compareText(a, b))];
   } else {
-    sorted = nameQuery.value ? rankBy(nameQuery.value, files, (f) => `${stem(f)} ${f}`, (f) => (2 - order(f)) * 3) : files.sort((a, b) => order(a) - order(b) || compareText(a, b));
+    sorted = nameQuery.value ? rankBy(nameQuery.value, files, (f) => `${ext(f) === '.md' ? pageNameOf(f).label : ''} ${stem(f)} ${f}`, (f) => (2 - order(f)) * 3) : files.sort((a, b) => order(a) - order(b) || compareText(a, b));
   }
   // With search text: a few title hits on top, below them the hits in the text
   return sorted.slice(0, q.value ? 6 : 60).map((f) => {
     const dir = f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '';
-    return { key: f, label: ext(f) === '.md' ? stem(f) : f.split('/').pop()!, detail: dir, icon: ICON[ext(f)] ?? 'paperclip', opens: true, run: () => openFile(f), section: q.value ? t('ui.paletteSectionTitle') : undefined };
+    const page = ext(f) === '.md' ? pageNameOf(f) : null;
+    return { key: f, label: page?.label ?? f.split('/').pop()!, status: page?.status, file: page ? f : undefined, detail: page ? undefined : dir, icon: ICON[ext(f)] ?? 'paperclip', opens: true, run: () => openFile(f), section: q.value ? t('ui.paletteSectionTitle') : undefined };
   });
 }
 
@@ -105,7 +110,7 @@ function textItems(): Item[] {
     const dir = h.path.includes('/') ? h.path.slice(0, h.path.lastIndexOf('/')) : '';
     return {
       key: `t:${h.path}:${h.match?.line ?? h.line}:${h.element?.name ?? ''}`,
-      label: h.title,
+      label: ext(h.path) === '.md' ? pageNameOf(h.path).label : h.title,
       detail: [where, dir && !where ? dir : ''].filter(Boolean).join(' · ') || (h.block ? t('ui.paletteDiagram') : ''),
       icon: h.block || ext(h.path) === '.viz' ? 'chart' : 'file-text',
       opens: true,
@@ -227,11 +232,13 @@ onMounted(() => { input.value?.focus(); });
             @mousemove="active = i" @click="choose(it)">
             <div class="row">
               <span v-if="it.icon" class="ic"><Icon :name="it.icon" /></span>
+              <StatusDot v-if="it.status" :status="it.status" />
               <span class="lbl">{{ it.label }}</span>
               <span v-if="it.detail" class="det">{{ it.detail }}</span>
               <span class="sp" />
               <Kbd v-if="it.binding" :binding="it.binding" />
             </div>
+            <div v-if="it.file" class="ex">{{ it.file }}</div>
             <div v-if="it.excerpt" class="ex"><template v-for="(pt, k) in it.excerpt" :key="k"><mark v-if="pt[1]">{{ pt[0] }}</mark><template v-else>{{ pt[0] }}</template></template></div>
           </li>
         </template>

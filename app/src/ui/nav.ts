@@ -1,10 +1,12 @@
 // Editor stack: page → diagram → plugin → part … (breadcrumb navigation)
 import { reactive } from 'vue';
-import { trackRange, untrackRange, getText, getCached, hasFile, type RangeRef } from '../core/store';
+import { state, trackRange, untrackRange, getText, getCached, hasFile, type RangeRef } from '../core/store';
 import { readElement, readOpenTag, segment } from '../core/scan';
 import { pluginFor, isPluginTag } from '../core/registry';
 import { ext, stem } from '../core/paths';
-import { pageTitle } from '../core/start';
+import { isStart, START_TITLE } from '../core/start';
+import { pageName } from '../core/properties';
+import { isTemplateFile } from '../core/templates';
 import { noteRecentFile } from '../core/commands';
 
 export type Entry =
@@ -106,7 +108,7 @@ export function entryFile(e: Entry): string {
 
 export function entryLabel(e: Entry): string {
   switch (e.kind) {
-    case 'page': return pageTitle(e.file);
+    case 'page': return pageNameOf(e.file).label;
     case 'viz': return `${stem(e.file)}.viz`;
     case 'file': return e.file.split('/').pop()!;
     case 'plugin': {
@@ -117,6 +119,20 @@ export function entryLabel(e: Entry): string {
     }
     case 'fragment': return e.label;
   }
+}
+
+const names = new Map<string, { text: string; name: ReturnType<typeof pageName> }>();
+
+/** Name of a page for tree, breadcrumbs and quick open (core/properties.ts), computed once per text.
+ *  The home page is "Start", templates keep their file name (their title is a placeholder).
+ *  Reactive via state.version. */
+export function pageNameOf(file: string): ReturnType<typeof pageName> {
+  void state.version;
+  const text = getCached(file);
+  if (isStart(file) || text === undefined || isTemplateFile(file)) return { label: isStart(file) ? START_TITLE : stem(file) };
+  let c = names.get(file);
+  if (c?.text !== text) names.set(file, c = { text, name: pageName(file, text) });
+  return c.name;
 }
 
 /** The page (bottom entry) everything belongs to. */

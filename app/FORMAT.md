@@ -52,6 +52,7 @@ Eine Seite ist CommonMark mit Tabellen und HTML. Ein Absatz steht in einer Zeile
 | Schlüssel | Bedeutung |
 |---|---|
 | `format` | Formatversion, siehe oben |
+| `title` | Titel der Seite in Baum, Brotkrumen, Suche und Navigation, wenn er von der Überschrift abweichen soll. Ohne `title` gilt die Überschrift `#` am Anfang der Seite, ohne beide der Dateiname. |
 | `lang` | Sprache der Seite, z. B. `de` oder `en`, wenn sie von der Doku abweicht, siehe [Sprache](#sprache-und-schlüsselwörter) |
 | `order` | Reihenfolge der Unterseiten |
 | `covers` | Code, den die Seite beschreibt: ein Muster oder eine Liste, relativ zum Git-Root, z. B. `src/Retoure/**`. Gilt für `dyadox drift`. |

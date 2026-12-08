@@ -3,7 +3,7 @@ import { isTrusted } from '../core/trust';
 import { setTrusted } from '../core/trustPrefs';
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, getCached, subscribe, flushAll, brokenLinks, undo, redo, createFile } from '../core/store';
-import { nav, top, openFile, hashOf, pushViz, pushPlugin, popTo, pop, entryLabel, entryFile, validateStack } from './nav';
+import { nav, top, openFile, hashOf, pushViz, pushPlugin, popTo, pop, entryLabel, entryFile, validateStack, pageNameOf } from './nav';
 import { useCommands, runCommand, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, bindingsOf, shortcut } from '../core/commands';
 import { setRevealKey } from './treeContext';
 import JumpOverlay from './JumpOverlay.vue';
@@ -14,6 +14,7 @@ import CmdButton from './CmdButton.vue';
 import { askPrint } from './print';
 import Kbd from './Kbd.vue';
 import Icon from './Icon.vue';
+import StatusDot from './StatusDot.vue';
 import CommandPalette from './CommandPalette.vue';
 import ShortcutsOverlay from './ShortcutsOverlay.vue';
 import SettingsDialog from './SettingsDialog.vue';
@@ -305,7 +306,7 @@ const trail = computed<Ancestor[]>(() => {
   for (let d = dirname(b.file); d; d = dirname(d)) {
     const page = d + '.md';
     out.unshift(hasFile(page)
-      ? { label: basename(d), file: page, title: page === parent ? tip('nav.parent', t('ui.crumbParent')) : t('ui.crumbOpenPage') }
+      ? { label: pageNameOf(page).label, file: page, title: page === parent ? tip('nav.parent', t('ui.crumbParent')) : t('ui.crumbOpenPage') }
       : { label: basename(d), folder: d + '/', title: t('ui.crumbShowFolder') });
   }
   if (hasFile(START_FILE)) out.unshift({ label: START_TITLE, file: START_FILE, title: tip('app.home', t('ui.crumbHome')) });
@@ -380,7 +381,8 @@ onBeforeUnmount(() => {
           <template v-for="(e, i) in nav.stack" :key="e.id">
             <span v-if="i > 0" class="sep">/</span>
             <button class="crumb" :class="{ cur: i === nav.stack.length - 1 }" :tabindex="i === nav.stack.length - 1 ? 0 : -1"
-              :title="crumbTitle(i)" :aria-current="i === nav.stack.length - 1 ? 'location' : undefined" @click="goCrumb(i)">{{ entryLabel(e) }}</button>
+              :title="crumbTitle(i) ?? (e.kind === 'page' ? e.file : undefined)" :aria-current="i === nav.stack.length - 1 ? 'location' : undefined" @click="goCrumb(i)"><StatusDot
+                v-if="e.kind === 'page' && pageNameOf(e.file).status" :status="pageNameOf(e.file).status!" /> {{ entryLabel(e) }}</button>
           </template>
         </div>
         <span class="spacer" />

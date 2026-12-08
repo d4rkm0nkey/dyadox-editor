@@ -105,6 +105,7 @@ At the top of every page with front matter there is a slim bar: the status as a 
 
 - Decision 4 has `supersedes: [0002-kafka-for-all-events.md]` in its front matter. The bar shows “Supersedes: 2. Kafka for all events”.
 - Decision 2 shows “Superseded by: 4. Pulsar instead of Kafka”. That is not in its file; Dyadox finds it through the backlink.
+- In the tree, the breadcrumbs and the search, a page with a number in its file name and a status shows as “2 · Kafka for all events”, with a dot in the look of its status.
 - A click on the badge opens a menu to change the status. A click next to it shows the front matter as text.
 
 **Statuses** are free words. These have a built-in look:

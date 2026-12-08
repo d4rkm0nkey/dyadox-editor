@@ -10,7 +10,7 @@ import { linksIn, relinkText, mover, checkLinks } from '../src/core/linkCheck';
 import { parseTemplate, instantiate, nextNumber, leadingNumber, fillPlaceholders, leftoverPlaceholders, readTemplates } from '../src/core/templates';
 import { statusLook, isClosedStatus, supersededWord, statusClass, statusChoices, canonicalStatus } from '../src/core/status';
 import { buildPageList, pageListHtml, bodyFallback, fromDirs, parseWhere } from '../src/plugins/pageList/model';
-import { propertiesHtml, pageLabel, backlinksMarkdown, keyLabel, pageWidth } from '../src/core/properties';
+import { propertiesHtml, pageLabel, pageName, backlinksMarkdown, keyLabel, pageWidth } from '../src/core/properties';
 import { initDocs } from '../server/init';
 import { buildBacklinks, supersededBy, countPages } from '../src/core/backlinkIndex';
 import { runCheck } from '../server/check';
@@ -281,6 +281,11 @@ const list = (attrs: Record<string, string>, file = 'Architektur/Entscheidungen.
   assert.equal(propertiesHtml('x.md', '---\norder: [a]\n---\n', { titleOf }), '', 'only internal keys: no bar');
   assert.equal(pageLabel('E/0007-x.md', 'Pulsar'), '7. Pulsar');
   assert.equal(pageLabel('E/0007-x.md', '7. Pulsar'), '7. Pulsar');
+  // Tree, breadcrumbs, quick open: a decision as "2 · Title" with its status, other pages by their title
+  assert.deepEqual(pageName('E/0002-kafka.md', '---\nstatus: abgelöst\n---\n# 2. Kafka für alle\n'), { label: '2 · Kafka für alle', status: 'abgelöst' });
+  assert.deepEqual(pageName('E/0002-kafka.md', '---\nstatus: offen\n---\nText\n'), { label: '2 · kafka', status: 'offen' });
+  assert.deepEqual(pageName('E/0002-kafka.md', '# 2. Kafka\n'), { label: '2. Kafka' }, 'without a status no decision');
+  assert.deepEqual(pageName('Warum-Dyadox.md', '# Warum Dyadox\n'), { label: 'Warum Dyadox' });
   const back = backlinksMarkdown('Architektur/Entscheidungen/0004-pulsar.md', index.get('Architektur/Entscheidungen/0004-pulsar.md')!);
   assert.ok(back.includes('<summary>Verlinkt von (1)</summary>') && back.includes('- [Betrieb](../../Betrieb.md) – Messaging'), back);
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { TreeNode } from '../core/tree';
-import { nav, openFile } from './nav';
+import { nav, openFile, pageNameOf } from './nav';
 import { createFile, hasFile } from '../core/store';
 import { isAttachment } from '../core/media';
 import { stem } from '../core/paths';
@@ -10,6 +10,7 @@ import { askPrint, targetOf } from './print';
 import { TREE_KEY, type RowApi } from './treeContext';
 import { shortcut } from '../core/commands';
 import Icon from './Icon.vue';
+import StatusDot from './StatusDot.vue';
 import { usagesOf } from '../core/usageIndex';
 import { specFileName, COMPONENTS_DIR } from '../core/typePaths';
 import { state } from '../core/store';
@@ -66,6 +67,8 @@ const open = computed(() => props.expanded.has(props.node.key));
 const hasChildren = computed(() => props.node.children.length > 0);
 const selected = computed(() => !!props.node.file && props.node.file === props.current);
 const unreferenced = computed(() => isUnused(props.node));
+/** Pages show their title, the file name is in the tooltip; sorting and renaming stay with the file name */
+const page = computed(() => props.node.kind === 'page' && props.node.file && !props.node.special ? pageNameOf(props.node.file) : null);
 const menu = ref(false);
 const menuEl = ref<HTMLElement | null>(null);
 const rowEl = ref<HTMLElement | null>(null);
@@ -211,7 +214,8 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
     >
       <span class="chev" :class="{ open, hidden: !hasChildren }" @click.stop="toggle"><Icon name="chevron-right" :size="13" /></span>
       <span class="ic"><Icon :name="icon" /></span>
-      <span class="name" :title="unreferenced && node.kind === 'file' ? t('ui.treeAttachmentUnused') : undefined">{{ node.name }}</span>
+      <StatusDot v-if="page?.status" :status="page.status" />
+      <span class="name" :title="page ? node.file!.split('/').pop() : unreferenced && node.kind === 'file' ? t('ui.treeAttachmentUnused') : undefined">{{ page?.label ?? node.name }}</span>
       <span v-if="unreferenced && node.kind === 'viz'" class="tag" :title="t('ui.treeVizUnusedTitle')">{{ t('ui.treeVizUnused') }}</span>
       <span v-if="node.warn" class="warn" :title="node.warn"><Icon name="warn" :size="14" /></span>
       <button v-if="catalogLabel" class="tag upd" tabindex="-1" :title="t('ui.treeTypeUpdatesTitle')" @click.stop="openCatalog">{{ catalogLabel }}</button>

@@ -105,6 +105,7 @@ Oben auf jeder Seite mit Seitenkopf steht eine schmale Leiste: Status als farbig
 
 - Entscheidung 4 hat `supersedes: [0002-kafka-fuer-alle-ereignisse.md]` im Seitenkopf. Die Leiste zeigt „Löst ab: 2. Kafka für alle Ereignisse“.
 - Entscheidung 2 zeigt „Abgelöst durch: 4. Pulsar statt Kafka“. Das steht nicht in ihrer Datei, Dyadox findet es über den Rückverweis.
+- Im Baum, in den Brotkrumen und in der Suche steht eine Seite mit Nummer im Dateinamen und Status als „2 · Kafka für alle Ereignisse“, davor ein Punkt im Aussehen ihres Status.
 - Ein Klick auf das Abzeichen öffnet ein Menü zum Ändern des Status. Ein Klick daneben zeigt den Seitenkopf als Text.
 
 **Status** sind freie Wörter. Diese haben ein eingebautes Aussehen:

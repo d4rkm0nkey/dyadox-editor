@@ -10,7 +10,7 @@ Pages/               ← its folder
   Example.md         ← a subpage
 ```
 
-In the file tree both appear as **one** entry. A page's folder holds its subpages, its visuals (`.viz`), images and saved positions (`layout.json`).
+In the file tree both appear as **one** entry. It shows the title of the page: `title:` in the front matter, otherwise the heading at the top of the page. You see the file name when you point at the entry with the mouse, and when renaming. A page's folder holds its subpages, its visuals (`.viz`), images and saved positions (`layout.json`).
 
 <flow>
   Create page [start] -> Create subpage: ⋯ → New subpage
