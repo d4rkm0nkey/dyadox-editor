@@ -156,7 +156,7 @@ onMounted(() => {
 .head { display: flex; gap: 16px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--ui-border); }
 .head h3 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
 .body { flex: 1; display: grid; grid-template-columns: 300px 1fr; min-height: 0; }
-.list { list-style: none; margin: 0; padding: 8px; overflow: auto; border-right: 1px solid var(--ui-border); background: var(--ui-side); }
+.list { list-style: none; margin: 0; padding: 8px; overflow: auto; background: var(--ui-side); }
 .list li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: var(--ui-r-m); cursor: pointer; font-size: 13px; }
 .list li b { font-weight: 600; }
 .list li:hover { background: var(--ui-hover); }
@@ -171,7 +171,7 @@ onMounted(() => {
 .syntax td { border-bottom: 1px solid var(--ui-border); padding: 5px 8px; vertical-align: top; }
 .syntax td:first-child { width: 45%; }
 .syntax code { white-space: pre; font-size: 12px; }
-.foot { display: flex; gap: 8px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--ui-border); background: var(--ui-side); flex-wrap: wrap; }
+.foot { display: flex; gap: 8px; align-items: center; padding: 12px 18px; background: var(--ui-side); flex-wrap: wrap; }
 .nm { display: flex; gap: 6px; align-items: center; font-size: 13px; white-space: nowrap; }
 .foot > .hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
 .nm input { width: 150px; }

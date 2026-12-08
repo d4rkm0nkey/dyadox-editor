@@ -13,11 +13,12 @@
   --ui-bg: #ffffff; --ui-raised: var(--ui-bg); --ui-editor-bg: var(--ui-bg); --ui-on-accent: var(--ui-bg);
   --ui-text: oklch(calc(.21 - .21 * var(--ui-contrast)) .01 var(--ui-hue));
   --ui-tone: oklch(from var(--ui-text) l calc(c * 5) var(--ui-hue));
-  --ui-side: color-mix(in srgb, var(--ui-tone) 3%, var(--ui-bg));
-  --ui-muted: color-mix(in srgb, var(--ui-tone) 65%, var(--ui-bg));
+  /* Navigation and side panels step back behind the page: a few steps darker in both schemes */
+  --ui-side: color-mix(in srgb, var(--ui-tone) 6%, var(--ui-bg));
+  --ui-muted: color-mix(in srgb, var(--ui-tone) 68%, var(--ui-bg));
   --ui-faint: color-mix(in srgb, var(--ui-tone) 64%, var(--ui-bg));
   /* Lines, hover and accent tints translucent, so they work on every surface */
-  --ui-border: color-mix(in srgb, var(--ui-text) 8%, transparent);
+  --ui-border: color-mix(in srgb, var(--ui-text) 6%, transparent);
   --ui-border-strong: color-mix(in srgb, var(--ui-text) 14%, transparent);
   --ui-hover: color-mix(in srgb, var(--ui-text) 6%, transparent);
   --ui-active: color-mix(in srgb, var(--ui-accent) 12%, transparent);
@@ -49,6 +50,7 @@
     --ui-bg: oklch(.17 .006 var(--ui-hue));
     --ui-text: oklch(calc(.93 + .07 * var(--ui-contrast)) .006 var(--ui-hue));
     --ui-raised: color-mix(in srgb, var(--ui-tone) 8%, var(--ui-bg));
+    --ui-side: oklch(from var(--ui-bg) calc(l - .03) c h);
     --ui-accent: #8b98ff;
     --ui-warn: #f5b453; --ui-danger: #f87171; --ui-success: #34d399; --ui-badge: #3a3110;
     --ui-shadow-1: 0 1px 2px rgba(0, 0, 0, .4);

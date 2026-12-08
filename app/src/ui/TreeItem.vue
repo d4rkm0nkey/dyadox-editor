@@ -280,9 +280,9 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
 
 <style scoped>
 .row { display: flex; align-items: center; gap: 6px; height: 30px; padding-right: 4px; border-radius: var(--ui-r-s); cursor: pointer; user-select: none;
-  position: relative; color: var(--ui-text); transition: background var(--ui-fast); }
-.row:hover { background: var(--ui-hover); }
-.row.sel { background: var(--ui-active); font-weight: 500; }
+  position: relative; color: var(--ui-muted); transition: background var(--ui-fast), color var(--ui-fast); }
+.row:hover { background: var(--ui-hover); color: var(--ui-text); }
+.row.sel { background: var(--ui-active); color: var(--ui-text); font-weight: 500; }
 .row.sel .ic { color: var(--ui-accent); }
 .row.dim .name { opacity: .55; }
 .row.drop { outline: 2px dashed var(--ui-accent); outline-offset: -2px; }

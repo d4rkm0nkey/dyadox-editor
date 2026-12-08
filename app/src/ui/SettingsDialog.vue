@@ -116,8 +116,7 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 h2 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
 .body { overflow: auto; padding: 4px 20px 16px; }
 h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); margin: 18px 0 4px; }
-.row { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 10px 0; border: 0; border-bottom: 1px solid var(--ui-border); margin: 0; min-width: 0; }
-section .row:last-of-type { border-bottom: 0; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 10px 0; border: 0; margin: 0; min-width: 0; }
 /* A legend does not take part in the grid: float takes it into the row */
 fieldset.row { display: flex; justify-content: space-between; flex-wrap: wrap; }
 legend.lbl { float: left; padding: 0; max-width: 55%; }
@@ -138,6 +137,6 @@ legend.lbl { float: left; padding: 0; max-width: 55%; }
 .reset:hover { text-decoration: underline; }
 .reset:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
 .err { margin: 0; padding: 8px 16px; color: var(--ui-danger, #c62828); border-bottom: 1px solid var(--ui-border); font-size: 12.5px; }
-footer { border-top: 1px solid var(--ui-border); padding: 8px 16px; font-size: 12px; color: var(--ui-muted); }
+footer { background: var(--ui-side); padding: 8px 16px; font-size: 12px; color: var(--ui-muted); }
 footer code { font-size: 11.5px; }
 </style>
