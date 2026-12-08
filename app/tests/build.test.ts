@@ -6,6 +6,8 @@ import path from 'node:path';
 import { navTree, flatPages, summaryOf, inlineViz, llmsTxt, relHref, htmlName, runBuild } from '../server/build';
 import { openRenderer } from '../server/render';
 import { findRenderBrowser } from '../server/browser';
+import { walk } from '../server/check';
+import { layoutPath } from '../src/core/store';
 import { chromium } from 'playwright-core';
 import { setLocale } from '../src/core/i18n/index';
 import { setDocLang } from '../src/core/i18n/docLang';
@@ -54,6 +56,13 @@ setDocLang('en');
 assert.match(inlineViz('Prozesse.md', docs['Prozesse.md'], (p) => docs[p] ?? null), /<!-- embedded from Prozesse\/ablauf\.viz -->/);
 assert.match(llmsTxt(nav, read), /^## Pages$/m);
 setDocLang('de');
+
+// Positions of the shipped docs lie where the app reads and writes them (X/name.viz → X/name/layout.json),
+// otherwise the built page (and the editor) arrange the board on their own
+for (const dir of fs.readdirSync('fixtures').map((d) => `fixtures/${d}`).filter((d) => fs.statSync(d).isDirectory())) {
+  const files = walk(dir);
+  for (const p of files.filter((f) => f.endsWith('/layout.json'))) assert.ok(files.some((f) => f.endsWith('.viz') && layoutPath(f) === p), `${dir}/${p}: no .viz it belongs to`);
+}
 
 // Paths in the output folder
 assert.equal(htmlName('README.md'), 'index.html');
