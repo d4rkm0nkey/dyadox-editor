@@ -256,6 +256,9 @@ const SPECS: CommandSpec[] = [
   { id: 'graph.unpinSelected', category: 'diagram', scope: 'editor.graph', keys: ['P'] },
   { id: 'graph.unpinAll', category: 'diagram', scope: 'editor.graph', keys: ['Shift+P'] },
   { id: 'graph.toggleDirection', category: 'diagram', scope: 'editor.graph' },
+  { id: 'graph.zoomFit', category: 'diagram', scope: 'editor.graph', keys: ['0'] },
+  { id: 'graph.zoomActual', category: 'diagram', scope: 'editor.graph', keys: ['1'] },
+  { id: 'graph.pan', category: 'diagram', scope: 'editor.graph', keys: ['Space'], palette: false },
 
   // --- Board-Editor ------------------------------------------------------------------------
   { id: 'board.selectAll', category: 'board', scope: 'editor.board', keys: ['Mod+A'], forms: false, code: false },

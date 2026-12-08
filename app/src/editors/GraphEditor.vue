@@ -116,6 +116,12 @@ onMounted(() => {
   const host = document.createElement('div');
   canvas.value!.appendChild(host);
   sr = host.attachShadow({ mode: 'open' });
+  // Natural width of the diagram (not of the canvas), so zoom and scroll area fit it
+  host.style.width = 'max-content';
+  host.style.transformOrigin = '0 0';
+  zoomHost = host;
+  new ResizeObserver(applyZoom).observe(host);
+  applyZoom();
   const sheet = new CSSStyleSheet();
   sheet.replaceSync((gdef.value.css ?? '') + ':host{display:block;padding:12px;}');
   sr.adoptedStyleSheets = [docSheet, sheet];
@@ -129,6 +135,69 @@ onMounted(() => {
   }
   redraw();
 });
+
+// ---------------------------------------------------------------------------------------------
+// Zoom and pan. The diagram keeps its layout size and is only scaled (transform); draw.ts divides pointer
+// coordinates by that scale. The zoom of each diagram lasts for the session of the tab.
+
+const zoomKey = `sd-graph-zoom:${p.ref.file}#${p.layoutKey.value}`;
+const zoom = ref(Number(sessionStorage.getItem(zoomKey)) || 1);
+let zoomHost: HTMLElement | null = null;
+
+function applyZoom() {
+  const h = zoomHost, z = zoom.value;
+  if (!h) return;
+  h.style.transform = z === 1 ? '' : `scale(${z})`;
+  // transform does not change the layout size: give back (or add) the difference, so the scroll area fits
+  h.style.marginRight = `${h.offsetWidth * (z - 1)}px`;
+  h.style.marginBottom = `${h.offsetHeight * (z - 1)}px`;
+}
+
+/** Sets the zoom; the point under `at` (screen coordinates, default: the middle of the canvas) stays in place. */
+function setZoom(z: number, at?: { clientX: number; clientY: number }) {
+  const c = canvas.value!, r = c.getBoundingClientRect(), old = zoom.value;
+  const ax = at ? at.clientX - r.left : c.clientWidth / 2, ay = at ? at.clientY - r.top : c.clientHeight / 2;
+  zoom.value = Math.min(3, Math.max(0.2, z));
+  applyZoom();
+  c.scrollLeft = (c.scrollLeft + ax) * zoom.value / old - ax;
+  c.scrollTop = (c.scrollTop + ay) * zoom.value / old - ay;
+  sessionStorage.setItem(zoomKey, String(zoom.value));
+}
+
+/** The whole diagram in view, at most at natural size. */
+function zoomFit() {
+  const c = canvas.value!, h = zoomHost!;
+  setZoom(Math.min(c.clientWidth / h.offsetWidth, c.clientHeight / h.offsetHeight, 1));
+  c.scrollTo(0, 0);
+}
+
+// Ctrl + wheel, and the pinch on a trackpad (arrives as wheel with ctrlKey)
+function onWheel(e: WheelEvent) {
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  setZoom(zoom.value * Math.exp(-e.deltaY / 500), e);
+}
+
+// Pan: drag with the middle button, or with the left one while Space is held (command graph.pan)
+let spaceDown = false;
+const panning = ref(false);
+const spaceUp = (e: KeyboardEvent) => { if (e.code === 'Space') spaceDown = false; };
+window.addEventListener('keyup', spaceUp);
+onBeforeUnmount(() => window.removeEventListener('keyup', spaceUp));
+
+function onPanStart(e: PointerEvent) {
+  if (e.button !== 1 && !(e.button === 0 && spaceDown)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const c = canvas.value!;
+  let x = e.clientX, y = e.clientY;
+  panning.value = true;
+  c.setPointerCapture(e.pointerId);
+  const move = (m: PointerEvent) => { c.scrollLeft -= m.clientX - x; c.scrollTop -= m.clientY - y; x = m.clientX; y = m.clientY; };
+  const up = () => { panning.value = false; c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); };
+  c.addEventListener('pointermove', move);
+  c.addEventListener('pointerup', up);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Actions
@@ -389,6 +458,9 @@ useCommands({
   'graph.enter': { run: () => editPart(nodesSel.value[0]), enabled: () => nodesSel.value.length === 1 },
   'graph.unpinAll': { run: () => unpin(), enabled: () => pinnedCount.value > 0 },
   'graph.toggleDirection': () => p.setAttr('direction', direction.value === 'tb' ? 'lr' : 'tb'),
+  'graph.zoomFit': zoomFit,
+  'graph.zoomActual': () => setZoom(1),
+  'graph.pan': () => { spaceDown = true; },
 });
 function saveLabel() {
   if (!selEdge.value || fLabel.value === selEdge.value.label) return;
@@ -450,11 +522,13 @@ const KBD: Record<string, string> = {
           <option value="lr">{{ t('diagramEditor.graphDirLr') }}</option>
         </select>
       </label>
+      <CmdButton cmd="graph.zoomFit" class="btn"><Icon name="maximize" :size="15" /></CmdButton>
+      <CmdButton cmd="graph.zoomActual" class="btn zoom">{{ Math.round(zoom * 100) }} %</CmdButton>
       <CmdButton cmd="graph.unpinAll" class="btn" :label="t('diagramEditor.graphUnpinAllTitle')"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpinAll', { n: pinnedCount }) }}</CmdButton>
     </div>
     <div v-if="!p.isViz.value" class="banner">{{ t('diagramEditor.graphInlineBanner') }}</div>
     <div class="body">
-      <div ref="canvas" class="canvas" tabindex="-1" data-focus-default />
+      <div ref="canvas" class="canvas" :class="{ panning }" tabindex="-1" data-focus-default @wheel="onWheel" @pointerdown.capture="onPanStart" />
       <aside class="panel" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
         <template v-if="selNode">
           <div class="panel-title">{{ t('diagramEditor.graphNode') }}</div>
@@ -529,6 +603,8 @@ const KBD: Record<string, string> = {
 .dir select { width: auto; }
 .body { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; }
 .canvas { overflow: auto; background: var(--doc-bg); background-image: radial-gradient(var(--ui-border) 1px, transparent 1px); background-size: 16px 16px; }
+.canvas.panning { cursor: grabbing; }
+.zoom { min-width: 60px; justify-content: center; font-variant-numeric: tabular-nums; }
 .panel { border-left: 1px solid var(--ui-border); padding: 12px 14px; overflow: auto; background: var(--ui-side); }
 .lbl { display: block; font-size: 12px; color: var(--ui-muted); margin-bottom: 4px; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }

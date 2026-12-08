@@ -231,6 +231,10 @@ export const en = {
   cmdGraphUnpinSelected: 'Release pinning of the selection',
   cmdGraphUnpinAll: 'Release all pinning',
   cmdGraphToggleDirection: 'Change direction (top→bottom / left→right)',
+  cmdGraphZoomFit: 'Fit diagram in view',
+  cmdGraphZoomFitHint: 'Zoom with Ctrl + mouse wheel or a pinch.',
+  cmdGraphZoomActual: 'Actual size (100%)',
+  cmdGraphPan: 'Pan the canvas (hold and drag, or drag with the middle mouse button)',
 
   // --- commands: board editor ---
   cmdBoardSelectAll: 'Select all blocks',
@@ -594,6 +598,10 @@ export const de: Translation<typeof en> = {
   cmdGraphUnpinSelected: 'Fixierung der Markierung lösen',
   cmdGraphUnpinAll: 'Alle Fixierungen lösen',
   cmdGraphToggleDirection: 'Richtung wechseln (oben→unten / links→rechts)',
+  cmdGraphZoomFit: 'Diagramm einpassen',
+  cmdGraphZoomFitHint: 'Zoomen mit Strg + Mausrad oder zwei Fingern.',
+  cmdGraphZoomActual: 'Originalgröße (100 %)',
+  cmdGraphPan: 'Fläche verschieben (gedrückt halten und ziehen, oder mit der mittleren Maustaste ziehen)',
 
   cmdBoardSelectAll: 'Alle Blöcke markieren',
   cmdBoardDeselect: 'Auswahl aufheben',

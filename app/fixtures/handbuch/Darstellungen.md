@@ -91,3 +91,5 @@ Wähl eine Darstellung an (Klick oder Cursor davor) und
 
 - <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>Enter</kbd> öffnet sie im **Vollbild** (<kbd>0</kbd> einpassen, <kbd>1</kbd> Originalgröße),
 - <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>S</kbd> **exportiert** sie als SVG, PNG oder JPG.
+
+Im Editor für Diagramme mit Kästen und Pfeilen zoomst du mit <kbd>Strg</kbd>+Mausrad oder zwei Fingern auf dem Trackpad (<kbd>0</kbd> einpassen, <kbd>1</kbd> Originalgröße) und verschiebst die Fläche mit gedrückter <kbd>Leertaste</kbd> oder der mittleren Maustaste. Die Zoomstufe bleibt für jedes Diagramm erhalten, bis du den Tab schließt.

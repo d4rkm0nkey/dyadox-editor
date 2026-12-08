@@ -281,6 +281,12 @@ function scrollParent(el: Element): HTMLElement | null {
   return null;
 }
 
+/** Scale of a transformed ancestor (zoom in the editor or full screen): screen pixels per layout pixel. */
+function scaleOf(el: HTMLElement): number {
+  const w = el.getBoundingClientRect().width;
+  return el.offsetWidth && w ? w / el.offsetWidth : 1;
+}
+
 let canvas: CanvasRenderingContext2D | null | undefined;
 const widths = new Map<string, number>();
 /** Text width in a CSS font, measured on a canvas and cached per font and text; undefined without a canvas. */
@@ -423,9 +429,8 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   };
   const size = new Map<string, { w: number; h: number }>();
   // Measure exactly (getBoundingClientRect has decimals; offsetWidth also rounds down, then the last
-  // character wraps). A scaled ancestor (fullscreen zoom) is factored out via the measuring area.
-  const wr = wrap.getBoundingClientRect();
-  const scale = wrap.offsetWidth && wr.width ? wr.width / wrap.offsetWidth : 1;
+  // character wraps). A scaled ancestor (editor or fullscreen zoom) is factored out via the measuring area.
+  const scale = scaleOf(wrap);
   for (const [id, el] of nodeEls) {
     const b = el.getBoundingClientRect();
     const w = b.width / scale, h = b.height / scale;
@@ -809,8 +814,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       clearTimeout(clearTimer);
       if (!freeSpot(ev.target) || !it.onAddAt) return;
       ev.preventDefault();
-      const wr = wrap.getBoundingClientRect();
-      const scale = wrap.offsetWidth && wr.width ? wr.width / wrap.offsetWidth : 1;
+      const wr = wrap.getBoundingClientRect(), scale = scaleOf(wrap);
       const x = (ev.clientX - wr.left) / scale, y = (ev.clientY - wr.top) / scale;
       // innermost group under the pointer
       let group: string | undefined, area = Infinity;
@@ -824,15 +828,15 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   if (!it.moveOnly) wrap.addEventListener('pointerdown', (ev) => {
     if (!isBackground(ev.target) || (ev.target as Element).closest?.('[data-line]')) return;
     ev.preventDefault();
-    const wr = wrap.getBoundingClientRect();
-    const sx = ev.clientX - wr.left, sy = ev.clientY - wr.top;
+    const wr = wrap.getBoundingClientRect(), z = scaleOf(wrap);
+    const sx = (ev.clientX - wr.left) / z, sy = (ev.clientY - wr.top) / z;
     const additive = ev.shiftKey || ev.ctrlKey || ev.metaKey;
     const band = document.createElement('div');
     band.className = 'sd-rubber';
     let active = false;
     try { wrap.setPointerCapture(ev.pointerId); } catch { /* synthetische Ereignisse */ }
     const move = (e: PointerEvent) => {
-      const x = e.clientX - wr.left, y = e.clientY - wr.top;
+      const x = (e.clientX - wr.left) / z, y = (e.clientY - wr.top) / z;
       if (!active && Math.hypot(x - sx, y - sy) < 4) return;
       if (!active) { active = true; wrap.appendChild(band); }
       Object.assign(band.style, { left: `${Math.min(sx, x)}px`, top: `${Math.min(sy, y)}px`, width: `${Math.abs(x - sx)}px`, height: `${Math.abs(y - sy)}px` });
@@ -842,7 +846,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       wrap.removeEventListener('pointerup', up);
       band.remove();
       if (!active) { if (!additive) it.onSelect(null); return; }
-      const x = e.clientX - wr.left, y = e.clientY - wr.top;
+      const x = (e.clientX - wr.left) / z, y = (e.clientY - wr.top) / z;
       const x1 = Math.min(sx, x), y1 = Math.min(sy, y), x2 = Math.max(sx, x), y2 = Math.max(sy, y);
       const hit = [...rects].filter(([, r]) => r.x < x2 && r.x + r.w > x1 && r.y < y2 && r.y + r.h > y1).map(([id]) => id);
       it.onSelectNodes(hit, additive);
@@ -876,7 +880,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       // Dragging moves all selected nodes if this one belongs to them
       const group = selNodes.has(id) && selNodes.size > 1 ? [...selNodes] : [id];
       const starts = new Map(group.map((g) => [g, { ...rects.get(g)! }]));
-      const sx = ev.clientX, sy = ev.clientY;
+      const sx = ev.clientX, sy = ev.clientY, z = scaleOf(wrap);
       const sc = scrollParent(wrap);
       // Initial scroll values; updated when the area is shifted
       let s0x = sc?.scrollLeft ?? 0, s0y = sc?.scrollTop ?? 0;
@@ -888,8 +892,9 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       try { el.setPointerCapture(ev.pointerId); } catch { /* synthetische Ereignisse */ }
       const update = () => {
         const e = last!;
-        const dx = e.clientX - sx + ((sc?.scrollLeft ?? 0) - s0x);
-        const dy = e.clientY - sy + ((sc?.scrollTop ?? 0) - s0y);
+        // Pointer and scroll position are in screen pixels, the positions in unscaled ones
+        const dx = (e.clientX - sx + ((sc?.scrollLeft ?? 0) - s0x)) / z;
+        const dy = (e.clientY - sy + ((sc?.scrollTop ?? 0) - s0y)) / z;
         if (!moved && Math.hypot(dx, dy) < 4) return;
         moved = true;
         const ddx = Math.round(dx / 4) * 4, ddy = Math.round(dy / 4) * 4;
@@ -915,8 +920,8 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
         }
         place();
         if (sc && (gx || gy)) {
-          sc.scrollLeft += gx; sc.scrollTop += gy;
-          s0x += gx; s0y += gy;
+          sc.scrollLeft += gx * z; sc.scrollTop += gy * z;
+          s0x += gx * z; s0y += gy * z;
         }
       };
       // Scroll on automatically at the edge of the visible area
@@ -988,18 +993,18 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
         line.setAttribute('class', 'sd-connect-line');
         svg.appendChild(line);
         const r = rects.get(id)!;
-        const wr = wrap.getBoundingClientRect();
+        const wr = wrap.getBoundingClientRect(), z = scaleOf(wrap);
         const move = (e: PointerEvent) => {
           line.setAttribute('x1', String(r.x + r.w / 2));
           line.setAttribute('y1', String(r.y + r.h / 2));
-          line.setAttribute('x2', String(e.clientX - wr.left));
-          line.setAttribute('y2', String(e.clientY - wr.top));
+          line.setAttribute('x2', String((e.clientX - wr.left) / z));
+          line.setAttribute('y2', String((e.clientY - wr.top) / z));
         };
         const up = (e: PointerEvent) => {
           h.removeEventListener('pointermove', move);
           h.removeEventListener('pointerup', up);
           line.remove();
-          const x = e.clientX - wr.left, y = e.clientY - wr.top;
+          const x = (e.clientX - wr.left) / z, y = (e.clientY - wr.top) / z;
           for (const [tid, tr] of rects) {
             if (tid !== id && x >= tr.x && x <= tr.x + tr.w && y >= tr.y && y <= tr.y + tr.h) { it.onConnect(id, tid); return; }
           }
