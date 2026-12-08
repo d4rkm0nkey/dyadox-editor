@@ -1,9 +1,13 @@
 // `dyadox convert [folder|file] [--write] [--json]`: Mermaid blocks → Dyadox diagrams (src/core/mermaid.ts).
-// Without --write only shows what would change. Concept: docs/27-mermaid.md.
+// Without --write only shows what would change. `--to mermaid`: graph and sequence diagrams → Mermaid.
+// Concept: docs/27-mermaid.md.
 import fs from 'node:fs';
 import path from 'node:path';
-import { convertMermaidInText, type Dropped } from '../src/core/mermaid';
+import { convertMermaidInText, graphToMermaid, sequenceToMermaid, type Dropped } from '../src/core/mermaid';
 import { walk, readTypes } from './check';
+import { diagramsIn } from './checkComponents';
+import { parseSequence } from '../src/plugins/charts';
+import { canonicalKeyword } from '../src/core/i18n/keywords';
 import { t } from '../src/core/i18n/index';
 
 export interface ConvertItem {
@@ -57,6 +61,9 @@ const DROPPED = {
   axis: 'cli.convertDroppedAxis',
   series: 'cli.convertDroppedSeries',
   unparsed: 'cli.convertDroppedUnparsed',
+  kind: 'cli.convertDroppedKind',
+  description: 'cli.convertDroppedDescription',
+  link: 'cli.convertDroppedLink',
 } as const satisfies Record<Dropped, string>;
 
 /** Losses of a block, each kind once with its lines: "styling (lines 4, 7)". */
@@ -82,4 +89,51 @@ export function formatConvert(r: ConvertResult): string {
   const n = r.items.filter((i) => i.converted).length;
   out.push('', r.write ? t('cli.convertSummaryWritten', { n, files: r.files.length }) : n ? t('cli.convertSummaryDry', { n }) : t('cli.convertSummaryNothing'));
   return out.join('\n') + '\n';
+}
+
+// ---------------------------------------------------------------------------------------------
+// Dyadox → Mermaid
+
+export interface ExportItem {
+  file: string;
+  line: number;
+  /** Dyadox type */
+  tag: string;
+  /** Mermaid code; missing if the type has no export */
+  mermaid?: string;
+  dropped: { kind: Dropped; line: number }[];
+}
+
+/** Graph and sequence diagrams of `files` (default all pages and .viz files) as Mermaid, with what does not carry over. */
+export function runExport(root: string, files?: string[]): ExportItem[] {
+  const table = readTypes(root);
+  const items: ExportItem[] = [];
+  for (const file of files ?? walk(root).filter((p) => /\.(md|viz)$/.test(p))) {
+    for (const d of diagramsIn(fs.readFileSync(path.join(root, file), 'utf8'), table)) {
+      const type = table.types.get(d.type)!;
+      const g = type.graph?.(d.raw);
+      const r = g
+        ? graphToMermaid(g, type.arrows ?? {}, d.attrs.direction ?? String(type.attributes?.direction?.default ?? 'tb'))
+        : d.type === 'sequence'
+          ? sequenceToMermaid(parseSequence(d.raw), d.attrs.numbered !== undefined && canonicalKeyword('yesNo', d.attrs.numbered) !== 'no')
+          : null;
+      items.push({ file, line: d.line, tag: d.type, mermaid: r?.code, dropped: r?.dropped ?? [] });
+    }
+  }
+  return items;
+}
+
+/** Mermaid blocks for stdout, and per diagram what was left out or why there is no export (for stderr). */
+export function formatExport(items: ExportItem[]): { mermaid: string; report: string } {
+  if (!items.length) return { mermaid: '', report: t('cli.exportNone') + '\n' };
+  const blocks: string[] = [];
+  const report: string[] = [];
+  for (const i of items) {
+    const loc = `${i.file}:${i.line}`;
+    if (!i.mermaid) { report.push(`${loc}  ${t('cli.exportUnsupported', { tag: i.tag })}`); continue; }
+    blocks.push(`<!-- ${loc} <${i.tag}> -->\n\`\`\`mermaid\n${i.mermaid}\n\`\`\`\n`);
+    const lost = describeDropped(i.dropped, i.line);
+    report.push(`${loc}  ${t('cli.exportDone', { tag: i.tag })}${lost ? ` – ${lost}` : ''}`);
+  }
+  return { mermaid: blocks.join('\n'), report: report.join('\n') + '\n' };
 }

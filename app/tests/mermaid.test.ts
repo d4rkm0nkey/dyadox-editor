@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { convertMermaid, findMermaidBlocks, convertMermaidInText, type Converted } from '../src/core/mermaid';
 import { runCheck } from '../server/check';
-import { runConvert, formatConvert } from '../server/convert';
+import { runConvert, formatConvert, runExport, formatExport } from '../server/convert';
 import { DocsTools } from '../server/mcp';
 import { parseSequence } from '../src/plugins/charts';
 import { setLocale } from '../src/core/i18n/index';
@@ -311,6 +311,59 @@ const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\
   assert.ok(after.includes('<bars title="Reasons" scale="share">\n  Too small: 42\n  Damaged: 30\n</bars>'), after);
   assert.ok(after.includes('<bars form="columns">\n  Mo: 12\n  Tu: 30\n</bars>'), after);
   assert.deepEqual(runCheck(root).issues, []);
+}
+
+// --- Dyadox → Mermaid (convert --to mermaid) and back ----------------------------------------------
+
+{
+  const page = [
+    '# Orders', '',
+    '<flow direction="lr">',
+    '  Shop:',
+    '    Check [decision]: is it paid?',
+    '  Order [start] -> Check',
+    '  Check -> [Ship](Ship.md): yes',
+    '  Check --> Order: no',
+    '</flow>', '',
+    '<sequence numbered="yes">',
+    '  Customer [person]',
+    '  Customer -> Shop: order',
+    '  alt: paid',
+    '    Shop -> Stock: reserve',
+    '  else: open',
+    '    Shop --> Customer: reminder',
+    '  end',
+    '  == later ==',
+    '</sequence>', '',
+    '<bars>',
+    '  A: 1',
+    '</bars>', '',
+  ].join('\n');
+  const root = dir({
+    'components/flow.plugin.yaml': ex('processes/flow.plugin.yaml'), 'components/sequence.plugin.yaml': ex('processes/sequence.plugin.yaml'),
+    'components/bars.plugin.yaml': ex('numbers/bars.plugin.yaml'), 'Orders.md': page,
+  });
+  const items = runExport(root);
+  assert.deepEqual(items.map((i) => `${i.line} ${i.tag} ${!!i.mermaid}`), ['3 flow true', '11 sequence true', '22 bars false']);
+  const [flow, seq] = items;
+  // Layout and look fixed, so that Mermaid's defaults do not change the drawing
+  assert.ok(flow.mermaid!.startsWith('---\nconfig:\n  layout: dagre\n  look: classic\n---\nflowchart LR\n'), flow.mermaid);
+  const { mermaid, report } = formatExport(items);
+  assert.match(mermaid, /<!-- Orders\.md:3 <flow> -->\n```mermaid\n---/);
+  assert.match(report, /Orders\.md:3 {2}<flow> → Mermaid – descriptions left out \(line 5\); kinds left out \(line 6\); links left out \(line 7\)/);
+  assert.match(report, /Orders\.md:22 {2}<bars>: no export to Mermaid/);
+  // Round trip: what Mermaid can show comes back the same
+  const back = convertMermaid(flow.mermaid!) as Converted;
+  assert.deepEqual(back.attrs, { direction: 'lr' });
+  assert.deepEqual(lines(back), ['Shop:', '  Check [decision]', '', 'Order -> Check', 'Check -> Ship: yes', 'Check --> Order: no']);
+  assert.deepEqual(back.dropped, []);
+  const seqBack = convertMermaid(seq.mermaid!) as Converted;
+  assert.deepEqual(seqBack.attrs, { numbered: 'yes' });
+  assert.deepEqual(lines(seqBack), [
+    'Customer [person]', 'Shop', 'Stock',
+    'Customer -> Shop: order', 'alt: paid', '  Shop -> Stock: reserve', 'else: open', '  Shop --> Customer: reminder', 'end',
+    'note Customer, Stock: later',
+  ]);
 }
 
 console.log('mermaid: ok');

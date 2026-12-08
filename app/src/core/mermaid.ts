@@ -1,4 +1,4 @@
-// Mermaid → Dyadox (concept: docs/27-mermaid.md).
+// Mermaid → Dyadox (concept: docs/27-mermaid.md), and back for graph and sequence diagrams (end of file).
 //
 // Dyadox does not ship Mermaid. Mermaid blocks are read with our own parser and turned into the shorthand
 // of a Dyadox diagram type, so that they follow the theme and the checks. The same conversion serves
@@ -11,6 +11,10 @@
 // exists. Types without a counterpart (gitGraph, journey …) stay code blocks; the check names them as info.
 //
 // Purely functional (no DOM, no store): runs in the app, in the CLI and in tests.
+import type { GraphModel, GNode, GGroup } from '../plugins/graph/model';
+import type { ArrowSpec } from '../plugins/graph/spec';
+import type { parseSequence } from '../plugins/charts';
+import { canonicalKeyword } from './i18n/keywords';
 
 /** Mermaid diagram type (first word) → matching Dyadox type. */
 export const MERMAID_TYPES: Record<string, string> = {
@@ -37,7 +41,10 @@ export type Dropped =
   | 'subgraph-edge'  // connections from or to a subgraph
   | 'axis'           // axis titles and ranges of a chart (bars starts at 0 and has no axis titles)
   | 'series'         // further data series of a chart (bars stacks several values, Mermaid draws them side by side)
-  | 'unparsed';      // a line the converter did not understand
+  | 'unparsed'       // a line the converter did not understand
+  | 'kind'           // export: kinds (tags) other than "decision" and "person"
+  | 'description'    // export: descriptions, members, texts at the ends of a connection
+  | 'link';          // export: links to pages
 
 export interface Converted {
   ok: true;
@@ -595,4 +602,84 @@ export function convertMermaidInText(text: string, available: (tag: string) => b
     out = out.slice(0, b.start) + componentFor(b.result, b.indent) + nl + out.slice(b.end);
   }
   return { text: out, blocks };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Dyadox → Mermaid (`dyadox convert --to mermaid`)
+
+export interface Exported { code: string; dropped: Converted['dropped'] }
+
+/** Text in quotes: only the quote needs escaping. */
+const quoted = (s: string) => `"${s.replace(/"/g, '#quot;')}"`;
+
+/**
+ * Graph diagram → flowchart: elements, groups (subgraph), connections with label and dashed line, direction and
+ * the kind "decision" (rhombus). The front matter fixes layout and look, so that the drawing does not change
+ * with the defaults of a Mermaid version (Mermaid 12 changed them). Lines in `dropped` are those of the shorthand.
+ */
+export function graphToMermaid(g: GraphModel, arrows: Record<string, ArrowSpec>, direction: string): Exported {
+  const dropped: Converted['dropped'] = [];
+  const drop = (kind: Dropped, line: number) => { if (!dropped.some((d) => d.kind === kind && d.line === line)) dropped.push({ kind, line }); };
+  for (const e of g.errors) drop('unparsed', e.line);
+  const ids = new Map<string, string>([...[...g.groups.keys()].map((k, i) => [k, `g${i + 1}`] as const), ...[...g.nodes.keys()].map((k, i) => [k, `n${i + 1}`] as const)]);
+  const out = ['---', 'config:', '  layout: dagre', '  look: classic', '---', `flowchart ${direction === 'lr' ? 'LR' : 'TB'}`];
+  const lost = (x: { tags: string[]; desc: string; link?: string }, line: number, kinds: string[] = []) => {
+    if (x.tags.some((k) => !kinds.includes(k))) drop('kind', line);
+    if (x.desc) drop('description', line);
+    if (x.link) drop('link', line);
+  };
+  const node = (n: GNode, indent: string) => {
+    const line = n.declLine ?? g.edges.find((e) => e.from === n.id || e.to === n.id)?.line ?? 0;
+    lost(n, line, ['decision']);
+    if (n.members.length) drop('description', line);
+    const decision = n.tags.includes('decision');
+    out.push(`${indent}${ids.get(n.id)}${decision ? '{' : '['}${quoted(n.label)}${decision ? '}' : ']'}`);
+  };
+  const group = (id: string, gr: GGroup, indent: string) => {
+    lost(gr, gr.line);
+    out.push(`${indent}subgraph ${ids.get(id)} [${quoted(id)}]`);
+    for (const n of g.nodes.values()) if (n.group === id) node(n, indent + '  ');
+    for (const [c, cg] of g.groups) if (cg.parent === id) group(c, cg, indent + '  ');
+    out.push(`${indent}end`);
+  };
+  for (const [id, gr] of g.groups) if (!gr.parent || !g.groups.has(gr.parent)) group(id, gr, '  ');
+  for (const n of g.nodes.values()) if (!n.group || !g.groups.has(n.group)) node(n, '  ');
+  for (const e of g.edges) {
+    const a = arrows[e.arrow] ?? {};
+    if ((a.start && a.start !== 'none') || (a.end && a.end !== 'arrow' && a.end !== 'none')) drop('arrowhead', e.line);
+    if (e.tags.length) drop('kind', e.line);
+    if (e.ends) drop('description', e.line);
+    const line = (a.dashed ? '-.-' : '--') + (a.end === 'none' ? '-' : '>');
+    out.push(`  ${ids.get(e.from)} ${line}${e.label ? `|${quoted(e.label)}|` : ''} ${ids.get(e.to)}`);
+  }
+  return { code: out.join('\n'), dropped: dropped.sort((a, b) => a.line - b.line) };
+}
+
+/** Sequence diagram → sequenceDiagram: participants (person as actor), messages, notes, frames, numbering. */
+export function sequenceToMermaid(seq: ReturnType<typeof parseSequence>, numbered: boolean): Exported {
+  const dropped: Converted['dropped'] = [];
+  const drop = (kind: Dropped, line: number) => { if (!dropped.some((d) => d.kind === kind && d.line === line)) dropped.push({ kind, line }); };
+  for (const p of seq.problems) drop('unparsed', p.line);
+  const ids = new Map(seq.participants.map((p, i) => [p.name, `p${i + 1}`]));
+  const out = ['sequenceDiagram', ...(numbered ? ['  autonumber'] : [])];
+  for (const p of seq.participants) {
+    const person = p.tags.some((k) => canonicalKeyword('sequenceKind', k) === 'person');
+    if (p.tags.length > (person ? 1 : 0)) drop('kind', 0);
+    if (p.desc) drop('description', 0);
+    out.push(`  ${person ? 'actor' : 'participant'} ${ids.get(p.name)} as ${p.name}`);
+  }
+  const pids = [...ids.values()];
+  /** A divider becomes a note across all participants */
+  const all = [...new Set([pids[0], pids.at(-1)])].join(',');
+  const open: string[] = [];
+  for (const s of seq.steps) {
+    const ind = '  '.repeat(open.length + 1);
+    if (s.kind === 'msg') out.push(`${ind}${ids.get(s.from)}${s.async ? '-->>' : '->>'}${ids.get(s.to)}${s.label ? `: ${s.label}` : ''}`);
+    else if (s.kind === 'note') out.push(`${ind}Note over ${s.over.map((x) => ids.get(x)).join(',')}: ${s.label}`);
+    else if (s.kind === 'divider') out.push(`${ind}Note over ${all}: ${s.label}`);
+    else if (s.kind === 'block') { out.push(`${ind}${s.op} ${s.label}`.trimEnd()); open.push(s.op); }
+    else if (s.kind === 'else') out.push(`${'  '.repeat(open.length)}${open.at(-1) === 'par' ? 'and' : 'else'} ${s.label}`.trimEnd());
+    else { open.pop(); out.push(`${'  '.repeat(open.length + 1)}end`); }
+  }
+  return { code: out.join('\n'), dropped: dropped.sort((a, b) => a.line - b.line) };
 }

@@ -120,10 +120,12 @@ export const en = {
                       render diagrams as images, component reference. Writes are checked
                       at once and the findings go back to the AI.
       --read-only     only reading, checking and rendering
-  dyadox convert [folder|file] [--write] [--json]
+  dyadox convert [folder|file] [--write] [--json] [--to mermaid]
                       Mermaid blocks to Dyadox diagrams (flowchart → flow, pie and
                       xychart → bars). Without --write only shows what would change
                       and what is left out.
+      --to mermaid    the other way: graph and sequence diagrams as Mermaid blocks
+                      on stdout, what is left out on stderr
 
 Options
   -n, --new-window    New window, even if the project is already open
@@ -167,6 +169,13 @@ Environment
   convertDroppedAxis: 'axis title and range left out (line {lines})',
   convertDroppedSeries: 'further data series left out (line {lines})',
   convertDroppedUnparsed: 'not understood, left out (line {lines})',
+  convertDroppedKind: 'kinds left out (line {lines})',
+  convertDroppedDescription: 'descriptions left out (line {lines})',
+  convertDroppedLink: 'links left out (line {lines})',
+  convertTarget: 'dyadox convert --to knows only "mermaid", not "{to}".',
+  exportNone: 'No diagrams found.',
+  exportDone: '<{tag}> → Mermaid',
+  exportUnsupported: '<{tag}>: no export to Mermaid',
   convertSummaryWritten: { one: '1 block converted, files changed: {files}', other: '{n} blocks converted, files changed: {files}' },
   convertSummaryDry: { one: '1 block can be converted. Write with --write.', other: '{n} blocks can be converted. Write with --write.' },
   convertSummaryNothing: 'Nothing to convert.',
@@ -624,10 +633,12 @@ export const de: Translation<typeof en> = {
                       Diagramme als Bild rendern, Komponenten-Referenz. Änderungen werden
                       sofort geprüft, die Befunde gehen an die KI zurück.
       --read-only     nur lesen, prüfen und rendern
-  dyadox convert [ordner|datei] [--write] [--json]
+  dyadox convert [ordner|datei] [--write] [--json] [--to mermaid]
                       Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow,
                       pie und xychart → bars).
                       Ohne --write nur anzeigen, was sich ändert und was wegfällt.
+      --to mermaid    umgekehrt: Graph- und Sequenzdiagramme als Mermaid-Blöcke
+                      auf stdout, was wegfällt auf stderr
 
 Optionen
   -n, --new-window    Neues Fenster, auch wenn das Projekt schon offen ist
@@ -671,6 +682,13 @@ Umgebung
   convertDroppedAxis: 'Achsentitel und Wertebereich weggelassen (Zeile {lines})',
   convertDroppedSeries: 'weitere Datenreihen weggelassen (Zeile {lines})',
   convertDroppedUnparsed: 'nicht verstanden, weggelassen (Zeile {lines})',
+  convertDroppedKind: 'Arten weggelassen (Zeile {lines})',
+  convertDroppedDescription: 'Beschreibungen weggelassen (Zeile {lines})',
+  convertDroppedLink: 'Links weggelassen (Zeile {lines})',
+  convertTarget: 'dyadox convert --to kennt nur „mermaid“, nicht „{to}“.',
+  exportNone: 'Keine Diagramme gefunden.',
+  exportDone: '<{tag}> → Mermaid',
+  exportUnsupported: '<{tag}>: kein Export nach Mermaid',
   convertSummaryWritten: { one: '1 Block umgewandelt, geänderte Dateien: {files}', other: '{n} Blöcke umgewandelt, geänderte Dateien: {files}' },
   convertSummaryDry: { one: '1 Block lässt sich umwandeln. Schreiben mit --write.', other: '{n} Blöcke lassen sich umwandeln. Schreiben mit --write.' },
   convertSummaryNothing: 'Nichts umzuwandeln.',
