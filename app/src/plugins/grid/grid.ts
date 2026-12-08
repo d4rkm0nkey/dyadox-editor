@@ -7,7 +7,7 @@ import { registerPlugin, type PluginDef } from '../../core/registry';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang, formatNumber } from '../../core/i18n/docLang';
 import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, NO_RELEASE, type Problem, type DecisionTable } from './model';
-import { parseNumber } from '../charts';
+import { parseNumber, textWidth } from '../charts';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const fmt = (n: number) => formatNumber(n, { maximumFractionDigits: 1 });
@@ -203,7 +203,7 @@ textPlugin({
 // 2×2 matrix
 
 const MATRIX_CSS = BASE_CSS + `
-.mx { font-family: var(--doc-font); color: var(--doc-text); max-width: 680px; }
+.mx { font-family: var(--doc-font); color: var(--doc-text); }
 svg { display: block; width: 100%; height: auto; overflow: visible; }
 .q { stroke: none; }
 .q0 { fill: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); }
@@ -223,41 +223,86 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .tk { font-size: 10.5px; fill: var(--doc-muted); }
 .pt { stroke: var(--doc-bg); stroke-width: 2; }
 .pl { font-size: 12px; fill: var(--doc-text); paint-order: stroke; stroke: var(--doc-bg); stroke-width: 3px; stroke-linejoin: round; }
+.pb { fill: var(--doc-text); stroke: var(--doc-bg); stroke-width: 1.5; }
+.pn { font-size: 10px; font-weight: 700; fill: var(--doc-bg); }
+.lk { stroke: var(--doc-muted); stroke-width: 1; }
 .lg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--doc-muted); margin-top: 6px; }
 .lg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 `;
 
 const SERIES = ['var(--doc-series-1, var(--doc-primary))', 'var(--doc-series-2, var(--doc-system))', 'var(--doc-series-3, var(--doc-success))', 'var(--doc-series-4, var(--doc-warning))'];
 
-function renderMatrix(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+type Box = { x: number; y: number; w: number; h: number };
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/**
+ * One label per point, in order: right, left, above or below the point, otherwise moved further up or down
+ * until it is free (if nothing is free, where it covers the fewest). `taken` holds the points and the quadrant labels;
+ * the labels stay inside `area`.
+ */
+export function placeLabels(points: { x: number; y: number; w: number }[], area: Box, taken: Box[]): Box[] {
+  const h = 15, gap = 11;
+  return points.map(({ x, y, w }) => {
+    const near = [[x + gap, y - h / 2], [x - gap - w, y - h / 2], [x - w / 2, y - gap - h], [x - w / 2, y + gap]];
+    const spots = [...near];
+    for (let d = h + 2; d <= 8 * (h + 2); d += h + 2) for (const [bx, by] of near) spots.push([bx, by - d], [bx, by + d]);
+    const boxes = spots.map(([bx, by]) => ({
+      x: Math.max(area.x, Math.min(bx, area.x + area.w - w)), y: Math.max(area.y, Math.min(by, area.y + area.h - h)), w, h,
+    }));
+    const clashes = (b: Box) => taken.filter((t) => overlaps(b, t)).length;
+    const box = boxes.reduce((best, b) => (clashes(b) < clashes(best) ? b : best));
+    taken.push(box);
+    return box;
+  });
+}
+
+function renderMatrix(root: ShadowRoot, raw: string, attrs: Record<string, string>, width: number) {
   const m = parseMatrix(raw, attrs);
-  const W = 640, H = 440, L = 56, T = 16, R = 16, B = 46;
+  // Drawn at the width of the column (one unit is one pixel, the text keeps its size); points on the border
+  // stay inside the frame (IN)
+  const W = Math.max(320, Math.round(width)), H = Math.round(Math.min(480, Math.max(300, W * 0.66)));
+  const L = 56, T = 16, R = 16, B = 46, IN = 10;
   const pw = W - L - R, ph = H - T - B;
-  const X = (v: number) => L + (v / m.max) * pw, Y = (v: number) => T + ph - (v / m.max) * ph;
+  const X = (v: number) => L + IN + (v / m.max) * (pw - 2 * IN), Y = (v: number) => T + ph - IN - (v / m.max) * (ph - 2 * IN);
   const ql = parseKeyList(attrs.quadrants).map((q) => q.label);
-  const [tl, tr, bl, br] = [ql[0] ?? '', ql[1] ?? '', ql[2] ?? '', ql[3] ?? ''];
+  // quadrant labels beside the corner points
+  const qx = IN + 14;
+  const quads = [[ql[0], L + qx, T + 20, false], [ql[1], L + pw - qx, T + 20, true], [ql[2], L + qx, T + ph - 10, false], [ql[3], L + pw - qx, T + ph - 10, true]] as const;
   // color per first kind (legend), without kind the first series
   const groups = [...new Set(m.items.map((i) => i.tags[0] ?? ''))];
   const color = (i: { tags: string[] }) => SERIES[Math.max(0, groups.indexOf(i.tags[0] ?? '')) % SERIES.length];
   const half = m.max / 2;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(dt('views.matrixAria', { x: attrs.x ?? 'x', y: attrs.y ?? 'y' }))}">`
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="min-width: min(${W}px, var(--sd-static-min, 0px))" role="img" aria-label="${esc(dt('views.matrixAria', { x: attrs.x ?? 'x', y: attrs.y ?? 'y' }))}">`
     + `<rect class="q q0" x="${L}" y="${T}" width="${pw / 2}" height="${ph / 2}"/><rect class="q q1" x="${L + pw / 2}" y="${T}" width="${pw / 2}" height="${ph / 2}"/>`
     + `<rect class="q q2" x="${L}" y="${T + ph / 2}" width="${pw / 2}" height="${ph / 2}"/><rect class="q q3" x="${L + pw / 2}" y="${T + ph / 2}" width="${pw / 2}" height="${ph / 2}"/>`
-    + `<text class="ql" x="${L + 10}" y="${T + 20}">${esc(tl)}</text><text class="ql" x="${L + pw - 10}" y="${T + 20}" text-anchor="end">${esc(tr)}</text>`
-    + `<text class="ql" x="${L + 10}" y="${T + ph - 10}">${esc(bl)}</text><text class="ql" x="${L + pw - 10}" y="${T + ph - 10}" text-anchor="end">${esc(br)}</text>`
+    + quads.map(([s, x, y, end]) => `<text class="ql" x="${x}" y="${y}"${end ? ' text-anchor="end"' : ''}>${esc(s ?? '')}</text>`).join('')
     + `<line class="ax" x1="${L}" y1="${T + ph}" x2="${L + pw}" y2="${T + ph}"/><line class="ax" x1="${L}" y1="${T}" x2="${L}" y2="${T + ph}"/>`
     + `<line class="ax" x1="${X(half)}" y1="${T}" x2="${X(half)}" y2="${T + ph}" stroke-dasharray="4 4"/><line class="ax" x1="${L}" y1="${Y(half)}" x2="${L + pw}" y2="${Y(half)}" stroke-dasharray="4 4"/>`
-    + `<text class="tk" x="${L}" y="${T + ph + 16}" text-anchor="middle">0</text><text class="tk" x="${L + pw}" y="${T + ph + 16}" text-anchor="middle">${fmt(m.max)}</text>`
-    + `<text class="tk" x="${L - 8}" y="${T + ph + 4}" text-anchor="end">0</text><text class="tk" x="${L - 8}" y="${T + 4}" text-anchor="end">${fmt(m.max)}</text>`
+    + `<text class="tk" x="${X(0)}" y="${T + ph + 16}" text-anchor="middle">0</text><text class="tk" x="${X(m.max)}" y="${T + ph + 16}" text-anchor="middle">${fmt(m.max)}</text>`
+    + `<text class="tk" x="${L - 8}" y="${Y(0) + 4}" text-anchor="end">0</text><text class="tk" x="${L - 8}" y="${Y(m.max) + 4}" text-anchor="end">${fmt(m.max)}</text>`
     + `<text class="at" x="${L + pw / 2}" y="${H - 8}" text-anchor="middle">${esc(attrs.x ?? 'x')} →</text>`
     + `<text class="at" transform="translate(16 ${T + ph / 2}) rotate(-90)" text-anchor="middle">${esc(attrs.y ?? 'y')} →</text>`;
-  for (const it of m.items) {
-    const x = X(it.x), y = Y(it.y);
-    const right = x < L + pw - 140;
-    svg += `<g><title>${esc(`${it.name}: ${attrs.x ?? 'x'} ${fmt(it.x)}, ${attrs.y ?? 'y'} ${fmt(it.y)}${it.note ? ` – ${it.note}` : ''}`)}</title>`
-      + `<circle class="pt" cx="${x}" cy="${y}" r="7" fill="${color(it)}"/>`
-      + `<text class="pl" x="${x + (right ? 11 : -11)}" y="${y + 4}" text-anchor="${right ? 'start' : 'end'}">${esc(it.name)}</text></g>`;
-  }
+  // Entries at the same place share one point with a badge for their number and one label
+  const spots = new Map<string, typeof m.items>();
+  for (const it of m.items) { const k = `${it.x};${it.y}`; spots.set(k, [...(spots.get(k) ?? []), it]); }
+  const pts = [...spots.values()].map((its) => ({ its, x: X(its[0].x), y: Y(its[0].y), name: its.map((i) => i.name).join(', ') }));
+  const taken = [
+    ...quads.filter(([s]) => s).map(([s, x, y, end]) => { const w = textWidth(s!, 12, 650); return { x: end ? x - w : x, y: y - 12, w, h: 15 }; }),
+    ...pts.map((p) => (p.its.length > 1 ? { x: p.x - 9, y: p.y - 15, w: 24, h: 24 } : { x: p.x - 9, y: p.y - 9, w: 18, h: 18 })),
+  ];
+  const boxes = placeLabels(pts.map((p) => ({ x: p.x, y: p.y, w: textWidth(p.name, 12) })), { x: L + 2, y: T + 2, w: pw - 4, h: ph - 4 }, taken);
+  pts.forEach((p, i) => {
+    const b = boxes[i], n = p.its.length;
+    // a label moved away from its point gets a thin line to the nearest point of its box
+    const nx = Math.max(b.x, Math.min(p.x, b.x + b.w)), ny = Math.max(b.y, Math.min(p.y, b.y + b.h));
+    svg += `<g><title>${esc(p.its.map((it) => `${it.name}: ${attrs.x ?? 'x'} ${fmt(it.x)}, ${attrs.y ?? 'y'} ${fmt(it.y)}${it.note ? ` – ${it.note}` : ''}`).join('\n'))}</title>`
+      + (Math.hypot(nx - p.x, ny - p.y) > 12 ? `<line class="lk" x1="${p.x}" y1="${p.y}" x2="${nx}" y2="${ny}"/>` : '')
+      + `<circle class="pt" cx="${p.x}" cy="${p.y}" r="7" fill="${color(p.its[0])}"/>`
+      + (n > 1 ? `<circle class="pb" cx="${p.x + 7}" cy="${p.y - 7}" r="7"/><text class="pn" x="${p.x + 7}" y="${p.y - 3.5}" text-anchor="middle">${n}</text>` : '')
+      // measured in a stand-in font: a label left of its point is anchored at the point side
+      + (b.x + b.w <= p.x ? `<text class="pl" x="${b.x + b.w}" y="${b.y + 11.5}" text-anchor="end">` : `<text class="pl" x="${b.x}" y="${b.y + 11.5}">`)
+      + `${esc(p.name)}</text></g>`;
+  });
   svg += '</svg>';
   const legend = groups.length > 1 ? `<div class="lg">${groups.map((g, i) => `<span><i style="background:${SERIES[i % SERIES.length]}"></i>${esc(g || dt('views.matrixNoKind'))}</span>`).join('')}</div>` : '';
   root.innerHTML = `<div class="mx">${m.items.length ? '' : `<div class="empty">${esc(t('views.matrixEmpty'))}</div>`}${svg}${legend}</div>${errBox(m.errors)}`;
@@ -288,7 +333,17 @@ textPlugin({
   },
   get template() { return dt('views.matrixTemplate'); },
   css: MATRIX_CSS,
-  render(ctx) { renderMatrix(ctx.root, ctx.raw, ctx.attrs); },
+  // Redrawn when the column width changes, like the timeline (the built page stretches the drawing instead)
+  render(ctx) {
+    const el = ctx.el as HTMLElement & { __mxRO?: ResizeObserver; __mxW?: number };
+    const draw = () => renderMatrix(ctx.root, ctx.raw, ctx.attrs, el.__mxW = el.clientWidth || el.parentElement?.clientWidth || 640);
+    draw();
+    el.__mxRO?.disconnect();
+    if (typeof ResizeObserver !== 'undefined') {
+      el.__mxRO = new ResizeObserver(() => { if (Math.abs(el.clientWidth - (el.__mxW ?? 0)) > 16) draw(); });
+      el.__mxRO.observe(el);
+    }
+  },
   validate: (raw, attrs) => parseMatrix(raw, attrs).errors,
 });
 

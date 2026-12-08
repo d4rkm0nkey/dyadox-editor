@@ -3,6 +3,7 @@ import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseCond, NO
 import { setLocale } from '../src/core/i18n/index';
 import { setDocLang } from '../src/core/i18n/docLang';
 import { parseNumber } from '../src/plugins/charts';
+import { placeLabels } from '../src/plugins/grid/grid';
 
 // The German part is the proof that existing German docs keep working (German messages and labels).
 setLocale('de');
@@ -53,6 +54,16 @@ assert.equal(m.items[0].note, 'schnell gebaut');
 assert.deepEqual(m.items[1].tags, ['r2']);
 assert.equal(m.errors.length, 2);
 assert.equal(parseMatrix('Halb: 2,5; 7,5').items[0].x, 2.5);
+// Labels of close points and of points on the border do not overlap each other or the points and stay inside the area
+const area = { x: 0, y: 0, w: 300, h: 200 };
+const near = [{ x: 60, y: 100, w: 120 }, { x: 60, y: 106, w: 110 }, { x: 64, y: 110, w: 90 }, { x: 300, y: 0, w: 100 }];
+const dots = near.map((p) => ({ x: p.x - 9, y: p.y - 9, w: 18, h: 18 }));
+const labels = placeLabels(near, area, [...dots]);
+const apart = (a: typeof area, b: typeof area) => a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h;
+labels.forEach((b, i) => {
+  assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= 300 && b.y + b.h <= 200, `inside: ${JSON.stringify(b)}`);
+  for (const o of [...dots, ...labels.slice(i + 1)]) assert.ok(apart(b, o), `${JSON.stringify(b)} overlaps ${JSON.stringify(o)}`);
+});
 
 // Conditions
 assert.deepEqual(parseCond('< 50', true), { kind: 'range', lo: -Infinity, loInc: false, hi: 50, hiInc: false });
