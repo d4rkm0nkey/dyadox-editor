@@ -275,6 +275,8 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     for (let g = model.nodes.get(id)?.group; g; g = model.groups.get(g)?.parent) if (g === group) return true;
     return false;
   };
+  /** Nesting depth of a group: 0 at the top */
+  const depth = (id: string): number => { const g = model.groups.get(id); return g?.parent ? 1 + depth(g.parent) : 0; };
   const wrap = document.createElement('div');
   wrap.className = 'sd-graph' + (mind ? ' sd-mind' : '') + (lanesOn ? ` sd-lanes sd-lanes-${laneDir}` : '') + (opts.interaction ? ' sd-graph-edit' : '') + (opts.interaction?.moveOnly ? ' sd-graph-move' : '');
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -332,7 +334,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const el = document.createElement('div');
     const lane = lanesOn && !g.parent;
     // external group: the model normalizes tags to the spec's canonical kind ('external'), older specs use 'extern'
-    el.className = 'sd-group' + (g.tags.some((tag) => /^extern(al)?$/i.test(tag)) ? ' sd-ext' : '') + (lane ? ` sd-lane${groupEls.size % 2 ? ' sd-lane-alt' : ''}` : '');
+    el.className = 'sd-group' + (g.tags.some((tag) => /^extern(al)?$/i.test(tag)) ? ' sd-ext' : '') + (lane ? ` sd-lane${groupEls.size % 2 ? ' sd-lane-alt' : ''}` : '') + (depth(g.id) % 2 ? ' sd-group-alt' : '');
     el.dataset.id = g.id;
     const lab = document.createElement('div');
     lab.className = 'sd-group-label';
@@ -501,7 +503,6 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   const groupRects = new Map<string, Rect>();
   const computeGroups = () => {
     groupRects.clear();
-    const depth = (id: string): number => { const g = model.groups.get(id); return g?.parent ? 1 + depth(g.parent) : 0; };
     const ordered = [...model.groups.values()].sort((a, b) => depth(b.id) - depth(a.id));
     for (const g of ordered) {
       const lane = laneRects.get(g.id);
@@ -1134,8 +1135,11 @@ ${fitToColumn('.sd-graph')}
 .sd-node-part { margin-top: 4px; text-align: left; }
 .sd-node-part > :first-child { margin-top: 0; } .sd-node-part > :last-child { margin-bottom: 0; }
 .sd-group { position: absolute; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--doc-primary) 14%, var(--doc-border));
-  background: color-mix(in srgb, var(--doc-primary) 4%, transparent); border-radius: var(--doc-radius); z-index: 1; }
-.sd-group-label { position: absolute; left: 12px; top: 7px; font-size: 11.5px; font-weight: 600; color: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-text)); }
+  background: color-mix(in srgb, var(--doc-primary) 3.5%, var(--doc-bg)); border-radius: var(--doc-radius); }
+/* Depth alternates between tinted and plain, so a group stands out from the one around it at every level */
+.sd-group-alt { background: var(--doc-bg); }
+/* Groups are filled: the lines run above them, only the titles lie above the lines */
+.sd-group-label { position: absolute; z-index: 1; left: 12px; top: 7px; font-size: 11.5px; font-weight: 600; color: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-text)); }
 .sd-edge-line { fill: none; stroke: var(--doc-muted); stroke-width: var(--doc-line-width); }
 .sd-edge-line.sd-dashed { stroke-dasharray: 5 4; }
 .sd-edge-halo { fill: none; stroke: var(--doc-bg); stroke-width: calc(var(--doc-line-width) + 6px); }
@@ -1157,7 +1161,7 @@ ${STEP_CSS}
 .sd-selected.sd-node, .sd-selected.sd-group { outline: 2px solid var(--doc-primary); outline-offset: 3px; }
 .sd-edge.sd-selected .sd-edge-line { stroke: var(--doc-primary); stroke-width: 2.5px; }
 .sd-group-label { cursor: default; }
-/* Lines run below the groups: let clicks through the group area to them (and to the free area), the title stays clickable */
+/* Let clicks through the group area to the free area, the title stays clickable */
 .sd-graph-edit .sd-group { pointer-events: none; }
 .sd-graph-edit .sd-group-label { cursor: pointer; pointer-events: auto; }
 .sd-connect { position: absolute; right: -1px; top: 50%; width: 14px; height: 14px; margin-top: -7px;
