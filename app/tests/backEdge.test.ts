@@ -4,12 +4,15 @@
 // Every edge keeps ELK's route, which keeps lines apart: in the class diagram of the example docs Bestellung → Rechnung
 // and Bestellung → Bestellstatus share no stretch (our own router laid them on one line). Once an end is pinned
 // (layout.json) the edge takes our own route to the box at its new place. Where lines cross, the shorter one gets a halo
-// in the background colour that cuts a gap into the line below; forks get none.
+// in the background colour that cuts a gap into the line below; forks get none. In all graphs of the checked-in docs
+// (mind maps aside) every stretch of a route runs horizontally or vertically.
 // Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { skipReason, startHarness } from './a11y/harness';
+import { specKind } from '../src/plugins/block/block';
+import { specName } from '../src/core/catalog';
 
 const dist = path.resolve('dist');
 const skip = skipReason(dist);
@@ -109,6 +112,42 @@ try {
     return { left: l.left - b.left, top: l.top - b.top, right: b.right - l.right, bottom: b.bottom - l.bottom };
   });
   assert.ok(Object.values(out).every((d) => d >= 0), `label inside the drawing area: ${JSON.stringify(out)}`);
+
+  // Every stretch of every route runs horizontally or vertically: all graphs of the checked-in docs, gathered on one
+  // page per docs folder. Mind maps (radial) draw straight lines from center to center and are left out.
+  for (const docs of ['handbuch', 'handbook-en', 'beispiel-doku', 'format-1']) {
+    const hd = docs === 'handbuch' ? h : await startHarness(dist, path.resolve('fixtures', docs));
+    try {
+      const files = fs.readdirSync(hd.root, { recursive: true, encoding: 'utf8' });
+      const read = (f: string) => fs.readFileSync(path.join(hd.root, f), 'utf8');
+      const types = files.filter((f) => f.endsWith('.plugin.yaml')).map(read)
+        .filter((s) => specKind(s) === 'graph' && !/^layout:\s*radial/m.test(s)).map(specName);
+      const block = () => new RegExp(`^<(${types.join('|')})\\b(?![^>]*layout="radial")[^>]*>[\\s\\S]*?^</\\1>`, 'gm');
+      const blocks = files.filter((f) => f.endsWith('.md')).flatMap((f) => read(f).match(block()) ?? []);
+      const viz = files.filter((f) => f.endsWith('.viz') && block().test(read(f))).map((f) => `![](${f.split(path.sep).join('/')})`);
+      fs.writeFileSync(path.join(hd.root, 'All.md'), ['# All', ...blocks, ...viz].join('\n\n') + '\n');
+      const page = await hd.open('#/All.md', { mode: 'read' });
+      // Tall enough for every diagram to be in view (the editor only draws what is)
+      await page.setViewportSize({ width: 1400, height: 60000 });
+      const graphs = page.locator('.sd-graph-edges');
+      // All drawn and none being drawn again (a diagram is redrawn hidden beside the old drawing)
+      const drawn = () => graphs.evaluateAll((ss) => ss.filter((s) => s.parentElement!.style.visibility !== 'hidden').length === ss.length && ss.length);
+      for (let i = 0; i < 80 && await drawn() !== blocks.length + viz.length; i++) await page.waitForTimeout(250);
+      assert.equal(await drawn(), blocks.length + viz.length, `${docs}: all diagrams drawn`);
+      const slanted = await graphs.evaluateAll((svgs) => svgs.flatMap((s) => [...s.querySelectorAll('.sd-edge')].flatMap((g) => {
+        // Bends of the route: start, the control point of each rounded corner, end
+        const cmds = [...g.querySelector('.sd-edge-line')!.getAttribute('d')!.matchAll(/([MLQ])([^MLQ]*)/g)].map(([, c, a]) => ({ c, n: a.trim().split(/[ ,]+/).map(Number) }));
+        const pts = [...cmds.filter((c) => c.c !== 'L').map((c) => c.n.slice(0, 2)), cmds[cmds.length - 1].n.slice(-2)];
+        return pts.slice(1).flatMap(([x, y], i) => {
+          const dx = x - pts[i][0], dy = y - pts[i][1];
+          return Math.abs(dx) >= 0.5 && Math.abs(dy) >= 0.5 ? [`${g.getAttribute('data-from')} → ${g.getAttribute('data-to')}: ${Math.round(Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI)}° over ${Math.round(Math.hypot(dx, dy))} px`] : [];
+        });
+      })));
+      assert.deepEqual(slanted, [], `${docs}: slanted stretches`);
+    } finally {
+      if (hd !== h) await hd.close();
+    }
+  }
   console.log('backEdge: ok');
 } finally {
   await h.close();
