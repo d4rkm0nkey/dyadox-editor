@@ -58,9 +58,13 @@ try {
   await page.mouse.move(gx + 3, gy + 15, { steps: 4 });
   await page.mouse.move(gx + 3, gy + 30, { steps: 4 });
   const guide = page.locator('.ge .sd-guide-x');
+  // Under load the queued pointer moves are still being handled: wait until the guide has settled
+  let gb = await guide.boundingBox();
+  for (let i = 0; i < 30 && !gb; i++) { await page.waitForTimeout(100); gb = await guide.boundingBox(); }
   assert.equal(await guide.count(), 1, 'a vertical guide shows while dragging');
-  assert.ok(Math.abs((await guide.boundingBox())!.x - z.x) <= 1, 'the guide lies on the left edge of Zwei');
+  assert.ok(gb && Math.abs(gb.x - z.x) <= 1, 'the guide lies on the left edge of Zwei');
   await page.mouse.up();
+  await guide.waitFor({ state: 'detached', timeout: 3000 });
   assert.equal(await guide.count(), 0, 'the guide goes away on release');
   await page.waitForTimeout(1200);
   pos = layout();
