@@ -10,6 +10,7 @@ import JumpOverlay from './JumpOverlay.vue';
 import { dirname, basename, ext, stem } from '../core/paths';
 import { START_FILE, START_TITLE, isStart, pageTitle } from '../core/start';
 import { suggestTargets } from '../core/linkCheck';
+import { buildTree } from '../core/tree';
 import CmdButton from './CmdButton.vue';
 import { askPrint } from './print';
 import Kbd from './Kbd.vue';
@@ -87,6 +88,11 @@ const treeWidth = ref(clampTree(getPref('state', 'tree.width', TREE_W.def)));
 const treeOff = computed(() => !narrow.value && treeHidden.value);
 const treeShown = computed(() => (narrow.value ? sideOpen.value : !treeHidden.value));
 function clampTree(w: number) { return Math.round(Math.min(TREE_W.max, Math.max(TREE_W.min, w))); }
+/** Columns of the app, also for the placeholder while loading */
+const frame = computed(() => ({
+  class: { 'with-chat': chatOpen.value || replacePanel.open || linkPanel.open, narrow: narrow.value, 'side-open': sideOpen.value, 'tree-off': treeOff.value },
+  style: { '--tree-w': treeOff.value ? '0px' : treeWidth.value + 'px' },
+}));
 function setTreeWidth(w: number) {
   treeWidth.value = clampTree(w);
   setPref('state', 'tree.width', treeWidth.value);
@@ -153,6 +159,8 @@ function onOpen(e: Event) {
 
 /** Address of a file that does not exist (nav.missing): shown instead of the editor, the address stays so it can be corrected. */
 const missingSimilar = computed(() => (nav.missing ? suggestTargets(nav.missing.file, state.files.filter((f) => f.type === 'file').map((f) => f.path)).slice(0, 3) : []));
+/** Documentation without pages (templates and types do not count): offer the first one */
+const noPages = computed(() => !buildTree().some((n) => !n.special));
 
 function routeFromHash() {
   const p = decodeURI(location.hash.replace(/^#\/?/, ''));
@@ -347,8 +355,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app" :class="{ 'with-chat': chatOpen || replacePanel.open || linkPanel.open, narrow, 'side-open': sideOpen, 'tree-off': treeOff }"
-    :style="{ '--tree-w': treeOff ? '0px' : treeWidth + 'px' }" v-if="ready">
+  <div class="app" v-bind="frame" v-if="ready">
     <div v-if="narrow && sideOpen" class="scrim" aria-hidden="true" @click="closeSide" />
     <aside id="sd-side" class="side" data-region="tree" :aria-label="t('ui.sidebarLabel')" @keydown.esc="narrow && sideOpen && (closeSide(), $event.stopPropagation())">
       <div class="brand" :title="state.root">
@@ -418,11 +425,17 @@ onBeforeUnmount(() => {
           <a v-if="hasFile(START_FILE)" :href="hashOf(START_FILE)">{{ t('ui.crumbHome') }}</a>
         </p>
       </div>
+      <div v-else-if="noPages" class="empty">
+        <Icon name="file-plus" :size="28" />
+        <h2>{{ t('ui.emptyNoPagesTitle') }}</h2>
+        <p>{{ t('ui.emptyNoPagesText') }}</p>
+        <p class="actions"><button class="btn primary" @click="nav.dialog = { kind: 'newPage', node: null }">{{ t('ui.treeCreateFirst') }}</button></p>
+      </div>
       <div v-else class="empty">
         <Icon name="book" :size="28" />
         <h2>{{ t('ui.emptyTitle') }}</h2>
-        <p>{{ t('ui.emptyChoose') }} <Kbd cmd="app.quickOpen" />.</p>
-        <p class="hint">{{ t('ui.emptyAllCommands') }} <Kbd cmd="app.commandPalette" /> · {{ t('ui.emptyAllShortcuts') }} <Kbd cmd="app.shortcuts" /></p>
+        <p>{{ t('ui.emptyChoose') }}</p>
+        <p class="actions"><CmdButton cmd="app.quickOpen" class="btn primary" /></p>
       </div>
       <HintBar />
     </main>
@@ -457,6 +470,11 @@ onBeforeUnmount(() => {
     </div>
     <ShortcutsOverlay v-if="ui.shortcuts" />
     <SettingsDialog v-if="ui.settings" />
+  </div>
+  <!-- While loading: the frame with placeholders in the shape of tree and page -->
+  <div v-else class="app" v-bind="frame" aria-busy="true">
+    <div class="side"><span v-for="w in [70, 55, 80, 60, 75, 50]" :key="w" class="ph" :style="{ width: `${w}%` }" /></div>
+    <div class="main"><div class="crumbs" /><div class="ph-page"><span class="ph title" /><span v-for="w in [100, 96, 100, 70]" :key="w" class="ph" :style="{ width: `${w}%` }" /></div></div>
   </div>
 </template>
 
@@ -522,6 +540,10 @@ onBeforeUnmount(() => {
 .empty p { margin: 2px 0; }
 .empty a { color: var(--ui-accent); }
 .empty .actions { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.ph { display: block; height: 12px; margin: 12px 8px; border-radius: var(--ui-r-s); background: var(--ui-hover); }
+.ph-page { width: min(660px, 100% - 64px); margin: 40px auto; }
+.ph-page .ph { margin: 0 0 16px; }
+.ph-page .ph.title { width: 45%; height: 32px; margin-bottom: 40px; }
 .toasts { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 940; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: min(560px, 90vw); padding: 8px 8px 8px 14px; border-radius: var(--ui-r-l);
   background: var(--ui-text); color: var(--ui-bg); box-shadow: var(--ui-shadow-3); font-size: 13px; cursor: pointer; }
