@@ -49,6 +49,8 @@ const name = ref('');
 const preview = ref<HTMLElement | null>(null);
 const search = ref<HTMLInputElement | null>(null);
 let sr: ShadowRoot | null = null;
+// Phones show one column: the list, and after a click the detail with a way back
+const detailOpen = ref(false);
 
 function select(i: Item) {
   current.value = i;
@@ -112,11 +114,11 @@ onMounted(() => {
         <h3 id="sd-picker-title">{{ title ?? t('ui.pickerTitle') }}</h3>
         <input ref="search" v-model="filter" :placeholder="t('ui.pickerSearch')" :aria-label="t('ui.pickerSearch')" />
       </div>
-      <div class="body">
+      <div class="body" :class="{ 'detail-open': detailOpen }">
         <ul class="list">
           <template v-for="(i, n) in shown" :key="i.key">
             <li v-if="headingFor(n)" class="group">{{ headingFor(n) }}</li>
-            <li :class="{ on: current === i }" @click="select(i)" @dblclick="choose(modes[0])">
+            <li :class="{ on: current === i }" @click="select(i); detailOpen = true" @dblclick="choose(modes[0])">
               <span class="ic"><Icon :name="i.icon" :size="18" /></span>
               <span><b>{{ i.title }}</b><br /><span class="hint">{{ i.description }}</span></span>
             </li>
@@ -124,6 +126,7 @@ onMounted(() => {
           <li v-if="!shown.length" class="hint">{{ t('ui.paletteNothingFound') }}</li>
         </ul>
         <div v-if="current" class="detail">
+          <button class="btn small back" @click="detailOpen = false"><Icon name="chevron-left" :size="14" />{{ t('ui.pickerBack') }}</button>
           <div class="use-row">
             <p class="use">{{ current.useWhen }}</p>
             <button v-if="current.def" class="btn small" :title="t('ui.pickerEditTypeTitle')" @click="editType"><Icon name="pencil" :size="14" />{{ t('ui.pickerEditType') }}</button>
@@ -179,4 +182,10 @@ onMounted(() => {
 .list li.group { display: block; cursor: default; padding: 12px 10px 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ui-muted); }
 .list li.group:first-child { padding-top: 4px; }
 .list li.group:hover { background: none; }
+.back { display: none; margin-bottom: 12px; }
+@media (max-width: 760px) {
+  .body { grid-template-columns: minmax(0, 1fr); }
+  .body.detail-open .list, .body:not(.detail-open) .detail { display: none; }
+  .back { display: inline-flex; }
+}
 </style>

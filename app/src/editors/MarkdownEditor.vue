@@ -73,8 +73,13 @@ watch(moreMenu, (open) => {
   if (open) document.addEventListener('pointerdown', closeMoreOutside, true);
   else document.removeEventListener('pointerdown', closeMoreOutside, true);
 });
-// Bar buttons that the tight bar hides (here and in App.vue); the menu shows them instead
-const MOVED_TO_MENU = ['md.diagram', 'app.print', 'app.shortcuts', 'app.settings'];
+// Bar buttons that the tight bar hides (here and in App.vue); the menu shows them instead. Phones also move PHONE_MOVED.
+const MOVED_TO_MENU = ['app.undo', 'app.redo', 'md.diagram', 'ai.toggleChat', 'app.print', 'app.shortcuts', 'app.settings'];
+const PHONE_MOVED = ['app.undo', 'app.redo', 'ai.toggleChat'];
+// Phones get one button instead of the mode switch: it shows the current mode and switches to the next
+const MODE_ICON: Record<ViewMode, string> = { edit: 'pencil', read: 'book', raw: 'code' };
+const NEXT_MODE: Record<ViewMode, ViewMode> = { edit: 'read', read: 'raw', raw: 'edit' };
+const MODE_LABEL: Record<ViewMode, string> = { edit: t('common.edit'), read: t('editor.modeRead'), raw: t('editor.modeRawLabel') };
 const picker = ref(false);
 const headMenu = ref(false);
 // Page column (text plus --sd-gutter on each side, livePreview.ts) and, for readable, how far tables and diagrams may stick out
@@ -294,6 +299,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
         <CmdButton cmd="md.mode.read" :label="t('editor.modeRead')" :class="{ on: viewMode === 'read' }" :aria-pressed="viewMode === 'read'">{{ t('editor.modeRead') }}</CmdButton>
         <CmdButton cmd="md.mode.raw" :label="t('editor.modeRawLabel')" :class="{ on: viewMode === 'raw' }" :aria-pressed="viewMode === 'raw'">{{ t('editor.modeRaw') }}</CmdButton>
       </div>
+      <CmdButton :cmd="`md.mode.${NEXT_MODE[viewMode]}`" class="icon-btn mode-btn" :label="t('editor.modeNext', { mode: MODE_LABEL[viewMode], next: MODE_LABEL[NEXT_MODE[viewMode]] })"><Icon :name="MODE_ICON[viewMode]" /></CmdButton>
       <CmdButton cmd="app.print" class="icon-btn print-btn" :label="t('editor.print')"><Icon name="printer" /></CmdButton>
       <div ref="moreWrap" class="more-wrap" @keydown.esc.stop="moreMenu = false" @focusout="onMoreFocusOut">
         <button class="icon-btn" :class="{ on: moreMenu }" :title="t('editor.moreSettings')" aria-haspopup="menu" :aria-expanded="moreMenu" @click="moreMenu = !moreMenu"><Icon name="more" /></button>
@@ -310,7 +316,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
             <span>{{ t('editor.showToolbar') }}</span><Icon v-if="showToolbar" name="check" :size="15" />
           </button>
           <hr class="moved" />
-          <CmdButton v-for="c in MOVED_TO_MENU" :key="c" :cmd="c" class="moved" role="menuitem" kbd @ran="moreMenu = false" />
+          <CmdButton v-for="c in MOVED_TO_MENU" :key="c" :cmd="c" :class="PHONE_MOVED.includes(c) ? 'phone-only' : 'moved'" role="menuitem" kbd @ran="moreMenu = false" />
         </div>
       </div>
     </Teleport>
@@ -397,8 +403,8 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 .more-menu button:disabled { color: var(--ui-faint); cursor: default; }
 .more-menu .sd-icon { color: var(--ui-accent); }
 .mm-title { font-size: 11.5px; font-weight: 500; color: var(--ui-faint); padding: 6px 8px 2px; }
-/* Tight bar (App.vue, not phones): the commands in MOVED_TO_MENU move from the bar into this menu, the mode switch gets narrower */
-.more-menu .moved { display: none; }
+/* Tight bar (App.vue, not phones): the commands in MOVED_TO_MENU but not in PHONE_MOVED move from the bar into this menu, the mode switch gets narrower */
+.more-menu :is(.moved, .phone-only), .mode-btn { display: none; }
 @container sd-bar (max-width: 600px) {
   @media (min-width: 761px) {
     .insert-btn, .print-btn { display: none; }
@@ -408,11 +414,12 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
     .modes button { padding: 3px 7px; }
   }
 }
-/* Phones: printing is no task for the phone; the mode switch gets narrower */
+/* Phones: the bar keeps the title, one mode button and this menu; everything in MOVED_TO_MENU moves into it */
 @media (max-width: 760px) {
-  .print-btn { display: none; }
-  .modes { margin: 0 2px; }
-  .modes button { padding: 3px 7px; }
+  .insert-btn, .print-btn, .modes { display: none; }
+  .mode-btn { display: inline-grid; }
+  .more-menu :is(.moved, .phone-only) { display: flex; }
+  .more-menu hr.moved { display: block; }
 }
 .more-menu hr { border: 0; border-top: 1px solid var(--ui-border); margin: 4px 0; }
 </style>

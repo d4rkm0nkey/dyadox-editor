@@ -393,13 +393,13 @@ onBeforeUnmount(() => {
         </div>
         <span class="spacer" />
         <span class="save" :class="{ busy: state.saving > 0 }" role="status">{{ state.saving > 0 ? t('ui.saving') : t('ui.saved') }}</span>
-        <CmdButton cmd="app.undo" class="icon-btn"><Icon name="undo" /></CmdButton>
-        <CmdButton cmd="app.redo" class="icon-btn"><Icon name="redo" /></CmdButton>
+        <CmdButton cmd="app.undo" class="icon-btn phone-moved"><Icon name="undo" /></CmdButton>
+        <CmdButton cmd="app.redo" class="icon-btn phone-moved"><Icon name="redo" /></CmdButton>
         <div id="sd-bar-tools" class="bar-tools" />
         <div class="app-tools">
           <CmdButton cmd="app.shortcuts" class="icon-btn shortcuts-btn" :label="t('ui.shortcutsButton')"><Icon name="keyboard" /></CmdButton>
           <CmdButton cmd="app.settings" class="icon-btn settings-btn" :label="t('settings.title')"><Icon name="settings" /></CmdButton>
-          <CmdButton cmd="ai.toggleChat" class="icon-btn labeled" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="message" /><span>{{ t('ui.aiShort') }}</span></CmdButton>
+          <CmdButton cmd="ai.toggleChat" class="icon-btn labeled phone-moved" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="message" /><span>{{ t('ui.aiShort') }}</span></CmdButton>
         </div>
       </nav>
       <div class="editor" v-if="current" data-editor-root data-region="editor">
@@ -579,9 +579,13 @@ onBeforeUnmount(() => {
 .app.narrow .crumbs { padding: 0 4px; gap: 0; overflow-x: auto; scrollbar-width: none; }
 .app.narrow .crumbs .anc, .app.narrow .crumbs .anc + .sep { display: none; }
 .app.narrow .crumbs .trail { flex: 0 1 auto; min-width: 48px; }
-.app.narrow .crumb { max-width: 40vw; }
+.app.narrow .crumb { max-width: none; }
 .app.narrow .save { font-size: 0; margin: 0 4px; }
 .app.narrow .shortcuts-btn { display: none; }
+/* Where the page editor has its "…" menu, these move into it (MarkdownEditor.vue), so the page title has room and
+   the bar need not scroll, which would cut off the menu */
+.app.narrow .crumbs:has(.more-wrap) { overflow-x: clip; }
+.app.narrow .crumbs:has(.more-wrap) :is(.phone-moved, .settings-btn) { display: none; }
 .app.narrow .search-key { display: none; }
 .app.narrow .toasts { bottom: 16px; }
 </style>
