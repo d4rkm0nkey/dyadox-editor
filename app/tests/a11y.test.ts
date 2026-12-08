@@ -311,7 +311,7 @@ try {
       const bar = page.locator('main .crumbs');
       const { main, cut } = await bar.evaluate((el) => {
         const right = el.getBoundingClientRect().right;
-        const cut = [...el.querySelectorAll('button')].filter((b) => b.offsetWidth && b.getBoundingClientRect().right > right + 1).map((b) => b.title);
+        const cut = [...el.querySelectorAll('button')].filter((b) => b.offsetWidth && b.getBoundingClientRect().right > right + 1).map((b) => b.ariaLabel ?? b.title);
         return { main: el.getBoundingClientRect().width, cut };
       });
       assert.ok(main >= 420, `page column ${main}px`);
@@ -374,9 +374,10 @@ try {
         await page.locator('#sd-side .broken').waitFor({ state: 'detached', timeout: 3000 });
       }
     });
-    await check('AI panel: Esc in the input closes it and returns the focus to the page', async () => {
+    await check('AI panel without connection: the focus is in the setup card, Esc closes it and returns the focus to the page', async () => {
       await page.keyboard.press('Control+Shift+L');
-      await page.waitForFunction(() => document.activeElement?.matches('.chat textarea'));
+      await page.waitForFunction(() => document.activeElement?.matches('.chat .settings input'));
+      assert.equal(await page.locator('.chat textarea').count(), 0, 'no input without connection');
       await page.keyboard.press('Escape');
       await page.locator('.chat').waitFor({ state: 'detached' });
       assert.ok(await page.evaluate(() => !!document.activeElement?.closest('main')), 'focus back on the page');

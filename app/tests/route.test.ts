@@ -131,6 +131,23 @@ console.log('route: ok', JSON.stringify(z));
   assert.ok(size.w <= LABEL_MAX && size.lines.length > 1, JSON.stringify(size));
 }
 
+// Transition labels: event, [guard] and / action are parts of their own, each measured in its own font; a short label
+// stays on one line, a long part wraps on its own. Top to bottom a label stands beside its line, right of it.
+{
+  const { transitionRuns, transitionSize, placeLabels, LABEL_MAX } = await import('../src/plugins/graph/route');
+  assert.deepEqual(transitionRuns('paid [amount ok] / send mail'), [{ part: 'event', text: 'paid' }, { part: 'guard', text: '[amount ok]' }, { part: 'action', text: '/ send mail' }]);
+  assert.deepEqual(transitionRuns('[packed] / mail').map((r) => r.part), ['guard', 'action']);
+  assert.deepEqual(transitionRuns('after 14 days'), [{ part: 'event', text: 'after 14 days' }]);
+  const m = (k: number) => (s: string) => s.length * k;
+  const one = transitionSize('a [bb] / c', { event: m(5), guard: m(7), action: m(6) });
+  assert.deepEqual([one.w, one.runs.length], [5 + 4 * 7 + 3 * 6 + 2 * 5 + 8, 1]);
+  const long = transitionSize(`go [${'x '.repeat(30)}] / done`, { event: m(5), guard: m(7), action: m(6) });
+  assert.ok(long.w <= LABEL_MAX && long.runs.length > 2 && long.runs[0][0].text === 'go', JSON.stringify(long.runs));
+  const down = [{ x: 100, y: 0 }, { x: 100, y: 100 }];
+  const [p] = placeLabels([{ pts: down, w: 60, h: 19 }], [], [], true);
+  assert.ok(p.x - 30 > 100 && p.y > 10 && p.y < 90, `right of the line: ${JSON.stringify(p)}`);
+}
+
 // Self-loops: the loop and its label stay inside the box and the room reserved beside it, so a neighbour
 // that the layout keeps out of that room is not crossed; a second loop on the same box reaches further out
 {

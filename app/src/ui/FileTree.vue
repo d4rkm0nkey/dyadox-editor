@@ -370,11 +370,11 @@ function onType(e: KeyboardEvent) {
 
 <style scoped>
 .tree { flex: 1; overflow: auto; padding: 0 0 8px; display: flex; flex-direction: column; margin: 0 -2px; padding-inline: 2px; }
-.start { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-radius: var(--ui-r-s); cursor: pointer; color: var(--ui-text);
-  transition: background var(--ui-fast); }
+.start { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-radius: var(--ui-r-s); cursor: pointer; color: var(--ui-muted);
+  transition: background var(--ui-fast), color var(--ui-fast); }
 .start .sd-icon { color: var(--ui-faint); }
-.start:hover { background: var(--ui-hover); }
-.start.sel { background: var(--ui-active); font-weight: 500; }
+.start:hover { background: var(--ui-hover); color: var(--ui-text); }
+.start.sel { background: var(--ui-active); color: var(--ui-text); font-weight: 500; }
 .start.sel .sd-icon { color: var(--ui-accent); }
 .start:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
 .sec { display: flex; align-items: center; justify-content: space-between; padding: 14px 4px 4px 8px; font-size: 12px; font-weight: 500; color: var(--ui-muted); }

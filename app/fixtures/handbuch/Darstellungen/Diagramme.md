@@ -58,9 +58,27 @@ Eigenschaften und Methoden stehen eingerückt unter der Klasse.
     +preis: Geld
   Artikel:
     +name: string
-  Bestellung *-- Position: 1..*
-  Position o-- Artikel
+  Buch:
+    +isbn: string
+  Gutschein:
+    +wert: Geld
+  Bestellung "1" *-- "1..*" Position
+  Position "*" -- "1" Artikel
+  Artikel <|-- Buch
+  Artikel <|-- Gutschein
 </classes>
+
+| Pfeil | Bedeutung |
+|---|---|
+| `A -- B` | Assoziation |
+| `A -> B` | gerichtete Assoziation |
+| `A ..> B` | Abhängigkeit |
+| `A <\|-- B` | B erbt von A |
+| `B ..\|> A` | B realisiert die Schnittstelle A |
+| `A *-- B` | Komposition: B gehört zu A |
+| `A o-- B` | Aggregation |
+
+Multiplizitäten stehen in Anführungszeichen neben dem Pfeil: `Bestellung "1" *-- "1..*" Position`. Mehrere Unterklassen derselben Oberklasse hängen an einem gemeinsamen Stamm.
 
 ## Ablauf
 
@@ -102,15 +120,15 @@ Wo läuft was? Gruppen lassen sich beliebig tief verschachteln: Umgebung, Cluste
 
 <deployment>
   Kundin [person]
-  Produktion:
-    Cluster prod-1:
-      shop:
+  Produktion [umgebung]:
+    prod-1 [cluster]:
+      shop [namespace]:
         Ingress [lb]: nginx · :443
         Web-Shop: 2× · Vue.js
         Bestell-API: 3× · .NET 8
         Ingress -> Web-Shop
         Ingress -> Bestell-API: /api
-    Datenbank-Server:
+    Datenbank-Server [knoten]:
       Bestell-DB [db]: PostgreSQL 16 · primär
       Bestell-DB-Replik [db]: PostgreSQL 16 · lesend
       Bestell-DB --> Bestell-DB-Replik: Streaming-Replikation
@@ -118,7 +136,7 @@ Wo läuft was? Gruppen lassen sich beliebig tief verschachteln: Umgebung, Cluste
   Bestell-API -> Bestell-DB: :5432
 </deployment>
 
-Arten: `[lb]`, `[db]`, `[queue]`, `[job]`, `[speicher]`, `[person]`, `[extern]`.
+Arten: `[lb]`, `[db]`, `[queue]`, `[job]`, `[speicher]`, `[person]`, `[extern]`. Arten von Gruppen stehen als Marke am Titel: `[umgebung]`, `[zone]`, `[cluster]`, `[namespace]`, `[knoten]`.
 
 ## Messaging
 
@@ -135,7 +153,7 @@ Arten: `[topic]`, `[dlq]`, `[db]`, `[extern]`. `..>` steht für den Weg bei Fehl
 
 ## ER-Diagramm
 
-Spalten stehen eingerückt unter der Tabelle. Der Krähenfuß zeigt auf die „viele“-Seite.
+Spalten stehen eingerückt unter der Tabelle, `PK` und `FK` am Ende der Zeile. Der Krähenfuß zeigt auf die „viele“-Seite, der Querstrich auf die „eins“-Seite. Eine Linie setzt an der Zeile des Fremdschlüssels an, der nach der anderen Tabelle heißt (`kunde_id` gehört zu `Kunde`), und dort am Primärschlüssel.
 
 <erd>
   Kunde:
@@ -178,7 +196,7 @@ Bounded Contexts aus Domain-Driven Design. Der Pfeil zeigt von Upstream zu Downs
 
 ## Zustandsautomat
 
-Ein Übergang hat die Form `Von -> Nach: Ereignis [Bedingung] / Aktion`, jeder Teil ist freiwillig.
+Ein Übergang hat die Form `Von -> Nach: Ereignis [Bedingung] / Aktion`, jeder Teil ist freiwillig. Im Bild steht das Ereignis in mittlerer Stärke, die Bedingung gedämpft in Monospace und die Aktion kursiv.
 `[start]` und `[ende]` zeichnen Start- und Endpunkt, Unterzustände schreibst du als Gruppe.
 
 <states>
@@ -240,7 +258,7 @@ Arten: `[ziel]`, `[akteur]`, `[wirkung]`, `[lieferung]`.
 
 ## Mindmap
 
-Die Mitte ist das erste Element ohne eingehende Verbindung, `A -- B` hängt B als Ast an A.
+Die Mitte ist das erste Element ohne eingehende Verbindung, `A -- B` hängt B als Ast an A. Die Hauptäste verteilen sich rechts und links der Mitte, jeder in einer eigenen Farbe; ihre Zweige stehen als unterstrichener Text daneben.
 
 <mindmap>
   Kundenportal [mitte]
@@ -277,7 +295,7 @@ Die Spitze ist das erste Element ohne eingehende Verbindung. `A -- B` heißt: B 
   Team Shop .. Key Account
 </org-chart>
 
-Arten: `[leitung]`, `[stab]`, `[vakant]`, `[extern]`. `..` zeigt eine fachliche Zuordnung quer zur Linie, gestrichelt.
+Arten: `[leitung]`, `[stab]`, `[vakant]`, `[extern]`. Eine Stabsstelle steht neben der Linie unter ihrer Leitung, nicht in der Reihe darunter. Hat eine Stelle mehr als fünf Unterstellte ohne eigene Unterstellte, stehen diese paarweise untereinander. `..` zeigt eine fachliche Zuordnung quer zur Linie, gestrichelt und um die Kästchen herum.
 
 Wie weit das Organigramm hinunterreicht, entscheidet man selbst. Die folgenden drei Wege zeigen jeweils die Mitglieder der Teams.
 
@@ -356,7 +374,21 @@ Weitere Rollen wie QA oder UX ergänzt man in `components/organisation/org-chart
 
 ## Anordnung
 
-Jedes Diagramm mit Kästen und Pfeilen kennt das Attribut `layout`: `layered` (Schichten, Standard), `tree` (kompakter Baum) und `radial` (um die Mitte, wie bei der Mindmap). Zum Beispiel `<flow layout="tree">`. Ein Diagrammtyp legt seinen Standard mit `layout:` in der Beschreibung fest.
+Jedes Diagramm mit Kästen und Pfeilen kennt das Attribut `layout`: `layered` (Schichten, Standard), `tree` (kompakter Baum) und `radial` (Äste rechts und links der Mitte, wie bei der Mindmap). Zum Beispiel `<flow layout="tree">`. Ein Diagrammtyp legt seinen Standard mit `layout:` in der Beschreibung fest.
+
+## Legende
+
+Nutzt ein Diagramm zwei oder mehr Pfeilarten oder drei oder mehr Arten von Elementen, steht darunter eine kleine Legende. Sie zeigt jede Pfeilart und Art so, wie sie im Diagramm gezeichnet ist, mit ihrem Namen aus dem Diagrammtyp. Arten, die ihren Namen schon im Kasten tragen (wie „Person“ im C4-Kontext), erscheinen nicht, die Mindmap hat keine Legende. `<flow legend="nein">` lässt sie weg.
+
+## Aussehen
+
+Das Attribut `look` gibt dem ganzen Diagramm eins von drei festen Aussehen: `klar` ist der Standard. `einfarbig` macht alle Flächen neutral und Linien und Schrift so dunkel wie den Text, gut für den Druck. Arten bleiben an Fläche, Linienart und Form unterscheidbar. `skizze` lässt Linien und Ränder zittern wie von Hand gezeichnet: Das Diagramm ist ein Entwurf, Rückmeldung ist erwünscht.
+
+<flow look="skizze">
+  Idee [start] -> Entwurf
+  Entwurf [frage] -> Umsetzung: passt
+  Entwurf --> Idee: noch nicht
+</flow>
 
 ## Gleicher Name, zwei Elemente
 

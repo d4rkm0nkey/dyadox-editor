@@ -9,6 +9,10 @@ import { registerPlugin, type PluginDef } from '../core/registry';
 import { t, translate, type MessageKey, type Params } from '../core/i18n';
 import { docLang, formatNumber } from '../core/i18n/docLang';
 import { canonicalKeyword, spellKeyword, allKeywordForms, type KeywordGroupName } from '../core/i18n/keywords';
+import { labelSize, LABEL_FONT, FONT } from './graph/route';
+import { stepLead, STEP_CSS } from './graph/steps';
+import { fitToColumn, ARROW_MARKERS } from './graph/draw';
+import { symbolSvg } from '../ui/diagramIcons';
 
 // ---------------------------------------------------------------------------------------------
 // Shared helpers
@@ -66,10 +70,10 @@ function splitTags(s: string): { text: string; tags: string[] } {
 
 let measureCtx: CanvasRenderingContext2D | null = null;
 /** Text width in px (canvas); estimated roughly without a canvas. */
-function textWidth(text: string, size: number, weight = 400): number {
+export function textWidth(text: string, size: number, weight = 400, family = 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif'): number {
   if (!measureCtx && typeof document !== 'undefined') measureCtx = document.createElement('canvas').getContext('2d');
   if (!measureCtx) return text.length * size * 0.56;
-  measureCtx.font = `${weight} ${size}px Inter, system-ui, -apple-system, "Segoe UI", sans-serif`;
+  measureCtx.font = `${weight} ${size}px ${family}`;
   return measureCtx.measureText(text).width;
 }
 
@@ -101,7 +105,7 @@ function tooltip(root: ShadowRoot | HTMLElement, host: HTMLElement) {
 
 const TIP_CSS = `
 .sd-tip { position: absolute; z-index: 30; pointer-events: none; background: var(--doc-text); color: var(--doc-bg);
-  font: 12px/1.45 var(--doc-font); padding: 6px 9px; border-radius: 6px; max-width: 280px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  font: 12px/1.45 var(--doc-font); padding: 6px 9px; border-radius: var(--doc-radius-s); max-width: 280px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 .sd-tip b { font-weight: 650; }
 .sd-tip .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
 `;
@@ -157,11 +161,12 @@ export function parseSequence(raw: string) {
 
 const SEQ_CSS = `
 :host { display: block; }
-.seq { position: relative; overflow-x: auto; font-family: var(--doc-font); color: var(--doc-text); }
+.seq { position: relative; width: fit-content; font-family: var(--doc-font); color: var(--doc-text); }
+${fitToColumn('.seq')}
 svg { display: block; }
-.p-box { fill: var(--doc-system-fill); stroke: color-mix(in srgb, var(--doc-system-fill) 70%, #000); stroke-width: 1; }
-.p-name { fill: var(--doc-system-ink); font-size: 13px; font-weight: 650; }
-.p-desc { fill: var(--doc-system-ink); font-size: 11px; }
+.p-box { fill: var(--doc-system-fill); stroke: color-mix(in srgb, var(--doc-system-fill) 70%, #000); stroke-width: var(--doc-node-line-width); }
+.p-name { fill: var(--doc-system-ink); font-size: ${FONT.title.size}px; font-weight: ${FONT.title.weight}; }
+.p-desc { fill: var(--doc-system-ink); font-size: ${FONT.desc.size}px; }
 .t-person .p-box { fill: var(--doc-person-fill); stroke: color-mix(in srgb, var(--doc-person-fill) 70%, #000); }
 .t-person .p-name, .t-person .p-desc { fill: var(--doc-person-ink); }
 .t-external .p-box { fill: var(--doc-external-fill); stroke: color-mix(in srgb, var(--doc-external-fill) 70%, #000); }
@@ -170,26 +175,31 @@ svg { display: block; }
 .t-queue .p-name, .t-db .p-name { fill: var(--doc-text); }
 .t-queue .p-desc, .t-db .p-desc { fill: var(--doc-muted); }
 .life { stroke: var(--doc-border); stroke-width: 1.5; stroke-dasharray: 4 4; }
-.act { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: 1; }
-.m-line { stroke: var(--doc-text); stroke-width: 1.5; fill: none; }
+.act { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: var(--doc-node-line-width); }
+.m-line { stroke: var(--doc-text); stroke-width: var(--doc-line-width); fill: none; }
 .m-async .m-line { stroke-dasharray: 6 4; stroke: var(--doc-muted); }
-.m-label { fill: var(--doc-text); font-size: 12px; }
-.m-async .m-label { fill: var(--doc-muted); }
-.m-num { fill: var(--doc-primary-fill); }
-.m-num-t { fill: var(--doc-primary-ink); font-size: 10px; font-weight: 700; }
+foreignObject { overflow: visible; }
+.m-label { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px; font: ${FONT.label.weight} ${LABEL_FONT}px/1.3 var(--doc-font); white-space: pre; }
+.m-async .m-label { color: var(--doc-muted); }
+${STEP_CSS}
 .m-hit { stroke: transparent; stroke-width: 14; fill: none; }
 .msg:hover .m-line { stroke: var(--doc-primary); }
-.mk-fill { fill: var(--doc-text); } .m-async .mk-open { stroke: var(--doc-muted); }
-.mk-open { fill: none; stroke: var(--doc-text); stroke-width: 1.5; }
+.sd-mk-head { fill: var(--doc-text); }
+.sd-mk-line { fill: none; stroke: var(--doc-muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .div-line { stroke: var(--doc-muted); stroke-width: 1; stroke-dasharray: 2 3; }
-.div-box { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: 1; }
+.div-box { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: var(--doc-node-line-width); }
 .div-t { fill: var(--doc-muted); font-size: 11.5px; font-weight: 650; }
-.note-box { fill: var(--doc-warning-bg); stroke: var(--doc-warning); stroke-width: 1; }
+.note-box { fill: var(--doc-warning-bg); stroke: var(--doc-warning); stroke-width: var(--doc-node-line-width); }
 .note-t { fill: var(--doc-text); font-size: 12px; }
 .sd-err { color: var(--doc-danger); font: 12px var(--doc-font-mono); }
 ` + TIP_CSS;
 
-function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+/** Gap between neighbouring lifelines: all as wide as the widest needed one, within these bounds. */
+const SEQ_GAP_MIN = 150, SEQ_GAP_MAX = 260;
+/** From this height on the heads are repeated below the messages. */
+const SEQ_REPEAT_HEADS = 600;
+
+async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
   const { participants: ps, steps, errors } = parseSequence(raw);
   const wrap = document.createElement('div');
   wrap.className = 'seq';
@@ -198,24 +208,30 @@ function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, str
   const numbered = attrs.numbered !== undefined && canonicalKeyword('yesNo', attrs.numbered) !== 'no';
   const idx = new Map(ps.map((p, i) => [p.name, i]));
 
-  // widths: header per participant, gaps by the longest labels
-  const boxW = ps.map((p) => Math.max(110, Math.min(220, Math.max(textWidth(p.name, 13, 650), textWidth(p.desc, 11)) + 28)));
+  // message labels as in graph edges: measured in the font of the page, wrapped evenly, step mark before the text
+  const family = getComputedStyle(wrap).fontFamily, labelFont = `${LABEL_FONT}px ${family}`;
+  const texts = steps.map((s) => (s.kind === 'msg' ? s.label : '')).join('');
+  await Promise.all([`${FONT.label.weight} ${labelFont}`, `600 ${labelFont}`].map((f) => document.fonts?.load(f, texts + '0123456789').catch(() => null)));
+  const labels = new Map(steps.flatMap((s) => (s.kind === 'msg'
+    ? [[s, labelSize(s.label, (x) => textWidth(x, LABEL_FONT, FONT.label.weight, family), numbered ? stepLead(String(s.n), s.label, (x) => textWidth(x, 11.5, 600, family)) : 0)] as const]
+    : [])));
+
+  // widths: header per participant, gaps by the widest labels, then evened out
+  const boxW = ps.map((p) => Math.max(110, Math.min(220, Math.max(textWidth(p.name, FONT.title.size, FONT.title.weight), textWidth(p.desc, FONT.desc.size)) + 28)));
   const gap = ps.map((_, i) => (i < ps.length - 1 ? boxW[i] / 2 + boxW[i + 1] / 2 + 28 : 0));
-  const labelW = (s: SeqStep) => (s.kind === 'msg' ? textWidth(s.label, 12) + (numbered ? 30 : 12) + 16 : 0);
   let rightExtra = 0;
-  for (const s of steps) {
-    if (s.kind !== 'msg') continue;
+  for (const [s, lab] of labels) {
     const a = idx.get(s.from)!, b = idx.get(s.to)!;
     if (a === b) {
-      const need = labelW(s) + 34;
-      if (a < ps.length - 1) gap[a] = Math.max(gap[a], need + boxW[a + 1] / 2);
+      const need = 40 + lab.w + 8;
+      if (a < ps.length - 1) gap[a] = Math.max(gap[a], need);
       else rightExtra = Math.max(rightExtra, need - boxW[a] / 2);
       continue;
     }
     const lo = Math.min(a, b), hi = Math.max(a, b);
     let span = 0;
     for (let i = lo; i < hi; i++) span += gap[i];
-    const need = labelW(s);
+    const need = lab.w + 20;
     if (span < need) { const add = (need - span) / (hi - lo); for (let i = lo; i < hi; i++) gap[i] += add; }
   }
   for (const s of steps) {
@@ -224,6 +240,8 @@ function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, str
     const need = textWidth(s.label, 12) + 24;
     if (i < ps.length - 1) gap[i] = Math.max(gap[i], need / 2 + boxW[i + 1] / 2 + 8);
   }
+  const even = Math.min(SEQ_GAP_MAX, Math.max(SEQ_GAP_MIN, ...gap));
+  for (let i = 0; i < ps.length - 1; i++) gap[i] = Math.max(gap[i], even);
   const pad = 12;
   const cx: number[] = [];
   let x = pad + boxW[0] / 2;
@@ -235,6 +253,10 @@ function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, str
   let y = headH + 26;
   const out: string[] = [];
   const msgs: { el: string; tip: string }[] = [];
+  /** Label at (lx, ly) as in graph edges: HTML in a foreignObject, lines from labelSize. */
+  const labelEl = (lab: { w: number; h: number; lines: string[] }, n: number, lx: number, ly: number) => (lab.lines.length || numbered
+    ? `<foreignObject x="${lx}" y="${ly}" width="${lab.w}" height="${lab.h}"><div class="m-label">${numbered ? `<span class="sd-step">${n}</span>` : ''}${esc(lab.lines.join('\n'))}</div></foreignObject>`
+    : '');
   for (const s of steps) {
     if (s.kind === 'divider') {
       y += 6;
@@ -252,32 +274,34 @@ function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, str
       y += 36;
     } else {
       const a = idx.get(s.from)!, b = idx.get(s.to)!;
+      const lab = labels.get(s)!;
       const cls = `msg${s.async ? ' m-async' : ''}`;
-      const mk = s.async ? 'url(#mk-open)' : 'url(#mk-fill)';
-      const num = numbered ? `<circle class="m-num" cx="__NX__" cy="${y - 6}" r="8"/><text class="m-num-t" x="__NX__" y="${y - 2.5}" text-anchor="middle">${s.n}</text>` : '';
+      const mk = s.async ? 'url(#m-arrow-open)' : 'url(#m-arrow)';
       let g: string;
       if (a === b) {
+        // beside the loop, centred on it; nothing above the loop, so it moves up
         const x0 = cx[a];
-        const lx = x0 + 42 + (numbered ? 20 : 0);
+        y += Math.max(0, lab.h / 2 - 11) - 14;
         g = `<g class="${cls}"><path class="m-hit" d="M${x0} ${y} h30 v18 h-30"/><path class="m-line" d="M${x0 + 4} ${y} h30 v18 h-28" marker-end="${mk}"/>`
-          + num.replace(/__NX__/g, String(x0 + 46)) + `<text class="m-label" x="${lx}" y="${y + 13}">${esc(s.label)}</text></g>`;
-        y += 44;
+          + labelEl(lab, s.n, x0 + 40, y + 9 - lab.h / 2) + '</g>';
+        y += lab.h / 2 + 40;
       } else {
+        // above the line, starting at the sender: 6 px between text and line
+        y += Math.max(0, lab.h - 20);
         const x1 = cx[a] + (b > a ? 4 : -4), x2 = cx[b] + (b > a ? -6 : 6);
-        const mid = (x1 + x2) / 2;
-        const lw = textWidth(s.label, 12);
-        const lx = mid + (numbered ? 10 : 0);
         g = `<g class="${cls}"><line class="m-hit" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}"/><line class="m-line" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" marker-end="${mk}"/>`
-          + num.replace(/__NX__/g, String(lx - lw / 2 - 12)) + `<text class="m-label" x="${lx}" y="${y - 6}" text-anchor="middle">${esc(s.label)}</text></g>`;
+          + labelEl(lab, s.n, b > a ? cx[a] + 6 : cx[a] - 6 - lab.w, y - 4 - lab.h) + '</g>';
         y += 38;
       }
       msgs.push({ el: g, tip: `<b>${numbered ? `${s.n}. ` : ''}${esc(s.from)} → ${esc(s.to)}</b><br>${esc(s.label) || '–'}<br><span style="opacity:.75">${esc(dt(s.async ? 'views.sequenceAsync' : 'views.sequenceSync'))}</span>` });
       out.push(`<!--msg${msgs.length - 1}-->`);
     }
   }
-  const height = y + 4;
+  // a long diagram shows the heads again at the end
+  const foot = y > SEQ_REPEAT_HEADS ? y + 4 : 0;
+  const height = foot ? foot + headH : y + 4;
 
-  const heads = ps.map((p, i) => {
+  const head = (p: SeqParticipant, i: number, top: number) => {
     const w = boxW[i], x0 = cx[i] - w / 2;
     const name = p.name.length > 30 ? p.name.slice(0, 29) + '…' : p.name;
     const kinds = p.tags.map(seqKind);
@@ -285,21 +309,21 @@ function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, str
     const cls = [...new Set(p.tags.flatMap((x, k) => [`t-${x}`, kinds[k] ? `t-${kinds[k]}` : '']).filter(Boolean))].join(' ');
     const rx = kinds.includes('person') ? 18 : kinds.includes('queue') ? headH / 2 : 6;
     return `<g class="${cls}"><title>${esc(p.name)}${p.desc ? ` – ${esc(p.desc)}` : ''}</title>`
-      + `<line class="life" x1="${cx[i]}" x2="${cx[i]}" y1="${headH}" y2="${height}"/>`
-      + `<rect class="p-box" x="${x0}" y="2" width="${w}" height="${headH - 4}" rx="${rx}"/>`
-      + (kinds.includes('db') ? `<path class="p-box" d="M${x0} 9 q${w / 2} 10 ${w} 0" style="fill:none"/>` : '')
-      + `<text class="p-name" x="${cx[i]}" y="${p.desc ? 22 : headH / 2 + 4}" text-anchor="middle">${esc(name)}</text>`
-      + (p.desc ? `<text class="p-desc" x="${cx[i]}" y="38" text-anchor="middle">${esc(p.desc.length > 34 ? p.desc.slice(0, 33) + '…' : p.desc)}</text>` : '')
+      + (top ? '' : `<line class="life" x1="${cx[i]}" x2="${cx[i]}" y1="${headH}" y2="${foot || height}"/>`)
+      + `<rect class="p-box" x="${x0}" y="${top + 2}" width="${w}" height="${headH - 4}" rx="${rx}"/>`
+      + (kinds.includes('db') ? `<path class="p-box" d="M${x0} ${top + 9} q${w / 2} 10 ${w} 0" style="fill:none"/>` : '')
+      + `<text class="p-name" x="${cx[i]}" y="${top + (p.desc ? 22 : headH / 2 + 4)}" text-anchor="middle">${esc(name)}</text>`
+      + (p.desc ? `<text class="p-desc" x="${cx[i]}" y="${top + 38}" text-anchor="middle">${esc(p.desc.length > 34 ? p.desc.slice(0, 33) + '…' : p.desc)}</text>` : '')
       + '</g>';
-  }).join('');
+  };
+  const heads = ps.map((p, i) => head(p, i, 0) + (foot ? head(p, i, foot) : '')).join('');
 
   let body = out.join('');
   msgs.forEach((m, i) => { body = body.replace(`<!--msg${i}-->`, m.el.replace('<g ', `<g data-i="${i}" `)); });
+  wrap.style.setProperty('--sd-w', `${width}px`);
+  wrap.style.setProperty('--sd-h', `${height}px`);
   wrap.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(dt('views.sequenceTitle'))}">
-    <defs>
-      <marker id="mk-fill" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk-fill" d="M0 0 L10 5 L0 10 z"/></marker>
-      <marker id="mk-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk-open" d="M1 1 L9 5 L1 9"/></marker>
-    </defs>${heads}${body}</svg>`
+    <defs>${ARROW_MARKERS}</defs>${heads}${body}</svg>`
     + (errors.length ? `<div class="sd-err">${errors.map(esc).join('<br>')}</div>` : '');
   const tip = tooltip(root, wrap);
   wrap.querySelectorAll<SVGGElement>('g.msg').forEach((g) => {
@@ -339,7 +363,7 @@ const sequencePlugin: PluginDef = {
   /** Example to insert: in the document language, because it ends up in the page. */
   get template() { return dt('views.sequenceTemplate'); },
   css: SEQ_CSS,
-  render(ctx) { renderSequence(ctx.root, ctx.raw, ctx.attrs); },
+  render: (ctx) => renderSequence(ctx.root, ctx.raw, ctx.attrs),
 };
 registerPlugin(sequencePlugin);
 
@@ -371,11 +395,11 @@ export function parsePipeline(raw: string): Pipe[] {
 
 /** Step kinds with an icon (canonical forms, see `pipelineTag` in core/i18n/keywords.ts); labels in the document language. */
 const PIPE_TAGS: Record<string, { icon: string; label: MessageKey }> = {
-  external: { icon: '↗', label: 'views.pipelineTagExternal' },
-  ai: { icon: '✦', label: 'views.pipelineTagAi' },
-  check: { icon: '✓', label: 'views.pipelineTagCheck' },
-  new: { icon: '★', label: 'views.pipelineTagNew' },
-  legacy: { icon: '⌛', label: 'views.pipelineTagLegacy' },
+  external: { icon: symbolSvg('arrow-up-right'), label: 'views.pipelineTagExternal' },
+  ai: { icon: symbolSvg('sparkles'), label: 'views.pipelineTagAi' },
+  check: { icon: symbolSvg('check'), label: 'views.pipelineTagCheck' },
+  new: { icon: symbolSvg('star'), label: 'views.pipelineTagNew' },
+  legacy: { icon: symbolSvg('hourglass'), label: 'views.pipelineTagLegacy' },
 };
 /** Known kind of a step tag (`ki` → `ai`), or undefined. */
 const pipeTag = (tag: string) => { const c = canonicalKeyword('pipelineTag', tag); return c && PIPE_TAGS[c] ? c : undefined; };
@@ -398,7 +422,8 @@ const PIPE_CSS = `
 .sv { font-size: 11px; color: color-mix(in srgb, var(--doc-muted) 55%, var(--doc-text)); font-variant-numeric: tabular-nums; margin-top: 2px; }
 .sv b { color: var(--doc-text); font-weight: 650; }
 .bar { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--doc-series-1, var(--doc-primary)); border-radius: 0 2px 2px 0; }
-.ic { font-size: 10.5px; margin-left: 3px; color: color-mix(in srgb, var(--doc-primary) 80%, var(--doc-text)); }
+.ic { font-size: 12px; margin-left: 3px; color: color-mix(in srgb, var(--doc-primary) 80%, var(--doc-text)); }
+.sym { vertical-align: -.15em; }
 .t-ai { background: color-mix(in srgb, var(--doc-series-3, #00b894) 18%, var(--doc-surface-2)); }
 .t-external .sn::after { content: ''; }
 .lg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11.5px; color: var(--doc-muted); padding-top: 6px; border-top: 1px solid var(--doc-border); }
@@ -507,6 +532,11 @@ const BARS_CSS = `
 .legend .sw, .sd-tip .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .s0 { background: var(--doc-series-1); } .s1 { background: var(--doc-series-2); } .s2 { background: var(--doc-series-3); } .s3 { background: var(--doc-series-4); }
 .s4 { background: var(--doc-muted); }
+/* Values in segments and above columns: font size 0 when the segment or column is narrower than the text (--need),
+   so it also holds in the built page without script */
+.seg { container-type: size; color: var(--doc-series-ink); display: flex; align-items: center; justify-content: center; }
+.seg.s4 { color: var(--doc-bg); } /* black is too weak on the light muted gray */
+.seg span, .sum { font-size: clamp(0px, (100cqw - var(--need)) * 999, 11px); line-height: 1; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* bars (horizontal) */
 .hb { display: grid; grid-template-columns: minmax(60px, max-content) 1fr minmax(52px, max-content); gap: 5px 10px; align-items: center; }
 .hb .lab { text-align: right; color: var(--doc-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
@@ -516,17 +546,21 @@ const BARS_CSS = `
 .hb .val { color: var(--doc-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hb .r:hover .seg, .hb .grp:hover .seg { filter: brightness(1.08); }
 /* columns (vertical) */
-.vb { position: relative; display: grid; grid-template-columns: max-content 1fr; gap: 0 8px; }
+.vb { position: relative; display: grid; padding-top: 16px; grid-template-columns: max-content 1fr; gap: 0 8px; }
 .ax { position: relative; color: var(--doc-muted); font-variant-numeric: tabular-nums; text-align: right; }
 .ax span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
 .plot { position: relative; border-bottom: 1px solid var(--doc-border); }
 .grid { position: absolute; left: 0; right: 0; border-top: 1px solid color-mix(in srgb, var(--doc-border) 60%, transparent); }
-.cols { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; }
-.col { flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; height: 100%; justify-content: flex-start; min-width: 0; }
-.col .seg { width: 100%; flex: none; }
+.cols { position: absolute; inset: 0; display: flex; align-items: flex-end; }
+.col { flex: 1; display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; height: 100%; justify-content: flex-start; min-width: 0; container-type: size; }
+.col .seg { width: 76%; flex: none; }
+.col .sum { color: var(--doc-text); margin-bottom: 2px; }
+.guide { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--doc-text); pointer-events: none; }
+.guide span { position: absolute; right: 100%; margin-right: 2px; transform: translateY(-50%); padding: 0 4px; border-radius: 3px;
+  background: var(--doc-text); color: var(--doc-bg); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .col .seg:last-child { border-radius: 4px 4px 0 0; }
 .col:hover .seg { filter: brightness(1.08); }
-.xl { display: flex; gap: 2px; grid-column: 2; color: var(--doc-muted); margin-top: 4px; }
+.xl { display: flex; grid-column: 2; color: var(--doc-muted); margin-top: 4px; }
 .xl span { flex: 1; text-align: center; white-space: nowrap; overflow: visible; min-width: 0; font-size: 11px; }
 details { margin-top: 8px; color: var(--doc-muted); }
 summary { cursor: pointer; font-size: 11.5px; }
@@ -561,6 +595,9 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
   const tipFor = (r: { label: string; values: number[] }) => `<b>${esc(r.label)}</b><br>` + r.values.map((v, i) =>
     `<span class="sw ${sc(i)}"></span>${esc(series[i])}: ${fmt(v, 2)}${unit}${nSeries > 1 ? ` (${fmt(pctOf(r, i), 1)} %)` : ofAll ? ` (${fmt(pctAll(r), 1)} %)` : ''}`).join('<br>')
     + (nSeries > 1 ? `<br>${esc(dt('views.barsSum'))}: ${fmt(total(r), 2)}${unit}` : '');
+  /** Value printed in a segment or above a column; shown only where it fits (BARS_CSS). */
+  const label = (text: string, cls = '') => `<span${cls ? ` class="${cls}"` : ''} style="--need:${Math.ceil(textWidth(text, 11, 600)) + 6}px">${esc(text)}</span>`;
+  const segText = (r: { values: number[] }, i: number) => (share ? `${fmt(pctOf(r, i))} %` : fmt(r.values[i], 2));
 
   let html = attrs.title ? `<div class="title">${esc(attrs.title)}</div>` : '';
   if (nSeries > 1) html += `<div class="legend">${series.map((s, i) => `<span><span class="sw ${sc(i)}"></span>${esc(s)}</span>`).join('')}</div>`;
@@ -570,7 +607,7 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
     html += '<div class="hb">' + rows.map((r, ri) => {
       const segs = r.values.map((v, i) => {
         const w = ofAll ? (pctAll(r) / maxAll) * 100 : share ? pctOf(r, i) : (v / max) * 100;
-        return w > 0 ? `<div class="seg ${sc(i)}" style="width:${w}%"></div>` : '';
+        return w > 0 ? `<div class="seg ${sc(i)}" style="width:${w}%">${nSeries > 1 ? label(segText(r, i)) : ''}</div>` : '';
       }).join('');
       const val = ofAll ? `${fmt(pctAll(r), 1)} %` : share ? `${fmt(pctOf(r, nSeries - 1), 1)} % ${esc(series[nSeries - 1])}` : `${fmt(total(r), 2)}${unit}`;
       return `<div class="lab" title="${esc(r.label)}">${esc(r.label)}</div><div class="track grp" data-i="${ri}">${segs}</div><div class="val">${val}</div>`;
@@ -583,12 +620,18 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
     const ticks: number[] = [];
     for (let v = 0; v <= axisMax + 1e-9; v += step) ticks.push(v);
     const every = Math.ceil(rows.length / 14);
-    html += `<div class="vb"><div class="ax" style="height:${h}px">${ticks.map((v) => `<span style="top:${h - (v / axisMax) * h}px">${fmt(v)}${share ? ' %' : ''}</span>`).join('')}</div>`
+    // Height and value of each column's top, for the sum above it and the guide line; none when every column is 100 %
+    const tops = rows.map((r) => ofAll ? { px: (pctAll(r) / axisMax) * h, text: `${fmt(pctAll(r), 1)} %` }
+      : share ? null : { px: (total(r) / axisMax) * h, text: fmt(total(r), 2) });
+    const tickText = (v: number) => `${fmt(v)}${share ? ' %' : ''}`;
+    const axW = Math.ceil(Math.max(...ticks.map((v) => textWidth(tickText(v), 12))));
+    html += `<div class="vb"><div class="ax" style="height:${h}px;width:${axW}px">${ticks.map((v) => `<span style="top:${h - (v / axisMax) * h}px">${tickText(v)}</span>`).join('')}</div>`
       + `<div class="plot" style="height:${h}px">${ticks.slice(1).map((v) => `<div class="grid" style="top:${h - (v / axisMax) * h}px"></div>`).join('')}`
-      + `<div class="cols">${rows.map((r, ri) => `<div class="col grp" data-i="${ri}">${r.values.map((v, i) => {
+      + `<div class="cols">${rows.map((r, ri) => `<div class="col grp" data-i="${ri}"${tops[ri] ? ` data-top="${h - tops[ri]!.px}"` : ''}>${r.values.map((v, i) => {
         const px = ofAll ? (pctAll(r) / axisMax) * h : share ? (pctOf(r, i) / 100) * h : (v / axisMax) * h;
-        return px > 0 ? `<div class="seg ${sc(i)}" style="height:${Math.max(1, px - 2)}px"></div>` : '';
-      }).join('')}</div>`).join('')}</div></div>`
+        // 15 px: room for the 11 px value
+        return px > 0 ? `<div class="seg ${sc(i)}" style="height:${Math.max(2, px - 2)}px">${nSeries > 1 && px >= 15 ? label(segText(r, i)) : ''}</div>` : '';
+      }).join('')}${tops[ri] ? label(tops[ri]!.text, 'sum') : ''}</div>`).join('')}</div><div class="guide" hidden><span></span></div></div>`
       + `<div class="xl">${rows.map((r, i) => `<span>${i % every === 0 ? esc(r.label) : ''}</span>`).join('')}</div></div>`;
   }
   // table as an alternative to the chart (accessibility, exact values)
@@ -598,10 +641,15 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
   if (errors.length) html += `<div class="sd-err">${errors.map(esc).join('<br>')}</div>`;
   wrap.innerHTML = html;
   const tip = tooltip(root, wrap);
+  // Columns: a guide line at the top of the hovered column, with its value on the axis
+  const guide = wrap.querySelector<HTMLElement>('.guide');
   wrap.querySelectorAll<HTMLElement>('.grp').forEach((el) => {
     const r = rows[Number(el.dataset.i)];
-    el.addEventListener('mousemove', (ev) => tip.show(tipFor(r), ev));
-    el.addEventListener('mouseleave', () => tip.hide());
+    el.addEventListener('mousemove', (ev) => {
+      tip.show(tipFor(r), ev);
+      if (guide && el.dataset.top) { guide.style.top = `${el.dataset.top}px`; guide.firstElementChild!.textContent = el.querySelector('.sum')!.textContent; guide.hidden = false; }
+    });
+    el.addEventListener('mouseleave', () => { tip.hide(); if (guide) guide.hidden = true; });
   });
 }
 

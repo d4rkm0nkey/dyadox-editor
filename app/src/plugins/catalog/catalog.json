@@ -31,7 +31,7 @@
     },
     "c4-component": {
       "since": 1,
-      "version": 1,
+      "version": 3,
       "files": {
         "en": "architecture/c4-component.plugin.yaml",
         "de": "architektur/c4-component.plugin.yaml"
@@ -40,12 +40,20 @@
         "1": {
           "en": "146e1854d640e7",
           "de": "17553a63b1205a"
+        },
+        "2": {
+          "en": "0b031dc09cb696",
+          "de": "094f22091806ea"
+        },
+        "3": {
+          "en": "024f314ea95dfb",
+          "de": "1943b6794a5162"
         }
       }
     },
     "c4-container": {
       "since": 1,
-      "version": 2,
+      "version": 6,
       "files": {
         "en": "architecture/c4-container.plugin.yaml",
         "de": "architektur/c4-container.plugin.yaml"
@@ -58,12 +66,28 @@
         "2": {
           "en": "09a75fa6aeeebe",
           "de": "0c9e7028e3a3ca"
+        },
+        "3": {
+          "en": "0f346784485816",
+          "de": "12d69bbaf27fcf"
+        },
+        "4": {
+          "en": "1e46096bd73948",
+          "de": "1a50d9dc955352"
+        },
+        "5": {
+          "en": "02d04fe6d09dde",
+          "de": "087bab2c76d87e"
+        },
+        "6": {
+          "en": "1129d903973e28",
+          "de": "0e89f7d4aa3ceb"
         }
       }
     },
     "c4-context": {
       "since": 1,
-      "version": 1,
+      "version": 3,
       "files": {
         "en": "architecture/c4-context.plugin.yaml",
         "de": "architektur/c4-context.plugin.yaml"
@@ -72,6 +96,14 @@
         "1": {
           "en": "03238a9fcfc217",
           "de": "15843f5ea03701"
+        },
+        "2": {
+          "en": "03096a7137f8bb",
+          "de": "0128969dc1bb65"
+        },
+        "3": {
+          "en": "003d4e21ce5e72",
+          "de": "04e1b847f54380"
         }
       }
     },
@@ -91,7 +123,7 @@
     },
     "classes": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "models/classes.plugin.yaml",
         "de": "modelle/classes.plugin.yaml"
@@ -100,6 +132,10 @@
         "1": {
           "en": "0b074cbae03637",
           "de": "02a07cbbd4877c"
+        },
+        "2": {
+          "en": "050c17f8de584d",
+          "de": "0162e262398c50"
         }
       }
     },
@@ -119,7 +155,7 @@
     },
     "context-map": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "architecture/context-map.plugin.yaml",
         "de": "architektur/context-map.plugin.yaml"
@@ -128,6 +164,10 @@
         "1": {
           "en": "06ffa9c903f532",
           "de": "0aaa37c2f086af"
+        },
+        "2": {
+          "en": "11e478055e7b0f",
+          "de": "12fd8fce2d1d1d"
         }
       }
     },
@@ -147,7 +187,7 @@
     },
     "deployment": {
       "since": 1,
-      "version": 1,
+      "version": 6,
       "files": {
         "en": "architecture/deployment.plugin.yaml",
         "de": "architektur/deployment.plugin.yaml"
@@ -156,12 +196,32 @@
         "1": {
           "en": "0d39aff2fb8bf3",
           "de": "05f32698214942"
+        },
+        "2": {
+          "en": "10e2d3c830ce90",
+          "de": "12efba4d1abc78"
+        },
+        "3": {
+          "en": "16daaa872111d6",
+          "de": "16fa6d3ebd2682"
+        },
+        "4": {
+          "en": "082ae46ed71182",
+          "de": "0a5c0be7b112d8"
+        },
+        "5": {
+          "en": "18d20e16a1d781",
+          "de": "031a9a71832f44"
+        },
+        "6": {
+          "en": "1836ba783347c2",
+          "de": "14103a497e8acb"
         }
       }
     },
     "domain-story": {
       "since": 1,
-      "version": 1,
+      "version": 3,
       "files": {
         "en": "processes/domain-story.plugin.yaml",
         "de": "prozesse/domain-story.plugin.yaml"
@@ -170,12 +230,20 @@
         "1": {
           "en": "19776e5985a721",
           "de": "016ce5019f9822"
+        },
+        "2": {
+          "en": "1ed4a5be204ba9",
+          "de": "03fbb8842a3b2a"
+        },
+        "3": {
+          "en": "17202ef9dfc4b6",
+          "de": "0ce1342a5b6089"
         }
       }
     },
     "erd": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "models/erd.plugin.yaml",
         "de": "modelle/erd.plugin.yaml"
@@ -184,12 +252,16 @@
         "1": {
           "en": "027b32d2d5303e",
           "de": "03543a24f8497d"
+        },
+        "2": {
+          "en": "163d1669e83d6d",
+          "de": "140deda3d1a39a"
         }
       }
     },
     "eventstorming": {
       "since": 1,
-      "version": 2,
+      "version": 7,
       "files": {
         "en": "processes/eventstorming.plugin.yaml",
         "de": "prozesse/eventstorming.plugin.yaml"
@@ -202,12 +274,32 @@
         "2": {
           "en": "18b2075318d56e",
           "de": "0897d493e04959"
+        },
+        "3": {
+          "en": "1ce265a230e7b1",
+          "de": "19af288641b750"
+        },
+        "4": {
+          "en": "02f5cae2022b8b",
+          "de": "0dde1ed34f68c7"
+        },
+        "5": {
+          "en": "1224fadc9c503b",
+          "de": "087ecbe84a8538"
+        },
+        "6": {
+          "en": "04ca9ef024cff2",
+          "de": "15633cb899aa70"
+        },
+        "7": {
+          "en": "1b5b2a48b61257",
+          "de": "0efa1536517662"
         }
       }
     },
     "flow": {
       "since": 1,
-      "version": 2,
+      "version": 4,
       "files": {
         "en": "processes/flow.plugin.yaml",
         "de": "prozesse/flow.plugin.yaml"
@@ -220,12 +312,20 @@
         "2": {
           "en": "142e932874075a",
           "de": "155780331018d4"
+        },
+        "3": {
+          "en": "0b80177cb2169a",
+          "de": "1cbd8db067617f"
+        },
+        "4": {
+          "en": "01892237917533",
+          "de": "02f70f39e6a16b"
         }
       }
     },
     "impact-map": {
       "since": 1,
-      "version": 1,
+      "version": 4,
       "files": {
         "en": "planning/impact-map.plugin.yaml",
         "de": "planung/impact-map.plugin.yaml"
@@ -234,6 +334,18 @@
         "1": {
           "en": "0d91a0a55ebe6d",
           "de": "09a66a030f9102"
+        },
+        "2": {
+          "en": "0364e73ddcb6ba",
+          "de": "0a6c0022876481"
+        },
+        "3": {
+          "en": "13bbdf57cb96af",
+          "de": "079719e7d03966"
+        },
+        "4": {
+          "en": "06936d174d62e3",
+          "de": "16d571f38c55b9"
         }
       }
     },
@@ -253,7 +365,7 @@
     },
     "kpi": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "numbers/kpi.plugin.yaml",
         "de": "zahlen/kpi.plugin.yaml"
@@ -266,6 +378,10 @@
         "2": {
           "en": "1a22f05e59ba47",
           "de": "023356267c8d9a"
+        },
+        "3": {
+          "en": "153fd212088ab3",
+          "de": "097127890eaa9f"
         }
       }
     },
@@ -285,7 +401,7 @@
     },
     "messaging": {
       "since": 1,
-      "version": 1,
+      "version": 3,
       "files": {
         "en": "architecture/messaging.plugin.yaml",
         "de": "architektur/messaging.plugin.yaml"
@@ -294,12 +410,20 @@
         "1": {
           "en": "17ca6bc0df3a43",
           "de": "1f423c19e7b845"
+        },
+        "2": {
+          "en": "18031af7e48dad",
+          "de": "01901df019fc87"
+        },
+        "3": {
+          "en": "11a4fdeddc2ec5",
+          "de": "1a30cc4f776500"
         }
       }
     },
     "mindmap": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "planning/mindmap.plugin.yaml",
         "de": "planung/mindmap.plugin.yaml"
@@ -308,12 +432,16 @@
         "1": {
           "en": "146c3d65aa2057",
           "de": "0186a47e1b540d"
+        },
+        "2": {
+          "en": "16d93fc3a1a65a",
+          "de": "1dc63be77f9330"
         }
       }
     },
     "org-chart": {
       "since": 1,
-      "version": 2,
+      "version": 4,
       "files": {
         "en": "organization/org-chart.plugin.yaml",
         "de": "organisation/org-chart.plugin.yaml"
@@ -326,6 +454,14 @@
         "2": {
           "en": "1a40c306e01dde",
           "de": "1594c0b14c6321"
+        },
+        "3": {
+          "en": "1e8020637d6d09",
+          "de": "169f15c192aece"
+        },
+        "4": {
+          "en": "1180cc21e5c852",
+          "de": "0e84ecfe5f8e13"
         }
       }
     },
@@ -359,7 +495,7 @@
     },
     "risk-matrix": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "architecture/risk-matrix.plugin.yaml",
         "de": "architektur/risk-matrix.plugin.yaml"
@@ -372,6 +508,10 @@
         "2": {
           "en": "0e30bf3779900c",
           "de": "0175d56f8ef22e"
+        },
+        "3": {
+          "en": "06ccf151ff8c02",
+          "de": "1a701ed2e77ba1"
         }
       }
     },
@@ -391,7 +531,7 @@
     },
     "states": {
       "since": 1,
-      "version": 2,
+      "version": 4,
       "files": {
         "en": "processes/states.plugin.yaml",
         "de": "prozesse/states.plugin.yaml"
@@ -404,6 +544,14 @@
         "2": {
           "en": "1e510a43668fb9",
           "de": "08d0479de9fa82"
+        },
+        "3": {
+          "en": "1fdfe6067f0329",
+          "de": "074749616a4f1f"
+        },
+        "4": {
+          "en": "0c302cd1fb62e0",
+          "de": "055f9f29839d9d"
         }
       }
     },
@@ -435,7 +583,7 @@
     },
     "swimlane": {
       "since": 1,
-      "version": 2,
+      "version": 4,
       "files": {
         "en": "processes/swimlane.plugin.yaml",
         "de": "prozesse/swimlane.plugin.yaml"
@@ -448,6 +596,14 @@
         "2": {
           "en": "183dba32130147",
           "de": "0556d9ec14f466"
+        },
+        "3": {
+          "en": "17f1334ee92537",
+          "de": "053a8a90e360b3"
+        },
+        "4": {
+          "en": "098d8e8a1de6ad",
+          "de": "12a3738a3c8370"
         }
       }
     },

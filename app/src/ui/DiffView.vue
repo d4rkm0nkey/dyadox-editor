@@ -22,7 +22,7 @@ const parts = computed(() => hunks(diffLines(props.before, props.after), props.c
 </template>
 
 <style scoped>
-.diff { font-family: var(--doc-font-mono); font-size: 11.5px; line-height: 1.5; border: 1px solid var(--ui-border); border-radius: 6px; overflow: hidden; background: var(--ui-bg); }
+.diff { font-family: var(--doc-font-mono); font-size: 11.5px; line-height: 1.5; border: 1px solid var(--ui-border); border-radius: var(--ui-r-s); overflow: hidden; background: var(--ui-bg); }
 .line { display: grid; grid-template-columns: 30px 12px 1fr; white-space: pre-wrap; overflow-wrap: anywhere; }
 .no { color: var(--ui-muted); text-align: right; padding-right: 4px; user-select: none; opacity: .7; }
 .sign { color: var(--ui-muted); user-select: none; }

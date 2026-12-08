@@ -2,9 +2,10 @@
 // texts per language, aliases of kinds, and copies in the example docs that must keep working.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import YAML from 'yaml';
 import { parseSpec, buildGraphPlugin, SpecError, fillHtml } from '../src/plugins/graph/plugins';
 import { STARTER, BLOCK_STARTER, extendStarter } from '../src/core/components-starter';
-import { parseGraph } from '../src/plugins/graph/model';
+import { parseGraph, splitColumn, keyRow } from '../src/plugins/graph/model';
 import { elkLayoutOptions } from '../src/plugins/graph/draw';
 import { DIAGRAM_ICONS } from '../src/ui/diagramIcons';
 import { parseBlockSpec, buildBlockPlugin, parseExtendSpec, extendPlugin, specKind } from '../src/plugins/block/block';
@@ -31,7 +32,7 @@ assert.equal(new Set(exampleNames).size, exampleNames.length, 'example names are
 for (const f of exampleFiles) {
   const text = fs.readFileSync(`src/plugins/examples/${f}`, 'utf8');
   if (specKind(text) === 'extends') {
-    const e = parseExtendSpec(text, (n) => ['board', 'columns', 'sequence', 'pipeline', 'bars', 'timeline', 'story-map', 'journey', 'matrix', 'decisions', 'page-list'].includes(n));
+    const e = parseExtendSpec(text, (n) => ['board', 'columns', 'sequence', 'pipeline', 'bars', 'timeline', 'story-map', 'journey', 'matrix', 'risk-matrix', 'decisions', 'page-list'].includes(n));
     if (!f.endsWith(`/${e.name}.plugin.yaml`)) assert.fail(`${f}: file name does not match name "${e.name}"`);
     continue;
   }
@@ -54,6 +55,8 @@ assert.ok(c4.css!.includes('.t-person{'));
 const cls = buildGraphPlugin(parseSpec(ex('classes')));
 assert.equal(cls.dialect.members, true);
 assert.equal(cls.style({}).edge('<|--').start, 'triangle-open');
+assert.deepEqual(cls.style({}).edge('..|>'), { dashed: true, start: undefined, end: 'triangle-open' });
+assert.equal(cls.style({}).edge('--').end, 'none');
 
 // the template for new types is valid
 const starter = buildGraphPlugin(parseSpec(STARTER('er', 'ER-Diagramm')));
@@ -158,12 +161,24 @@ const example = (name: string) => {
 const erd = example('erd');
 assert.deepEqual(erd.m.nodes.get('Kunde')!.members, ['id: uuid PK', 'email: text']);
 assert.equal(erd.def.style({}).edge('--<').end, 'crowfoot');
-assert.equal(erd.def.style({}).edge('--').end, 'none');
+assert.equal(erd.def.style({}).edge('--').end, 'one');
+assert.equal(erd.def.style({}).edge('--<').start, 'one');
 assert.equal(erd.def.style({}).edge('>--<').start, 'crowfoot');
+// columns: name, type, keys; an edge attaches at the foreign key named after the other table, there at the primary key
+assert.deepEqual(splitColumn('kunde_id: uuid FK'), { name: 'kunde_id', type: 'uuid', keys: ['FK'] });
+assert.deepEqual(splitColumn('id: int PK, FK'), { name: 'id', type: 'int', keys: ['PK', 'FK'] });
+assert.deepEqual(splitColumn('email: text'), { name: 'email', type: 'text', keys: [] });
+const row = erd.def.style({}).row!, tbl = (id: string) => erd.m.nodes.get(id)!;
+assert.deepEqual([row(tbl('Bestellung'), tbl('Kunde')), row(tbl('Kunde'), tbl('Bestellung'))], [1, 0]);
+assert.deepEqual([row(tbl('Position'), tbl('Bestellung')), row(tbl('Kunde'), tbl('Position'))], [0, undefined]);
+assert.equal(keyRow({ ...tbl('Bestellung'), members: ['customer_id: uuid FK'] }, { ...tbl('Kunde'), label: 'Customers' }), 0);
 assert.deepEqual(erd.m.edges.map((e) => e.arrow), ['--<', '--<']);
 const dep = example('deployment');
-assert.equal(dep.m.groups.get('shop')!.parent, 'Cluster prod-1');
-assert.equal(dep.m.groups.get('Cluster prod-1')!.parent, 'Produktion');
+assert.equal(dep.m.groups.get('shop')!.parent, 'prod-1');
+assert.equal(dep.m.groups.get('prod-1')!.parent, 'Produktion');
+// A group's kind ([umgebung] is an alias of environment) is the mark at its title
+assert.deepEqual(dep.m.groups.get('Produktion')!.tags, ['environment']);
+assert.ok(['Umgebung', 'Environment'].includes(dep.def.style({}).groupKind!(dep.m.groups.get('Produktion')!.tags)!));
 assert.equal(dep.m.nodes.get('Bestell-API')!.group, 'shop');
 assert.equal(example('c4-component').m.nodes.get('Bestell-Dienst')!.group, 'Bestell-API');
 const msg = example('messaging');
@@ -190,8 +205,6 @@ const rollen = parseGraph('Team -- Anna [tl, be]', org.def.dialect);
 assert.deepEqual(rollen.nodes.get('Anna')!.tags, ['tl', 'be']);
 assert.equal(org.def.spec.tags!.tl.badge, 'TL');
 bad('name: x\ntitle: X\nlayout: circle', /„layout“ muss/, 3);
-assert.equal(elkLayoutOptions('radial', 'DOWN')['elk.algorithm'], 'radial');
-assert.equal(elkLayoutOptions('tree', 'RIGHT')['elk.direction'], 'RIGHT');
 assert.equal(elkLayoutOptions(undefined, 'DOWN')['elk.algorithm'], 'layered');
 // state machine: condition and action stay in the label
 const st = example('states');
@@ -269,15 +282,15 @@ const specCopies = ['fixtures', '../examples/de/beispiel-doku', '../examples/de/
   .filter((d) => fs.existsSync(d))
   .flatMap((d) => (fs.readdirSync(d, { recursive: true }) as string[]).filter((f) => f.endsWith('.plugin.yaml') && f.replace(/\\/g, '/').includes('components/')).map((f) => `${d}/${f}`));
 assert.ok(specCopies.length > 50, `found ${specCopies.length} copies`);
-const BEHAVIORS = ['board', 'columns', 'sequence', 'pipeline', 'bars', 'timeline', 'story-map', 'journey', 'matrix', 'decisions', 'page-list'];
+const BEHAVIORS = ['board', 'columns', 'sequence', 'pipeline', 'bars', 'timeline', 'story-map', 'journey', 'matrix', 'risk-matrix', 'decisions', 'page-list'];
 for (const f of specCopies) {
   const text = fs.readFileSync(f, 'utf8');
   const kind = specKind(text);
   if (kind === 'extends') { parseExtendSpec(text, (n) => BEHAVIORS.includes(n)); continue; }
   if (kind === 'block') { buildBlockPlugin(parseBlockSpec(text)); continue; }
   const def = buildGraphPlugin(parseSpec(text));
-  // the texts are the same in every UI language
-  assert.equal(parseSpec(text, 'en').title, def.title, f);
+  // plain texts are the same in every UI language (the English handbook has texts per language)
+  if (typeof YAML.parse(text).title === 'string') assert.equal(parseSpec(text, 'en').title, def.title, f);
   // every kind key is still a kind under its own name, with its CSS class, and the example parses
   for (const k of Object.keys(def.spec.tags ?? {})) {
     assert.equal(def.dialect.tagAliases![k.toLowerCase()], k, `${f}: ${k}`);

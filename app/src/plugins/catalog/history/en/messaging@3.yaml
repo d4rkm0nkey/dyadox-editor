@@ -1,0 +1,81 @@
+name: messaging
+title: Messaging
+icon: messaging
+description:
+  en: Who publishes which event to which topic, and who listens
+  de: Wer veröffentlicht welches Event in welches Topic, und wer hört zu
+useWhen:
+  en: Show event-driven flows – producers, topics, subscriptions and consumers, e.g. with Pulsar or Kafka.
+  de: Ereignisgetriebene Abläufe zeigen – Producer, Topics, Subscriptions und Consumer, etwa mit Pulsar oder Kafka.
+direction: tb
+
+# Arrow into a topic = publish, arrow out of a topic = subscribe.
+# The label on the arrow names the event or the subscription.
+
+node:
+  kind: { en: Service, de: Dienst }
+  color: system
+  style: "min-width: 130px"
+
+tags:
+  topic:
+    label: Topic
+    kind: Topic
+    color: surface
+    shape: pill
+    style: "border-style: dashed; border-color: var(--doc-system)"
+  dlq:
+    label: Dead Letter
+    kind: { en: Dead letter topic, de: Dead-Letter-Topic }
+    shape: pill
+    style: "background: color-mix(in srgb, var(--doc-danger) 12%, var(--doc-bg)); border-style: dashed; border-color: var(--doc-danger)"
+  db:
+    label: { en: Database, de: Datenbank }
+    kind: { en: Database, de: Datenbank }
+    color: system
+    shape: cylinder
+  external:
+    aliases: { de: extern }
+    label: { en: External, de: Extern }
+    kind: { en: External system, de: Externes System }
+    color: external
+
+arrows:
+  "->":
+    label:
+      en: publishes / subscribes
+      de: veröffentlicht / abonniert
+  "..>":
+    label:
+      en: on error
+      de: bei Fehler
+    dashed: true
+
+css: |
+  .t-topic .sd-title, .t-dlq .sd-title { font-family: var(--doc-font-mono); }
+
+template:
+  en: |
+    Order API -> order.created [topic]: OrderCreated
+    order.created -> Shipping service: sub shipping
+    order.created -> Invoice service: sub invoice
+    Invoice service ..> order.created.dlq [dlq]: after 3 attempts
+  de: |
+    Bestell-API -> order.created [topic]: OrderCreated
+    order.created -> Versand-Dienst: sub versand
+    order.created -> Rechnungs-Dienst: sub rechnung
+    Rechnungs-Dienst ..> order.created.dlq [dlq]: nach 3 Versuchen
+
+syntax:
+  - code:
+      en: "Service -> topic.name [topic]: EventName"
+      de: "Dienst -> topic.name [topic]: EventName"
+    text:
+      en: Service publishes an event
+      de: Dienst veröffentlicht ein Event
+  - code:
+      en: "topic.name -> Service: sub name"
+      de: "topic.name -> Dienst: sub name"
+    text:
+      en: Service subscribes to the topic
+      de: Dienst abonniert das Topic

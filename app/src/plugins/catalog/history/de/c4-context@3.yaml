@@ -1,0 +1,38 @@
+name: c4-context
+title: C4-Kontext
+icon: c4-context
+description: Systemkontext – Personen, das eigene System und Nachbarsysteme
+useWhen: Wer benutzt das System und mit welchen anderen Systemen spricht es? Der Einstieg in jede Architektur-Doku.
+direction: tb
+
+node:
+  kind: Software-System
+  color: system
+  style: "min-width: 150px"
+
+tags:
+  person:
+    label: Person
+    kind: Person
+    color: person
+    shape: person
+  extern:
+    label: Extern
+    kind: Externes System
+    color: external
+  db:
+    label: Datenbank
+    kind: Datenbank
+    shape: cylinder
+
+arrows:
+  "->":
+    label: synchron
+  "-->":
+    label: asynchron
+    dashed: true
+
+template: |
+  Kunde [person]: kauft im Shop
+  Kunde -> Shop: bestellt
+  Shop -> Zahlungsanbieter [extern]: zieht Betrag ein

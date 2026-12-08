@@ -1,15 +1,20 @@
-/* Default theme of Dyadox. A documentation overrides these variables in its theme.css. */
+/* Default theme of Dyadox. A documentation overrides these variables in its theme.css. Inputs: --doc-hue (tint of the
+   grays, an OKLCH hue), --doc-primary (accent), --doc-contrast (0 normal, 1 high). The grays mix --doc-bg with the text at
+   five times its tint (--doc-tone), so the middle steps are tinted most; they follow a theme that changes either. */
 :root {
-  --doc-primary: #3346d3;
-  --doc-on-primary: #ffffff;
-  --doc-text: #16181d;
-  --doc-muted: #6b7080;
+  --doc-hue: 270;
+  --doc-primary: #485dcd;
+  --doc-contrast: 0;
   --doc-bg: #ffffff;
-  --doc-surface: #f6f6f8;
-  --doc-surface-2: #ececf0;
-  --doc-border: #e2e3e8;
-  --doc-external: #9a9fab;
-  --doc-person: #3346d3;
+  --doc-text: oklch(calc(.21 - .21 * var(--doc-contrast)) .01 var(--doc-hue));
+  --doc-tone: oklch(from var(--doc-text) l calc(c * 5) var(--doc-hue));
+  --doc-surface: color-mix(in srgb, var(--doc-tone) 4%, var(--doc-bg));
+  --doc-surface-2: color-mix(in srgb, var(--doc-tone) 8%, var(--doc-bg));
+  --doc-border: color-mix(in srgb, var(--doc-tone) 13%, var(--doc-bg));
+  --doc-external: color-mix(in srgb, var(--doc-tone) 40%, var(--doc-bg));
+  --doc-muted: color-mix(in srgb, var(--doc-tone) 62%, var(--doc-bg));
+  --doc-on-primary: var(--doc-bg);  /* in dark mode near-black: the accent colors are light there */
+  --doc-person: var(--doc-primary);
   --doc-system: #0e7c86;
   --doc-warning-bg: #fff4e0;
   --doc-warning: #b45309;
@@ -38,14 +43,18 @@
   --doc-danger-ink: var(--doc-on-primary);
   --doc-dark-fill: var(--doc-text);
   --doc-dark-ink: var(--doc-bg);
+  /* Values inside bar segments: the series colors are mid-light, only black keeps 4.5 : 1 on all of them */
+  --doc-series-ink: #000;
 
-  --doc-font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --doc-font: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
   --doc-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --doc-font-size: 16px;
+  --doc-font-size: 17px;
 
   --doc-radius: 12px;
-  --doc-node-radius: 10px;
-  --doc-line-width: 1.4px;
+  --doc-radius-s: 6px;  /* small parts: inline code, keys, buttons */
+  --doc-node-radius: 6px;  /* diagram nodes; groups use --doc-radius */
+  --doc-line-width: 1.5px;  /* diagram edges */
+  --doc-node-line-width: 1.25px;  /* border of diagram nodes */
 
   --doc-space-s: 4px;
   --doc-space-m: 12px;
@@ -54,17 +63,9 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --doc-primary: #8b98ff;
-    /* The accent colors are light here: dark text on them */
-    --doc-on-primary: #0e0f12;
-    --doc-text: #e8e9ec;
-    --doc-muted: #8d93a0;
-    --doc-bg: #0e0f12;
-    --doc-surface: #16181c;
-    --doc-surface-2: #1f2228;
-    --doc-border: #2a2d34;
-    --doc-external: #5f6572;
-    --doc-person: #8b98ff;
+    --doc-primary: #8192ee;
+    --doc-bg: oklch(.17 .006 var(--doc-hue));
+    --doc-text: oklch(calc(.93 + .07 * var(--doc-contrast)) .006 var(--doc-hue));
     --doc-system: #4fd1c5;
     --doc-warning-bg: #3a2a10;
     --doc-warning: #f5b453;
@@ -80,3 +81,5 @@
     --doc-dark-ink: var(--doc-text);
   }
 }
+
+@media (prefers-contrast: more) { :root { --doc-contrast: 1; } }

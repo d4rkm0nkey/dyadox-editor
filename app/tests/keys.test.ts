@@ -119,11 +119,6 @@ for (const f of files) {
 }
 
 console.log('keys: ok');
-import { compactKey } from '../src/core/keys';
-assert.equal(compactKey('Mod+Shift+X', false), '⌃⇧X');
-assert.equal(compactKey('Mod+B', true), '⌘B');
-assert.equal(compactKey('F1', false), 'F1');
-console.log('keys (compact): ok');
 
 // Texts of the commands: every command has a title in the catalog, hints as well where the catalog has them
 for (const c of COMMANDS) assert.notEqual(c.title, c.id, `${c.id}: title missing in the catalog (${commandKey(c.id)})`);

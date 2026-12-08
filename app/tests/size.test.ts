@@ -16,8 +16,10 @@ const MANIFEST = path.join(DIST, '.vite/manifest.json');
  * 2026-12-03 +~70 kB: English and German message catalogs (src/core/i18n). Both are needed at start because
  * diagrams show labels in the document language, which may differ from the UI language. Further languages
  * must be loaded dynamically.
+ * 2026-12-08 app 731, render 451 after the second wave (table editing, node shapes, symbols, tooltips, empty states):
+ * limits raised by 20 kB; the next growth should be answered with dynamic loading, not with a higher limit.
  */
-const LIMITS: Record<string, number> = { app: 730, render: 450 };
+const LIMITS: Record<string, number> = { app: 750, render: 470 };
 
 if (!fs.existsSync(MANIFEST)) {
   console.log('size: skipped (no build, npm run build)');

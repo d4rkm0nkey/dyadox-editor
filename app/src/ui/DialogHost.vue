@@ -391,7 +391,7 @@ h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; letter-spacing: -.01em
 .examples { display: flex; flex-direction: column; gap: 2px; max-height: 280px; overflow: auto; margin: 8px 0; border: 1px solid var(--ui-border-strong); border-radius: var(--ui-r-l); padding: 4px; }
 .ex-group { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ui-muted); padding: 8px 6px 2px; }
 .ex-group:first-child { padding-top: 2px; }
-.ex { display: flex; gap: 8px; align-items: flex-start; padding: 6px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.ex { display: flex; gap: 8px; align-items: flex-start; padding: 6px; border-radius: var(--ui-r-s); cursor: pointer; font-size: 13px; }
 .ex:hover { background: var(--ui-hover); }
 .ex input { width: auto; margin-top: 3px; }
 .ex code { font-size: 11px; color: var(--ui-muted); }

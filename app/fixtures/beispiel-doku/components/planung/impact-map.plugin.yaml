@@ -17,13 +17,12 @@ tags:
     label: Ziel (Warum?)
     kind: Ziel
     color: primary
-    shape: pill
     style: "font-size: 14px"
   akteur:
     label: Akteur (Wer?)
     kind: Akteur
     color: person
-    shape: rounded
+    shape: person
   wirkung:
     label: Wirkung (Wie?)
     kind: Wirkung
@@ -32,7 +31,6 @@ tags:
     label: Lieferung (Was?)
     kind: Lieferung
     color: surface
-    style: "border-left: 4px solid var(--doc-system)"
 
 arrows:
   "->":  { label: führt zu }

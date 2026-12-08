@@ -7,8 +7,6 @@ import type { Messages, Translation } from '../types';
 
 export const en = {
   // assistant (src/ai/assistant.ts)
-  noAiHits: 'No AI connected. Matching pages:',
-  noAiNoHits: 'No AI connected, and I found no matching page.',
   abortedAfterRounds: 'Stopped after {n} steps without an answer.',
   stopped: 'Stopped.',
 
@@ -41,8 +39,6 @@ export const en = {
 } satisfies Messages;
 
 export const de: Translation<typeof en> = {
-  noAiHits: 'Keine KI verbunden. Passende Seiten:',
-  noAiNoHits: 'Keine KI verbunden, und ich habe keine passende Seite gefunden.',
   abortedAfterRounds: 'Abgebrochen nach {n} Schritten ohne Antwort.',
   stopped: 'Angehalten.',
 

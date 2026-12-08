@@ -106,11 +106,12 @@ onMounted(() => input.value?.focus());
     <div class="sc" role="dialog" :aria-label="t('ui.shortcutsButton')">
       <header>
         <h2>{{ t('ui.shortcutsButton') }}</h2>
+        <button class="icon-btn" :title="t('ui.closeEsc')" @click="close"><Icon name="x" :size="16" /></button>
         <input ref="input" v-model="query" class="q" :placeholder="t('ui.shortcutsSearch')" spellcheck="false" />
         <label class="opt" :title="t('ui.shortcutsLayoutTitle')">
           {{ t('ui.shortcutsLayout') }}
           <select v-model="layoutSel">
-            <option value="auto">{{ t('common.languageAuto') }} ({{ LAYOUT_NAMES[kb.detected] }})</option>
+            <option value="auto">{{ t('common.languageAuto') }} · {{ kb.detected.toUpperCase() }}</option>
             <option value="de">{{ LAYOUT_NAMES.de }}</option>
             <option value="us">{{ LAYOUT_NAMES.us }}</option>
           </select>
@@ -125,7 +126,6 @@ onMounted(() => input.value?.focus());
           </select>
         </label>
         <label class="opt"><input v-model="showAll" type="checkbox" /> {{ t('ui.shortcutsShowAll') }}</label>
-        <button class="icon-btn" :title="t('ui.closeEsc')" @click="close"><Icon name="x" :size="16" /></button>
       </header>
       <div v-if="conflicts.length || userKeys.error" class="warn">
         <div v-if="userKeys.error">{{ userKeys.error }}</div>
@@ -135,7 +135,7 @@ onMounted(() => input.value?.focus());
         <section v-for="g in groups" :key="g.scope" :class="{ act: g.active }">
           <h3>{{ g.name }} <span v-if="g.active && g.scope !== 'global'" class="here">{{ t('ui.shortcutsActive') }}</span></h3>
           <dl>
-            <template v-for="d in g.defs" :key="d.id">
+            <div v-for="d in g.defs" :key="d.id" class="row">
               <dt>
                 <span>{{ d.title }} <span v-if="isCustomized(d.id)" class="own" :title="t('ui.shortcutsOwnTitle')">{{ t('ui.shortcutsOwn') }}</span></span>
                 <span v-if="d.hint" class="hint">{{ d.hint }}</span>
@@ -155,7 +155,7 @@ onMounted(() => input.value?.focus());
                   <button v-if="bindingsOf(d.id).length" class="edit" :title="t('ui.shortcutsRemove')" @click="save(d.id, '')"><Icon name="x" :size="13" /></button>
                 </template>
               </dd>
-            </template>
+            </div>
           </dl>
         </section>
         <p v-if="!groups.length" class="hint">{{ t('ui.shortcutsNone') }}</p>
@@ -172,12 +172,13 @@ onMounted(() => input.value?.focus());
 
 <style scoped>
 .sd-overlay { position: fixed; inset: 0; z-index: 900; background: rgba(15, 20, 30, .25); display: flex; justify-content: center; align-items: flex-start; padding: 6vh 16px; }
-.sc { width: min(980px, 100%); max-height: 88vh; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.3); display: flex; flex-direction: column; overflow: hidden; }
-header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--ui-border); flex-wrap: wrap; }
-h2 { font-size: 16px; margin: 0 8px 0 0; }
-.q { flex: 1; min-width: 160px; width: auto; }
+.sc { width: min(980px, 100%); max-height: 88vh; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: var(--ui-r-l); box-shadow: 0 20px 60px rgba(0,0,0,.3); display: flex; flex-direction: column; overflow: hidden; }
+/* title and close on top, the search below in full width, the options right-aligned under it */
+header { display: flex; align-items: center; justify-content: flex-end; gap: 8px 14px; padding: 12px 16px; border-bottom: 1px solid var(--ui-border); flex-wrap: wrap; }
+h2 { font-size: 16px; margin: 0; flex: 1; }
+.q { flex-basis: 100%; }
 .opt { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ui-muted); white-space: nowrap; }
-.opt select { width: auto; }
+.opt select { width: auto; field-sizing: content; padding: 3px 6px; }
 .opt input[type="checkbox"] { width: auto; }
 .warn { padding: 6px 16px; background: color-mix(in srgb, var(--ui-warn) 12%, var(--ui-bg)); font-size: 12.5px; border-bottom: 1px solid var(--ui-border); }
 .body { overflow: auto; padding: 8px 16px 16px; columns: 2 400px; column-gap: 28px; }
@@ -185,13 +186,15 @@ section { break-inside: avoid; margin-bottom: 14px; }
 h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); margin: 10px 0 6px; display: flex; align-items: center; gap: 8px; }
 section.act h3 { color: var(--ui-accent); }
 .here { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 11px; background: var(--ui-active); color: var(--ui-text); border-radius: 999px; padding: 0 7px; }
-dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0; }
-dt { font-size: 13px; display: flex; flex-direction: column; }
+dl { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+/* one row per command: the description takes what its own keys leave free */
+.row { display: flex; align-items: center; gap: 12px; }
+dt { font-size: 13px; display: flex; flex-direction: column; flex: 1; min-width: 0; }
 dt .hint { font-size: 11.5px; }
 .own { font-size: 10px; background: var(--ui-active); border-radius: 999px; padding: 0 6px; color: var(--ui-accent); font-weight: 600; }
 dd { margin: 0; display: flex; align-items: center; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
 .or, .none { font-size: 11px; color: var(--ui-muted); }
-.edit { border: 0; background: none; cursor: pointer; opacity: 0; font-size: 12px; padding: 0 3px; border-radius: 4px; color: var(--ui-muted); }
+.edit { order: -1; border: 0; background: none; cursor: pointer; opacity: 0; font-size: 12px; padding: 0 3px; border-radius: var(--ui-r-s); color: var(--ui-muted); }
 dd:hover .edit, .edit:focus-visible { opacity: 1; }
 .edit:hover { background: var(--ui-hover); color: var(--ui-text); }
 .rec-sink { width: 190px; font-size: 12px; padding: 2px 6px; border-color: var(--ui-accent); outline: 2px solid var(--ui-accent); text-align: center; }

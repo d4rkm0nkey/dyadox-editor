@@ -103,7 +103,9 @@ if (!exe || !fs.existsSync(path.join(dist, 'index.html'))) {
   assert.deepEqual(parseColor('rgb(255, 0, 10)'), [255, 0, 10, 1]);
   assert.deepEqual(parseColor('rgba(0, 0, 0, 0.5)'), [0, 0, 0, 0.5]);
   assert.deepEqual(parseColor('color(srgb 1 0.5 0 / 0.25)'), [255, 127.5, 0, 0.25]);
-  assert.equal(parseColor('oklch(0.5 0.1 200)'), null);
+  assert.deepEqual(parseColor('oklch(0.478 0.2148 270)')!.map(Math.round), [52, 70, 211, 1]);   // ≈ #3346d3
+  assert.deepEqual(parseColor('oklab(1 0 0 / 0.25)')!.map(Math.round), [255, 255, 255, 0]);
+  assert.equal(parseColor('lab(50 0 0)'), null);
   assert.equal(Math.round(contrastRatio([0, 0, 0], [255, 255, 255])), 21);
   assert.equal(readableOn([240, 112, 48]), '#16181d');   // orange: dark text
   assert.equal(readableOn([30, 60, 140]), '#fff');       // dark blue: white text

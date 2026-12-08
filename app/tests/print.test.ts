@@ -32,6 +32,7 @@ assert.equal(stripFrontmatter('# T\n\n---\nx\n---\n'), '# T\n\n---\nx\n---\n');
 assert.equal(pageTitle('Retoure.md', '---\norder: [A]\n---\n# Retouren **Ablauf**\n'), 'Retouren Ablauf');
 assert.equal(pageTitle('a/Gutschrift.md', 'Text ohne Titel\n# Später\n'), 'Gutschrift');
 assert.equal(pageTitle('a/b.md', '# [Link](x.md) und `code`\n'), 'Link und code');
+assert.equal(pageTitle('a/b.md', '---\ntitle: Eigener Titel\n---\n# H1\n'), 'Eigener Titel', 'title in the front matter wins over the H1');
 
 // Anchors: unique across several pages
 assert.equal(pathSlug('Retoure/Gutschrift.md'), 'retoure-gutschrift');

@@ -1,13 +1,14 @@
 // Page header and backlinks in the live preview (docs/23-entscheidungen.md, sections 3 and 4):
 //   - The YAML header appears as a properties bar (core/properties.ts), collapsed by default so it does not
-//     compete with the heading. Expanded, a click on it shows the YAML text,
-//     a click on the status opens a menu that only changes the line `status:`.
+//     compete with the heading; the status stays visible and a superseded or rejected page gets a band above it.
+//     Expanded, a click on it shows the YAML text, a click on the status opens a menu and a click on another value an
+//     input field (date field for dates, lists comma separated); both change only the line of that key.
 //   - At the end of the page "Linked from (n)" is shown collapsed.
 // Both are redrawn when another page changes (e.g. a new decision that supersedes this one).
 import { EditorView, Decoration, ViewPlugin, WidgetType, type DecorationSet } from '@codemirror/view';
 import { StateField, StateEffect, RangeSetBuilder, type EditorState, type Extension } from '@codemirror/state';
-import { frontmatterRange, frontmatterEdit, readFrontmatter, asText } from '../core/frontmatter';
-import { propertiesHtml, propertyItems, backlinksMarkdown } from '../core/properties';
+import { frontmatterRange, frontmatterEdit, frontmatterRemoveEdit, readFrontmatter, asText } from '../core/frontmatter';
+import { propertiesHtml, propertyItems, statusBandHtml, backlinksMarkdown, keyLabel, DATE_RE } from '../core/properties';
 import { statusChoices, supersededWord } from '../core/status';
 import { supersededBy } from '../core/backlinkIndex';
 import { backlinkIndex } from '../core/backlinks';
@@ -32,12 +33,22 @@ const titleOf = (p: string) => {
 };
 
 class PropsWidget extends WidgetType {
-  constructor(readonly html: string, readonly file: string, readonly open: boolean, readonly count: number) { super(); }
-  eq(o: PropsWidget) { return o.html === this.html && o.file === this.file && o.open === this.open && o.count === this.count; }
+  constructor(readonly html: string, readonly band: string, readonly status: string, readonly file: string, readonly open: boolean, readonly count: number) { super(); }
+  eq(o: PropsWidget) { return o.html === this.html && o.band === this.band && o.status === this.status && o.file === this.file && o.open === this.open && o.count === this.count; }
   toDOM(view: EditorView) {
     const open = this.open && !!this.html;
     const wrap = document.createElement('div');
     wrap.className = `cm-lp-props${open ? ' open' : ''}`;
+    const shadow = (html: string, className: string) => {
+      const host = document.createElement('div');
+      host.className = className;
+      const sr = host.attachShadow({ mode: 'open' });
+      sr.adoptedStyleSheets = [docSheet];
+      mount(sr, html, { file: this.file, base: -1, depth: 0, editable: false });
+      return host;
+    };
+    // Superseded or rejected: a band above everything, visible collapsed too
+    if (this.band) wrap.appendChild(shadow(this.band, 'cm-lp-props-band'));
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'cm-lp-props-toggle';
@@ -65,31 +76,75 @@ class PropsWidget extends WidgetType {
       if (this.open) expandedFiles.delete(this.file); else expandedFiles.add(this.file);
       view.dispatch({ effects: refreshProps.of(null) });
     });
-    wrap.appendChild(btn);
-    if (!open) return spaced(wrap, 0, 4);
-    const host = document.createElement('div');
-    host.className = 'cm-lp-props-body';
-    host.title = t('editor.propsClickToEdit');
-    const sr = host.attachShadow({ mode: 'open' });
-    sr.adoptedStyleSheets = [docSheet];
-    wrap.appendChild(host);
-    mount(sr, this.html, { file: this.file, base: -1, depth: 0, editable: false });
-    host.addEventListener('mousedown', (e) => {
+    // Another value: edited in place; Enter or leaving the field writes its line (empty removes it), Escape keeps it
+    const editValue = (prop: HTMLElement, key: string, raw: unknown) => {
+      const value = asText(raw);
+      const input = document.createElement('input');
+      input.className = 'sd-prop-input';
+      input.type = DATE_RE.test(value) ? 'date' : 'text';
+      input.value = value;
+      input.setAttribute('aria-label', keyLabel(key));
+      const shown = [...prop.childNodes];
+      prop.replaceChildren(prop.querySelector('.sd-prop-k')!, ' ', input);
+      let done = false;
+      const finish = (save: boolean) => {
+        if (done) return;
+        done = true;
+        prop.replaceChildren(...shown);
+        const v = input.value.trim();
+        if (!save || v === value) return;
+        const doc = view.state.doc.toString();
+        const next = Array.isArray(raw) ? v.split(',').map((s) => s.trim()).filter(Boolean) : v;
+        view.dispatch({ changes: v ? frontmatterEdit(doc, key, next) : frontmatterRemoveEdit(doc, key)!, userEvent: 'input' });
+      };
+      // Field keys like in the search panel (editors/find.ts), not app commands
+      input.onkeydown = (e) => {
+        if (e.key !== 'Enter' && e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        finish(e.key === 'Enter');
+        view.focus();
+      };
+      input.addEventListener('blur', () => finish(true));
+      input.focus();
+    };
+    // Click on the status: menu that changes only `status:`; on another value: input field; elsewhere: show the YAML text
+    const onMouseDown = (e: MouseEvent) => {
       const path = e.composedPath();
-      if (path.some((x) => x instanceof HTMLAnchorElement)) return;
+      if (path.some((x) => x instanceof HTMLAnchorElement || x instanceof HTMLInputElement)) return;
       e.preventDefault();
       const el = path.find((x): x is HTMLElement => x instanceof HTMLElement && (x.classList.contains('sd-status') || x.classList.contains('sd-prop-fix')));
-      const text = view.state.doc.toString();
-      const status = asText(readFrontmatter(text).data.status);
+      const data = readFrontmatter(view.state.doc.toString()).data;
+      const status = asText(data.status);
       const set = (value: string) => view.dispatch({ changes: frontmatterEdit(view.state.doc.toString(), 'status', value), userEvent: 'input' });
       if (el?.classList.contains('sd-prop-fix')) { set(supersededWord(status)); return; }
       if (el?.classList.contains('sd-status')) {
         const choices = [...new Set([...statusChoices(status), status].filter(Boolean))];
-        openPicker(t('editor.propsSetStatus'), choices.map((c) => ({ key: c, label: c, detail: c === status ? t('editor.propsCurrent') : undefined, icon: 'check', run: () => set(c) })));
+        // The current status gets the check, the others the dot in their color
+        openPicker(t('editor.propsSetStatus'), choices.map((c) => (c === status
+          ? { key: c, label: c, detail: t('editor.propsCurrent'), icon: 'check', run: () => set(c) }
+          : { key: c, label: c, status: c, run: () => set(c) })));
         return;
       }
+      const prop = path.find((x): x is HTMLElement => x instanceof HTMLElement && x.classList.contains('sd-prop'));
+      const key = prop?.dataset.key;
+      // (not "superseded by", which comes from the other pages)
+      if (prop && key && key !== 'status' && key in data) { editValue(prop, key, data[key]); return; }
       editYaml();
-    });
+    };
+    const row = document.createElement('div');
+    row.className = 'cm-lp-props-row';
+    row.appendChild(btn);
+    wrap.appendChild(row);
+    if (!open) {
+      // Collapsed, the status stays visible (and clickable)
+      if (this.status) row.appendChild(shadow(`<div class="sd-prop-status">${this.status}</div>`, 'cm-lp-props-status')).addEventListener('mousedown', onMouseDown);
+      return spaced(wrap, 0, 4);
+    }
+    const host = shadow(this.html, 'cm-lp-props-body');
+    host.title = t('editor.propsClickToEdit');
+    host.addEventListener('mousedown', onMouseDown);
+    wrap.appendChild(host);
     return spaced(wrap, 0, 8);
   }
   ignoreEvent() { return true; }
@@ -127,7 +182,9 @@ function build(state: EditorState, file: string): DecorationSet {
     const end = text[to - 1] === '\n' ? to - 1 : to;
     const touching = isEngaged(state) && (sel.empty ? sel.head > 0 && sel.head <= end : sel.from <= end);
     if (!touching) {
-      const widget = bar ? new PropsWidget(html, file, expandedFiles.has(file), html ? propertyItems(file, text, opts).length : 0) : undefined;
+      const items = html ? propertyItems(file, text, opts) : [];
+      const status = items.find((i) => i.key === 'status')?.html ?? '';
+      const widget = bar ? new PropsWidget(html, statusBandHtml(file, text, opts), status, file, expandedFiles.has(file), items.length) : undefined;
       b.add(0, end, Decoration.replace({ widget, block: true }));
     }
   }
@@ -162,10 +219,13 @@ export function pageProperties(file: string): Extension {
     // The arrow hangs into the left margin like a <details> head, the label starts on the text edge (23px: padding, arrow, gap)
     '.cm-lp-props': { margin: '0 var(--sd-gutter) 0 calc(var(--sd-gutter) - 23px)', whiteSpace: 'normal', fontFamily: 'var(--doc-font)' },
     '.cm-lp-props-toggle': { display: 'inline-flex', alignItems: 'center', gap: '5px', border: '0', background: 'transparent', color: 'var(--doc-muted)',
-      font: '500 .82em var(--doc-font)', padding: '2px 8px 2px 4px', borderRadius: '6px', cursor: 'pointer' },
+      font: '500 .82em var(--doc-font)', padding: '2px 8px 2px 4px', borderRadius: 'var(--doc-radius-s)', cursor: 'pointer' },
     '.cm-lp-props-toggle:hover': { background: 'var(--ui-hover)' },
     '.cm-lp-props-toggle svg': { flex: 'none' },
     '.cm-lp-props-meta': { fontWeight: '400', marginLeft: '2px' },
+    '.cm-lp-props-row': { display: 'flex', alignItems: 'center', gap: '6px' },
+    '.cm-lp-props-status': { cursor: 'pointer' },
+    '.cm-lp-props-band': { margin: '0 0 2px 23px' },
     '.cm-lp-props-body': { cursor: 'pointer', margin: '4px 0 0 23px' },
     '.cm-lp-backlinks': { margin: '24px var(--sd-gutter) 0', whiteSpace: 'normal', fontFamily: 'var(--doc-font)' },
   });

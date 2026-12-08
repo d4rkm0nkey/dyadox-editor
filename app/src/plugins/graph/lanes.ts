@@ -36,8 +36,7 @@ export function layoutLanes(nodes: LaneNode[], order: string[], dir: 'lr' | 'tb'
   const lanes = [...order, ...[...new Set(nodes.map((n) => n.lane))].filter((l) => !order.includes(l))];
   const rects = new Map<string, Rect>();
   const laneRects = new Map<string, Rect>();
-  let cross = 0;
-  for (const lane of lanes) {
+  const fitted = lanes.map((lane) => {
     const inLane = nodes.filter((n) => n.lane === lane).sort((a, b) => a.flow - b.flow);
     // Tracks: each step goes into the first track where it fits behind the last one
     const tracks: { end: number; thick: number; items: LaneNode[] }[] = [];
@@ -50,7 +49,14 @@ export function layoutLanes(nodes: LaneNode[], order: string[], dir: 'lr' | 'tb'
       t.thick = Math.max(t.thick, thick(n));
     }
     const inner = tracks.reduce((s, t) => s + t.thick, 0) + GAP_CROSS * Math.max(0, tracks.length - 1);
-    const size = Math.max(70, inner + 2 * PAD_CROSS);
+    return { lane, tracks, inner };
+  });
+  // Lanes with as many tracks are equally thick (the thickest of them): only a lane with more tracks stands out
+  const sizeFor = new Map<number, number>();
+  for (const { tracks, inner } of fitted) sizeFor.set(tracks.length, Math.max(sizeFor.get(tracks.length) ?? 70, inner + 2 * PAD_CROSS));
+  let cross = 0;
+  for (const { lane, tracks, inner } of fitted) {
+    const size = sizeFor.get(tracks.length)!;
     // tracks centered in the lane
     let c = cross + (size - inner) / 2;
     for (const t of tracks) {

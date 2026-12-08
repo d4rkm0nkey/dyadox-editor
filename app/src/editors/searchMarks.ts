@@ -163,9 +163,9 @@ const marksPlugin = ViewPlugin.fromClass(class {
 
 const theme = EditorView.baseTheme({
   '.sd-search-hit': { background: 'var(--ui-badge, #fff3c4)', borderRadius: '2px', boxShadow: '0 0 0 1px color-mix(in srgb, var(--ui-warn, #b45309) 35%, transparent)' },
-  '.sd-search-hit-block': { outline: '2px solid color-mix(in srgb, var(--ui-warn, #b45309) 70%, transparent)', outlineOffset: '2px', borderRadius: '10px', position: 'relative' },
+  '.sd-search-hit-block': { outline: '2px solid color-mix(in srgb, var(--ui-warn, #b45309) 70%, transparent)', outlineOffset: '2px', borderRadius: 'var(--ui-r-l)', position: 'relative' },
   '.sd-search-hit-block::before': { content: 'attr(data-search-hits)', position: 'absolute', right: '8px', bottom: '6px', zIndex: '39',
-    fontSize: '11.5px', fontFamily: 'var(--ui-font)', lineHeight: '18px', padding: '0 8px', borderRadius: '6px',
+    fontSize: '11.5px', fontFamily: 'var(--ui-font)', lineHeight: '18px', padding: '0 8px', borderRadius: 'var(--ui-r-s)',
     background: 'var(--ui-badge, #fff3c4)', color: 'var(--ui-text, #1f2937)', boxShadow: '0 0 0 1px color-mix(in srgb, var(--ui-warn, #b45309) 45%, transparent)', pointerEvents: 'none' },
 });
 

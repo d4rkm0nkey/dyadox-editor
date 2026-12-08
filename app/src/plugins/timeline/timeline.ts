@@ -65,7 +65,7 @@ function pack(items: { it: TlItem; idx: number }[], L: TlLayout): Placed[] {
     const tw = textWidth(it.name, 12.5, 600) + 18 + icon;
     let labelOut: Placed['labelOut'] = '';
     let a = x, b = x + w;
-    if (ms) { a = x - 9; b = x + 12 + tw; if (b > L.trackW) { labelOut = 'left'; a = x - 12 - tw; b = x + 9; } else labelOut = 'right'; }
+    if (ms) { a = x - 14; b = x + 20 + tw; if (b > L.trackW) { labelOut = 'left'; a = x - 20 - tw; b = x + 14; } else labelOut = 'right'; }
     else if (tw > w - 2) {
       if (x + w + tw <= L.trackW) { labelOut = 'right'; b = x + w + tw; } else { labelOut = 'left'; a = x - tw; }
     }
@@ -137,20 +137,28 @@ export function renderTimeline(host: HTMLElement | ShadowRoot, raw: string, attr
 
   // Header: years and months or quarters
   const years: string[] = [];
+  // Where the header texts are (row, from, to in px), so that the today mark can avoid them
+  const taken: [number, number, number][] = [];
   for (let m = L.first; m < L.first + L.months;) {
     const y = yearOf(m);
     const end = Math.min(L.first + L.months, (y + 1) * 12);
+    const x = (m - L.first) * L.monthPx;
+    taken.push([0, x, x + textWidth(String(y), 12.5, 700) + 8]);
     years.push(`<div class="yr" style="left:${pct(m)};width:${((end - m) / L.months) * 100}%">${y}</div>`);
     m = end;
   }
   const quarters = L.monthPx < 34;
   const cells: string[] = [];
+  const cell = (m: number, end: number, cls: string, text: string) => {
+    cells.push(`<div class="mo${cls}" style="left:${pct(m)};width:${((end - m) / L.months) * 100}%">${text}</div>`);
+    const c = ((m + end) / 2 - L.first) * L.monthPx, half = textWidth(text, 11.5) / 2 + 3;
+    taken.push([1, c - half, c + half]);
+  };
   for (let m = L.first; m < L.first + L.months; m++) {
     if (quarters) {
       if (m % 3 !== 0 && m !== L.first) continue;
-      const end = Math.min(L.first + L.months, m - (m % 3) + 3);
-      cells.push(`<div class="mo q" style="left:${pct(m)};width:${((end - m) / L.months) * 100}%">Q${Math.floor((m % 12) / 3) + 1}</div>`);
-    } else cells.push(`<div class="mo${m % 12 === 0 ? ' jan' : ''}" style="left:${pct(m)};width:${(1 / L.months) * 100}%">${monthName(m)}</div>`);
+      cell(m, Math.min(L.first + L.months, m - (m % 3) + 3), ' q', `Q${Math.floor((m % 12) / 3) + 1}`);
+    } else cell(m, m + 1, m % 12 === 0 ? ' jan' : '', monthName(m));
   }
   const grid: string[] = [];
   for (let m = L.first + 1; m < L.first + L.months; m++) {
@@ -206,8 +214,17 @@ export function renderTimeline(host: HTMLElement | ShadowRoot, raw: string, attr
     ? global.filter((x) => x.kind === 'milestone').map((it) => `<div class="vl" style="left:${pct((it.start + it.end) / 2)}"></div>`).join('')
     : '';
   const ti = todayIndex(attrs, model.baseYear);
-  const today = ti !== null && ti >= L.first && ti <= L.first + L.months
-    ? `<div class="today" style="left:${pct(ti)}"><span>${esc(dt('views.timelineToday'))}</span></div>` : '';
+  let today = '';
+  if (ti !== null && ti >= L.first && ti <= L.first + L.months) {
+    // The mark goes into the year row right of the line, otherwise to the first free place: left of it, in the
+    // month row, behind the year number the line runs through; never past the right edge
+    const label = dt('views.timelineToday');
+    const x = (ti - L.first) * L.monthPx, w = textWidth(label, 10.5, 700) + 6;
+    const free = ([row, a]: number[]) => x + a + w <= L.trackW && !taken.some(([r, s, e]) => r === row && x + a < e && x + a + w > s);
+    const behindYear = taken.filter(([r, s, e]) => !r && s <= x && x < e).map(([, , e]) => [0, e - x]);
+    const [row, a] = [[0, 3], [0, -w - 3], [1, 3], [1, -w - 3], ...behindYear].find(free) ?? [0, -w - 3];
+    today = `<div class="today" style="left:${pct(ti)}"><span style="left:${a}px;top:${row ? 22 : 2}px">${esc(label)}</span></div>`;
+  }
 
   const errors = model.errors.length ? `<div class="sd-err">${model.errors.map((e) => esc(e.message)).join('<br>')}</div>` : '';
   const empty = !model.items.length && !model.lanes.length
@@ -267,9 +284,9 @@ export const TIMELINE_CSS = `
 .gl.yl { border-left: 1.5px solid var(--doc-muted); }
 .vl { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--doc-text); opacity: .45; }
 .today { position: absolute; top: -40px; bottom: 0; border-left: 2px solid color-mix(in srgb, var(--doc-danger) 80%, transparent); z-index: 0; }
-.today span { position: absolute; top: 0; left: 3px; white-space: nowrap; font-size: 10.5px; font-weight: 700; color: var(--doc-danger); background: var(--doc-bg); padding: 0 3px; border-radius: 3px; }
+.today span { position: absolute; white-space: nowrap; font-size: 10.5px; line-height: 16px; font-weight: 700; color: var(--doc-danger); background: var(--doc-bg); padding: 0 3px; border-radius: 3px; }
 
-.bar { position: absolute; height: ${BAR_H}px; box-sizing: border-box; border-radius: 6px; padding: 0 8px; display: flex; align-items: center;
+.bar { position: absolute; height: ${BAR_H}px; box-sizing: border-box; border-radius: var(--doc-radius-s); padding: 0 8px; display: flex; align-items: center;
   background: var(--lane); color: var(--bar-text, #fff); border: 1.5px solid color-mix(in srgb, var(--lane) 70%, #000); overflow: hidden; }
 .bar .lbl, .lbl.out { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; line-height: ${BAR_H}px; }
 .lbl.out { position: absolute; height: ${BAR_H}px; color: var(--doc-text); }
@@ -286,8 +303,9 @@ export const TIMELINE_CSS = `
 .ms { position: absolute; height: ${BAR_H}px; display: flex; align-items: center; }
 .dia { position: absolute; left: -8px; width: 14px; height: 14px; transform: rotate(45deg); background: var(--lane); border: 1.5px solid var(--doc-bg); box-shadow: 0 0 0 1px var(--lane); }
 .ms.t-done .dia { background: var(--doc-bg); }
-.ms .lbl { position: absolute; left: 12px; white-space: nowrap; font-weight: 650; line-height: ${BAR_H}px; }
-.ms .lbl.left { left: auto; right: 12px; }
+.ms .lbl { position: absolute; left: 20px; white-space: nowrap; font-weight: 650; line-height: ${BAR_H}px;
+  -webkit-text-stroke: 4px var(--doc-bg); paint-order: stroke fill; }
+.ms .lbl.left { left: auto; right: 20px; }
 
 .editable .bar, .editable .ms { cursor: grab; }
 .editable .hd { position: absolute; top: 0; bottom: 0; width: 7px; cursor: ew-resize; }
@@ -295,7 +313,7 @@ export const TIMELINE_CSS = `
 .editable .track { cursor: copy; }
 .sel.bar, .sel .dia { outline: 2.5px solid var(--doc-text); outline-offset: 2px; }
 .dragging, .dragging * { cursor: grabbing !important; }
-.drag-info { position: absolute; z-index: 40; pointer-events: none; background: var(--doc-text); color: var(--doc-bg); border-radius: 6px;
+.drag-info { position: absolute; z-index: 40; pointer-events: none; background: var(--doc-text); color: var(--doc-bg); border-radius: var(--doc-radius-s);
   padding: 5px 9px; font-size: 12px; line-height: 1.35; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 .drag-info b { display: block; font-weight: 650; } .drag-info span { opacity: .75; font-size: 11px; }
 .dragging .sd-tip { display: none; }
@@ -304,7 +322,7 @@ export const TIMELINE_CSS = `
 .empty, .sd-err { padding: 10px 2px; color: var(--doc-muted); }
 .sd-err { color: var(--doc-danger); font: 12px var(--doc-font-mono); }
 .sd-tip { position: absolute; z-index: 30; pointer-events: none; background: var(--doc-text); color: var(--doc-bg);
-  font: 12px/1.45 var(--doc-font); padding: 7px 10px; border-radius: 6px; max-width: 320px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  font: 12px/1.45 var(--doc-font); padding: 7px 10px; border-radius: var(--doc-radius-s); max-width: 320px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 .sd-tip b { font-weight: 650; }
 .sd-tip .tt-when { opacity: .8; }
 .sd-tip .tt-tags span { display: inline-block; margin: 3px 4px 0 0; padding: 0 6px; border-radius: 999px; border: 1px solid currentColor; font-size: 11px; opacity: .85; }

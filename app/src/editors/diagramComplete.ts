@@ -12,6 +12,7 @@ import { kindTag, kindOf } from '../plugins/graph/spec';
 import { docLang } from '../core/i18n/docLang';
 import { spellKeyword } from '../core/i18n/keywords';
 import { t } from '../core/i18n';
+import { iconEl } from '../ui/iconDom';
 
 /** Component whose content contains the position (innermost). */
 function enclosingPlugin(text: string, pos: number): { def: PluginDef; innerStart: number; innerEnd: number } | null {
@@ -139,6 +140,14 @@ function nodeNames(state: EditorState, pos: number, typed: string, fixed?: () =>
   return { from: pos - typed.length, options: [...model.nodes.keys()].map((n) => ({ label: n, type: 'variable' })), validFor: /^[^"]*$/ };
 }
 
+/** A completion with an icon (slash menu) is shown like a row of the command palette: icon tile, name, description below. */
+export type IconCompletion = Completion & { icon?: string };
+
+const iconRows = {
+  addToOptions: [{ position: 20, render: (c: IconCompletion) => (c.icon ? iconEl(c.icon, 18) : null) }],
+  optionClass: (c: IconCompletion) => (c.icon ? 'sd-icon-option' : ''),
+};
+
 /**
  * Autocompletion as an extension. `fixed` returns the plugin if the whole text is the
  * content of a component (source area in the diagram editor). `withHtml` keeps the
@@ -147,7 +156,7 @@ function nodeNames(state: EditorState, pos: number, typed: string, fixed?: () =>
 export function diagramCompletion(fixed?: () => PluginDef | undefined, opts: { withHtml?: boolean; extra?: CompletionSource[] } = {}): Extension {
   // The source must stay the same function, otherwise CodeMirror restarts the query endlessly
   const src = source(fixed);
-  if (!opts.withHtml) return autocompletion({ activateOnTyping: true, icons: false, override: [src, ...(opts.extra ?? [])] });
+  if (!opts.withHtml) return autocompletion({ activateOnTyping: true, icons: false, ...iconRows, override: [src, ...(opts.extra ?? [])] });
   const data = [{ autocomplete: src }];
   return [
     autocompletion({ activateOnTyping: true, icons: false }),

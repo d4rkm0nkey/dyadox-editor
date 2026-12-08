@@ -18,12 +18,12 @@ Im Editor wählst du, wie du die Seite siehst (auch über die Befehlspalette, St
 | Modus | Wofür |
 |---|---|
 | **Bearbeiten** | Standard. Markdown-Zeichen wie `**` oder `#` siehst du nur in der Zeile mit dem Cursor. Darstellungen erscheinen fertig gezeichnet. |
-| **Lesen** | Die Seite ohne Bearbeitungshilfen, z. B. zum Vorlesen oder Teilen des Bildschirms. |
-| **Text** | Der reine Markdown-Text, so wie er in der Datei steht. |
+| **Lesen** | Die Seite ohne Bearbeitungshilfen und ohne Cursor, in lesbarer Breite, z. B. zum Vorlesen oder Teilen des Bildschirms. Hat das Fenster Platz, steht rechts eine Gliederung der Abschnitte; ein Klick springt hin. |
+| **Text** | Der reine Markdown-Text, so wie er in der Datei steht, mit Zeilennummern. |
 
 Die Ansicht gilt nur für das Fenster, in dem du sie wechselst, und bleibt beim Neuladen erhalten. Andere Fenster und Projekte behalten ihre Ansicht. Mit welcher Ansicht neue Fenster starten, legst du in den Einstellungen unter „Standard-Ansicht“ fest.
 
-Die Seitenbreite (Lesbar, Breit, Voll) stellst du in den Einstellungen für alle Seiten ein. Standard ist „Lesbar“: Der Text steht in einer Spalte mit gut lesbarer Zeilenlänge, Tabellen und Diagramme dürfen breiter werden, so weit das Fenster Platz hat. Dieselbe Aufteilung hat die mit `dyadox build` gebaute Seite.
+Die Seitenbreite (Lesbar, Breit, Voll) stellst du in den Einstellungen für alle Seiten ein; sie gilt beim Bearbeiten, gelesen wird immer in lesbarer Breite. Standard ist „Lesbar“: Der Text steht in einer Spalte mit gut lesbarer Zeilenlänge, Tabellen und Diagramme dürfen breiter werden, so weit das Fenster Platz hat. Dieselbe Aufteilung hat die mit `dyadox build` gebaute Seite.
 
 Braucht eine Seite mehr Platz, z. B. für ein großes Board, stellst du ihre Breite im Menü „…“ oben rechts unter „Breite dieser Seite“ ein, oder über die Befehlspalette (<kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>P</kbd>, dann „Seitenbreite“). Dyadox schreibt dann `width: wide` oder `width: full` in den Seitenkopf. Das gilt beim Bearbeiten, beim Lesen und in der gebauten Seite, für alle, die die Seite öffnen. „Standard“ entfernt die Zeile wieder. In der Ansicht „Lesen“ ist die Auswahl gesperrt, weil sie die Datei ändert.
 

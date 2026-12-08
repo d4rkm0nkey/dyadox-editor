@@ -1,6 +1,13 @@
 // Ship fonts locally (no CDN, also works on-prem and offline)
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
+// Doc font: static weights, only those the doc styles use (650 falls on 700, 550 on 600)
+import '@fontsource/barlow/400.css';
+import '@fontsource/barlow/400-italic.css';
+import '@fontsource/barlow/500.css';
+import '@fontsource/barlow/600.css';
+import '@fontsource/barlow/700.css';
+import '@fontsource/barlow/700-italic.css';
 import './theme/theme-default.css';
 import './theme/app.css';
 import { loadPrefs } from './core/prefs';

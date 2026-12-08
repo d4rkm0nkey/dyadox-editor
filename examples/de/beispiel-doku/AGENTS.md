@@ -49,6 +49,8 @@ Attribute: `height`
 
 Bausteine innerhalb eines Containers – Controller, Dienste, Repositories – und ihre Abhängigkeiten. Wie ist ein einzelner Dienst innen aufgebaut? Die dritte Ebene nach Kontext und Container.
 
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+
 - `Container: ⏎ Komponente: Technik · Aufgabe` Containergrenze mit Komponenten; Technik vorn in der Beschreibung
 - `Name [api]` Schnittstelle
 - `Name [repo]` Repository
@@ -78,6 +80,8 @@ Bausteine innerhalb eines Containers – Controller, Dienste, Repositories – u
 
 Container eines Systems – Dienste, Apps, Datenbanken, Topics – und wie sie zusammenhängen. Aus welchen laufenden Teilen besteht das System, welche Technik steckt dahinter und wer spricht mit wem? Die zweite Ebene nach dem Systemkontext.
 
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+
 - `System: ⏎ Dienst: .NET · Aufgabe` Systemgrenze mit Containern; Technik vorn in der Beschreibung
 - `Name [person]` Person
 - `Name [web]` Web-App
@@ -105,6 +109,8 @@ Container eines Systems – Dienste, Apps, Datenbanken, Topics – und wie sie z
 ### c4-context – C4-Kontext
 
 Systemkontext – Personen, das eigene System und Nachbarsysteme. Wer benutzt das System und mit welchen anderen Systemen spricht es? Der Einstieg in jede Architektur-Doku.
+
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Name [person]` Person
 - `Name [extern]` Extern
@@ -138,12 +144,17 @@ Attribute: `title`, `tone` (neutral | info | warnung | gefahr | erfolg)
 
 Klassen mit Attributen/Methoden und Beziehungen. Fachliche Begriffe, Datenmodelle oder Code-Strukturen und ihre Beziehungen zeigen.
 
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+
 - `Bestellung: ⏎ +nummer: string ⏎ +summe(): Geld` Klasse mit Attributen und Methoden (eingerückt)
+- `Bestellung "1" *-- "1..*" Position` Multiplizitäten in Anführungszeichen an den Enden
 - `Name [interface]` «interface»
 - `Name [abstract]` «abstract»
 - `Name [enum]` «enum»
+- `A -- B` Assoziation
 - `A ..> B` Abhängigkeit
 - `A <|-- B` Vererbung
+- `A ..|> B` Realisierung
 - `A *-- B` Komposition
 - `A o-- B` Aggregation
 - `Name: ⏎ Eintrag ⏎ Eintrag` Einträge im Element (eingerückt)
@@ -155,7 +166,7 @@ Klassen mit Attributen/Methoden und Beziehungen. Fachliche Begriffe, Datenmodell
     +summe(): Geld
   Position:
     +menge: int
-  Bestellung *-- Position: 1..*
+  Bestellung "1" *-- "1..*" Position
 </classes>
 ```
 
@@ -188,6 +199,8 @@ Attribute: `widths`, `gap` (s | m | l)
 ### context-map – Context Map
 
 Bounded Contexts und wie sie fachlich zusammenarbeiten (Domain-Driven Design). Zeigen, welche fachlichen Bereiche es gibt, wer von wem abhängt und wie Modelle übersetzt werden – vor dem Schnitt in Dienste.
+
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Upstream -> Downstream: OHS / ACL` Abhängigkeit mit Muster (OHS, PL, ACL, CF, Kunde/Lieferant)
 - `Name [kern]` Kerndomäne
@@ -240,7 +253,9 @@ Attribute: `policy` (unique | first)
 
 Wo läuft was – Umgebungen, Cluster, Namespaces, Server und die Verbindungen dazwischen. Betrieb und Infrastruktur zeigen, z. B. auf welchem Cluster ein Dienst läuft, wie viele Instanzen es gibt und welche Ports offen sind.
 
-- `Produktion: ⏎ Cluster: ⏎ Dienst: 3× · .NET 8` Umgebungen, Cluster und Namespaces verschachtelt; Instanzen und Technik in der Beschreibung
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+
+- `Produktion [umgebung]: ⏎ prod-1 [cluster]: ⏎ Dienst: 3× · .NET 8` Umgebungen, Cluster und Namespaces verschachtelt, ihre Art in Klammern als Marke am Titel; Instanzen und Technik in der Beschreibung
 - `Name [lb]` Load Balancer
 - `Name [db]` Datenbank
 - `Name [queue]` Broker
@@ -248,20 +263,25 @@ Wo läuft was – Umgebungen, Cluster, Namespaces, Server und die Verbindungen d
 - `Name [speicher]` Speicher
 - `Name [person]` Nutzer
 - `Name [extern]` Extern
+- `Name [umgebung]` Umgebung
+- `Name [zone]` Zone
+- `Name [cluster]` Cluster
+- `Name [namespace]` Namespace
+- `Name [knoten]` Rechenknoten
 - `A --> B` asynchron / Replikation
 
 ```html
 <deployment>
   Kundin [person]
-  Produktion:
-    Cluster prod-1:
-      shop:
+  Produktion [umgebung]:
+    prod-1 [cluster]:
+      shop [namespace]:
         Ingress [lb]: nginx · :443
         Web-Shop: 2× · Vue.js
         Bestell-API: 3× · .NET 8
         Ingress -> Web-Shop
         Ingress -> Bestell-API: /api
-    Datenbank-Server:
+    Datenbank-Server [knoten]:
       Bestell-DB [db]: PostgreSQL 16 · primär
       Bestell-DB-Replik [db]: PostgreSQL 16 · lesend
       Bestell-DB --> Bestell-DB-Replik: Streaming-Replikation
@@ -274,8 +294,10 @@ Wo läuft was – Umgebungen, Cluster, Namespaces, Server und die Verbindungen d
 
 Tabellen mit Spalten und Beziehungen samt Kardinalität. Datenbank-Schemata zeigen – welche Tabellen es gibt, welche Spalten sie haben und wie sie über Schlüssel zusammenhängen.
 
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+
 - `Tabelle: ⏎ id: uuid PK ⏎ name: text` Tabelle mit Spalten (eingerückt); PK/FK ans Ende schreiben
-- `Kunde --< Bestellung: gibt auf` Krähenfuß zeigt auf die „viele“-Seite
+- `Kunde --< Bestellung: gibt auf` Krähenfuß zeigt auf die „viele“-Seite, der Strich auf die „eins“-Seite; die Linie setzt am FK an, der nach der anderen Tabelle heißt (kunde_id)
 - `Name [schwach]` Schwache Entität
 - `Name [view]` View
 - `Name [extern]` Fremdes Schema
@@ -307,6 +329,8 @@ Tabellen mit Spalten und Beziehungen samt Kardinalität. Datenbank-Schemata zeig
 
 Ablauf einer Domäne aus Ereignissen, Befehlen, Aggregaten und Regeln. Wie läuft ein Geschäftsprozess fachlich ab und wer löst was aus?
 
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+
 - `Name [actor]` Akteur
 - `Name [command]` Command
 - `Name [event]` Domain Event
@@ -335,6 +359,8 @@ Ablauf einer Domäne aus Ereignissen, Befehlen, Aggregaten und Regeln. Wie läuf
 
 Ablauf oder Zustände mit Übergängen. Prozesse, Statusmodelle oder Entscheidungswege Schritt für Schritt darstellen.
 
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+
 - `Name [start]` Start
 - `Name [ende]` Ende
 - `Name [frage]` Entscheidung
@@ -353,6 +379,8 @@ Ablauf oder Zustände mit Übergängen. Prozesse, Statusmodelle oder Entscheidun
 ### impact-map – Impact Map
 
 Vom Ziel über Akteure und gewünschte Wirkung zu den Lieferungen. Begründen, warum etwas gebaut wird – welches Ziel, wessen Verhalten soll sich ändern, und welche Lieferung soll das bewirken? Gut für Roadmaps und Priorisierung.
+
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Ziel [ziel] -> Akteur [akteur]` jede Ebene bekommt ihre Art; Pfeile zeigen nach rechts zur nächsten Ebene
 - `Name [ziel]` Ziel (Warum?)
@@ -446,6 +474,8 @@ Attribute: `x`, `y`, `quadrants`, `max`
 
 Wer veröffentlicht welches Event in welches Topic, und wer hört zu. Ereignisgetriebene Abläufe zeigen – Producer, Topics, Subscriptions und Consumer, etwa mit Pulsar oder Kafka.
 
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+
 - `Dienst -> topic.name [topic]: EventName` Dienst veröffentlicht ein Event
 - `topic.name -> Dienst: sub name` Dienst abonniert das Topic
 - `Name [topic]` Topic
@@ -466,6 +496,8 @@ Wer veröffentlicht welches Event in welches Topic, und wer hört zu. Ereignisge
 ### mindmap – Mindmap
 
 Ein Thema in der Mitte, Gedanken als Äste darum herum. Ideen sammeln und ordnen, ein Thema auffächern oder einen Überblick vor dem Schreiben gewinnen.
+
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Thema [mitte] ⏎ Thema -- Ast [ast] ⏎ Ast -- Gedanke` Mitte, Hauptäste und Gedanken; „..“ für lose Verbindungen quer
 - `Name [mitte]` Mitte
@@ -497,22 +529,23 @@ Risiken nach Eintrittswahrscheinlichkeit und Schaden. Technische Risiken und Sch
 Attribute: `x`, `y`, `quadrants`, `max`
 
 - `Eintrag: 3, 8` x-Wert, y-Wert (0 bis max)
-- `Eintrag: 3, 8 – Notiz` Notiz erscheint beim Darüberfahren
-- `Eintrag [r2]: 6, 7` erste Art bestimmt die Farbe (Legende)
-- `x="Aufwand" y="Nutzen" quadrants="Quick Wins, Große Projekte, Lückenfüller, Zeitfresser"` Achsen und Quadranten (oben links, oben rechts, unten links, unten rechts)
+- `Eintrag: 3, 8 – Notiz` Notiz steht in der Liste unter dem Raster
+- `x="Wahrscheinlichkeit" y="Schaden" max="5"` Achsen; Werte von 0 bis max werden auf fünf Stufen gerundet (mit max="5" auf die nächste ganze Zahl)
 
 ```html
-<risk-matrix x="Wahrscheinlichkeit" y="Schaden" quadrants="beobachten, sofort handeln, hinnehmen, vorbeugen">
-  Paketdienst-API fällt aus: 6, 8 – kein zweiter Anbieter
-  Datenbank voll: 2, 9
-  Zertifikat wird ungültig: 8, 3 – Erinnerung fehlt
-  Alte Bibliothek: 7, 6
+<risk-matrix x="Wahrscheinlichkeit" y="Schaden" max="5">
+  Paketdienst-API fällt aus: 3, 4 – kein zweiter Anbieter
+  Datenbank voll: 1, 5
+  Zertifikat wird ungültig: 4, 2 – Erinnerung fehlt
+  Alte Bibliothek: 4, 3
 </risk-matrix>
 ```
 
 ### states – Zustandsautomat
 
 Zustände eines Objekts und die Übergänge dazwischen, mit Bedingung und Aktion. Statusmodelle genau festhalten, z. B. einer Bestellung oder Retoure – welcher Übergang ist erlaubt, unter welcher Bedingung, und was passiert dabei?
+
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Neu -> Bezahlt: Zahlung eingegangen [Betrag stimmt] / Mail senden` Übergang mit Ereignis, Bedingung in [ ] und Aktion nach /
 - `Start [start] -> Neu` Startpunkt; „Ende [ende]“ für den Endpunkt
@@ -567,6 +600,8 @@ Attribute: `releases`
 ### swimlane – Swimlane
 
 Ablauf über mehrere Beteiligte, je Rolle oder Team eine Bahn. Übergaben zwischen Rollen, Teams oder Systemen zeigen – wer macht welchen Schritt, wo wechselt die Verantwortung?
+
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Bahn: ⏎ Schritt ⏎ Schritt` Bahn (Rolle, Team, System) mit ihren Schritten, eingerückt
 - `Name [start]` Start

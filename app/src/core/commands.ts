@@ -16,7 +16,7 @@ import { COMMANDS, type CommandDef, type Scope } from './commandDefs';
 import { getPref, setPref } from './prefs';
 import { getSetting, onSetting, setSetting } from './settings';
 import { t } from './i18n';
-import { compactKey, parseBinding, parseSequence, isSequence, matches, needsCodeFallback, isChord, keysFor, displayKey, displayParts, findConflicts, type Layout, type Binding, type Preset } from './keys';
+import { parseBinding, parseSequence, isSequence, matches, needsCodeFallback, isChord, keysFor, displayKey, findConflicts, type Layout, type Binding, type Preset } from './keys';
 
 export type { CommandDef, Scope };
 
@@ -235,16 +235,6 @@ export function currentConflicts(): string[] {
 export function shortcut(id: string): string {
   const k = bindingsOf(id)[0];
   return k ? displayKey(k, mac) : '';
-}
-
-/** Short form of the first shortcut for badges ("⌃B") or '' */
-export function shortcutCompact(id: string): string {
-  const k = bindingsOf(id)[0];
-  return k ? compactKey(k, mac) : '';
-}
-
-export function shortcutParts(binding: string): string[] {
-  return displayParts(binding, mac);
 }
 
 export function formatBinding(binding: string): string {
@@ -556,7 +546,7 @@ export function recentFiles(): string[] {
 // Overlays of the app (palette, shortcut overview)
 
 /** Entry of a picker (openPicker), e.g. target for "Move to …" */
-export interface PickItem { key: string; label: string; detail?: string; icon?: string; run: () => unknown }
+export interface PickItem { key: string; label: string; detail?: string; icon?: string; /** Status: a dot in its color instead of an icon */ status?: string; run: () => unknown }
 
 export const ui = reactive({
   /** Open palette with initial content ('' = pages, '>' = commands, '@' = headings) or a custom picker */

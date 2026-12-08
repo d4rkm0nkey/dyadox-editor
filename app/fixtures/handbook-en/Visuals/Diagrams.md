@@ -58,9 +58,27 @@ Properties and methods are indented below the class.
     +price: Money
   Article:
     +name: string
-  Order *-- LineItem: 1..*
-  LineItem o-- Article
+  Book:
+    +isbn: string
+  Voucher:
+    +value: Money
+  Order "1" *-- "1..*" LineItem
+  LineItem "*" -- "1" Article
+  Article <|-- Book
+  Article <|-- Voucher
 </classes>
+
+| Arrow | Meaning |
+|---|---|
+| `A -- B` | association |
+| `A -> B` | directed association |
+| `A ..> B` | dependency |
+| `A <\|-- B` | B inherits from A |
+| `B ..\|> A` | B realizes the interface A |
+| `A *-- B` | composition: B belongs to A |
+| `A o-- B` | aggregation |
+
+Multiplicities go in quotes beside the arrow: `Order "1" *-- "1..*" LineItem`. Several subclasses of the same superclass hang from one common stem.
 
 ## Flow
 
@@ -102,15 +120,15 @@ What runs where? Groups can be nested as deep as you like: environment, cluster,
 
 <deployment>
   Customer [person]
-  Production:
-    Cluster prod-1:
-      shop:
+  Production [environment]:
+    prod-1 [cluster]:
+      shop [namespace]:
         Ingress [lb]: nginx · :443
         Web shop: 2× · Vue.js
         Order API: 3× · .NET 8
         Ingress -> Web shop
         Ingress -> Order API: /api
-    Database server:
+    Database server [host]:
       Order DB [db]: PostgreSQL 16 · primary
       Order DB replica [db]: PostgreSQL 16 · read-only
       Order DB --> Order DB replica: streaming replication
@@ -118,7 +136,7 @@ What runs where? Groups can be nested as deep as you like: environment, cluster,
   Order API -> Order DB: :5432
 </deployment>
 
-Kinds: `[lb]`, `[db]`, `[queue]`, `[job]`, `[storage]`, `[person]`, `[external]`.
+Kinds: `[lb]`, `[db]`, `[queue]`, `[job]`, `[storage]`, `[person]`, `[external]`. Kinds of groups show as a mark at the title: `[environment]`, `[zone]`, `[cluster]`, `[namespace]`, `[host]`.
 
 ## Messaging
 
@@ -135,7 +153,7 @@ Kinds: `[topic]`, `[dlq]`, `[db]`, `[external]`. `..>` stands for the path taken
 
 ## ER diagram
 
-Columns are indented below the table. The crow's foot points to the "many" side.
+Columns are indented below the table, `PK` and `FK` at the end of the line. The crow's foot points to the "many" side, the bar to the "one" side. A line attaches at the row of the foreign key named after the other table (`customer_id` belongs to `Customer`), and there at the primary key.
 
 <erd>
   Customer:
@@ -178,7 +196,7 @@ Bounded contexts from Domain-Driven Design. The arrow points from upstream to do
 
 ## State machine
 
-A transition has the form `From -> To: event [condition] / action`, every part is optional. `[start]` and `[end]` draw the start and end point, substates are written as a group.
+A transition has the form `From -> To: event [condition] / action`, every part is optional. In the drawing the event is set in medium weight, the condition muted in monospace and the action in italics. `[start]` and `[end]` draw the start and end point, substates are written as a group.
 
 <states>
   Start [start] -> New
@@ -239,7 +257,7 @@ Kinds: `[goal]`, `[actor]`, `[impact]`, `[deliverable]`.
 
 ## Mindmap
 
-The center is the first element without an incoming connection, `A -- B` attaches B as a branch to A.
+The center is the first element without an incoming connection, `A -- B` attaches B as a branch to A. The main branches spread right and left of the center, each in a colour of its own; their twigs stand beside them as underlined text.
 
 <mindmap>
   Customer portal [center]
@@ -276,7 +294,7 @@ The top is the first element without an incoming connection. `A -- B` means: B r
   Team Shop .. Key account
 </org-chart>
 
-Kinds: `[lead]`, `[staff]`, `[vacant]`, `[external]`. `..` shows a functional assignment across the line, dashed.
+Kinds: `[lead]`, `[staff]`, `[vacant]`, `[external]`. A staff position stands beside the line below its lead, not in the row below. When a position has more than five reports without reports of their own, they stand in pairs one below the other. `..` shows a functional assignment across the line, dashed and around the boxes.
 
 How far down the org chart goes is up to you. The following three ways each show the members of the teams.
 
@@ -355,7 +373,21 @@ You add more roles such as QA or UX in `components/organization/org-chart.plugin
 
 ## Arrangement
 
-Every diagram with boxes and arrows knows the attribute `layout`: `layered` (layers, the default), `tree` (compact tree) and `radial` (around the center, as in the mindmap). For example `<flow layout="tree">`. A diagram type sets its default with `layout:` in its description.
+Every diagram with boxes and arrows knows the attribute `layout`: `layered` (layers, the default), `tree` (compact tree) and `radial` (branches right and left of the center, as in the mindmap). For example `<flow layout="tree">`. A diagram type sets its default with `layout:` in its description.
+
+## Legend
+
+When a diagram uses two or more arrow kinds or three or more kinds of elements, a small legend appears below it. It shows each arrow kind and element kind as drawn in the diagram, with its name from the diagram type. Kinds that already carry their name in the box (like "Person" in the C4 context) are left out, and the mindmap has no legend. `<flow legend="no">` leaves it out.
+
+## Look
+
+The attribute `look` gives the whole diagram one of three fixed looks: `clear` is the default. `mono` makes all areas neutral and lines and text as dark as the text, good for print. Kinds stay apart by area, line style and shape. `sketch` makes lines and borders tremble as if drawn by hand: the diagram is a draft, feedback is welcome.
+
+<flow look="sketch">
+  Idea [start] -> Draft
+  Draft [decision] -> Build: fits
+  Draft --> Idea: not yet
+</flow>
 
 ## Same name, two elements
 

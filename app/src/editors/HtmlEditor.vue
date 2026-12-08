@@ -152,7 +152,7 @@ onBeforeUnmount(() => {
 .cols { flex: 1; display: grid; grid-template-columns: minmax(340px, 1fr) minmax(340px, 1.2fr); min-height: 0; }
 .code { display: flex; flex-direction: column; border-right: 1px solid var(--ui-border); min-height: 0; }
 .tabs { display: flex; align-items: center; gap: 2px; padding: 6px 10px; border-bottom: 1px solid var(--ui-border); min-height: 38px; }
-.tabs button { border: 0; background: none; padding: 4px 10px; border-radius: 6px; cursor: pointer; color: var(--ui-muted); font-weight: 600; font-size: 12.5px; }
+.tabs button { border: 0; background: none; padding: 4px 10px; border-radius: var(--ui-r-s); cursor: pointer; color: var(--ui-muted); font-weight: 600; font-size: 12.5px; }
 .tabs button.on { background: var(--ui-active); color: var(--ui-text); }
 .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-accent); vertical-align: middle; }
 .spacer { flex: 1; }

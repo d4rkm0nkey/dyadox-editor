@@ -52,6 +52,7 @@ Eine Seite ist CommonMark mit Tabellen und HTML. Ein Absatz steht in einer Zeile
 | Schlüssel | Bedeutung |
 |---|---|
 | `format` | Formatversion, siehe oben |
+| `title` | Titel der Seite in Baum, Brotkrumen, Suche und Navigation, wenn er von der Überschrift abweichen soll. Ohne `title` gilt die Überschrift `#` am Anfang der Seite, ohne beide der Dateiname. |
 | `lang` | Sprache der Seite, z. B. `de` oder `en`, wenn sie von der Doku abweicht, siehe [Sprache](#sprache-und-schlüsselwörter) |
 | `order` | Reihenfolge der Unterseiten |
 | `covers` | Code, den die Seite beschreibt: ein Muster oder eine Liste, relativ zum Git-Root, z. B. `src/Retoure/**`. Gilt für `dyadox drift`. |
@@ -143,6 +144,7 @@ Name [tag, tag]: Beschreibung         Element mit Tags und Beschreibung
 A -> B                                Verbindung; welche Pfeile es gibt, legt der Typ fest
 A -> B: Beschriftung [tag]            Verbindung mit Beschriftung und Tags
 A [extern] -> B                       Tags am Namen gelten für das Element
+A "1" -- "*" B                        Texte an den Enden der Verbindung (Multiplizitäten), in Anführungszeichen neben dem Pfeil
 Gruppe:                               Gruppe, wenn darunter eingerückte Zeilen folgen
   A -> B
 Klasse:                               bei Typen mit Mitgliedern: eingerückte Zeilen mit + - ~
@@ -150,9 +152,13 @@ Klasse:                               bei Typen mit Mitgliedern: eingerückte Ze
 kennung = Name [tags]: Beschreibung   Element mit Kennung, verbunden über $kennung
 ```
 
-Gleicher Name heißt gleiches Element. Soll derselbe Name mehrmals als eigenes Element vorkommen, bekommt jedes eine Kennung. Kennungen bleiben beim Umbenennen stabil, Positionen und `<part>` hängen an ihnen. Ein Pfeil enthält `--`, `..` oder `->` und kein Leerzeichen (`->`, `-->`, `o--`, `..>`).
+Gleicher Name heißt gleiches Element. Soll derselbe Name mehrmals als eigenes Element vorkommen, bekommt jedes eine Kennung. Kennungen bleiben beim Umbenennen stabil, Positionen und `<part>` hängen an ihnen. Ein Pfeil enthält `--`, `..` oder `->` und kein Leerzeichen (`->`, `-->`, `o--`, `..>`). Verbindungen mit demselben Pfeil, deren offenes Dreieck (`triangle-open`) auf denselben Kasten zeigt, laufen dort als ein Stamm zusammen (Vererbung zu einer Oberklasse).
 
 **Eigenes HTML in einem Element:** `<part for="Name">…</part>` im Inhalt ersetzt das Innere eines Kastens, `<part for="$kennung">` das eines Elements mit Kennung. `<part name="…">` ist für benannte Bereiche eines Typs reserviert.
+
+**Legende:** Nutzt ein Graph zwei oder mehr Pfeilarten oder drei oder mehr Arten von Elementen, steht darunter eine Legende mit dem `label` aus der Beschreibung des Typs, in der Doku-Sprache. Es zählen nur Pfeile und Arten, die im Diagramm vorkommen. Arten mit `kind` oder `badge` zählen nicht, ihr Name steht schon im Kasten. Die Mindmap hat keine Legende. `legend="no"` (`nein`) schaltet sie ab.
+
+**Aussehen:** `look` wählt eins von drei festen Aussehen für den ganzen Graphen: `clear` (`klar`, Standard), `mono` (`einfarbig`: Flächen neutral, Linien und Schrift in der Textfarbe, für den Druck) und `sketch` (`skizze`: zittrige Linien und Ränder, für einen Entwurf, zu dem Rückmeldung erwünscht ist). Ein Aussehen je Element gibt es nicht.
 
 ### Code aus dem Repo
 
@@ -217,19 +223,20 @@ Unbekannte Felder werden bei Graph-Typen und Bausteinen übergangen. Bei `extend
 - `direction`: `tb` oder `lr`
 - `layout`: `layered`, `tree` oder `radial`
 - `lanes`: Gruppen als Bahnen
-- `members`: `true` oder `uml`
+- `transitions`: `true` liest Beschriftungen der Verbindungen als Übergang `Ereignis [Bedingung] / Aktion` und setzt die Teile unterschiedlich: Ereignis in mittlerer Stärke, Bedingung gedämpft in Monospace, Aktion kursiv (bei `states`)
+- `members`: `true` oder `uml`. Bei `true` ist jede eingerückte Zeile eine Spalte `name: typ PK FK`: Name und Typ stehen in zwei Spalten, `PK` und `FK` am Ende als Marken. Eine Verbindung setzt an der Zeile des Fremdschlüssels an, der nach der anderen Tabelle heißt (`kunde_id` → `Kunde`), und dort am Primärschlüssel.
 - `node`: Aussehen ohne Tag
-- `tags`: Aussehen je Tag. `aliases` nennt weitere Schreibweisen je Sprache: `external: { aliases: { de: extern } }` macht `[extern]` gleichbedeutend mit `[external]`. Eine einfache Liste `aliases: [extern]` gilt für alle Sprachen. `rank: first` stellt Elemente der Art an den Anfang des Ablaufs, `rank: last` ans Ende (bei `start` und `end` in `flow`, `states` und `swimlane`). Führt ein Pfeil in ein solches erstes Element hinein oder aus einem letzten heraus, gilt die Vorgabe für dieses Element nicht.
+- `tags`: Aussehen je Tag. `aliases` nennt weitere Schreibweisen je Sprache: `external: { aliases: { de: extern } }` macht `[extern]` gleichbedeutend mit `[external]`. Eine einfache Liste `aliases: [extern]` gilt für alle Sprachen. `rank: first` stellt Elemente der Art an den Anfang des Ablaufs, `rank: last` ans Ende (bei `start` und `end` in `flow`, `states` und `swimlane`), `rank: side` im Baum (`layout: tree`) neben die Linie unter ihrem Vorgänger (bei `staff` in `org-chart`). Führt ein Pfeil in ein solches erstes Element hinein oder aus einem letzten heraus, gilt die Vorgabe für dieses Element nicht.
 - `arrows`: Pfeile mit `label`, `dashed`, `start`, `end`
 
 Das Aussehen hat die Felder:
 
-- `label`, `kind`, `badge`, `style`
+- `label`, `kind`, `badge`, `style`. Trägt eine Gruppe den Tag (`Produktion [umgebung]:`), steht ihr `kind` als Marke neben dem Titel; das übrige Aussehen gilt nur für Elemente.
 - `color`: Theme-Farbe `primary`, `system`, `person`, `external`, `success`, `warning`, `danger`, `surface`, `plain`, oder eine CSS-Farbe
-- `shape`: `box`, `rounded`, `pill`, `cylinder` oder `circle`
+- `shape`: `box` (Ecken `--doc-node-radius`), `pill` (ganz rund, nur für Start, Ende und Topics), `circle`, `hexagon` (Entscheidung), `cylinder` (Datenbank, Speicher), `queue` (Warteschlange), `person` oder `document`. `rounded` zeichnet wie `box`. Die Formen ab `hexagon` sind als SVG hinter den Text gezeichnet; Fläche und Linie kommen aus `color`, nicht aus `background` oder `border` in `style`.
 - `html`: Vorlage mit `{{name}}`, `{{desc}}`, `{{kind}}`, `{{badge}}` und `{{tags}}`
 
-Spitzen der Pfeile: `arrow`, `triangle-open`, `diamond`, `diamond-open`, `crowfoot`, `none`.
+Spitzen der Pfeile: `arrow`, `triangle-open`, `diamond`, `diamond-open`, `crowfoot`, `one` (Querstrich, die „eins“-Seite im ER-Diagramm), `none`. `arrow` ist ein kleines gefülltes Dreieck, an einem gestrichelten Pfeil ein offener Winkel (asynchron, optional), wie im Sequenzdiagramm.
 
 **Baustein** (`kind: block`, deutsch `kind: baustein`): HTML-Vorlage mit Attributen.
 
@@ -247,7 +254,7 @@ In der Vorlage gilt:
 
 - `board`, `columns`
 - `sequence`, `pipeline`, `bars`, `timeline`
-- `story-map`, `journey`, `matrix`, `decisions`
+- `story-map`, `journey`, `matrix`, `risk-matrix` (die Kurzschreibweise der Matrix als Raster 5 × 5), `decisions`
 - `page-list`: Übersicht über die Seiten eines Ordners mit Werten aus ihrem Seitenkopf (Attribute `from`, `columns`, `sort`, `where`, `group`, `view`, `depth`, `empty`). Der Typ `<page-list>` wird mitgeliefert.
 
 **Was ein einzelner Typ kann**, also Attribute, Werte und Beispiel, steht in seiner Beschreibungsdatei. `dyadox docs` erzeugt daraus die Übersicht in `AGENTS.md`.
@@ -278,6 +285,7 @@ Die Sprache der Oberfläche ist davon unabhängig und eine Einstellung der Perso
 | Balken | `form="bars"`/`"columns"`, `scale="absolute"`/`"share"` | `balken`/`säulen`, `absolut`/`anteil` |
 | Seitenliste: Spalten | `number`, `title`, `path`, `links` | `nummer`, `titel`, `pfad` |
 | Schalter in Attributen | `yes`/`on`/`true`, `no`/`off`/`false` | `ja`, `nein`/`aus` |
+| Graph: Aussehen (`look`) | `clear`, `mono`, `sketch` | `klar`, `einfarbig`, `skizze` |
 | Status im Seitenkopf | `proposed`, `draft`, `open`, `idea`, `accepted`, `active`, `rejected`, `deprecated`, `superseded`, `obsolete`, `closed` | `vorgeschlagen`, `entwurf`, `offen`, `idee`, `angenommen`/`akzeptiert`, `aktiv`/`gilt`, `abgelehnt`, `veraltet`, `abgelöst`, –, `abgeschlossen` |
 | Seitenkopf: Schlüssel | `date`, `participants`, `author` | `datum`, `teilnehmende`, `autor` |
 | Werte in `kpi`, `card`, `board` | `good`, `warning`, `bad`, `danger`, `success` | `gut`, `warnung`, `schlecht`, `gefahr`, `erfolg` |
@@ -291,11 +299,12 @@ In den mitgelieferten Diagrammtypen haben Arten englische Namen mit deutschem Al
 
 | Gruppe | Variablen |
 |---|---|
-| Flächen und Text | `--doc-bg`, `--doc-surface`, `--doc-surface-2`, `--doc-border`, `--doc-text`, `--doc-muted` |
+| Eingaben | `--doc-hue` (Grundton der Grautöne, OKLCH-Farbton), `--doc-primary` (Akzent), `--doc-contrast` (0 normal, 1 hoch) |
+| Flächen und Text | `--doc-bg`, `--doc-surface`, `--doc-surface-2`, `--doc-border`, `--doc-text`, `--doc-muted` (die Grautöne im Standard aus `--doc-bg` und `--doc-text` gemischt) |
 | Farben | `--doc-primary`, `--doc-on-primary`, `--doc-system`, `--doc-person`, `--doc-external`, `--doc-success`, `--doc-warning`, `--doc-warning-bg`, `--doc-danger` |
 | Flächen mit Schrift | je Rolle ein Paar `--doc-<rolle>-fill` (Fläche) und `--doc-<rolle>-ink` (Schrift darauf, mindestens 4,5 : 1) für `primary`, `person`, `system`, `external`, `success`, `warning`, `danger`, `dark` |
-| Datenreihen | `--doc-series-1` bis `--doc-series-4` |
-| Schrift | `--doc-font`, `--doc-font-mono`, `--doc-font-size`, `--doc-line-width` |
-| Abstände und Ecken | `--doc-space-s`, `--doc-space-m`, `--doc-space-l`, `--doc-radius`, `--doc-node-radius` |
+| Datenreihen | `--doc-series-1` bis `--doc-series-4`, `--doc-series-ink` (Schrift der Werte in Balken) |
+| Schrift und Linien | `--doc-font`, `--doc-font-mono`, `--doc-font-size`, `--doc-line-width` (Kanten in Diagrammen), `--doc-node-line-width` (Rand der Knoten) |
+| Abstände und Ecken | `--doc-space-s`, `--doc-space-m`, `--doc-space-l`, `--doc-radius` (Blöcke und Gruppen in Diagrammen), `--doc-radius-s` (kleine Teile wie Inline-Code und Tasten), `--doc-node-radius` (Knoten in Diagrammen) |
 
 Eigenes CSS in Seiten und Diagrammtypen soll diese Variablen nutzen statt fester Farben. `dyadox check` warnt bei festen Farben in Beschreibungsdateien.

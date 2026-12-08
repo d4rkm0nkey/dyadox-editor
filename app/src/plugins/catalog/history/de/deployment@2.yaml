@@ -1,0 +1,77 @@
+name: deployment
+title: Deployment
+icon: deployment
+description: Wo läuft was – Umgebungen, Cluster, Namespaces, Server und die Verbindungen dazwischen
+useWhen: Betrieb und Infrastruktur zeigen, z. B. auf welchem Cluster ein Dienst läuft, wie viele Instanzen es gibt und welche Ports offen sind.
+direction: tb
+
+# Gruppen lassen sich verschachteln: „Produktion:“ → „Cluster:“ → „Namespace:“.
+# Instanzen und Technik stehen in der Beschreibung, z. B. „3× · .NET 8“.
+
+node:
+  kind: Dienst
+  color: system
+  style: "min-width: 140px"
+
+tags:
+  lb:
+    label: Load Balancer
+    kind: Load Balancer
+    color: surface
+    shape: pill
+  db:
+    label: Datenbank
+    kind: Datenbank
+    color: system
+    shape: cylinder
+  queue:
+    label: Broker
+    kind: Message Broker
+    color: surface
+    style: "border-style: dashed"
+  job:
+    label: Job
+    kind: Cronjob
+    color: surface
+  speicher:
+    label: Speicher
+    kind: Objektspeicher
+    color: surface
+    shape: cylinder
+  person:
+    label: Nutzer
+    kind: Nutzer
+    color: person
+    shape: rounded
+  extern:
+    label: Extern
+    kind: Externes System
+    color: external
+
+arrows:
+  "->":  { label: Verbindung }
+  "-->": { label: asynchron / Replikation, dashed: true }
+
+css: |
+  .sd-desc { font-size: 11.5px; font-family: var(--doc-font-mono); }
+
+template: |
+  Kundin [person]
+  Produktion:
+    Cluster prod-1:
+      shop:
+        Ingress [lb]: nginx · :443
+        Web-Shop: 2× · Vue.js
+        Bestell-API: 3× · .NET 8
+        Ingress -> Web-Shop
+        Ingress -> Bestell-API: /api
+    Datenbank-Server:
+      Bestell-DB [db]: PostgreSQL 16 · primär
+      Bestell-DB-Replik [db]: PostgreSQL 16 · lesend
+      Bestell-DB --> Bestell-DB-Replik: Streaming-Replikation
+  Kundin -> Ingress: HTTPS
+  Bestell-API -> Bestell-DB: :5432
+
+syntax:
+  - code: "Produktion:\n  Cluster:\n    Dienst: 3× · .NET 8"
+    text: Umgebungen, Cluster und Namespaces verschachtelt; Instanzen und Technik in der Beschreibung

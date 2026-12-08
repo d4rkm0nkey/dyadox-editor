@@ -67,13 +67,17 @@ Jeder Eintrag hat zwei Werte: `Name: x, y`. Achsen und Quadranten stehen in den 
 
 ## Risikomatrix
 
-Dieselbe Darstellung mit anderen Achsen und Farben. Sie zeigt, wie aus einem eingebauten Verhalten ein eigener Typ wird: eine Datei mit `extends: matrix` und `name: risk-matrix` (siehe [Anpassen](../Anpassen.md)).
+Dieselbe Schreibweise wie die 2×2-Matrix, gezeichnet als Raster aus 5 × 5 Feldern: Wahrscheinlichkeit nach rechts, Schaden nach oben. Die Farbe eines Feldes folgt dem Produkt der beiden Stufen, bis 4 grün, bis 9 gelb, darüber rot. Jedes Risiko bekommt eine Nummer in der Reihenfolge im Text, das Feld zeigt die Nummern (bei mehr als sechs die ersten fünf und die Zahl der übrigen), darunter steht die Liste mit Werten und Notiz.
 
-<risk-matrix x="Wahrscheinlichkeit" y="Schaden" quadrants="beobachten, sofort handeln, hinnehmen, vorbeugen">
-  Paketdienst-API fällt aus: 6, 8 – kein zweiter Anbieter
-  Datenbank voll: 2, 9
-  Zertifikat wird ungültig: 8, 3 – Erinnerung fehlt
-  Alte Bibliothek: 7, 6
+Mit `max="5"` ist jede ganze Zahl von 1 bis 5 eine Stufe, Zwischenwerte werden gerundet. Ohne `max` gilt wie bei der Matrix 0 bis 10, dann zählen je zwei Punkte eine Stufe. So bleiben Risikomatrizen in der älteren Schreibweise gültig, `quadrants` wird übergangen.
+
+<risk-matrix x="Wahrscheinlichkeit" y="Schaden" max="5">
+  Paketdienst-API fällt aus: 3, 4 – kein zweiter Anbieter
+  Datenbank voll: 1, 5
+  Zertifikat wird ungültig: 4, 2 – Erinnerung fehlt
+  Alte Bibliothek: 4, 3
+  Lastspitze am Black Friday: 4, 4 – Lasttest fehlt
+  Phishing-Angriff: 4, 2
 </risk-matrix>
 
 ## Entscheidungstabelle

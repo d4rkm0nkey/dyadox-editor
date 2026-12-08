@@ -1,0 +1,19 @@
+# Risikomatrix: die Kurzschreibweise der 2×2-Matrix als Raster 5×5 aus Wahrscheinlichkeit und Schaden.
+# Das Verhalten ist eingebaut; hier lassen sich Texte, Beispiel und Aussehen ändern.
+extends: risk-matrix
+title: Risikomatrix
+icon: risk-matrix
+description: Risiken nach Eintrittswahrscheinlichkeit und Schaden
+useWhen: Technische Risiken und Schulden einschätzen (arc42 Kapitel 11) – was ist wahrscheinlich und teuer?
+
+# Klassen: .c (Feld) mit .lo, .mid, .hi (Produkt der Stufen bis 4, bis 9, darüber), .n (Nummer eines Risikos), .rl (Liste)
+css: |
+  /* z. B. .hi { background: #f8d7d3; } */
+
+template: |
+  <risk-matrix x="Wahrscheinlichkeit" y="Schaden" max="5">
+    Paketdienst-API fällt aus: 3, 4 – kein zweiter Anbieter
+    Datenbank voll: 1, 5
+    Zertifikat wird ungültig: 4, 2 – Erinnerung fehlt
+    Alte Bibliothek: 4, 3
+  </risk-matrix>

@@ -15,9 +15,11 @@ tags:
   enum: { label: «enum», badge: «enum» }
 
 arrows:
-  "->":   { label: Assoziation }
+  "->":   { label: Gerichtete Assoziation }
+  "--":   { label: Assoziation, end: none }
   "..>":  { label: Abhängigkeit, dashed: true }
   "<|--": { label: Vererbung, start: triangle-open }
+  "..|>": { label: Realisierung, dashed: true, end: triangle-open }
   "*--":  { label: Komposition, start: diamond }
   "o--":  { label: Aggregation, start: diamond-open }
 
@@ -27,8 +29,10 @@ template: |
     +summe(): Geld
   Position:
     +menge: int
-  Bestellung *-- Position: 1..*
+  Bestellung "1" *-- "1..*" Position
 
 syntax:
   - code: "Bestellung:\n  +nummer: string\n  +summe(): Geld"
     text: Klasse mit Attributen und Methoden (eingerückt)
+  - code: 'Bestellung "1" *-- "1..*" Position'
+    text: Multiplizitäten in Anführungszeichen an den Enden

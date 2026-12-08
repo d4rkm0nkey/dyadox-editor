@@ -5,6 +5,7 @@
 // path ("page-retoure-gutschrift"), its headings get the page anchor as a prefix
 // ("page-retoure-gutschrift--ablauf"). Links between included pages then point to these anchors
 // and are clickable in the PDF; links to other pages remain as text with the path.
+import { readFrontmatter, asText } from './frontmatter';
 
 /** Entry in the page tree, as far as printing needs it (subset of TreeNode from core/tree.ts). */
 export interface PrintTreeNode {
@@ -59,8 +60,10 @@ export function stripFrontmatter(text: string): string {
   return text.replace(/\r\n/g, '\n').replace(FRONTMATTER, '');
 }
 
-/** Title of a page: the H1 at the very start (without Markdown characters), otherwise the file name. */
+/** Title of a page: `title:` in the front matter, else the H1 at the very start (without Markdown characters), else the file name. */
 export function pageTitle(path: string, text: string): string {
+  const own = asText(readFrontmatter(text).data.title).trim();
+  if (own) return own;
   const body = stripFrontmatter(text).replace(/^\s*(<!--[\s\S]*?-->\s*)*/, '');
   const m = /^#[ \t]+(.+?)[ \t#]*(?:\n|$)/.exec(body);
   if (m) return m[1].replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*_~]/g, '').trim();

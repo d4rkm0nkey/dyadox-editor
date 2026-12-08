@@ -3,16 +3,17 @@
 // Purely functional: the app (editors/properties.ts), render/build (renderMode.ts) and print (ui/print.ts) use it.
 // Labels follow the UI language, dates the document language.
 import { readFrontmatter, asList, asText, isPageValue } from './frontmatter';
-import { statusBadge, isClosedStatus } from './status';
+import { statusBadge, isClosedStatus, canonicalStatus, statusColor } from './status';
 import { resolveLink, relativeFrom, encodeLinkPath } from './paths';
 import { leadingNumber } from './templates';
+import { pageTitle } from './printDoc';
 import type { Backlink } from './backlinkIndex';
 import { t, type MessageKey } from './i18n';
 import { formatDate } from './i18n/docLang';
 import { canonicalKeyword } from './i18n/keywords';
 
 /** Keys that do not appear in the bar */
-export const HIDDEN_PROPERTY_KEYS = new Set(['format', 'order', 'template', 'properties', 'width']);
+export const HIDDEN_PROPERTY_KEYS = new Set(['format', 'order', 'template', 'properties', 'width', 'title']);
 
 export type PageWidth = 'readable' | 'wide' | 'full';
 
@@ -34,7 +35,7 @@ export function keyLabel(key: string): string {
 }
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+export const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export interface PropertiesOpts {
   /** Title of a page (for links), undefined = page unknown */
@@ -52,17 +53,34 @@ export function pageLabel(path: string, title: string | undefined): string {
   return n !== null && !new RegExp(`^0*${n}[.:]\\s`).test(text) ? `${n}. ${text}` : text;
 }
 
+/**
+ * Name of a page in tree, breadcrumbs and quick open: its title. A decision (number at the start of the
+ * file name and a status) shows as "2 · Title" and brings its status along for the dot.
+ */
+export function pageName(path: string, text: string): { label: string; status?: string } {
+  const title = pageTitle(path, text);
+  const n = leadingNumber(path);
+  const status = asText(readFrontmatter(text).data.status);
+  if (n === null || !status) return { label: title };
+  return { label: `${n} · ${title.replace(new RegExp(`^0*${n}(?:[.:]\\s*|[-_\\s]+)`), '')}`, status };
+}
+
+/** Link to a page given as in the front matter (relative to `file`); plain text if it cannot be resolved. */
+function pageLink(file: string, raw: string, opts: PropertiesOpts): string {
+  const target = resolveLink(file, raw);
+  if (!target) return esc(raw);
+  return `<a href="${esc(encodeLinkPath(relativeFrom(file, target)))}">${esc(pageLabel(target, opts.titleOf(target)))}</a>`;
+}
+
+const supersededByHtml = (file: string, by: Backlink[], opts: PropertiesOpts) => by.map((b) => pageLink(file, relativeFrom(file, b.from), opts)).join(', ');
+
 export interface PropertyItem { key: string; label: string; html: string }
 
 /** Entries of the bar in the order of the front matter, status first. */
 export function propertyItems(file: string, text: string, opts: PropertiesOpts): PropertyItem[] {
   const fm = readFrontmatter(text);
   if (fm.data.properties === false) return [];
-  const link = (raw: string) => {
-    const target = resolveLink(file, raw);
-    if (!target) return esc(raw);
-    return `<a href="${esc(encodeLinkPath(relativeFrom(file, target)))}">${esc(pageLabel(target, opts.titleOf(target)))}</a>`;
-  };
+  const link = (raw: string) => pageLink(file, raw, opts);
   const items: PropertyItem[] = [];
   for (const [key, v] of Object.entries(fm.data)) {
     if (HIDDEN_PROPERTY_KEYS.has(key)) continue;
@@ -81,7 +99,7 @@ export function propertyItems(file: string, text: string, opts: PropertiesOpts):
   }
   const by = opts.supersededBy ?? [];
   if (by.length) {
-    const html = by.map((b) => link(relativeFrom(file, b.from))).join(', ');
+    const html = supersededByHtml(file, by, opts);
     items.push({ key: 'superseded-by', label: t('core.propSupersededBy'), html });
   }
   items.sort((a, b) => (a.key === 'status' ? -1 : b.key === 'status' ? 1 : 0));
@@ -105,6 +123,18 @@ export function propertiesHtml(file: string, text: string, opts: PropertiesOpts)
     parts.push(`<button type="button" class="sd-prop-fix" data-act="superseded" title="${esc(t('core.propFixSupersededTitle'))}">${esc(t('core.propFixSuperseded'))}</button>`);
   }
   return `<div class="sd-props">${parts.join('')}</div>`;
+}
+
+/** Band above a superseded or rejected page (with links to the successors); empty for any other page. */
+export function statusBandHtml(file: string, text: string, opts: PropertiesOpts): string {
+  const fm = readFrontmatter(text).data;
+  if (fm.properties === false) return '';
+  const by = opts.supersededBy ?? [];
+  const c = canonicalStatus(asText(fm.status));
+  const superseded = by.length > 0 || c === 'superseded';
+  if (!superseded && c !== 'rejected') return '';
+  const html = by.length ? `${esc(t('core.propSupersededBy'))} ${supersededByHtml(file, by, opts)}` : esc(t(superseded ? 'core.bandSuperseded' : 'core.bandRejected'));
+  return `<div class="sd-band" role="note" style="--sd-st: ${statusColor(superseded ? 'superseded' : 'rejected')}">${html}</div>`;
 }
 
 /** Section "Linked from" for the end of the page (static build) as Markdown. */

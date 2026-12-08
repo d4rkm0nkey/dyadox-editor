@@ -6,7 +6,7 @@
   --doc-external: #7b8494;
   --doc-external-ink: #16181d;  /* dark text on gray, in dark mode too */
   --doc-radius: 12px;
-  --doc-node-radius: 10px;
+  --doc-node-radius: 6px;
 }
 
 /* Dark mode: the same colors, lighter, so text in these colors stays readable on a dark background */

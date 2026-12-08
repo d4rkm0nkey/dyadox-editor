@@ -104,8 +104,10 @@ Bearbeiten geht auch per Maus: **✎ Bearbeiten** an der Liste öffnet die Attri
 Oben auf jeder Seite mit Seitenkopf steht eine schmale Leiste: Status als farbiges Abzeichen, Datum, Beteiligte, und Pfade auf andere Seiten als Links. Öffne [Entscheidung 4](Entscheidungen/0004-pulsar-statt-kafka.md) und [Entscheidung 2](Entscheidungen/0002-kafka-fuer-alle-ereignisse.md) und vergleiche:
 
 - Entscheidung 4 hat `supersedes: [0002-kafka-fuer-alle-ereignisse.md]` im Seitenkopf. Die Leiste zeigt „Löst ab: 2. Kafka für alle Ereignisse“.
-- Entscheidung 2 zeigt „Abgelöst durch: 4. Pulsar statt Kafka“. Das steht nicht in ihrer Datei, Dyadox findet es über den Rückverweis.
-- Ein Klick auf das Abzeichen öffnet ein Menü zum Ändern des Status. Ein Klick daneben zeigt den Seitenkopf als Text.
+- Entscheidung 2 zeigt „Abgelöst durch: 4. Pulsar statt Kafka“, auch als Band über der Seite. Das steht nicht in ihrer Datei, Dyadox findet es über den Rückverweis. Eine abgelehnte Seite bekommt ebenso ein Band.
+- Im Baum, in den Brotkrumen und in der Suche steht eine Seite mit Nummer im Dateinamen und Status als „2 · Kafka für alle Ereignisse“, davor ein Punkt im Aussehen ihres Status.
+- Ist die Leiste eingeklappt, bleibt der Status sichtbar. Ein Klick auf das Abzeichen öffnet ein Menü zum Ändern des Status. Ein Klick daneben zeigt den Seitenkopf als Text.
+- Aufgeklappt wird ein Klick auf einen anderen Wert zum Eingabefeld, beim Datum zum Datumsfeld. Listen wie die Entscheider stehen darin mit Komma getrennt. Enter oder ein Klick daneben speichert, Escape verwirft, ein leeres Feld entfernt den Eintrag. Geändert wird nur diese eine Zeile im Seitenkopf.
 
 **Status** sind freie Wörter. Diese haben ein eingebautes Aussehen:
 
@@ -114,7 +116,7 @@ Oben auf jeder Seite mit Seitenkopf steht eine schmale Leiste: Status als farbig
 | offen, gestrichelt | vorgeschlagen, entwurf, offen, proposed, draft |
 | gilt, grün | angenommen, gilt, aktiv, accepted |
 | abgelehnt, rot | abgelehnt, rejected |
-| erledigt, durchgestrichen | veraltet, abgelöst, deprecated, superseded |
+| erledigt, orange | veraltet, abgelöst, deprecated, superseded |
 
 Eigene Status bekommen ihr Aussehen in `theme.css` über die Klasse `.s-<wort>`, z. B. `.sd-status.s-wartet { background: var(--doc-warning-bg); }`. Mit `properties: false` im Seitenkopf blendest du die Leiste für eine Seite aus.
 

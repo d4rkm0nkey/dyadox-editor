@@ -191,6 +191,7 @@ const GRAPH_FIELDS: [string, string][] = [
   ['direction', t('diagramEditor.wsFieldDirection')],
   ['layout', t('diagramEditor.wsFieldLayout')],
   ['lanes', t('diagramEditor.wsFieldLanes')],
+  ['transitions', t('diagramEditor.wsFieldTransitions')],
   ['members', t('diagramEditor.wsFieldMembers')],
   ['node', t('diagramEditor.wsFieldNode')],
   ['tags', t('diagramEditor.wsFieldTags')],
@@ -324,22 +325,22 @@ const KIND_LABEL: Record<string, string> = { graph: t('diagramEditor.wsKindGraph
 .right { overflow: auto; padding: 12px 18px 40px; }
 section { margin-bottom: 18px; }
 .panel-title { display: flex; align-items: center; gap: 8px; }
-.pick { font: inherit; font-size: 12.5px; max-width: 360px; padding: 2px 6px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg); color: var(--ui-text); }
+.pick { font: inherit; font-size: 12.5px; max-width: 360px; padding: 2px 6px; border: 1px solid var(--ui-border); border-radius: var(--ui-r-s); background: var(--ui-bg); color: var(--ui-text); }
 button.chip.uses { border: 0; cursor: pointer; background: var(--ui-hover); color: var(--ui-text); font: inherit; font-size: 12px; }
-section.flash { animation: sd-flash 1.2s ease-out; border-radius: 10px; }
+section.flash { animation: sd-flash 1.2s ease-out; border-radius: var(--ui-r-l); }
 @keyframes sd-flash { 0%, 30% { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--ui-accent) 14%, transparent); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
 .pager { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; font-size: 12.5px; color: var(--ui-muted); }
 ul.uses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .use-row { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
-.tw { border: 0; background: none; color: var(--ui-muted); cursor: pointer; padding: 2px; border-radius: 4px; display: grid; place-items: center; }
+.tw { border: 0; background: none; color: var(--ui-muted); cursor: pointer; padding: 2px; border-radius: var(--ui-r-s); display: grid; place-items: center; }
 .tw:hover { background: var(--ui-hover); }
 .where { flex: 1; min-width: 0; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .where .ln { color: var(--ui-muted); margin-left: 8px; }
 .where .ctx { color: var(--ui-faint); margin-left: 8px; }
 .uses li > .pv { margin: 6px 0 4px 22px; }
-.pv { border: 1px dashed var(--ui-border); border-radius: 10px; padding: 12px; background: var(--doc-bg); overflow: auto; }
+.pv { border: 1px dashed var(--ui-border); border-radius: var(--ui-r-l); padding: 12px; background: var(--doc-bg); overflow: auto; }
 .try { display: grid; grid-template-columns: minmax(200px, 1fr) 1.4fr; gap: 10px; }
-.sample { border: 1px solid var(--ui-border); border-radius: 10px; overflow: hidden; min-height: 160px; }
+.sample { border: 1px solid var(--ui-border); border-radius: var(--ui-r-l); overflow: hidden; min-height: 160px; }
 .sample :deep(.cm-editor) { height: 100%; }
 .tbl { border-collapse: collapse; width: 100%; font-size: 12.5px; }
 .tbl td { border-bottom: 1px solid var(--ui-border); padding: 5px 8px; vertical-align: top; }

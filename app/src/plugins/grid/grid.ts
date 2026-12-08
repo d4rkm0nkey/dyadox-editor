@@ -1,13 +1,16 @@
 // Drawing the grid views (reading in model.ts):
 //   <story-map>  user story map    <journey>  customer journey
 //   <matrix>     2×2 matrix        <decisions> decision table with check
+//   <risk-matrix> the matrix shorthand as a 5×5 grid
 // All of them only read text (editing in the source or the properties editor) and use the theme variables.
 // Labels inside the diagrams follow the document language, messages and type descriptions the UI language.
 import { registerPlugin, type PluginDef } from '../../core/registry';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang, formatNumber } from '../../core/i18n/docLang';
-import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, NO_RELEASE, type Problem, type DecisionTable } from './model';
-import { parseNumber } from '../charts';
+import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, NO_RELEASE, type Problem, type DecisionTable, type MatrixItem } from './model';
+import { parseNumber, textWidth } from '../charts';
+import { symbolSvg } from '../../ui/diagramIcons';
+import { MIN_FIT_SCALE } from '../graph/draw';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const fmt = (n: number) => formatNumber(n, { maximumFractionDigits: 1 });
@@ -23,6 +26,16 @@ const BASE_CSS = `
 .scroll { overflow-x: auto; padding-bottom: 4px; }
 `;
 
+// Story map and journey: wider than the column, they shrink like graphs (fitToColumn in graph/draw.ts), down to
+// MIN_FIT_SCALE; beyond that the block around them scrolls and fades (editor: .cm-lp-more, built page: build.ts),
+// with the first column standing still. zoom instead of transform: the grid lays out its text again anyway, and
+// zoom also shrinks the space it takes. --sd-w is the natural width (fixed first column and minimum columns).
+const fitGrid = (sel: string, first: string) => `@container sd-column (min-width: 0) {
+  ${sel} { zoom: clamp(${MIN_FIT_SCALE}, tan(atan2(100cqi - 1px, var(--sd-w))), 1); }
+}
+${first} { position: sticky; left: 0; z-index: 1; }
+`;
+
 /** Registers a type with text content. Object.assign keeps the getters of `def` (texts are read lazily). */
 function textPlugin(def: Omit<PluginDef, 'editor' | 'textContent'>): void {
   registerPlugin(Object.assign(def, { editor: 'properties' as const, textContent: true }));
@@ -33,9 +46,9 @@ function textPlugin(def: Omit<PluginDef, 'editor' | 'textContent'>): void {
 
 /** Look of the story status (canonical forms, see `storyStatus` in core/i18n/keywords.ts). */
 const STATUS: Record<string, { icon: string; label: MessageKey }> = {
-  done: { icon: '✓', label: 'views.storyMapStatusDone' },
-  'in-progress': { icon: '◐', label: 'views.storyMapStatusInProgress' },
-  risk: { icon: '⚠', label: 'views.storyMapStatusRisk' },
+  done: { icon: symbolSvg('check'), label: 'views.storyMapStatusDone' },
+  'in-progress': { icon: symbolSvg('contrast'), label: 'views.storyMapStatusInProgress' },
+  risk: { icon: symbolSvg('triangle-alert'), label: 'views.storyMapStatusRisk' },
 };
 
 const STORY_CSS = BASE_CSS + `
@@ -44,18 +57,19 @@ const STORY_CSS = BASE_CSS + `
 .act small, .stp small { display: block; font-weight: 400; opacity: .8; font-size: 11.5px; }
 .stp { background: color-mix(in srgb, var(--doc-primary) 12%, var(--doc-bg)); border: 1px solid color-mix(in srgb, var(--doc-primary) 30%, var(--doc-border));
   border-radius: var(--doc-node-radius, 8px); padding: 6px 9px; font-weight: 600; margin-bottom: 4px; }
-.rl { font-size: 11.5px; font-weight: 650; color: var(--doc-muted); padding: 10px 4px 0 0; text-transform: uppercase; letter-spacing: .03em; }
+.rl { font-size: 11.5px; font-weight: 650; color: var(--doc-muted); padding: 10px 4px 0 0; text-transform: uppercase; letter-spacing: .03em;
+  background: var(--doc-bg); box-shadow: 8px 0 var(--doc-bg); }
 .rl.cut, .cell.cut { border-top: 2px dashed var(--doc-border); }
 .cell { display: flex; flex-direction: column; gap: 5px; padding: 8px 0 4px; }
-.st { background: var(--doc-warning-bg, #fff7e0); border: 1px solid color-mix(in srgb, var(--doc-warning) 35%, var(--doc-border)); border-radius: 6px;
+.st { background: var(--doc-warning-bg, #fff7e0); border: 1px solid color-mix(in srgb, var(--doc-warning) 35%, var(--doc-border)); border-radius: var(--doc-radius-s);
   padding: 6px 8px; font-size: 12.5px; box-shadow: 0 1px 2px rgba(16,18,24,.06); }
 .st small { display: block; color: color-mix(in srgb, var(--doc-muted) 75%, var(--doc-text)); font-size: 11.5px; margin-top: 2px; }
-.st .ic { float: right; margin-left: 4px; font-size: 12px; }
+.st .ic { float: right; margin-left: 4px; font-size: 14px; line-height: 1; }
 .st.t-done { color: var(--doc-muted); background: color-mix(in srgb, var(--doc-warning-bg) 50%, var(--doc-bg)); border-color: var(--doc-border); box-shadow: none; }
 .st.t-done .ic { color: var(--doc-success); }
 .st.t-risk { border-color: var(--doc-danger); } .st.t-risk .ic { color: var(--doc-danger); }
 .chip { display: inline-block; font-size: 10.5px; color: var(--doc-muted); border: 1px solid var(--doc-border); border-radius: 999px; padding: 0 6px; margin: 3px 3px 0 0; }
-`;
+${fitGrid('.sm', '.rl')}`;
 
 function renderStoryMap(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
   const m = parseStoryMap(raw, attrs);
@@ -91,8 +105,8 @@ function renderStoryMap(root: ShadowRoot, raw: string, attrs: Record<string, str
     }).join('');
     return `<div class="rl${cut}" style="grid-column: 1; grid-row: ${row}">${esc(r.label)}</div>${cells}`;
   }).join('');
-  root.innerHTML = `<div class="scroll"><div class="sm" style="grid-template-columns: 92px repeat(${cols}, minmax(130px, 1fr))">`
-    + `<div style="grid-column:1;grid-row:1"></div>${acts}${stepRow}${bands}</div></div>${errBox(m.errors)}`;
+  root.innerHTML = `<div class="sm" style="grid-template-columns: 92px repeat(${cols}, minmax(130px, 1fr)); --sd-w: ${92 + cols * 138}px">`
+    + `<div class="rl" style="grid-column: 1; grid-row: 1 / span 2"></div>${acts}${stepRow}${bands}</div>${errBox(m.errors)}`;
 }
 
 textPlugin({
@@ -135,19 +149,21 @@ const JOURNEY_CSS = BASE_CSS + `
 .c.bad { background: color-mix(in srgb, var(--doc-danger) 8%, var(--doc-bg)); }
 .c.good { background: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); }
 .curve { padding: 0 !important; position: relative; }
-.curve svg { display: block; width: 100%; height: 96px; overflow: visible; }
-.curve path { fill: none; stroke: var(--doc-primary); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.curve > svg { display: block; width: 100%; height: 96px; overflow: visible; }
+.curve > svg path { fill: none; stroke: var(--doc-primary); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
 .curve .area { fill: color-mix(in srgb, var(--doc-primary) 10%, transparent); stroke: none; }
 .curve .mid { stroke: var(--doc-border); stroke-dasharray: 4 4; stroke-width: 1; }
 .dots { position: absolute; inset: 0; pointer-events: none; }
 .dot { pointer-events: auto; }
-.dot { position: absolute; transform: translate(-50%, -50%); font-size: 18px; line-height: 1; background: var(--doc-bg); border-radius: 50%; }
-`;
+.dot { position: absolute; transform: translate(-50%, -50%); font-size: 20px; line-height: 0; background: var(--doc-bg); border-radius: 50%; }
+/* mood faces in the signal colors, from bad to good */
+.f0 { color: var(--doc-danger); } .f1 { color: var(--doc-warning); } .f2 { color: var(--doc-muted); } .f3, .f4 { color: var(--doc-success); }
+${fitGrid('.jr', '.rh')}`;
 
 /** Former class names of the row tones, documented for own CSS in the description file (journey.plugin.yaml). */
 const TONE_CLASS = { neutral: '', good: 'gut', bad: 'schlecht' } as const; // i18n-ok
 
-const FACES = ['😠', '🙁', '😐', '🙂', '😀'];
+const FACES = (['angry', 'frown', 'meh', 'smile', 'laugh'] as const).map(symbolSvg);
 
 function renderJourney(root: ShadowRoot, raw: string) {
   const j = parseJourney(raw);
@@ -169,13 +185,13 @@ function renderJourney(root: ShadowRoot, raw: string) {
     const pts = vals.map((v, i) => (v === null ? null : { x: ((i + 0.5) / n) * 100, y: yOf(v), v })).filter((p): p is { x: number; y: number; v: number } => !!p);
     const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' ');
     const area = pts.length ? `${d} L${pts[pts.length - 1].x},100 L${pts[0].x},100 Z` : '';
-    const face = (v: number) => FACES[Math.round(hi === lo ? 2 : ((v - lo) / (hi - lo)) * 4)];
+    const level = (v: number) => Math.round(hi === lo ? 2 : ((v - lo) / (hi - lo)) * 4);
     return `<div class="rh">${esc(r.name)}</div><div class="curve" style="grid-column: 2 / span ${n}">`
       + `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="${esc(r.name)}"><line class="mid" x1="0" x2="100" y1="${yOf((lo + hi) / 2)}" y2="${yOf((lo + hi) / 2)}"/>`
       + `<path class="area" d="${area}"/><path d="${d}"/></svg>`
-      + `<div class="dots">${pts.map((p) => `<span class="dot" style="left:${p.x}%; top:${p.y}%" title="${fmt(p.v)}">${face(p.v)}</span>`).join('')}</div></div>`;
+      + `<div class="dots">${pts.map((p) => `<span class="dot f${level(p.v)}" style="left:${p.x}%; top:${p.y}%" title="${fmt(p.v)}">${FACES[level(p.v)]}</span>`).join('')}</div></div>`;
   }).join('');
-  root.innerHTML = `<div class="scroll"><div class="jr" style="grid-template-columns: 110px repeat(${n}, minmax(140px, 1fr))">${head}${rows}</div></div>${errBox(j.errors)}`;
+  root.innerHTML = `<div class="jr" style="grid-template-columns: 110px repeat(${n}, minmax(140px, 1fr)); --sd-w: ${110 + n * 140}px">${head}${rows}</div>${errBox(j.errors)}`;
 }
 
 textPlugin({
@@ -203,7 +219,7 @@ textPlugin({
 // 2×2 matrix
 
 const MATRIX_CSS = BASE_CSS + `
-.mx { font-family: var(--doc-font); color: var(--doc-text); max-width: 680px; }
+.mx { font-family: var(--doc-font); color: var(--doc-text); }
 svg { display: block; width: 100%; height: auto; overflow: visible; }
 .q { stroke: none; }
 .q0 { fill: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); }
@@ -223,41 +239,97 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .tk { font-size: 10.5px; fill: var(--doc-muted); }
 .pt { stroke: var(--doc-bg); stroke-width: 2; }
 .pl { font-size: 12px; fill: var(--doc-text); paint-order: stroke; stroke: var(--doc-bg); stroke-width: 3px; stroke-linejoin: round; }
+.pb { fill: var(--doc-text); stroke: var(--doc-bg); stroke-width: 1.5; }
+.pn { font-size: 10px; font-weight: 700; fill: var(--doc-bg); }
+.lk { stroke: var(--doc-muted); stroke-width: 1; }
 .lg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--doc-muted); margin-top: 6px; }
 .lg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 `;
 
 const SERIES = ['var(--doc-series-1, var(--doc-primary))', 'var(--doc-series-2, var(--doc-system))', 'var(--doc-series-3, var(--doc-success))', 'var(--doc-series-4, var(--doc-warning))'];
 
-function renderMatrix(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+/** "Effort 3, Value 8 – note" of an entry, for tooltips and the list of the risk matrix. */
+const matrixValues = (it: MatrixItem, attrs: Record<string, string>) =>
+  `${attrs.x ?? 'x'} ${fmt(it.x)}, ${attrs.y ?? 'y'} ${fmt(it.y)}${it.note ? ` – ${it.note}` : ''}`;
+
+type Box = { x: number; y: number; w: number; h: number };
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/**
+ * One label per point, in order: right, left, above or below the point, otherwise moved further up or down
+ * until it is free (if nothing is free, where it covers the fewest). `taken` holds the points and the quadrant labels;
+ * the labels stay inside `area`.
+ */
+export function placeLabels(points: { x: number; y: number; w: number }[], area: Box, taken: Box[]): Box[] {
+  const h = 15, gap = 11;
+  return points.map(({ x, y, w }) => {
+    const near = [[x + gap, y - h / 2], [x - gap - w, y - h / 2], [x - w / 2, y - gap - h], [x - w / 2, y + gap]];
+    const spots = [...near];
+    for (let d = h + 2; d <= 8 * (h + 2); d += h + 2) for (const [bx, by] of near) spots.push([bx, by - d], [bx, by + d]);
+    const boxes = spots.map(([bx, by]) => ({
+      x: Math.max(area.x, Math.min(bx, area.x + area.w - w)), y: Math.max(area.y, Math.min(by, area.y + area.h - h)), w, h,
+    }));
+    const clashes = (b: Box) => taken.filter((t) => overlaps(b, t)).length;
+    const box = boxes.reduce((best, b) => (clashes(b) < clashes(best) ? b : best));
+    taken.push(box);
+    return box;
+  });
+}
+
+const matrixAttributes = () => ({
+  x: { label: t('views.matrixAttrX'), type: 'text' as const, default: dt('views.matrixDefaultX') },
+  y: { label: t('views.matrixAttrY'), type: 'text' as const, default: dt('views.matrixDefaultY') },
+  quadrants: { label: t('views.matrixAttrQuadrants'), type: 'text' as const, help: t('views.matrixAttrQuadrantsHelp') },
+  max: { label: t('views.matrixAttrMax'), type: 'number' as const, default: '10' },
+});
+
+function renderMatrix(root: ShadowRoot, raw: string, attrs: Record<string, string>, width: number) {
   const m = parseMatrix(raw, attrs);
-  const W = 640, H = 440, L = 56, T = 16, R = 16, B = 46;
+  // Drawn at the width of the column (one unit is one pixel, the text keeps its size); points on the border
+  // stay inside the frame (IN)
+  const W = Math.max(320, Math.round(width)), H = Math.round(Math.min(480, Math.max(300, W * 0.66)));
+  const L = 56, T = 16, R = 16, B = 46, IN = 10;
   const pw = W - L - R, ph = H - T - B;
-  const X = (v: number) => L + (v / m.max) * pw, Y = (v: number) => T + ph - (v / m.max) * ph;
+  const X = (v: number) => L + IN + (v / m.max) * (pw - 2 * IN), Y = (v: number) => T + ph - IN - (v / m.max) * (ph - 2 * IN);
   const ql = parseKeyList(attrs.quadrants).map((q) => q.label);
-  const [tl, tr, bl, br] = [ql[0] ?? '', ql[1] ?? '', ql[2] ?? '', ql[3] ?? ''];
+  // quadrant labels beside the corner points
+  const qx = IN + 14;
+  const quads = [[ql[0], L + qx, T + 20, false], [ql[1], L + pw - qx, T + 20, true], [ql[2], L + qx, T + ph - 10, false], [ql[3], L + pw - qx, T + ph - 10, true]] as const;
   // color per first kind (legend), without kind the first series
   const groups = [...new Set(m.items.map((i) => i.tags[0] ?? ''))];
   const color = (i: { tags: string[] }) => SERIES[Math.max(0, groups.indexOf(i.tags[0] ?? '')) % SERIES.length];
   const half = m.max / 2;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(dt('views.matrixAria', { x: attrs.x ?? 'x', y: attrs.y ?? 'y' }))}">`
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="min-width: min(${W}px, var(--sd-static-min, 0px))" role="img" aria-label="${esc(dt('views.matrixAria', { x: attrs.x ?? 'x', y: attrs.y ?? 'y' }))}">`
     + `<rect class="q q0" x="${L}" y="${T}" width="${pw / 2}" height="${ph / 2}"/><rect class="q q1" x="${L + pw / 2}" y="${T}" width="${pw / 2}" height="${ph / 2}"/>`
     + `<rect class="q q2" x="${L}" y="${T + ph / 2}" width="${pw / 2}" height="${ph / 2}"/><rect class="q q3" x="${L + pw / 2}" y="${T + ph / 2}" width="${pw / 2}" height="${ph / 2}"/>`
-    + `<text class="ql" x="${L + 10}" y="${T + 20}">${esc(tl)}</text><text class="ql" x="${L + pw - 10}" y="${T + 20}" text-anchor="end">${esc(tr)}</text>`
-    + `<text class="ql" x="${L + 10}" y="${T + ph - 10}">${esc(bl)}</text><text class="ql" x="${L + pw - 10}" y="${T + ph - 10}" text-anchor="end">${esc(br)}</text>`
+    + quads.map(([s, x, y, end]) => `<text class="ql" x="${x}" y="${y}"${end ? ' text-anchor="end"' : ''}>${esc(s ?? '')}</text>`).join('')
     + `<line class="ax" x1="${L}" y1="${T + ph}" x2="${L + pw}" y2="${T + ph}"/><line class="ax" x1="${L}" y1="${T}" x2="${L}" y2="${T + ph}"/>`
     + `<line class="ax" x1="${X(half)}" y1="${T}" x2="${X(half)}" y2="${T + ph}" stroke-dasharray="4 4"/><line class="ax" x1="${L}" y1="${Y(half)}" x2="${L + pw}" y2="${Y(half)}" stroke-dasharray="4 4"/>`
-    + `<text class="tk" x="${L}" y="${T + ph + 16}" text-anchor="middle">0</text><text class="tk" x="${L + pw}" y="${T + ph + 16}" text-anchor="middle">${fmt(m.max)}</text>`
-    + `<text class="tk" x="${L - 8}" y="${T + ph + 4}" text-anchor="end">0</text><text class="tk" x="${L - 8}" y="${T + 4}" text-anchor="end">${fmt(m.max)}</text>`
+    + `<text class="tk" x="${X(0)}" y="${T + ph + 16}" text-anchor="middle">0</text><text class="tk" x="${X(m.max)}" y="${T + ph + 16}" text-anchor="middle">${fmt(m.max)}</text>`
+    + `<text class="tk" x="${L - 8}" y="${Y(0) + 4}" text-anchor="end">0</text><text class="tk" x="${L - 8}" y="${Y(m.max) + 4}" text-anchor="end">${fmt(m.max)}</text>`
     + `<text class="at" x="${L + pw / 2}" y="${H - 8}" text-anchor="middle">${esc(attrs.x ?? 'x')} →</text>`
     + `<text class="at" transform="translate(16 ${T + ph / 2}) rotate(-90)" text-anchor="middle">${esc(attrs.y ?? 'y')} →</text>`;
-  for (const it of m.items) {
-    const x = X(it.x), y = Y(it.y);
-    const right = x < L + pw - 140;
-    svg += `<g><title>${esc(`${it.name}: ${attrs.x ?? 'x'} ${fmt(it.x)}, ${attrs.y ?? 'y'} ${fmt(it.y)}${it.note ? ` – ${it.note}` : ''}`)}</title>`
-      + `<circle class="pt" cx="${x}" cy="${y}" r="7" fill="${color(it)}"/>`
-      + `<text class="pl" x="${x + (right ? 11 : -11)}" y="${y + 4}" text-anchor="${right ? 'start' : 'end'}">${esc(it.name)}</text></g>`;
-  }
+  // Entries at the same place share one point with a badge for their number and one label
+  const spots = new Map<string, typeof m.items>();
+  for (const it of m.items) { const k = `${it.x};${it.y}`; spots.set(k, [...(spots.get(k) ?? []), it]); }
+  const pts = [...spots.values()].map((its) => ({ its, x: X(its[0].x), y: Y(its[0].y), name: its.map((i) => i.name).join(', ') }));
+  const taken = [
+    ...quads.filter(([s]) => s).map(([s, x, y, end]) => { const w = textWidth(s!, 12, 650); return { x: end ? x - w : x, y: y - 12, w, h: 15 }; }),
+    ...pts.map((p) => (p.its.length > 1 ? { x: p.x - 9, y: p.y - 15, w: 24, h: 24 } : { x: p.x - 9, y: p.y - 9, w: 18, h: 18 })),
+  ];
+  const boxes = placeLabels(pts.map((p) => ({ x: p.x, y: p.y, w: textWidth(p.name, 12) })), { x: L + 2, y: T + 2, w: pw - 4, h: ph - 4 }, taken);
+  pts.forEach((p, i) => {
+    const b = boxes[i], n = p.its.length;
+    // a label moved away from its point gets a thin line to the nearest point of its box
+    const nx = Math.max(b.x, Math.min(p.x, b.x + b.w)), ny = Math.max(b.y, Math.min(p.y, b.y + b.h));
+    svg += `<g><title>${esc(p.its.map((it) => `${it.name}: ${matrixValues(it, attrs)}`).join('\n'))}</title>`
+      + (Math.hypot(nx - p.x, ny - p.y) > 12 ? `<line class="lk" x1="${p.x}" y1="${p.y}" x2="${nx}" y2="${ny}"/>` : '')
+      + `<circle class="pt" cx="${p.x}" cy="${p.y}" r="7" fill="${color(p.its[0])}"/>`
+      + (n > 1 ? `<circle class="pb" cx="${p.x + 7}" cy="${p.y - 7}" r="7"/><text class="pn" x="${p.x + 7}" y="${p.y - 3.5}" text-anchor="middle">${n}</text>` : '')
+      // measured in a stand-in font: a label left of its point is anchored at the point side
+      + (b.x + b.w <= p.x ? `<text class="pl" x="${b.x + b.w}" y="${b.y + 11.5}" text-anchor="end">` : `<text class="pl" x="${b.x}" y="${b.y + 11.5}">`)
+      + `${esc(p.name)}</text></g>`;
+  });
   svg += '</svg>';
   const legend = groups.length > 1 ? `<div class="lg">${groups.map((g, i) => `<span><i style="background:${SERIES[i % SERIES.length]}"></i>${esc(g || dt('views.matrixNoKind'))}</span>`).join('')}</div>` : '';
   root.innerHTML = `<div class="mx">${m.items.length ? '' : `<div class="empty">${esc(t('views.matrixEmpty'))}</div>`}${svg}${legend}</div>${errBox(m.errors)}`;
@@ -270,14 +342,7 @@ textPlugin({
   icon: 'matrix',
   get description() { return t('views.matrixDescription'); },
   get useWhen() { return t('views.matrixUseWhen'); },
-  get attributes() {
-    return {
-      x: { label: t('views.matrixAttrX'), type: 'text' as const, default: dt('views.matrixDefaultX') },
-      y: { label: t('views.matrixAttrY'), type: 'text' as const, default: dt('views.matrixDefaultY') },
-      quadrants: { label: t('views.matrixAttrQuadrants'), type: 'text' as const, help: t('views.matrixAttrQuadrantsHelp') },
-      max: { label: t('views.matrixAttrMax'), type: 'number' as const, default: '10' },
-    };
-  },
+  get attributes() { return matrixAttributes(); },
   get syntax() {
     return [
       { code: t('views.matrixSyntaxItem'), text: t('views.matrixSyntaxItemText') },
@@ -288,7 +353,88 @@ textPlugin({
   },
   get template() { return dt('views.matrixTemplate'); },
   css: MATRIX_CSS,
-  render(ctx) { renderMatrix(ctx.root, ctx.raw, ctx.attrs); },
+  // Redrawn when the column width changes, like the timeline (the built page stretches the drawing instead)
+  render(ctx) {
+    const el = ctx.el as HTMLElement & { __mxRO?: ResizeObserver; __mxW?: number };
+    const draw = () => renderMatrix(ctx.root, ctx.raw, ctx.attrs, el.__mxW = el.clientWidth || el.parentElement?.clientWidth || 640);
+    draw();
+    el.__mxRO?.disconnect();
+    if (typeof ResizeObserver !== 'undefined') {
+      el.__mxRO = new ResizeObserver(() => { if (Math.abs(el.clientWidth - (el.__mxW ?? 0)) > 16) draw(); });
+      el.__mxRO.observe(el);
+    }
+  },
+  validate: (raw, attrs) => parseMatrix(raw, attrs).errors,
+});
+
+// ---------------------------------------------------------------------------------------------
+// Risk matrix: likelihood (x) and impact (y) in five levels each, the cells tinted by their product
+
+const RISK_CSS = BASE_CSS + `
+.rg { display: grid; grid-template-columns: auto auto repeat(5, minmax(0, 1fr)); gap: 3px; font: 12px/1.3 var(--doc-font); color: var(--doc-text); }
+.yt { grid-row: 1 / span 5; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-weight: 600; }
+.xt { grid-column: 3 / span 5; text-align: center; font-weight: 600; }
+.tk { font-size: 10.5px; color: var(--doc-muted); text-align: center; align-self: center; padding: 0 4px; }
+.c { min-height: 48px; border-radius: var(--doc-radius-s); padding: 5px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 3px; }
+.lo { background: color-mix(in srgb, var(--doc-success) 22%, var(--doc-bg)); }
+.mid { background: color-mix(in srgb, var(--doc-warning) 34%, var(--doc-bg)); }
+.hi { background: color-mix(in srgb, var(--doc-danger) 26%, var(--doc-bg)); }
+@media (prefers-color-scheme: dark) {
+  .lo { background: color-mix(in srgb, var(--doc-success) 26%, var(--doc-bg)); }
+  .mid { background: color-mix(in srgb, var(--doc-warning) 28%, var(--doc-bg)); }
+  .hi { background: color-mix(in srgb, var(--doc-danger) 30%, var(--doc-bg)); }
+}
+.n { min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--doc-bg); font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; }
+.rl { margin: 10px 0 0; padding-left: 26px; font: 13px/1.45 var(--doc-font); color: var(--doc-text); }
+.rl .v { color: color-mix(in srgb, var(--doc-muted) 75%, var(--doc-text)); }
+`;
+
+/** Level 1–5 of a value from 0 to max, rounded (with max="5" the nearest whole number, with 10 two points per level). */
+export const riskLevel = (v: number, max: number) => Math.min(5, Math.max(1, Math.round((v * 5) / max)));
+/** More numbers than this do not fit into a cell at narrow widths: the rest is counted. */
+const CELL_MAX = 6;
+
+function renderRiskMatrix(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+  const m = parseMatrix(raw, attrs);
+  const cells = new Map<string, number[]>();
+  m.items.forEach((it, i) => { const k = `${riskLevel(it.x, m.max)};${riskLevel(it.y, m.max)}`; cells.set(k, [...(cells.get(k) ?? []), i]); });
+  const levels = [1, 2, 3, 4, 5];
+  const rows = [...levels].reverse().map((y) => `<div class="tk">${y}</div>` + levels.map((x) => {
+    const its = cells.get(`${x};${y}`) ?? [];
+    const shown = its.length > CELL_MAX ? its.slice(0, CELL_MAX - 1) : its;
+    const tip = its.map((i) => `${i + 1}. ${m.items[i].name}`).join('\n');
+    return `<div class="c ${x * y <= 4 ? 'lo' : x * y <= 9 ? 'mid' : 'hi'}"${tip ? ` title="${esc(tip)}"` : ''}>`
+      + shown.map((i) => `<span class="n">${i + 1}</span>`).join('')
+      + (shown.length < its.length ? `<span class="n">+${its.length - shown.length}</span>` : '') + '</div>';
+  }).join('')).join('');
+  const grid = `<div class="rg" role="img" aria-label="${esc(dt('views.matrixAria', { x: attrs.x ?? 'x', y: attrs.y ?? 'y' }))}">`
+    + `<div class="yt">${esc(attrs.y ?? 'y')} →</div>${rows}<div></div><div></div>${levels.map((x) => `<div class="tk">${x}</div>`).join('')}`
+    + `<div class="xt">${esc(attrs.x ?? 'x')} →</div></div>`;
+  const list = m.items.length
+    ? `<ol class="rl">${m.items.map((it) => `<li>${esc(it.name)}: <span class="v">${esc(matrixValues(it, attrs))}</span></li>`).join('')}</ol>`
+    : `<div class="empty">${esc(t('views.matrixEmpty'))}</div>`;
+  root.innerHTML = grid + list + errBox(m.errors);
+}
+
+textPlugin({
+  name: 'sd-risk-matrix',
+  alias: 'risk-matrix',
+  get title() { return t('views.riskMatrixTitle'); },
+  icon: 'risk-matrix',
+  get description() { return t('views.riskMatrixDescription'); },
+  get useWhen() { return t('views.matrixUseWhen'); },
+  // the attributes of the matrix: risk matrices written for it (with quadrants) stay valid
+  get attributes() { return matrixAttributes(); },
+  get syntax() {
+    return [
+      { code: t('views.matrixSyntaxItem'), text: t('views.matrixSyntaxItemText') },
+      { code: t('views.matrixSyntaxNote'), text: t('views.riskMatrixSyntaxNoteText') },
+      { code: t('views.riskMatrixSyntaxAxes'), text: t('views.riskMatrixSyntaxAxesText') },
+    ];
+  },
+  get template() { return dt('views.riskMatrixTemplate'); },
+  css: RISK_CSS,
+  render(ctx) { renderRiskMatrix(ctx.root, ctx.raw, ctx.attrs); },
   validate: (raw, attrs) => parseMatrix(raw, attrs).errors,
 });
 
@@ -308,7 +454,7 @@ td.any { color: var(--doc-muted); }
 td.num { font-variant-numeric: tabular-nums; }
 tr.hit td { background: color-mix(in srgb, var(--doc-warning) 12%, var(--doc-bg)); }
 .fx { margin-top: 10px; font: 12.5px/1.45 var(--doc-font); display: grid; gap: 4px; }
-.fx div { padding: 6px 10px; border-radius: 6px; background: var(--doc-warning-bg, #fff7e0); border-left: 3px solid var(--doc-warning); }
+.fx div { padding: 6px 10px; border-radius: var(--doc-radius-s); background: var(--doc-warning-bg, #fff7e0); border-left: 3px solid var(--doc-warning); }
 .fx .conflict { background: color-mix(in srgb, var(--doc-danger) 9%, var(--doc-bg)); border-left-color: var(--doc-danger); }
 .fx .ok { background: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); border-left-color: var(--doc-success); color: color-mix(in srgb, var(--doc-muted) 60%, var(--doc-text)); }
 .pol { font-size: 11.5px; color: var(--doc-muted); margin-top: 6px; }

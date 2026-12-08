@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { Compartment } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import { codeEditor, setLineNumbersHidden } from './cm';
+import { codeEditor, setLineNumbers } from './cm';
 import { livePreview, refreshBlocks, exportBlock } from './livePreview';
 import { readRole } from './readRole';
 import { attachments, pickAttachments } from './media';
@@ -31,7 +31,8 @@ import DiagramPicker, { type PickMode } from '../ui/DiagramPicker.vue';
 import CmdButton from '../ui/CmdButton.vue';
 import Icon from '../ui/Icon.vue';
 import type { PluginDef } from '../core/registry';
-import { readFrontmatter, frontmatterEdit, frontmatterRemoveEdit } from '../core/frontmatter';
+import { readFrontmatter, frontmatterEdit, frontmatterRemoveEdit, frontmatterRange } from '../core/frontmatter';
+import { headingsOf } from '../core/linkCheck';
 import { pageWidth, type PageWidth } from '../core/properties';
 import { t } from '../core/i18n';
 
@@ -72,17 +73,41 @@ watch(moreMenu, (open) => {
   if (open) document.addEventListener('pointerdown', closeMoreOutside, true);
   else document.removeEventListener('pointerdown', closeMoreOutside, true);
 });
-// Bar buttons that the tight bar hides (here and in App.vue); the menu shows them instead
-const MOVED_TO_MENU = ['md.diagram', 'app.print', 'app.shortcuts', 'app.settings'];
+// Bar buttons that the tight bar hides (here and in App.vue); the menu shows them instead. Phones also move PHONE_MOVED.
+const MOVED_TO_MENU = ['app.undo', 'app.redo', 'md.diagram', 'ai.toggleChat', 'app.print', 'app.shortcuts', 'app.settings'];
+const PHONE_MOVED = ['app.undo', 'app.redo', 'ai.toggleChat'];
+// Phones get one button instead of the mode switch: it shows the current mode and switches to the next
+const MODE_ICON: Record<ViewMode, string> = { edit: 'pencil', read: 'book', raw: 'code' };
+const NEXT_MODE: Record<ViewMode, ViewMode> = { edit: 'read', read: 'raw', raw: 'edit' };
+const MODE_LABEL: Record<ViewMode, string> = { edit: t('common.edit'), read: t('editor.modeRead'), raw: t('editor.modeRawLabel') };
 const picker = ref(false);
 const headMenu = ref(false);
 // Page column (text plus --sd-gutter on each side, livePreview.ts) and, for readable, how far tables and diagrams may stick out
 const WIDTHS: Record<PageWidth, { page: string; wide?: string }> = { readable: { page: '740px', wide: '1160px' }, wide: { page: '1120px' }, full: { page: '100%' } };
+// With an outline, wide renderings stick out only up to it (2 × its 200 px in the margins, see .outline)
+const OUTLINE_WIDE = 'min(1160px, calc(100cqw - 400px))';
 const WIDTH_LABEL: Record<PageWidth, string> = { readable: t('editor.widthReadable'), wide: t('editor.widthWide'), full: t('editor.widthFull') };
-// `width:` in the front matter of this page wins over the setting
-const ownWidth = ref<PageWidth | undefined>();
-const readOwnWidth = (text: string) => { ownWidth.value = pageWidth(readFrontmatter(text).data); };
-const width = computed<PageWidth>(() => ownWidth.value ?? getSetting('editor.pageWidth'));
+const pageText = shallowRef('');
+// `width:` in the front matter of this page wins over the setting; reading always gets the readable width unless the page says otherwise
+const ownWidth = computed(() => pageWidth(readFrontmatter(pageText.value).data));
+const width = computed<PageWidth>(() => ownWidth.value ?? (viewMode.value === 'read' ? 'readable' : getSetting('editor.pageWidth')));
+// Outline at the right margin when reading a readable page with a few sections: its H2 and H3. Outside the front matter,
+// whose closing line headingsOf would take for a Setext underline.
+const outline = computed(() => {
+  if (viewMode.value !== 'read' || width.value !== 'readable') return [];
+  const text = pageText.value, body = frontmatterRange(text)?.to ?? 0;
+  const hs = headingsOf(text).filter((h) => h.from >= body && (h.level === 2 || h.level === 3));
+  return hs.length >= 3 ? hs : [];
+});
+const currentSection = ref(-1);
+/** The section at the top of the view: the last heading above a line a bit below the top edge. */
+function markSection() {
+  const v = ed?.view;
+  if (!v || !outline.value.length) return;
+  const at = v.lineBlockAtHeight(v.scrollDOM.getBoundingClientRect().top + 80 - v.documentTop).from;
+  currentSection.value = outline.value.reduce((cur, h, i) => (h.from <= at ? i : cur), -1);
+}
+watch(outline, markSection);
 /** Writes `width:` into the front matter of the page (undefined removes it); an edit that Ctrl+Z undoes. */
 function setWidth(w: PageWidth | undefined) {
   moreMenu.value = false;
@@ -114,6 +139,8 @@ function openLink(href: string) {
 }
 
 const lp = () => (raw.value ? [] : livePreview(file, openLink));
+// Line numbers as the setting says, none in read mode; in text mode always, as in code
+const numbersKind = () => (viewMode.value === 'read' ? 'none' : raw.value ? 'code' : 'page');
 
 onMounted(() => {
   ed = codeEditor({
@@ -122,15 +149,16 @@ onMounted(() => {
     lang: 'md',
     lineNumbers: 'page',
     placeholder: t('editor.placeholder'),
-    onChange: (doc) => { setText(file, doc, ORIGIN); readOwnWidth(doc); },
+    onChange: (doc) => { setText(file, doc, ORIGIN); pageText.value = doc; },
     extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), attachments(file), langAttr.of(langExt())],
   });
-  setLineNumbersHidden(ed.view, viewMode.value === 'read');
-  readOwnWidth(ed.view.state.doc.toString());
+  setLineNumbers(ed.view, numbersKind());
+  pageText.value = ed.view.state.doc.toString();
+  ed.view.scrollDOM.addEventListener('scroll', markSection, { passive: true });
   unsub = subscribe(file, (text, origin) => {
     if (origin === ORIGIN || !ed) return;
     ed.set(text);
-    readOwnWidth(text);
+    pageText.value = text;
   });
   // Only take the focus if it is nowhere else (e.g. it stays in the file tree when working there)
   const a = document.activeElement;
@@ -159,10 +187,10 @@ function setMode(m: ViewMode) {
   if (m !== 'read') ed?.view.focus();
 }
 // Reconfigure on every change, also when it comes from the settings dialog
-watch(viewMode, (m) => {
+watch(viewMode, () => {
   if (!ed) return;
   ed.view.dispatch({ effects: [mode.reconfigure(lp()), readonly.reconfigure(readExt())] });
-  setLineNumbersHidden(ed.view, m === 'read');
+  setLineNumbers(ed.view, numbersKind());
 });
 function toggleRaw() { setMode(raw.value ? 'edit' : 'raw'); }
 function toggleToolbar() {
@@ -265,12 +293,13 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 <template>
   <div class="md" :class="{ reading: viewMode === 'read' }" data-scope="editor.md">
     <Teleport to="#sd-bar-tools">
-      <CmdButton cmd="md.diagram" class="icon-btn insert-btn" :label="t('editor.insertView')" keep-focus><Icon name="plus" /></CmdButton>
+      <CmdButton cmd="md.diagram" class="icon-btn labeled insert-btn" :label="t('editor.insertView')" keep-focus><Icon name="plus" /><span>{{ t('editor.insert') }}</span></CmdButton>
       <div class="modes" role="group" :aria-label="t('editor.viewModes')">
         <CmdButton cmd="md.mode.edit" :label="t('common.edit')" :class="{ on: viewMode === 'edit' }" :aria-pressed="viewMode === 'edit'">{{ t('common.edit') }}</CmdButton>
         <CmdButton cmd="md.mode.read" :label="t('editor.modeRead')" :class="{ on: viewMode === 'read' }" :aria-pressed="viewMode === 'read'">{{ t('editor.modeRead') }}</CmdButton>
         <CmdButton cmd="md.mode.raw" :label="t('editor.modeRawLabel')" :class="{ on: viewMode === 'raw' }" :aria-pressed="viewMode === 'raw'">{{ t('editor.modeRaw') }}</CmdButton>
       </div>
+      <CmdButton :cmd="`md.mode.${NEXT_MODE[viewMode]}`" class="icon-btn mode-btn" :label="t('editor.modeNext', { mode: MODE_LABEL[viewMode], next: MODE_LABEL[NEXT_MODE[viewMode]] })"><Icon :name="MODE_ICON[viewMode]" /></CmdButton>
       <CmdButton cmd="app.print" class="icon-btn print-btn" :label="t('editor.print')"><Icon name="printer" /></CmdButton>
       <div ref="moreWrap" class="more-wrap" @keydown.esc.stop="moreMenu = false" @focusout="onMoreFocusOut">
         <button class="icon-btn" :class="{ on: moreMenu }" :title="t('editor.moreSettings')" aria-haspopup="menu" :aria-expanded="moreMenu" @click="moreMenu = !moreMenu"><Icon name="more" /></button>
@@ -287,7 +316,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
             <span>{{ t('editor.showToolbar') }}</span><Icon v-if="showToolbar" name="check" :size="15" />
           </button>
           <hr class="moved" />
-          <CmdButton v-for="c in MOVED_TO_MENU" :key="c" :cmd="c" class="moved" role="menuitem" kbd @ran="moreMenu = false" />
+          <CmdButton v-for="c in MOVED_TO_MENU" :key="c" :cmd="c" :class="PHONE_MOVED.includes(c) ? 'phone-only' : 'moved'" role="menuitem" kbd @ran="moreMenu = false" />
         </div>
       </div>
     </Teleport>
@@ -319,14 +348,21 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
       <CmdButton cmd="md.rule" class="tb" keep-focus><Icon name="minus" /></CmdButton>
       <CmdButton cmd="md.insertFile" class="tb" keep-focus><Icon name="paperclip" /></CmdButton>
     </div>
-    <div ref="host" class="host" :style="{ '--sd-page-width': WIDTHS[width].page, '--sd-wide-width': WIDTHS[width].wide }" />
+    <div class="page">
+      <div ref="host" class="host" :style="{ '--sd-page-width': WIDTHS[width].page, '--sd-wide-width': outline.length ? OUTLINE_WIDE : WIDTHS[width].wide }" />
+      <nav v-if="outline.length" class="outline" :aria-label="t('editor.outline')">
+        <div class="ol-title" aria-hidden="true">{{ t('editor.outline') }}</div>
+        <button v-for="(h, i) in outline" :key="h.from" :class="`h${h.level}`" :aria-current="i === currentSection ? 'location' : undefined" @click="gotoLine(h.line)">{{ h.text }}</button>
+      </nav>
+    </div>
     <DiagramPicker v-if="picker" :modes="['inline', 'file']" :hint="t('editor.pickerHint', { dir: pageDir(file) })" @choose="onPick" @close="picker = false; ed?.view.focus()" />
   </div>
 </template>
 
 <style scoped>
 .md { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.host { flex: 1; min-height: 0; overflow: hidden; container-type: inline-size; }
+.page { flex: 1; min-height: 0; display: flex; container-type: inline-size; position: relative; }
+.host { flex: 1; min-width: 0; overflow: hidden; container-type: inline-size; }
 .host :deep(.cm-editor) { height: 100%; }
 .fmt { display: flex; align-items: center; gap: 1px; padding: 4px 12px; border-bottom: 1px solid var(--ui-border); flex-wrap: wrap; animation: sd-fade var(--ui-med); }
 .div { width: 1px; height: 18px; background: var(--ui-border-strong); margin: 0 6px; }
@@ -341,8 +377,19 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
   justify-content: space-between; align-items: center; gap: 12px; }
 .menu button:hover { background: var(--ui-hover); }
 .menu .h1 { font-size: 18px; font-weight: 700; } .menu .h2 { font-size: 16px; font-weight: 650; } .menu .h3 { font-size: 14px; font-weight: 650; }
+/* Outline in the free margin right of the page column (200 px with the gap to the scroll bar), so the column stays where it
+   is in the other views; only where that margin is wide enough: 740 px column + 2 × 200 px */
+.outline { position: absolute; top: 0; bottom: 0; right: 12px; width: 188px; overflow: auto; padding: 40px 4px 24px 0; display: flex; flex-direction: column; font-size: 13px; }
+@container (max-width: 1139px) { .outline { display: none; } }
+.ol-title { font-size: 11.5px; font-weight: 500; color: var(--ui-faint); padding: 0 8px 6px; }
+.outline button { border: 0; background: none; text-align: left; padding: 4px 8px; border-radius: var(--ui-r-s); color: var(--ui-muted); line-height: 1.4; cursor: pointer;
+  transition: background var(--ui-fast), color var(--ui-fast); }
+.outline button.h3 { padding-left: 20px; }
+.outline button:hover { background: var(--ui-hover); color: var(--ui-text); }
+.outline button[aria-current] { background: var(--ui-active); color: var(--ui-text); font-weight: 500; }
 /* Parts in the header bar (via teleport) */
-.modes { display: flex; background: var(--ui-hover); border-radius: var(--ui-r-m); padding: 2px; margin: 0 4px; }
+/* The bar is grouped Edit | View | App (App.vue); the mode switch opens the View group */
+.modes { display: flex; background: var(--ui-hover); border-radius: var(--ui-r-m); padding: 2px; margin: 0 4px 0 12px; }
 .modes button { border: 0; background: none; padding: 3px 10px; border-radius: var(--ui-r-s); color: var(--ui-muted); font-size: 12.5px; cursor: pointer;
   transition: background var(--ui-fast), color var(--ui-fast); }
 .modes button:hover { color: var(--ui-text); }
@@ -356,8 +403,8 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 .more-menu button:disabled { color: var(--ui-faint); cursor: default; }
 .more-menu .sd-icon { color: var(--ui-accent); }
 .mm-title { font-size: 11.5px; font-weight: 500; color: var(--ui-faint); padding: 6px 8px 2px; }
-/* Tight bar (App.vue, not phones): the commands in MOVED_TO_MENU move from the bar into this menu, the mode switch gets narrower */
-.more-menu .moved { display: none; }
+/* Tight bar (App.vue, not phones): the commands in MOVED_TO_MENU but not in PHONE_MOVED move from the bar into this menu, the mode switch gets narrower */
+.more-menu :is(.moved, .phone-only), .mode-btn { display: none; }
 @container sd-bar (max-width: 600px) {
   @media (min-width: 761px) {
     .insert-btn, .print-btn { display: none; }
@@ -367,11 +414,12 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
     .modes button { padding: 3px 7px; }
   }
 }
-/* Phones: printing is no task for the phone; the mode switch gets narrower */
+/* Phones: the bar keeps the title, one mode button and this menu; everything in MOVED_TO_MENU moves into it */
 @media (max-width: 760px) {
-  .print-btn { display: none; }
-  .modes { margin: 0 2px; }
-  .modes button { padding: 3px 7px; }
+  .insert-btn, .print-btn, .modes { display: none; }
+  .mode-btn { display: inline-grid; }
+  .more-menu :is(.moved, .phone-only) { display: flex; }
+  .more-menu hr.moved { display: block; }
 }
 .more-menu hr { border: 0; border-top: 1px solid var(--ui-border); margin: 4px 0; }
 </style>

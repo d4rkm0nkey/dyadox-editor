@@ -6,11 +6,22 @@ order: [Why-Dyadox, AI, Command, Customizing, Decisions, Editing, Getting-starte
 
 Welcome! This handbook is itself a Dyadox documentation. Everything described here you can try out right on the page. Feel free to change anything: it is your own copy.
 
-<columns>
-  <kpi label="Visual types" value="13" note="diagrams, timeline, key figures …"></kpi>
-  <kpi label="File format" value="1" note="Markdown with tags and HTML"></kpi>
-  <kpi label="Mouse-free" value="100" unit="%" status="good" note="every action also by keyboard"></kpi>
-</columns>
+<flow>
+  You in Dyadox [start] -> Folder of text files: write
+  AI agent -> Folder of text files: write along
+  Folder of text files -> dyadox check: verify
+  Folder of text files -> dyadox build: publish
+  dyadox build -> Website [end]
+</flow>
+
+This diagram is five lines of text. Move the mouse over it and click **✎ Edit**: the picture is at the top, the lines are below. Change one of them and watch the picture change with it.
+
+## Your first diagram
+
+1. Go to an empty line, here or on a new page (**＋** above the file tree).
+2. Type `/flow` and press <kbd>Enter</kbd>. Dyadox inserts a flow with example lines.
+3. Move the mouse over the flow, click **✎ Edit** and replace the example lines in the source below with your own, for example `Idea -> Draft`. The picture above redraws as you type.
+4. The breadcrumbs at the top take you back to the page. Everything is already saved. More diagram types are under [Visuals](Visuals.md).
 
 ## What is Dyadox?
 
@@ -43,7 +54,7 @@ This handbook writes the shortcuts for Windows and Linux. On the Mac: <kbd>Ctrl<
 ## Three things to try
 
 - [ ] Click into this text and add a sentence. It is saved automatically.
-- [ ] Move the mouse over the key figures above and click **✎ Edit**.
+- [ ] Click **Text** at the top right. Now the page is plain Markdown text, the diagram too. **Edit** takes you back.
 - [ ] Press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type “time”. This is how you find every page and every visual.
 
 > Broke something? No problem: `dyadox handbook ~/Handbook-New` creates a fresh copy.

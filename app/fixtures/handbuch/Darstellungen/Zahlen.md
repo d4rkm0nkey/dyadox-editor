@@ -27,7 +27,9 @@ Als Säulen, z. B. für Tage:
 | `form="säulen"` | senkrechte Säulen |
 | `scale="anteil"` | Anteile in Prozent. Mit einem Wert je Zeile ist jeder Balken sein Anteil an der Summe, also das, wofür man sonst ein Tortendiagramm nimmt. Mit mehreren Werten geht jede Zeile auf 100 %, rechts steht der Anteil der letzten Reihe |
 
-Die Farben der Reihen kommen aus dem Theme (`--doc-series-1` bis `--doc-series-4`).
+Gestapelte Werte stehen in ihrem Abschnitt, wenn er breit genug ist. Säulen haben eine Achse mit runden Werten und tragen ihre Summe oben; fährst du über eine Säule, zeigt eine Linie ihre Höhe an der Achse, der Hinweis die einzelnen Werte. Was nicht hineinpasst, steht dort und in der Tabelle darunter.
+
+Die Farben der Reihen kommen aus dem Theme (`--doc-series-1` bis `--doc-series-4`, die Schrift in den Abschnitten aus `--doc-series-ink`).
 
 ## Pipeline
 

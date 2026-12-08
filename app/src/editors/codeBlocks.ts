@@ -253,8 +253,8 @@ export const codeBlockTheme = EditorView.theme({
   // On click the fence line replaces the header line and is just as high (6 px space + 31 px header).
   // Otherwise the code moves up on click, and when dragging the selection hits the wrong line.
   '.cm-line.cm-lp-codeopen': { boxSizing: 'border-box', minHeight: '37px', borderTop: '6px solid transparent', backgroundClip: 'padding-box !important',
-    paddingTop: '4px', paddingBottom: '4px', borderRadius: '16px 16px 0 0' },
-  '.cm-line.cm-lp-codeclose': { borderRadius: '0 0 10px 10px' },
+    paddingTop: '4px', paddingBottom: '4px', borderRadius: 'calc(var(--doc-radius) + 6px) calc(var(--doc-radius) + 6px) 0 0' },
+  '.cm-line.cm-lp-codeclose': { borderRadius: '0 0 var(--doc-radius) var(--doc-radius)' },
   '.cm-line.cm-lp-codeshut': { height: '6px', fontSize: '0', lineHeight: '0', overflow: 'hidden' },
   // Selection above the opaque background (see selectionDecorations)
   '.cm-line.cm-lp-codeblock .cm-lp-sel, .cm-lp-code .cm-lp-sel': { background: 'var(--ui-selection)' },
@@ -271,18 +271,18 @@ export const codeBlockTheme = EditorView.theme({
   '.cm-line.cm-lp-ln::before': { content: 'attr(data-ln)', position: 'absolute', left: '10px', width: 'var(--ln-w)', textAlign: 'right',
     color: 'var(--doc-muted)', opacity: '.7', userSelect: 'none', pointerEvents: 'none' },
   '.cm-lp-codehead': { display: 'flex', alignItems: 'center', gap: '10px', margin: '0 var(--sd-gutter)', padding: '3px 6px 3px 12px', minHeight: '30px',
-    background: 'var(--doc-surface)', borderRadius: '10px 10px 0 0', borderBottom: '1px solid var(--doc-border)', fontFamily: 'var(--ui-font)', fontSize: '12.5px',
+    background: 'var(--doc-surface)', borderRadius: 'var(--doc-radius) var(--doc-radius) 0 0', borderBottom: '1px solid var(--doc-border)', fontFamily: 'var(--ui-font)', fontSize: '12.5px',
     color: 'var(--doc-muted)', cursor: 'text', whiteSpace: 'nowrap' },
   '.cm-lp-codename': { display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--doc-text)', fontWeight: '550', overflow: 'hidden', textOverflow: 'ellipsis' },
   '.cm-lp-codemeta': { color: 'var(--doc-muted)' },
   '.cm-lp-codetools': { marginLeft: 'auto', display: 'inline-flex', gap: '2px', opacity: '.55', transition: 'opacity var(--ui-fast)' },
   '.cm-lp-codehead:hover .cm-lp-codetools, .cm-lp-codetools:focus-within': { opacity: '1' },
   '.cm-lp-codehead button, .cm-lp-codefold button': { display: 'inline-flex', alignItems: 'center', gap: '5px', height: '24px', minWidth: '24px', justifyContent: 'center',
-    border: '0', background: 'transparent', color: 'var(--doc-muted)', borderRadius: '6px', padding: '0 5px', cursor: 'pointer', font: '500 12px var(--ui-font)' },
+    border: '0', background: 'transparent', color: 'var(--doc-muted)', borderRadius: 'var(--doc-radius-s)', padding: '0 5px', cursor: 'pointer', font: '500 12px var(--ui-font)' },
   '.cm-lp-codehead button.with-text': { padding: '0 8px' },
   '.cm-lp-codehead button:hover, .cm-lp-codefold button:hover': { background: 'var(--ui-hover)', color: 'var(--ui-text)' },
   '.cm-lp-codefold': { margin: '0 var(--sd-gutter)', padding: '2px 8px 4px', background: 'linear-gradient(to bottom, var(--doc-surface), var(--doc-surface))',
-    borderRadius: '0 0 10px 10px', borderTop: '1px dashed var(--doc-border)', fontFamily: 'var(--ui-font)' },
+    borderRadius: '0 0 var(--doc-radius) var(--doc-radius)', borderTop: '1px dashed var(--doc-border)', fontFamily: 'var(--ui-font)' },
 });
 
 /** Everything for code blocks in the live preview (read mode too). */

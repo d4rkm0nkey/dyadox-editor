@@ -14,7 +14,6 @@ layout: radial
 
 node:
   color: surface
-  shape: pill
   style: "font-size: 12.5px"
 
 tags:
@@ -22,13 +21,11 @@ tags:
     aliases: { de: mitte }
     label: { en: Center, de: Mitte }
     color: primary
-    shape: pill
     style: "font-size: 15px; padding: 12px 22px"
   branch:
     aliases: { de: ast }
     label: { en: Main branch, de: Hauptast }
     color: system
-    shape: pill
   open:
     aliases: { de: offen }
     label: { en: open question, de: offene Frage }

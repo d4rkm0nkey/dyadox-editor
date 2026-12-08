@@ -91,7 +91,7 @@ defineExpose({ reveal });
 <template>
   <div class="src" :class="{ open }" data-region="source" data-scope="source" :aria-label="t('diagramEditor.sourceTitle')">
     <button class="head" @click="open = !open">
-      <span class="chev">{{ open ? '▾' : '▸' }}</span> {{ t('diagramEditor.sourceTitle') }} <span class="hint"><template v-for="(s, i) in t('diagramEditor.sourceHint').split(/(\{keys\})/)" :key="i"><template v-if="s === '{keys}'"><kbd>{{ t('diagramEditor.keyCtrl') }}</kbd>+<kbd>{{ t('diagramEditor.keySpace') }}</kbd></template><template v-else>{{ s }}</template></template></span>
+      <span class="chev">{{ open ? '▾' : '▸' }}</span> {{ t('diagramEditor.sourceTitle') }} <span class="hint"><template v-for="(s, i) in t('diagramEditor.sourceHint').split(/(\{keys\})/)" :key="i"><template v-if="s === '{keys}'"><kbd>{{ t('diagramEditor.keyCtrl') }}+{{ t('diagramEditor.keySpace') }}</kbd></template><template v-else>{{ s }}</template></template></span>
     </button>
     <div v-show="open" ref="host" class="body" />
   </div>

@@ -66,13 +66,17 @@ Every entry has two values: `Name: x, y`. Axes and quadrants are set in the attr
 
 ## Risk matrix
 
-The same visual with different axes and colors. It shows how a built-in behavior becomes a type of your own: a file with `extends: matrix` and `name: risk-matrix` (see [Customizing](../Customizing.md)).
+The same shorthand as the 2×2 matrix, drawn as a grid of 5 × 5 cells: likelihood to the right, impact upwards. The color of a cell follows the product of the two levels, up to 4 green, up to 9 yellow, above that red. Each risk gets a number in the order of the text, the cell shows the numbers (with more than six the first five and the count of the rest), and the list with values and note follows below.
 
-<risk-matrix x="Likelihood" y="Impact" quadrants="monitor, act now, accept, prevent">
-  Parcel service API goes down: 6, 8 – no second provider
-  Database full: 2, 9
-  Certificate expires: 8, 3 – no reminder
-  Old library: 7, 6
+With `max="5"` every whole number from 1 to 5 is a level, values in between are rounded. Without `max` the range is 0 to 10 as in the matrix, then every two points make a level. This keeps risk matrices in the older notation valid, `quadrants` is ignored.
+
+<risk-matrix x="Likelihood" y="Impact" max="5">
+  Parcel service API goes down: 3, 4 – no second provider
+  Database full: 1, 5
+  Certificate expires: 4, 2 – no reminder
+  Old library: 4, 3
+  Peak load on Black Friday: 4, 4 – no load test
+  Phishing attack: 4, 2
 </risk-matrix>
 
 ## Decision table

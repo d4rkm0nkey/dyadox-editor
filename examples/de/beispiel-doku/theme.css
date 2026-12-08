@@ -6,7 +6,7 @@
   --doc-external: #7b8494;
   --doc-external-ink: #16181d;  /* auch im Dunkelmodus: dunkle Schrift auf Grau */
   --doc-radius: 12px;
-  --doc-node-radius: 10px;
+  --doc-node-radius: 6px;
 }
 
 /* Dunkelmodus: dieselben Farben heller, damit Schrift in diesen Farben auf dunklem Grund lesbar bleibt */

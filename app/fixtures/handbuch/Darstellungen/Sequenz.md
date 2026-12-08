@@ -24,8 +24,8 @@ Ein Sequenzdiagramm zeigt Nachrichten zwischen Beteiligten in zeitlicher Reihenf
 
 | Zeile | Bedeutung |
 |---|---|
-| `A -> B: Aufruf` | synchrone Nachricht, durchgezogen |
-| `B --> A: Antwort` | asynchrone Nachricht oder Antwort, gestrichelt |
+| `A -> B: Aufruf` | synchrone Nachricht, durchgezogen mit gefüllter Spitze |
+| `B --> A: Antwort` | asynchrone Nachricht oder Antwort, gestrichelt mit offener Spitze |
 | `A -> A: rechnet` | Nachricht an sich selbst |
 | `== Fehlerfall ==` | Abschnitt mit Titel |
 | `note A: Text` | Notiz über einem Beteiligten, `note A, B: …` über mehreren |

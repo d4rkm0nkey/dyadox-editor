@@ -25,7 +25,7 @@ import { stripFrontmatter, pageTitle } from './core/printDoc';
 import { parseColor, contrastRatio } from './core/contrast';
 import { api } from './core/base';
 import { forceTrust } from './core/trust';
-import { propertiesHtml, backlinksMarkdown } from './core/properties';
+import { propertiesHtml, statusBandHtml, backlinksMarkdown } from './core/properties';
 import { buildBacklinks, supersededBy } from './core/backlinkIndex';
 import { readFrontmatter } from './core/frontmatter';
 import { t, getLocale } from './core/i18n';
@@ -131,7 +131,7 @@ function paintUnder(el: Element, x: number, y: number): number[][] {
     const s = getComputedStyle(e), op = opacityOf(e);
     if (e instanceof SVGGeometryElement) { if (add([rgba(s.fill)], op * Number(s.fillOpacity))) break; continue; }
     const grads = cssList(s.backgroundImage).filter((g, i) => g.includes('gradient') && layerCovers(e, s, i, x, y));
-    if (grads.length && add(grads.flatMap((g) => (g.match(/rgba?\([^)]*\)|color\(srgb[^)]*\)/g) ?? []).map(rgba)), op)) break;
+    if (grads.length && add(grads.flatMap((g) => (g.match(/rgba?\([^)]*\)|color\(srgb[^)]*\)|okl(?:ab|ch)\([^)]*\)/g) ?? []).map(rgba)), op)) break;
     if (add([rgba(s.backgroundColor)], op)) break;
   }
   let bgs: number[][] = [rgba(getComputedStyle(document.body).backgroundColor) ?? [255, 255, 255]];
@@ -393,7 +393,8 @@ async function run(): Promise<RenderOutcome> {
   const isPage = file.endsWith('.md');
   const index = isPage ? buildBacklinks(state.files.filter((f) => f.type === 'file' && f.path.endsWith('.md')).map((f) => [f.path, getCached(f.path) ?? ''] as [string, string])) : null;
   const titleOf = (p: string) => { const t = getCached(p); return t === undefined ? undefined : pageTitle(p, t); };
-  const props = index ? propertiesHtml(file, full, { titleOf, supersededBy: supersededBy(index, file) }) : '';
+  const opts = { titleOf, supersededBy: index ? supersededBy(index, file) : [] };
+  const props = index ? statusBandHtml(file, full, opts) + propertiesHtml(file, full, opts) : '';
   if (props) {
     const head = document.createElement('div');
     mount(head, props, { file, base: -1, depth: 0, editable: false });

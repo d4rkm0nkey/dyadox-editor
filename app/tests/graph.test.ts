@@ -78,6 +78,16 @@ assert.equal(cm.groups.size, 0);
 const c2 = G.setMembers(craw, cls, 'Bestellung', ['+nummer: string', '+summe(): Geld']);
 assert.deepEqual(parseGraph(c2, cls).nodes.get('Bestellung')!.members, ['+nummer: string', '+summe(): Geld']);
 
+// texts at the ends (multiplicities) in quotes beside the arrow; edits and renaming keep them
+const uml = { ...cls, arrows: [...cls.arrows, '--'] };
+const mraw = '  Bestellung [x] "1" *-- "1..*" Position: enthält\n  Kunde -- "*" Bestellung\n';
+const me = parseGraph(mraw, uml).edges;
+assert.deepEqual(me.map((x) => [x.from, x.to, x.arrow, x.ends]), [['Bestellung', 'Position', '*--', ['1', '1..*']], ['Kunde', 'Bestellung', '--', ['', '*']]]);
+assert.equal(parseGraph('  A -> B\n', uml).edges[0].ends, undefined);
+assert.match(G.setEdge(mraw, uml, 0, { label: 'hat' }), /Bestellung \[x\] "1" \*-- "1\.\.\*" Position: hat/);
+assert.match(G.renameNode(mraw, uml, 'Bestellung', 'Auftrag'), /Kunde -- "\*" Auftrag/);
+assert.match(G.setNode(mraw, uml, 'Bestellung', { tags: [] }), /^ {2}Bestellung "1" \*-- "1\.\.\*" Position/m);
+
 // create a new part
 const p1 = G.setPart(raw, { forName: 'Kundin' }, '<i>x</i>');
 assert.equal(findParts(p1).length, 2);

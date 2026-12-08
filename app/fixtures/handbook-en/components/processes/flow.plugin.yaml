@@ -1,4 +1,4 @@
-origin: flow@2
+origin: flow@4
 name: flow
 title: { en: Flow, de: Ablauf }
 icon: flow
@@ -12,18 +12,16 @@ direction: lr
 
 node:
   color: surface
-  shape: pill
 
 tags:
   start: { label: Start, color: success, shape: pill, rank: first }
   end: { aliases: { de: ende }, label: { en: End, de: Ende }, color: dark, shape: pill, rank: last }
-  decision: { aliases: { de: frage }, label: { en: Decision, de: Entscheidung }, color: warning, shape: box }
+  decision: { aliases: { de: frage }, label: { en: Decision, de: Entscheidung }, color: warning, shape: hexagon }
   error:
     aliases: { de: fehler }
     label:
       en: Error
       de: Fehler
-    shape: pill
     style: "background: color-mix(in srgb, var(--doc-danger) 14%, var(--doc-bg)); border-color: var(--doc-danger)"
 
 arrows:
@@ -50,5 +48,4 @@ template:
     Versand -> Fertig [ende]
 
 css: |
-  .t-decision .sd-title::before { content: '? '; color: var(--doc-warning); }
   .t-start, .t-end { border-color: transparent; }

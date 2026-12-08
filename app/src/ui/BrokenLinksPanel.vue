@@ -62,8 +62,8 @@ onMounted(focusFirst);
           <span class="cnt">{{ p.items.length }}</span>
         </div>
         <div v-for="it in p.items" :key="it.link.start" class="m">
-          <button class="txt" :title="t('ui.brokenLinksOpenLine', { line: it.line })" @click="openLinkAt(it.link)">
-            <span class="ln">{{ it.line }}:{{ it.col }}</span>
+          <button class="txt" :title="t('ui.brokenLinksOpenAt', { line: it.line, col: it.col })" @click="openLinkAt(it.link)">
+            <span class="ln">{{ t('ui.brokenLinksLine', { line: it.line }) }}</span>
             <span class="body">
               <code>{{ it.link.raw }}</code>
               <span class="why">{{ problemText(it.link) }}</span>
@@ -87,23 +87,23 @@ onMounted(focusFirst);
 .head { display: flex; align-items: center; gap: 6px; padding: 8px 10px 8px 12px; border-bottom: 1px solid var(--ui-border); min-height: 40px; }
 .title { font-weight: 600; display: inline-flex; align-items: center; gap: 6px; color: var(--ui-warn); }
 .spacer { flex: 1; }
-.icon { border: 0; background: none; cursor: pointer; color: var(--ui-muted); border-radius: 6px; width: 26px; height: 26px; display: grid; place-items: center; flex: none; }
+.icon { border: 0; background: none; cursor: pointer; color: var(--ui-muted); border-radius: var(--ui-r-s); width: 26px; height: 26px; display: grid; place-items: center; flex: none; }
 .icon:hover { background: var(--ui-hover); color: var(--ui-text); }
-.cnt { background: var(--ui-hover); border-radius: 9px; padding: 0 6px; font-size: 11px; color: var(--ui-muted); }
+.cnt { background: var(--ui-hover); border-radius: var(--ui-r-m); padding: 0 6px; font-size: 11px; color: var(--ui-muted); }
 .list { flex: 1; overflow: auto; padding: 4px 6px 12px; }
 .page { margin-top: 8px; }
 .ph { display: flex; align-items: center; gap: 5px; padding: 2px 6px; }
 .ph b { font-weight: 600; white-space: nowrap; }
 .dir { color: var(--ui-faint); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .m { padding: 2px 4px 4px 18px; }
-.txt { display: flex; gap: 6px; border: 0; background: none; cursor: pointer; text-align: left; padding: 3px 4px; border-radius: 5px; width: 100%; color: var(--ui-text); }
+.txt { display: flex; gap: 6px; border: 0; background: none; cursor: pointer; text-align: left; padding: 3px 4px; border-radius: var(--ui-r-s); width: 100%; color: var(--ui-text); }
 .txt:hover, .txt:focus-visible { background: var(--ui-hover); }
-.ln { color: var(--ui-faint); font-size: 11px; min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.ln { color: var(--ui-faint); font-size: 11px; min-width: 34px; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; padding-top: 2px; }
 .body { display: flex; flex-direction: column; min-width: 0; }
 .body code { font-size: 12px; text-decoration: line-through wavy var(--ui-danger); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .why { font-size: 11.5px; color: var(--ui-muted); }
 .fixes { display: flex; flex-wrap: wrap; gap: 2px 4px; padding-left: 44px; }
-.fix { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--ui-muted); cursor: pointer; font-size: 11.5px; padding: 2px 5px; border-radius: 5px; }
+.fix { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--ui-muted); cursor: pointer; font-size: 11.5px; padding: 2px 5px; border-radius: var(--ui-r-s); }
 .fix:hover { background: var(--ui-hover); color: var(--ui-text); }
 .fix.suggest { color: var(--ui-accent); font-weight: 500; }
 .none { color: var(--ui-muted); padding: 8px; font-size: 12.5px; display: flex; align-items: center; gap: 6px; }

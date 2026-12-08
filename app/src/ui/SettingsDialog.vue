@@ -26,6 +26,9 @@ const defaultText = (key: SettingKey) => {
   return typeof v === 'string' ? optionLabel(key, v) : v ? msg('on') : msg('off');
 };
 
+/** The settings file in the user's home folder as ~/…, the full path is in the tooltip. */
+const home = (p: string) => p.replace(/^(?:\/home|\/Users|[A-Za-z]:\\Users)[/\\][^/\\]+/, '~');
+
 const sections = computed(() => SECTIONS.map((s) => ({ name: s, keys: settingKeys(s) })).filter((s) => s.keys.length));
 const sectionTitle = (s: SettingSection) => msg(`section${cap(s)}`);
 
@@ -69,41 +72,32 @@ onMounted(() => {
       <div class="body">
         <section v-for="s in sections" :key="s.name" :aria-labelledby="`sd-set-${s.name}`">
           <h3 :id="`sd-set-${s.name}`">{{ sectionTitle(s.name) }}</h3>
-          <template v-for="key in s.keys" :key="key">
-            <!-- Choice: a group of radio buttons, shown as segments -->
-            <fieldset v-if="settingDef(key).kind === 'choice'" class="row">
-              <legend class="lbl">
-                <span>{{ label(key) }}</span>
-                <span v-if="hint(key)" class="hint">{{ hint(key) }}</span>
-              </legend>
-              <div class="ctl">
-                <div class="seg">
-                  <label v-for="o in options(key)" :key="o" :class="{ on: value(key) === o }">
-                    <input type="radio" :name="key" :value="o" :checked="value(key) === o" @change="set(key, o)" />
-                    <span>{{ optionLabel(key, o) }}</span>
-                  </label>
-                </div>
-              </div>
-            </fieldset>
-            <!-- Toggle: a switch -->
-            <div v-else class="row">
-              <label class="lbl" :for="`sd-set-${key}`">
-                <span>{{ label(key) }}</span>
-                <span v-if="hint(key)" class="hint">{{ hint(key) }}</span>
-              </label>
-              <div class="ctl">
-                <input :id="`sd-set-${key}`" class="switch" type="checkbox" role="switch" :checked="value(key) === true"
-                  @change="set(key, ($event.target as HTMLInputElement).checked)" />
-              </div>
-            </div>
+          <!-- Choice: a group of radio buttons, shown as segments. Toggle: a switch. The hint stays outside the
+               label, so the reset link can sit next to the label without becoming part of its name. -->
+          <component :is="settingDef(key).kind === 'choice' ? 'fieldset' : 'div'" v-for="key in s.keys" :key="key" class="row"
+            :aria-describedby="settingDef(key).kind === 'choice' && hint(key) ? `sd-hint-${key}` : undefined">
+            <legend v-if="settingDef(key).kind === 'choice'" class="lbl">{{ label(key) }}</legend>
+            <label v-else class="lbl" :for="`sd-set-${key}`">{{ label(key) }}</label>
             <button v-if="!isDefault(key)" class="reset" :title="t('settings.resetTitle', { value: defaultText(key) })"
               :aria-label="`${label(key)}: ${t('settings.resetTitle', { value: defaultText(key) })}`"
               @click="resetSetting(key)">{{ msg('reset') }}</button>
-          </template>
+            <span v-if="hint(key)" :id="`sd-hint-${key}`" class="hint">{{ hint(key) }}</span>
+            <div class="ctl">
+              <div v-if="settingDef(key).kind === 'choice'" class="seg">
+                <label v-for="o in options(key)" :key="o" :class="{ on: value(key) === o }">
+                  <input type="radio" :name="key" :value="o" :checked="value(key) === o" @change="set(key, o)" />
+                  <span>{{ optionLabel(key, o) }}</span>
+                </label>
+              </div>
+              <input v-else :id="`sd-set-${key}`" class="switch" type="checkbox" role="switch" :checked="value(key) === true"
+                :aria-describedby="hint(key) ? `sd-hint-${key}` : undefined"
+                @change="set(key, ($event.target as HTMLInputElement).checked)" />
+            </div>
+          </component>
         </section>
       </div>
-      <footer>
-        {{ t('settings.footer', { path: prefsInfo.paths.settings || '~/.config/dyadox/settings.json' }) }}
+      <footer :title="prefsInfo.paths.settings">
+        {{ t('settings.footer', { path: home(prefsInfo.paths.settings || '~/.config/dyadox/settings.json') }) }}
       </footer>
     </div>
   </div>
@@ -111,19 +105,26 @@ onMounted(() => {
 
 <style scoped>
 .sd-overlay { position: fixed; inset: 0; z-index: 900; background: var(--ui-scrim, rgba(15, 20, 30, .25)); display: flex; justify-content: center; align-items: flex-start; padding: 6vh 16px; }
-.st { width: min(720px, 100%); max-height: 88vh; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow-3, 0 20px 60px rgba(0,0,0,.3)); display: flex; flex-direction: column; overflow: hidden; animation: sd-pop var(--ui-med); }
+.st { width: min(720px, 100%); max-height: 88vh; background: var(--ui-raised); border: 1px solid var(--ui-border); border-radius: var(--ui-r-l); box-shadow: var(--ui-shadow-3, 0 20px 60px rgba(0,0,0,.3)); display: flex; flex-direction: column; overflow: hidden; animation: sd-pop var(--ui-med); }
 header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--ui-border); }
 h2 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
-.body { overflow: auto; padding: 4px 20px 16px; }
+.body { overflow: auto; padding: 4px 20px 16px;
+  /* Shadow above the footer while there is more below (darker surface, so it shows in dark mode too): the cover
+     scrolls with the content and hides it at the end */
+  background: linear-gradient(transparent, var(--ui-raised) 60%) bottom / 100% 32px no-repeat local,
+    radial-gradient(farthest-side at 50% 100%, oklch(from var(--ui-raised) calc(l - .14) c h), transparent) bottom / 100% 12px no-repeat scroll; }
 h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); margin: 18px 0 4px; }
-.row { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 10px 0; border: 0; border-bottom: 1px solid var(--ui-border); margin: 0; min-width: 0; }
-section .row:last-of-type { border-bottom: 0; }
+.row { display: grid; grid-template: 'lbl reset ctl' 'hint hint ctl' / auto 1fr auto; gap: 2px 8px; align-items: center; padding: 10px 0; border: 0; margin: 0; min-width: 0; }
 /* A legend does not take part in the grid: float takes it into the row */
-fieldset.row { display: flex; justify-content: space-between; flex-wrap: wrap; }
-legend.lbl { float: left; padding: 0; max-width: 55%; }
-.lbl { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
-.hint { font-size: 12px; color: var(--ui-muted); }
-.ctl { display: flex; justify-content: flex-end; }
+legend.lbl { float: left; padding: 0; }
+.lbl { grid-area: lbl; font-size: 13.5px; }
+.hint { grid-area: hint; font-size: 12px; color: var(--ui-muted); }
+.ctl { grid-area: ctl; display: flex; justify-content: flex-end; margin-left: 8px; }
+/* On the phone the segments go below the label and the hint gets the full width */
+@media (max-width: 760px) {
+  fieldset.row { grid-template: 'lbl reset' 'hint hint' 'ctl ctl' / auto 1fr; }
+  fieldset.row .ctl { justify-content: flex-start; margin: 6px 0 0; }
+}
 .seg { display: inline-flex; background: var(--ui-hover); border-radius: var(--ui-r-m, 8px); padding: 2px; gap: 2px; flex-wrap: wrap; }
 .seg label { position: relative; padding: 4px 10px; border-radius: var(--ui-r-s, 6px); font-size: 12.5px; color: var(--ui-muted); cursor: pointer; white-space: nowrap; }
 .seg label.on { background: var(--ui-raised); color: var(--ui-text); font-weight: 500; box-shadow: var(--ui-shadow-1); }
@@ -134,10 +135,10 @@ legend.lbl { float: left; padding: 0; max-width: 55%; }
 .switch:checked { background: var(--ui-accent); }
 .switch:checked::after { transform: translateX(14px); }
 .switch:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-.reset { display: block; margin: -6px 0 6px auto; padding: 0 2px; border: 0; background: none; color: var(--ui-accent); font: inherit; font-size: 11.5px; cursor: pointer; border-radius: 3px; }
+.reset { grid-area: reset; justify-self: start; padding: 0 2px; border: 0; background: none; color: var(--ui-accent); font: inherit; font-size: 11.5px; cursor: pointer; border-radius: 3px; }
 .reset:hover { text-decoration: underline; }
 .reset:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
 .err { margin: 0; padding: 8px 16px; color: var(--ui-danger, #c62828); border-bottom: 1px solid var(--ui-border); font-size: 12.5px; }
-footer { border-top: 1px solid var(--ui-border); padding: 8px 16px; font-size: 12px; color: var(--ui-muted); }
+footer { background: var(--ui-side); padding: 8px 16px; font-size: 12px; color: var(--ui-muted); }
 footer code { font-size: 11.5px; }
 </style>

@@ -1,0 +1,67 @@
+name: kpi
+kind: block
+title:
+  en: KPI
+  de: Kennzahl
+icon: kpi
+description:
+  en: A number with a label and a trend
+  de: Eine Zahl mit Beschriftung und Trend
+useWhen:
+  en: Highlight an important number, e.g. in an overview or on a board.
+  de: Eine wichtige Zahl hervorheben, z. B. in einer Übersicht oder auf einem Board.
+
+attributes:
+  label:  { label: { en: Label, de: Beschriftung }, default: Kennzahl }
+  value:  { label: { en: Value, de: Wert }, default: "0" }
+  unit:   { label: { en: Unit, de: Einheit } }
+  trend:
+    label: Trend
+    help:
+      en: "e.g. +3 % or -12"
+      de: "z. B. +3 % oder -12"
+  status: { label: { en: Rating, de: Bewertung }, values: [neutral, good, warning, bad], default: neutral }
+  note:   { label: { en: Note, de: Hinweis } }
+
+html: |
+  <div class="kpi {{status}}">
+    <div class="kpi-label">{{label}}</div>
+    <div class="kpi-value">{{value}}{{#unit}}<span class="kpi-unit">{{unit}}</span>{{/unit}}</div>
+    {{#trend}}<div class="kpi-trend {{trend|direction}}">{{trend|arrow}} {{trend}}</div>{{/trend}}
+    {{#note}}<div class="kpi-note">{{note}}</div>{{/note}}
+  </div>
+
+css: |
+  /* stretched in a row of columns so that neighbouring tiles share one height; the value scales with the tile width */
+  :host { align-self: stretch; container-type: inline-size; }
+  .kpi { --kpi-c: var(--doc-muted); background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: var(--doc-radius);
+    padding: 14px 18px; font-family: var(--doc-font); color: var(--doc-text); height: 100%; box-sizing: border-box;
+    box-shadow: 0 1px 2px rgba(16, 18, 24, .04); }
+  .kpi-label { font-size: 12.5px; color: var(--doc-muted); display: flex; align-items: baseline; gap: 7px; }
+  .kpi:not(.neutral) .kpi-label::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--kpi-c); flex: none; }
+  .kpi-value { display: flex; align-items: baseline; font-size: clamp(22px, 13cqi, 30px); font-weight: 650; line-height: 1.15; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi-unit { font-size: 15px; font-weight: 500; color: var(--doc-muted); margin-left: 3px; }
+  .kpi-trend { display: inline-block; font-size: 12px; font-weight: 600; margin-top: 8px; padding: 1px 8px; border-radius: 99px;
+    color: color-mix(in srgb, var(--kpi-c) 80%, var(--doc-text)); background: color-mix(in srgb, var(--kpi-c) 12%, transparent); }
+  .kpi-note { font-size: 12px; color: var(--doc-muted); margin-top: 6px; }
+  .good { --kpi-c: var(--doc-success); } .warning { --kpi-c: var(--doc-warning); } .bad { --kpi-c: var(--doc-danger); }
+
+template:
+  en: <kpi label="Orders today" value="1,284" trend="+6 %" status="good"></kpi>
+  de: <kpi label="Bestellungen heute" value="1.284" trend="+6 %" status="gut"></kpi>
+
+syntax:
+  - code: '<kpi label="…" value="…"></kpi>'
+    text:
+      en: Label and value
+      de: Beschriftung und Wert
+  - code:
+      en: 'trend="+6 %" status="good"'
+      de: 'trend="+6 %" status="gut"'
+    text:
+      en: "Trend and rating (good, warning, bad)"
+      de: "Trend und Bewertung (gut, warnung, schlecht)"
+  - code: 'unit="ms" note="…"'
+    text:
+      en: Unit and note
+      de: Einheit und Hinweis

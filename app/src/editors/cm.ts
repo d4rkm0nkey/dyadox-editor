@@ -59,16 +59,32 @@ export const baseTheme = EditorView.theme({
   // Autocompletion in app colors (otherwise light text on light background in dark mode)
   '.cm-tooltip.cm-tooltip-autocomplete, .cm-tooltip.cm-completionInfo': {
     backgroundColor: 'var(--ui-raised)', color: 'var(--ui-text)', border: 'none',
-    borderRadius: '10px', boxShadow: 'var(--ui-shadow-2)', overflow: 'hidden', padding: '4px',
+    borderRadius: 'var(--ui-r-l)', boxShadow: 'var(--ui-shadow-2)', overflow: 'hidden', padding: '4px',
   },
-  '.cm-tooltip-autocomplete > ul': { fontFamily: 'var(--ui-font)', fontSize: '13px', maxHeight: '18em' },
-  '.cm-tooltip-autocomplete > ul > li': { padding: '4px 8px !important', color: 'var(--ui-text)', borderRadius: '6px' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul': { fontFamily: 'var(--ui-font)', fontSize: '13px', maxHeight: '18em' },
+  '.cm-tooltip-autocomplete > ul > li': { padding: '4px 8px !important', color: 'var(--ui-text)', borderRadius: 'var(--ui-r-s)' },
   '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--ui-active)', color: 'var(--ui-text)' },
   '.cm-completionDetail': { color: 'var(--ui-muted)', marginLeft: '8px' },
   '.cm-tooltip-autocomplete > ul > li[aria-selected] .cm-completionDetail': { color: 'var(--ui-muted)' },
   '.cm-completionMatchedText': { textDecoration: 'none', fontWeight: '700', color: 'var(--ui-accent)' },
   'li[aria-selected] .cm-completionMatchedText': { color: 'var(--ui-accent)' },
   '.cm-completionInfo': { padding: '6px 10px', whiteSpace: 'pre-wrap', fontSize: '12.5px', maxWidth: '420px' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > completion-section': {
+    display: 'block', border: 'none', opacity: '1', padding: '10px 8px 4px', fontSize: '11px', fontWeight: '600',
+    textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--ui-muted)',
+  },
+  // Rows with an icon (slash menu): icon tile, name, description, as in the diagram picker; about nine rows high
+  '.cm-tooltip-autocomplete > ul:has(> li.sd-icon-option)': { width: '360px', maxHeight: '420px' },
+  '.cm-tooltip-autocomplete > ul > li.sd-icon-option': {
+    display: 'grid', gridTemplateColumns: '32px minmax(0, 1fr)', columnGap: '10px', alignItems: 'center', padding: '5px 8px !important', lineHeight: '1.35',
+  },
+  'li.sd-icon-option > .sd-icon-wrap': {
+    gridRow: 'span 2', width: '32px', height: '32px', alignItems: 'center', justifyContent: 'center',
+    borderRadius: 'var(--ui-r-m)', backgroundColor: 'var(--ui-hover)', color: 'var(--ui-muted)',
+  },
+  'li.sd-icon-option[aria-selected] > .sd-icon-wrap': { backgroundColor: 'var(--ui-accent)', color: 'var(--ui-on-accent)' },
+  'li.sd-icon-option .cm-completionLabel': { fontWeight: '600' },
+  'li.sd-icon-option .cm-completionDetail': { margin: '0', fontSize: '12px', fontStyle: 'normal', overflow: 'hidden', textOverflow: 'ellipsis' },
 });
 
 export type Lang = 'html' | 'css' | 'js' | 'md' | 'text' | 'json' | 'yaml';
@@ -104,20 +120,32 @@ watch(() => vimSettings.on, () => {
   for (const v of openViews) v.dispatch({ effects: vimMode.reconfigure(vimExtension()) });
 });
 
-// Line numbers (lineNumbers.ts): kind per editor; a page hides them in read mode
+// Line numbers (lineNumbers.ts): kind per editor; a page changes it with its view (MarkdownEditor.vue)
 const numbers = new Compartment();
-const numbersOf = new WeakMap<EditorView, { kind: NumbersKind; hidden: boolean }>();
-const numbersExt = (v: EditorView) => { const n = numbersOf.get(v)!; return lineNumbersFor(n.kind, n.hidden); };
+const numbersOf = new WeakMap<EditorView, NumbersKind>();
 watch(() => getSetting('editor.lineNumbers'), () => {
-  for (const v of openViews) v.dispatch({ effects: numbers.reconfigure(numbersExt(v)) });
+  for (const v of openViews) v.dispatch({ effects: numbers.reconfigure(lineNumbersFor(numbersOf.get(v)!)) });
 });
-/** Shows or hides the line numbers of an editor (the page in read mode). */
-export function setLineNumbersHidden(view: EditorView, hidden: boolean) {
-  const n = numbersOf.get(view);
-  if (!n || n.hidden === hidden) return;
-  n.hidden = hidden;
-  view.dispatch({ effects: numbers.reconfigure(numbersExt(view)) });
+/** Changes which line numbers an editor shows (a page: none in read mode, those of code in text mode). */
+export function setLineNumbers(view: EditorView, kind: NumbersKind) {
+  if (!numbersOf.has(view) || numbersOf.get(view) === kind) return;
+  numbersOf.set(view, kind);
+  view.dispatch({ effects: numbers.reconfigure(lineNumbersFor(kind)) });
 }
+
+// The page column of a page in every view: --sd-page-width wide (MarkdownEditor.vue), centered, the text on the one content
+// edge --sd-gutter inside it (livePreview.ts). Line numbers stand in that margin and take no room, so the text edge stays
+// where it is with or without them.
+const pageTheme = EditorView.theme({
+  '&': { '--sd-gutter': '40px' },
+  '.cm-content': { padding: '40px 0 40vh', maxWidth: 'var(--sd-page-width, 760px)', margin: '0 auto' },
+  '.cm-line': { padding: '0 var(--sd-gutter)' },
+  '.cm-gutters': { width: 'var(--sd-gutter)', margin: '0 calc(-1 * var(--sd-gutter)) 0 auto', justifyContent: 'flex-end', paddingRight: '10px', pointerEvents: 'none' },
+  '.cm-gutters ~ .cm-content': { margin: '0 auto 0 0' },
+  // Phones: a narrower edge (as in app.css; inside an @-block only descendants can be addressed), too narrow for the
+  // numbers, which take their own room there
+  '@media (max-width: 760px)': { '.cm-content': { '--sd-gutter': '20px' }, '.cm-gutters': { width: 'auto', marginRight: '0' } },
+});
 
 // Markdown: Tab indents only in lists and code blocks; elsewhere it returns false so the browser moves the focus.
 // Vim mode keeps indenting everywhere.
@@ -196,6 +224,7 @@ export function codeEditor(o: CodeEditorOptions) {
         keymap.of([...defaultKeymap, o.lang === 'md' ? markdownTab : indentWithTab]),
         syntaxHighlighting(highlight),
         baseTheme,
+        kind === 'page' ? pageTheme : [],
         langExt(o.lang),
         o.placeholder ? ph(o.placeholder) : [],
         EditorView.updateListener.of((u) => {
@@ -206,7 +235,7 @@ export function codeEditor(o: CodeEditorOptions) {
     }),
   });
   openViews.add(view);
-  numbersOf.set(view, { kind, hidden: false });
+  numbersOf.set(view, kind);
   return {
     view,
     set(doc: string) {

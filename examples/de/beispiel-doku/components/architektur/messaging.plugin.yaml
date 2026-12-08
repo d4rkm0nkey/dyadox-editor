@@ -19,12 +19,12 @@ tags:
     kind: Topic
     color: surface
     shape: pill
-    style: "border: 2px dashed var(--doc-system)"
+    style: "border-style: dashed; border-color: var(--doc-system)"
   dlq:
     label: Dead Letter
     kind: Dead-Letter-Topic
     shape: pill
-    style: "background: color-mix(in srgb, var(--doc-danger) 12%, var(--doc-bg)); border: 2px dashed var(--doc-danger)"
+    style: "background: color-mix(in srgb, var(--doc-danger) 12%, var(--doc-bg)); border-style: dashed; border-color: var(--doc-danger)"
   db:
     label: Datenbank
     kind: Datenbank
@@ -40,7 +40,7 @@ arrows:
   "..>": { label: bei Fehler, dashed: true }
 
 css: |
-  .t-topic .sd-title, .t-dlq .sd-title { font-family: var(--doc-font-mono); font-weight: 600; font-size: 12px; }
+  .t-topic .sd-title, .t-dlq .sd-title { font-family: var(--doc-font-mono); }
 
 template: |
   Bestell-API -> order.created [topic]: OrderCreated

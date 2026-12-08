@@ -50,6 +50,12 @@ Geh in die leere Zeile unter dieser Karte, tipp <code>/kenn</code> und drück <k
 | Tabellen | werden | gezeichnet |
 | und bleiben | im Text | lesbar |
 
+Klick in eine Zelle und schreib einfach. <kbd>Tab</kbd> und <kbd>Umschalt</kbd>+<kbd>Tab</kbd> wechseln die Zelle, <kbd>Enter</kbd> geht eine Zeile tiefer; in der letzten Zelle oder Zeile entsteht dabei eine neue Zeile. <kbd>Esc</kbd> bringt dich zurück in den Text. Mit der Tastatur kommst du so hinein: Pfeiltaste bis an die Tabelle, dann <kbd>Tab</kbd>. Fett, Links und Code schreibst du in der Zelle als Markdown.
+
+Fährst du mit der Maus über die Tabelle, erscheinen links an der Zeile und oben an der Spalte kleine Griffe. Sie öffnen ein Menü zum Einfügen, Verschieben und Löschen von Zeilen und Spalten; in einer Zelle öffnet <kbd>Umschalt</kbd>+<kbd>F10</kbd> dasselbe Menü. Jeder Schritt lässt sich mit <kbd>Strg</kbd>+<kbd>Z</kbd> zurücknehmen.
+
+Den Text der Tabelle zeigt der Knopf mit den spitzen Klammern unten rechts. Dort stehen die Spalten in Festbreitenschrift untereinander; hast du etwas geändert, richtet Dyadox beim Verlassen der Tabelle die senkrechten Striche auch im Text aus.
+
 ## Zitat und Code
 
 > Inhalt statt Darstellung: In der Doku steht, *was* gilt.

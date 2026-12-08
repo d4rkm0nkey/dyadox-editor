@@ -10,7 +10,7 @@ Seiten/              ← ihr Ordner
   Beispiel.md        ← eine Unterseite
 ```
 
-Im Dateibaum erscheinen beide als **ein** Eintrag. Im Ordner einer Seite liegen ihre Unterseiten, ihre Darstellungen (`.viz`), Bilder und gespeicherte Positionen (`layout.json`).
+Im Dateibaum erscheinen beide als **ein** Eintrag. Er zeigt den Titel der Seite: `title:` im Seitenkopf, sonst die Überschrift am Anfang der Seite. Den Dateinamen siehst du, wenn du mit der Maus auf den Eintrag zeigst, und beim Umbenennen. Im Ordner einer Seite liegen ihre Unterseiten, ihre Darstellungen (`.viz`), Bilder und gespeicherte Positionen (`layout.json`).
 
 <flow>
   Seite anlegen [start] -> Unterseite anlegen: ⋯ → Neue Unterseite

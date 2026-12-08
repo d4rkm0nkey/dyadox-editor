@@ -8,21 +8,22 @@
   --ui-font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --ui-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  --ui-bg: #ffffff;
-  --ui-side: #f7f7f8;
-  --ui-raised: #ffffff;
-  --ui-editor-bg: #ffffff;
-  --ui-text: #16181d;
-  --ui-muted: #63687a;
-  --ui-faint: #696c74;
-  --ui-border: #ececef;
-  --ui-border-strong: #dcdde2;
-  --ui-hover: #f0f0f3;
-  --ui-active: #e9ebfb;
-  --ui-accent: #3346d3;
-  --ui-on-accent: #ffffff;
-  --ui-active-line: rgba(51, 70, 211, .04);
-  --ui-selection: rgba(51, 70, 211, .18);
+  /* Inputs and grays as in theme-default.css: tint (OKLCH hue), accent, contrast (0 normal, 1 high) */
+  --ui-hue: 270; --ui-accent: #485dcd; --ui-contrast: 0;
+  --ui-bg: #ffffff; --ui-raised: var(--ui-bg); --ui-editor-bg: var(--ui-bg); --ui-on-accent: var(--ui-bg);
+  --ui-text: oklch(calc(.21 - .21 * var(--ui-contrast)) .01 var(--ui-hue));
+  --ui-tone: oklch(from var(--ui-text) l calc(c * 5) var(--ui-hue));
+  /* Navigation and side panels step back behind the page: a few steps darker in both schemes */
+  --ui-side: color-mix(in srgb, var(--ui-tone) 6%, var(--ui-bg));
+  --ui-muted: color-mix(in srgb, var(--ui-tone) 68%, var(--ui-bg));
+  --ui-faint: color-mix(in srgb, var(--ui-tone) 64%, var(--ui-bg));
+  /* Lines, hover and accent tints translucent, so they work on every surface */
+  --ui-border: color-mix(in srgb, var(--ui-text) 6%, transparent);
+  --ui-border-strong: color-mix(in srgb, var(--ui-text) 14%, transparent);
+  --ui-hover: color-mix(in srgb, var(--ui-text) 6%, transparent);
+  --ui-active: color-mix(in srgb, var(--ui-accent) 12%, transparent);
+  --ui-active-line: color-mix(in srgb, var(--ui-accent) 4%, transparent);
+  --ui-selection: color-mix(in srgb, var(--ui-accent) 20%, transparent);
   --ui-warn: #b45309;
   --ui-danger: #c42b1c;
   --ui-success: #0f8a55;
@@ -46,20 +47,21 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --ui-bg: #0e0f12; --ui-side: #131418; --ui-raised: #1a1c21; --ui-editor-bg: #0e0f12;
-    --ui-text: #e8e9ec; --ui-muted: #8d93a0; --ui-faint: #818590;
-    --ui-border: rgba(255, 255, 255, .07); --ui-border-strong: rgba(255, 255, 255, .12);
-    --ui-hover: rgba(255, 255, 255, .05); --ui-active: rgba(139, 152, 255, .14);
-    --ui-accent: #8b98ff; --ui-on-accent: #0e0f12;
-    --ui-active-line: rgba(139, 152, 255, .05); --ui-selection: rgba(139, 152, 255, .25);
+    --ui-bg: oklch(.17 .006 var(--ui-hue));
+    --ui-text: oklch(calc(.93 + .07 * var(--ui-contrast)) .006 var(--ui-hue));
+    --ui-raised: color-mix(in srgb, var(--ui-tone) 8%, var(--ui-bg));
+    --ui-side: oklch(from var(--ui-bg) calc(l - .03) c h);
+    --ui-accent: #8192ee;
     --ui-warn: #f5b453; --ui-danger: #f87171; --ui-success: #34d399; --ui-badge: #3a3110;
     --ui-shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
-    --ui-shadow-2: 0 6px 20px -4px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06);
-    --ui-shadow-3: 0 24px 56px -12px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .07);
+    /* Shadows hardly show on dark ground: a light top edge (as if lit from above) lifts popovers and dialogs */
+    --ui-shadow-2: inset 0 1px 0 rgba(255, 255, 255, .08), 0 6px 20px -4px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06);
+    --ui-shadow-3: inset 0 1px 0 rgba(255, 255, 255, .08), 0 24px 56px -12px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .07);
     --ui-scrim: rgba(0, 0, 0, .5);
     --code-tag: #c4a1ff; --code-attr: #f5b453; --code-string: #5eead4; --code-number: #f9a8d4;
   }
 }
+@media (prefers-contrast: more) { :root { --ui-contrast: 1; } }
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; margin: 0; }
 body {
@@ -87,12 +89,17 @@ button { font: inherit; color: inherit; }
 .btn.danger { color: var(--ui-danger); }
 .btn.primary.danger { background: var(--ui-danger); color: #fff; }
 .btn.small { padding: 3px 9px; font-size: 12.5px; }
-.btn:disabled { opacity: .45; cursor: default; }
+/* Disabled: flat neutral gray for every kind, so a main action that is not possible yet does not look like a pale accent button */
+.btn:disabled, .btn.primary:disabled, .btn:disabled:hover { background: var(--ui-hover); color: var(--ui-faint); border-color: transparent; box-shadow: none; filter: none; cursor: default; }
+.btn.ghost:disabled { background: none; }
 .icon-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 0; background: none; border-radius: var(--ui-r-s);
   color: var(--ui-muted); cursor: pointer; padding: 0; transition: background var(--ui-fast), color var(--ui-fast); }
 .icon-btn:hover:not(:disabled) { background: var(--ui-hover); color: var(--ui-text); }
 .icon-btn.on { background: var(--ui-hover); color: var(--ui-text); }
 .icon-btn:disabled { opacity: .35; cursor: default; }
+/* Icon with a word; in a narrow header bar (App.vue) only the icon is left */
+.icon-btn.labeled { display: inline-flex; gap: 5px; width: auto; padding: 0 8px 0 6px; font-size: 12.5px; }
+@container sd-bar (max-width: 800px) { .icon-btn.labeled { width: 30px; padding: 0; justify-content: center; } .icon-btn.labeled > span { display: none; } }
 
 input, select, textarea { font: inherit; color: inherit; background: var(--ui-raised); border: 1px solid var(--ui-border-strong);
   border-radius: var(--ui-r-m); padding: 6px 9px; width: 100%; box-shadow: var(--ui-shadow-1); transition: border-color var(--ui-fast), box-shadow var(--ui-fast); }
@@ -108,7 +115,7 @@ label.field > span { display: block; font-size: 12px; font-weight: 500; color: v
 .banner { margin: 8px 14px; padding: 9px 12px; border-radius: var(--ui-r-m); background: var(--doc-warning-bg); color: var(--ui-text);
   display: flex; gap: 10px; align-items: center; font-size: 13px; }
 .panel-title { font-size: 12px; color: var(--ui-muted); margin: 4px 0 10px; font-weight: 600; }
-kbd { font: 500 11px/1.5 var(--ui-font); color: var(--ui-muted); background: var(--ui-hover); border-radius: 4px; padding: 0 5px; min-width: 18px;
+kbd { font: 500 11px/1.5 var(--ui-font); color: var(--ui-muted); background: var(--ui-hover); border-radius: var(--ui-r-s); padding: 0 5px; min-width: 18px;
   display: inline-block; text-align: center; }
 /* Show focus only for keyboard use; surfaces focused by click (tabindex="-1") without outline */
 [tabindex="-1"]:focus { outline: none; }
@@ -117,6 +124,9 @@ button:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible { outline: 2
 .cmd-btn { position: relative; }
 .cmd-badge { position: absolute; left: 50%; top: 100%; transform: translate(-50%, -35%); z-index: 60; pointer-events: none; font-weight: 600;
   background: var(--ui-text); color: var(--ui-bg); font-size: 10.5px; white-space: nowrap; box-shadow: var(--ui-shadow-2); }
+/* Tooltip of a CmdButton: name and keys */
+.cmd-tip { position: fixed; z-index: 2100; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: var(--ui-r-m);
+  background: var(--ui-raised); color: var(--ui-text); box-shadow: var(--ui-shadow-2); font-size: 12px; white-space: nowrap; pointer-events: none; animation: sd-fade var(--ui-fast); }
 
 /* Floating surfaces (menus, popovers) uniform */
 .sd-popover { background: var(--ui-raised); border-radius: var(--ui-r-l); box-shadow: var(--ui-shadow-2); padding: 4px; }

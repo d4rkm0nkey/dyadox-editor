@@ -1,0 +1,107 @@
+name: deployment
+title: Deployment
+icon: deployment
+description:
+  en: What runs where – environments, clusters, namespaces, servers and the connections between them
+  de: Wo läuft was – Umgebungen, Cluster, Namespaces, Server und die Verbindungen dazwischen
+useWhen:
+  en: Show operations and infrastructure, e.g. which cluster a service runs on, how many instances there are and which ports are open.
+  de: Betrieb und Infrastruktur zeigen, z. B. auf welchem Cluster ein Dienst läuft, wie viele Instanzen es gibt und welche Ports offen sind.
+direction: tb
+
+# Groups can be nested: "Production:" → "Cluster:" → "Namespace:".
+# Instances and technology go into the description, e.g. "3× · .NET 8".
+
+node:
+  kind: { en: Service, de: Dienst }
+  color: system
+  style: "min-width: 140px"
+
+tags:
+  lb:
+    label: Load Balancer
+    kind: Load Balancer
+    color: surface
+    shape: pill
+  db:
+    label: { en: Database, de: Datenbank }
+    kind: { en: Database, de: Datenbank }
+    color: system
+    shape: cylinder
+  queue:
+    label: Broker
+    kind: Message Broker
+    color: surface
+    style: "border-style: dashed"
+  job:
+    label: Job
+    kind: Cronjob
+    color: surface
+  storage:
+    aliases: { de: speicher }
+    label: { en: Storage, de: Speicher }
+    kind: { en: Object storage, de: Objektspeicher }
+    color: surface
+    shape: cylinder
+  person:
+    label: { en: User, de: Nutzer }
+    kind: { en: User, de: Nutzer }
+    color: person
+    shape: rounded
+  external:
+    aliases: { de: extern }
+    label: { en: External, de: Extern }
+    kind: { en: External system, de: Externes System }
+    color: external
+
+arrows:
+  "->":
+    label:
+      en: Connection
+      de: Verbindung
+  "-->": { label: { en: asynchronous / replication, de: asynchron / Replikation }, dashed: true }
+
+css: |
+  .sd-desc { font-size: 11.5px; font-family: var(--doc-font-mono); }
+
+template:
+  en: |
+    Customer [person]
+    Production:
+      Cluster prod-1:
+        shop:
+          Ingress [lb]: nginx · :443
+          Web shop: 2× · Vue.js
+          Order API: 3× · .NET 8
+          Ingress -> Web shop
+          Ingress -> Order API: /api
+      Database server:
+        Order DB [db]: PostgreSQL 16 · primary
+        Order DB replica [db]: PostgreSQL 16 · read-only
+        Order DB --> Order DB replica: streaming replication
+    Customer -> Ingress: HTTPS
+    Order API -> Order DB: :5432
+  de: |
+    Kundin [person]
+    Produktion:
+      Cluster prod-1:
+        shop:
+          Ingress [lb]: nginx · :443
+          Web-Shop: 2× · Vue.js
+          Bestell-API: 3× · .NET 8
+          Ingress -> Web-Shop
+          Ingress -> Bestell-API: /api
+      Datenbank-Server:
+        Bestell-DB [db]: PostgreSQL 16 · primär
+        Bestell-DB-Replik [db]: PostgreSQL 16 · lesend
+        Bestell-DB --> Bestell-DB-Replik: Streaming-Replikation
+    Kundin -> Ingress: HTTPS
+    Bestell-API -> Bestell-DB: :5432
+
+syntax:
+  - code:
+      en: "Production:\n  Cluster:\n    Service: 3× · .NET 8"
+      de: "Produktion:\n  Cluster:\n    Dienst: 3× · .NET 8"
+    text:
+      en: Environments, clusters and namespaces nested; instances and technology in the description
+      de: Umgebungen, Cluster und Namespaces verschachtelt; Instanzen und Technik in der Beschreibung

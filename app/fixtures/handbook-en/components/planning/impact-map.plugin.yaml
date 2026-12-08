@@ -22,14 +22,13 @@ tags:
     label: { en: Goal (Why?), de: Ziel (Warum?) }
     kind: { en: Goal, de: Ziel }
     color: primary
-    shape: pill
     style: "font-size: 14px"
   actor:
     aliases: { de: akteur }
     label: { en: Actor (Who?), de: Akteur (Wer?) }
     kind: { en: Actor, de: Akteur }
     color: person
-    shape: rounded
+    shape: person
   impact:
     aliases: { de: wirkung }
     label: { en: Impact (How?), de: Wirkung (Wie?) }
@@ -40,7 +39,6 @@ tags:
     label: { en: Deliverable (What?), de: Lieferung (Was?) }
     kind: { en: Deliverable, de: Lieferung }
     color: surface
-    style: "border-left: 4px solid var(--doc-system)"
 
 arrows:
   "->":

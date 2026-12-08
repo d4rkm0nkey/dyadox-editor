@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import ELK from 'elkjs';
 import { parseGraph } from '../src/plugins/graph/model';
-import { GROUP, PER_GRAPH, elkLayout, elkLayoutOptions, layerConstraint, WRAP_WIDTH } from '../src/plugins/graph/draw';
+import { GROUP, PER_GRAPH, DOWN_LAYERS, groupMinWidth, elkLayout, elkLayoutOptions, layerConstraint, WRAP_WIDTH } from '../src/plugins/graph/draw';
 
 const elk = new ELK();
 
@@ -81,7 +81,7 @@ for (const dir of ['RIGHT', 'DOWN'] as const) {
   const flat = await elk.layout({ id: 'root', layoutOptions: elkLayoutOptions(undefined, dir), children: ['A', 'B', 'C'].map(box), edges });
   const grouped = await elk.layout({
     id: 'root', layoutOptions: elkLayoutOptions(undefined, dir),
-    children: [{ id: 'g', layoutOptions: { ...PER_GRAPH }, children: ['A', 'B', 'C'].map(box) }], edges,
+    children: [{ id: 'g', layoutOptions: { ...PER_GRAPH, ...dir === 'DOWN' ? DOWN_LAYERS : {} }, children: ['A', 'B', 'C'].map(box) }], edges,
   });
   assert.deepEqual(gaps(grouped.children![0].children!), gaps(flat.children!), dir);
 }
@@ -101,6 +101,17 @@ for (const dir of ['RIGHT', 'DOWN'] as const) {
   };
   await order(['A', 'Z', 'Y', 'X'], [['Out', 'A'], ['A', 'Z'], ['A', 'Y'], ['A', 'X']], 'Z', 'Y', 'X');
   await order(['U1', 'U2', 'U3', 'U4'], [['Out', 'U3']], 'U1', 'U2', 'U3', 'U4');
+}
+
+// A group is at least as wide as its title, and only wider: elkjs turns the minimum size of a group in a top-down layout
+for (const dir of ['RIGHT', 'DOWN'] as const) {
+  const laid = await elk.layout({
+    id: 'root', layoutOptions: elkLayoutOptions(undefined, dir),
+    children: [{ id: 'A', width: 100, height: 40 }, { id: 'g', layoutOptions: { ...GROUP, ...groupMinWidth(300, dir) }, children: [{ id: 'B', width: 100, height: 40 }] }],
+    edges: [{ id: 'e', sources: ['A'], targets: ['B'] }],
+  });
+  const g = laid.children![1];
+  assert.ok(g.width === 300 && g.height === 90, `${dir}: ${g.width} × ${g.height}`);
 }
 
 // Boxes of different widths do not count as positions: a wide box before a narrow one stays in front

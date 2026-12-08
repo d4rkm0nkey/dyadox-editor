@@ -3,6 +3,7 @@
 //   # comment
 //   Name [tag, tag]: description          → element
 //   A -> B: label [tag]                   → connection (arrows per dialect)
+//   A "1" -- "*" B                        → texts at the ends of a connection (multiplicities)
 //   A [external] -> B                     → tags right at the name apply to the element
 //   Group:                                → group, if indented lines follow below
 //     A -> B
@@ -40,6 +41,8 @@ export interface GEdge {
   line: number;
   fromText: string;           // e.g. "Sage [extern]" as written
   toText: string;
+  /** Texts at the start and end (multiplicities), in quotes beside the arrow: A "1" -- "*" B */
+  ends?: [string, string];
 }
 
 export interface GGroup {
@@ -156,14 +159,16 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
 
     const em = edgeRe.exec(t);
     if (em) {
-      const f = splitTags(em[1]);
-      const to = splitTags(em[3]);
+      const fe = /\s+"([^"]*)"$/.exec(em[1]), te = /^"([^"]*)"\s+/.exec(em[3]);
+      const fromText = fe ? em[1].slice(0, fe.index) : em[1], toText = te ? em[3].slice(te[0].length) : em[3];
+      const f = splitTags(fromText);
+      const to = splitTags(toText);
       const lab = splitTags(em[4] ?? '');
       const fn = ensure(f.text, group);
       const tn = ensure(to.text, group);
       for (const tg of canon(f.tags, fn)) if (!fn.tags.includes(tg)) fn.tags.push(tg);
       for (const tg of canon(to.tags, tn)) if (!tn.tags.includes(tg)) tn.tags.push(tg);
-      edges.push({ from: f.text, to: to.text, arrow: em[2], label: lab.text, tags: lab.tags, line: i, fromText: em[1].trim(), toText: em[3].trim() });
+      edges.push({ from: f.text, to: to.text, arrow: em[2], label: lab.text, tags: lab.tags, line: i, fromText: fromText.trim(), toText: toText.trim(), ...(fe || te ? { ends: [fe?.[1] ?? '', te?.[1] ?? ''] as [string, string] } : {}) });
       continue;
     }
 
@@ -227,6 +232,32 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
   for (const g of groups.keys()) if (nodes.has(g) && nodes.get(g)!.declLine === undefined) nodes.delete(g);
 
   return { nodes, edges, groups, lines: raw.split('\n'), parts, errors, tagForms };
+}
+
+/** A table column (members: true), "customer_id: uuid FK": name, type and the keys PK and FK written at the end. */
+export function splitColumn(m: string): { name: string; type: string; keys: string[] } {
+  const k = /(?:[\s,]+(?:PK|FK))+\s*$/.exec(m);
+  const rest = k ? m.slice(0, k.index) : m, ci = rest.indexOf(':');
+  return { name: (ci < 0 ? rest : rest.slice(0, ci)).trim(), type: ci < 0 ? '' : rest.slice(ci + 1).trim(), keys: k ? k[0].split(/[\s,]+/).filter(Boolean) : [] };
+}
+
+/** Same name apart from case, separators and a plural ending: customer_id → Customers. */
+function namedAfter(column: string, table: string): boolean {
+  const flat = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const c = flat(column.replace(/_?(id|fk)$/i, '')), t = flat(table);
+  return !!c && t.startsWith(c) && t.length - c.length <= 2;
+}
+
+/**
+ * Column of table `n` at which a relationship to `other` attaches: the foreign key named after `other`
+ * (customer_id → Customer), otherwise the primary key if `other` has such a foreign key to `n`.
+ */
+export function keyRow(n: GNode, other: GNode): number | undefined {
+  const refersTo = (m: string, table: GNode) => { const c = splitColumn(m); return c.keys.includes('FK') && namedAfter(c.name, table.label); };
+  const fk = n.members.findIndex((m) => refersTo(m, other));
+  if (fk >= 0) return fk;
+  const pk = n.members.findIndex((m) => splitColumn(m).keys.includes('PK'));
+  return pk >= 0 && other.members.some((m) => refersTo(m, n)) ? pk : undefined;
 }
 
 export function nodePart(model: GraphModel, id: string): PartMatch | undefined {

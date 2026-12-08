@@ -1,10 +1,11 @@
-origin: states@2/de
+origin: states@4/de
 name: states
 title: Zustandsautomat
 icon: states
 description: Zustände eines Objekts und die Übergänge dazwischen, mit Bedingung und Aktion
 useWhen: Statusmodelle genau festhalten, z. B. einer Bestellung oder Retoure – welcher Übergang ist erlaubt, unter welcher Bedingung, und was passiert dabei?
 direction: tb
+transitions: true
 
 # Übergang: „Von -> Nach: Ereignis [Bedingung] / Aktion“ – alle drei Teile sind freiwillig.
 # Unterzustände: Zustand als Gruppe („In Bearbeitung:“ + eingerückte Zeilen).
@@ -12,7 +13,6 @@ direction: tb
 
 node:
   color: plain
-  shape: rounded
   style: "min-width: 110px"
 
 tags:

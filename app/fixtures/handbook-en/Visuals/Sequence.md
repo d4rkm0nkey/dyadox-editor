@@ -24,8 +24,8 @@ A sequence diagram shows messages between participants in chronological order. G
 
 | Line | Meaning |
 |---|---|
-| `A -> B: call` | synchronous message, solid |
-| `B --> A: reply` | asynchronous message or reply, dashed |
+| `A -> B: call` | synchronous message, solid with a filled head |
+| `B --> A: reply` | asynchronous message or reply, dashed with an open head |
 | `A -> A: calculates` | message to itself |
 | `== Error case ==` | section with a title |
 | `note A: Text` | note above one participant, `note A, B: …` above several |

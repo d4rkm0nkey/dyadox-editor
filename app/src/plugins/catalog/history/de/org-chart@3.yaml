@@ -1,0 +1,84 @@
+name: org-chart
+title: Organigramm
+icon: org-chart
+description: Wer berichtet an wen – Bereiche, Teams und Stellen als Baum
+useWhen: Aufbau eines Bereichs oder Teams zeigen, Ansprechpartner finden, offene Stellen und fachliche Zuordnungen sichtbar machen.
+direction: tb
+layout: tree
+
+# Die Spitze ist das erste Element ohne eingehende Verbindung.
+# „A -- B“: B berichtet disziplinarisch an A. „A .. B“: fachliche Zuordnung (gestrichelt).
+# „Name: Text“ schreibt die Person oder Rolle unter die Stelle.
+
+node:
+  color: surface
+  style: "min-width: 130px"
+
+tags:
+  leitung:
+    label: Leitung
+    color: primary
+  stab:
+    label: Stabsstelle
+    kind: Stab
+    color: system
+  vakant:
+    label: offene Stelle
+    kind: offen
+    style: "border-style: dashed; background: var(--doc-bg); color: var(--doc-muted)"
+  extern:
+    label: Extern
+    kind: extern
+    color: external
+
+  # Rollen einzelner Personen: erscheinen als Kürzel über dem Namen, mehrere mit Komma: [tl, be]
+  tl:
+    label: Teamlead
+    badge: TL
+    color: primary
+  po:
+    label: Product Owner
+    badge: PO
+    color: warning
+  fe:
+    label: Frontend
+    badge: FE
+  be:
+    label: Backend
+    badge: BE
+
+arrows:
+  "--": { label: berichtet an, end: none }
+  "..": { label: fachlich zugeordnet, dashed: true, end: none }
+
+# Für Teams mit Mitgliederliste im Kästchen (<part for="Team">…</part>):
+# <span class="rolle tl">TL</span> setzt ein Rollen-Kürzel, „tl“ und „po“ sind farbig.
+css: |
+  .sd-node-part ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.7; }
+  .sd-node-part li { white-space: nowrap; }
+  .sd-node-part li:has(.rolle) { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 2px 0; }
+  .rolle { display: inline-block; min-width: 2.4em; padding: 0 5px; border-radius: 6px; font-size: 10.5px; line-height: 1.5; font-weight: 600; text-align: center; color: var(--doc-muted); border: 1px solid var(--doc-border); background: var(--doc-bg); }
+  .rolle.tl { color: var(--doc-primary); border-color: var(--doc-primary); }
+  .rolle.po { color: var(--doc-text); border-color: var(--doc-warning); background: var(--doc-warning-bg); }
+
+template: |
+  Geschäftsführung [leitung]: Maria Berg
+  Geschäftsführung -- Assistenz [stab]
+  Geschäftsführung -- Vertrieb [leitung]
+  Geschäftsführung -- Technik [leitung]
+  Vertrieb: Jonas Weber
+  Technik: Lea Krüger
+  Vertrieb -- Innendienst
+  Vertrieb -- Key Account
+  Technik -- Team Shop
+  Technik -- Team Logistik
+  Technik -- Data Engineer [vakant]
+  Team Shop .. Key Account
+
+syntax:
+  - code: "Spitze [leitung]\nSpitze -- Bereich\nBereich: Name der Person"
+    text: Spitze, Bereiche und wer sie leitet; „..“ für fachliche Zuordnung quer
+  - code: "Team -- Anna Schmidt [tl, be]\nTeam -- Tom Meyer [po]"
+    text: Personen mit Rolle (tl, po, fe, be); bei vielen Personen direction="lr" setzen
+  - code: "<part for=\"Team\">\n<ul>\n  <li>Anna Schmidt <span class=\"rolle tl\">TL</span></li>\n</ul>\n</part>"
+    text: Team als Kästchen mit Mitgliederliste; „rolle tl“ und „rolle po“ farbig

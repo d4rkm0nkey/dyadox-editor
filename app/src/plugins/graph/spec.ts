@@ -31,7 +31,10 @@ import { canonicalKeyword, keywordLang, keywordForms, spellKeyword, type Keyword
 
 export type GraphLayout = 'layered' | 'tree' | 'radial';
 export const GRAPH_LAYOUTS: GraphLayout[] = ['layered', 'tree', 'radial'];
-export type Marker = 'arrow' | 'triangle-open' | 'diamond' | 'diamond-open' | 'crowfoot' | 'none';
+/** Fixed looks of a graph (attribute `look`, keywords in i18n/keywords.ts): no styling per element. */
+export type GraphLook = 'clear' | 'mono' | 'sketch';
+export const GRAPH_LOOKS: GraphLook[] = ['clear', 'mono', 'sketch'];
+export type Marker = 'arrow' | 'triangle-open' | 'diamond' | 'diamond-open' | 'crowfoot' | 'one' | 'none';
 
 // ---------------------------------------------------------------------------------------------
 // Description format
@@ -48,11 +51,11 @@ export interface LookSpec {
   kind?: string;           // subtitle in the element, e.g. "Person" → [Person]
   badge?: string;          // line above the name, e.g. «interface»
   color?: string;          // theme color (primary, system, person, external, success, warning, danger, surface, plain) or CSS color
-  shape?: 'box' | 'rounded' | 'pill' | 'cylinder' | 'circle';
+  shape?: 'box' | 'rounded' | 'pill' | 'circle' | 'hexagon' | 'cylinder' | 'queue' | 'person' | 'document';
   style?: string;          // additional CSS for the element
   html?: string;           // custom structure of the element with {{name}}, {{desc}}, {{kind}}, {{badge}}, {{tags}}
   aliases?: KindAliases;   // other spellings of the kind, e.g. { de: ['extern'] } (see top of file)
-  rank?: 'first' | 'last'; // elements of this kind go into the first or last layer (start and end of a flow)
+  rank?: 'first' | 'last' | 'side'; // elements of this kind go into the first or last layer (start and end of a flow), or beside their parent in a tree (staff position)
 }
 
 export interface ArrowSpec {
@@ -74,6 +77,8 @@ export interface GraphSpec {
   /** Steps: a number at the start of a connection label is drawn as a circle (Domain Storytelling).
    *  `continue`: kinds from which a new connection keeps the sentence going instead of getting a new number. */
   numbered?: boolean | { continue?: string[] };
+  /** Connection labels are transitions "event [guard] / action": event, guard and action each drawn in their own style. */
+  transitions?: boolean;
   members?: boolean | 'uml';
   node?: LookSpec;                       // look without a particular kind
   tags?: Record<string, LookSpec>;
@@ -83,7 +88,7 @@ export interface GraphSpec {
   css?: string;
 }
 
-const MARKERS: Marker[] = ['arrow', 'triangle-open', 'diamond', 'diamond-open', 'crowfoot', 'none'];
+const MARKERS: Marker[] = ['arrow', 'triangle-open', 'diamond', 'diamond-open', 'crowfoot', 'one', 'none'];
 const PLACEHOLDERS = ['name', 'desc', 'kind', 'badge', 'tags'];
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -178,8 +183,8 @@ export function readYaml<T>(text: string): { data: T; fail: (msg: string, path: 
   return { data, fail: (msg, path) => { throw new SpecError(msg, lineOf(path)); } };
 }
 
-const SHAPES = ['box', 'rounded', 'pill', 'cylinder', 'circle'];
-const RANKS = ['first', 'last'];
+const SHAPES = ['box', 'rounded', 'pill', 'circle', 'hexagon', 'cylinder', 'queue', 'person', 'document'];
+const RANKS = ['first', 'last', 'side'];
 
 export class SpecError extends Error {
   constructor(message: string, readonly line?: number) { super(message); }
@@ -204,14 +209,14 @@ export function pickText(v: LocalText | undefined, lang: string): string | undef
   return v[lang] ?? v.en ?? Object.values(v)[0];
 }
 
-/** Original examples per language, kept by parse*Spec (key: the parsed spec object). */
-const examples = new WeakMap<object, LocalText>();
+/** Original texts per language, kept by localizeFields (key: the object holding the fields). */
+const originals = new WeakMap<object, Record<string, LocalText>>();
 
 type Fail = (msg: string, path: (string | number)[]) => never;
 
 /**
  * Resolves the text fields `fields` of `obj` in place to plain strings in `lang`. A value that is neither
- * a text nor an object of texts per language is an error. `template` is kept per language (exampleFor).
+ * a text nor an object of texts per language is an error. The texts per language are kept (textIn, exampleFor).
  */
 export function localizeFields(obj: object, fields: readonly string[], lang: string, fail: Fail, path: (string | number)[] = []): void {
   const o = obj as Record<string, unknown>;
@@ -220,7 +225,8 @@ export function localizeFields(obj: object, fields: readonly string[], lang: str
     if (v === undefined || v === null) continue;
     if (typeof v === 'number' || typeof v === 'boolean') { o[f] = String(v); continue; }
     if (!isLocalText(v)) fail(t('graph.specTextOrLanguages', { field: f }), [...path, f]);
-    if (f === 'template' && path.length === 0) examples.set(obj, v);
+    if (!originals.has(obj)) originals.set(obj, {});
+    originals.get(obj)![f] = v;
     o[f] = pickText(v, lang);
   }
 }
@@ -235,10 +241,14 @@ export function localizeSyntax(obj: { syntax?: unknown }, lang: string, fail: Fa
   });
 }
 
+/** Text field of a parsed object in `lang`, e.g. an arrow label in the document language. */
+export function textIn(obj: object, field: string, lang: string): string | undefined {
+  return pickText(originals.get(obj)?.[field] ?? (obj as Record<string, string | undefined>)[field], lang);
+}
+
 /** Example of a parsed description in `lang` (document language), or undefined if it has none. */
 export function exampleFor(spec: object, lang: string): string | undefined {
-  const v = examples.get(spec) ?? (spec as { template?: string }).template;
-  return pickText(v, lang);
+  return textIn(spec, 'template', lang);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -369,9 +379,12 @@ export function graphDialect(spec: GraphSpec): Dialect {
 
 /** Attributes every graph type understands in the document. */
 export function graphAttributes(spec: GraphSpec): Record<string, AttrSpec> {
+  const yes = spellKeyword('yesNo', 'yes', docLang());
   return {
     direction: { label: t('graph.attrDirection'), type: 'enum', values: ['tb', 'lr'], default: spec.direction ?? 'tb', help: t('graph.attrDirectionHelp') },
     layout: { label: t('graph.attrLayout'), type: 'enum', values: GRAPH_LAYOUTS, default: spec.layout ?? 'layered', help: t('graph.attrLayoutHelp') },
+    look: { label: t('graph.attrLook'), type: 'enum', values: GRAPH_LOOKS.map((l) => spellKeyword('graphLook', l, docLang())), default: spellKeyword('graphLook', 'clear', docLang()), help: t('graph.attrLookHelp') },
+    legend: { label: t('graph.attrLegend'), type: 'enum', values: [yes, spellKeyword('yesNo', 'no', docLang())], default: yes, help: t('graph.attrLegendHelp') },
   };
 }
 

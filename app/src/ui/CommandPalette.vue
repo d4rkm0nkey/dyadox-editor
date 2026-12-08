@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from './Icon.vue';
+import StatusDot from './StatusDot.vue';
 // One input field for everything (as in VS Code):
 //   text  → open pages and views, below them hits in the text (full-text search, core/search.ts)
 //   >     → commands
@@ -9,7 +10,8 @@ import { ui, allCommands, hasHandler, canRun, runCommand, bindingsOf, pushModal,
 import { SCOPE_NAMES } from '../core/commandDefs';
 import { fuzzyScore } from '../core/keys';
 import { state, getCached } from '../core/store';
-import { nav, openFile, popTo } from './nav';
+import { createPage } from '../core/ops';
+import { nav, openFile, popTo, pageNameOf } from './nav';
 import { ext, stem } from '../core/paths';
 import { liveIndex } from '../core/liveSearch';
 import { parseQuery, inSubtree, type Hit } from '../core/search';
@@ -18,13 +20,16 @@ import Kbd from './Kbd.vue';
 import { t, getLocale } from '../core/i18n';
 import { compareText } from '../core/i18n/docLang';
 
-/** `opens`: opens something new → do not return the focus, the new editor takes it */
+/** `opens`: opens something new → do not return the focus, the new editor takes it. `stay`: the palette stays open */
 interface Item {
-  key: string; label: string; detail?: string; icon?: string; binding?: string; opens?: boolean; run: () => void | Promise<void>;
+  key: string; label: string; detail?: string; icon?: string; binding?: string; opens?: boolean; stay?: boolean; run: () => void | Promise<void>;
   /** Heading of the group the entry belongs to */
   section?: string;
   /** Excerpt with marked matches (as parts: [text, marked?]) */
   excerpt?: [string, boolean][];
+  /** Status of a decision (dot) and file of a page (second line) */
+  status?: string;
+  file?: string;
 }
 
 const p = ui.palette!;
@@ -72,12 +77,13 @@ function fileItems(): Item[] {
     const rec = recentFiles().filter((f) => files.includes(f));
     sorted = [...rec, ...files.filter((f) => !rec.includes(f)).sort((a, b) => order(a) - order(b) || compareText(a, b))];
   } else {
-    sorted = nameQuery.value ? rankBy(nameQuery.value, files, (f) => `${stem(f)} ${f}`, (f) => (2 - order(f)) * 3) : files.sort((a, b) => order(a) - order(b) || compareText(a, b));
+    sorted = nameQuery.value ? rankBy(nameQuery.value, files, (f) => `${ext(f) === '.md' ? pageNameOf(f).label : ''} ${stem(f)} ${f}`, (f) => (2 - order(f)) * 3) : files.sort((a, b) => order(a) - order(b) || compareText(a, b));
   }
   // With search text: a few title hits on top, below them the hits in the text
   return sorted.slice(0, q.value ? 6 : 60).map((f) => {
     const dir = f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '';
-    return { key: f, label: ext(f) === '.md' ? stem(f) : f.split('/').pop()!, detail: dir, icon: ICON[ext(f)] ?? 'paperclip', opens: true, run: () => openFile(f), section: q.value ? t('ui.paletteSectionTitle') : undefined };
+    const page = ext(f) === '.md' ? pageNameOf(f) : null;
+    return { key: f, label: page?.label ?? f.split('/').pop()!, status: page?.status, file: page ? f : undefined, detail: page ? undefined : dir, icon: ICON[ext(f)] ?? 'paperclip', opens: true, run: () => openFile(f), section: q.value ? t('ui.paletteSectionTitle') : undefined };
   });
 }
 
@@ -105,7 +111,7 @@ function textItems(): Item[] {
     const dir = h.path.includes('/') ? h.path.slice(0, h.path.lastIndexOf('/')) : '';
     return {
       key: `t:${h.path}:${h.match?.line ?? h.line}:${h.element?.name ?? ''}`,
-      label: h.title,
+      label: ext(h.path) === '.md' ? pageNameOf(h.path).label : h.title,
       detail: [where, dir && !where ? dir : ''].filter(Boolean).join(' · ') || (h.block ? t('ui.paletteDiagram') : ''),
       icon: h.block || ext(h.path) === '.viz' ? 'chart' : 'file-text',
       opens: true,
@@ -114,6 +120,16 @@ function textItems(): Item[] {
       run: () => openHit(h, find),
     };
   });
+}
+
+/** Nothing found: create the page, or look among the commands */
+function offerItems(): Item[] {
+  const name = nameQuery.value;
+  const section = t('ui.paletteNothingFound');
+  return [
+    { key: 'new', label: t('ui.paletteCreatePage', { name }), icon: 'file-plus', opens: true, section, run: async () => openFile(await createPage('', name)) },
+    { key: 'cmd', label: t('ui.paletteSearchCommands'), icon: 'command', stay: true, section, run: () => { query.value = `>${q.value}`; } },
+  ];
 }
 
 // --- Commands ------------------------------------------------------------------------------
@@ -168,7 +184,7 @@ function pickItems(): Item[] {
   return rank(p.pick!.items, (it) => `${it.label} ${it.detail ?? ''}`).map((it) => ({ ...it, run: async () => { await it.run(); } }));
 }
 
-const items = computed<Item[]>(() => {
+const found = computed<Item[]>(() => {
   switch (mode.value) {
     case 'pick': return pickItems();
     case 'cmd': return cmdItems();
@@ -176,6 +192,9 @@ const items = computed<Item[]>(() => {
     default: return [...fileItems(), ...textItems()];
   }
 });
+/** Search without hits: offers instead, and the query syntax below them */
+const noHits = computed(() => mode.value === 'file' && !!q.value && !found.value.length);
+const items = computed(() => (noHits.value && nameQuery.value ? offerItems() : found.value));
 watch(query, () => { active.value = 0; });
 watch(active, async () => {
   await nextTick();
@@ -195,6 +214,7 @@ function close(restore = true) {
 
 async function choose(it: Item | undefined) {
   if (!it) return;
+  if (it.stay) return it.run();
   close(!it.opens);
   await nextTick();
   await it.run();
@@ -227,15 +247,19 @@ onMounted(() => { input.value?.focus(); });
             @mousemove="active = i" @click="choose(it)">
             <div class="row">
               <span v-if="it.icon" class="ic"><Icon :name="it.icon" /></span>
+              <span v-else-if="it.status" class="ic"><StatusDot :status="it.status" /></span>
+              <StatusDot v-if="it.icon && it.status" :status="it.status" />
               <span class="lbl">{{ it.label }}</span>
               <span v-if="it.detail" class="det">{{ it.detail }}</span>
               <span class="sp" />
               <Kbd v-if="it.binding" :binding="it.binding" />
             </div>
+            <div v-if="it.file" class="ex">{{ it.file }}</div>
             <div v-if="it.excerpt" class="ex"><template v-for="(pt, k) in it.excerpt" :key="k"><mark v-if="pt[1]">{{ pt[0] }}</mark><template v-else>{{ pt[0] }}</template></template></div>
           </li>
         </template>
         <li v-if="!items.length" class="none">{{ empty }}</li>
+        <li v-if="noHits" class="none syn" :title="t('ui.paletteSyntaxTitle')">{{ t('ui.paletteSyntax') }}</li>
       </ul>
       <div class="foot">
         <span><kbd>↑</kbd><kbd>↓</kbd> {{ t('ui.paletteKeySelect') }}</span>
@@ -243,7 +267,6 @@ onMounted(() => { input.value?.focus(); });
         <span><kbd>Esc</kbd> {{ t('ui.paletteKeyClose') }}</span>
         <span class="sp" />
         <template v-if="mode !== 'pick'">
-        <span v-if="mode === 'file' && q" class="syn" :title="t('ui.paletteSyntaxTitle')">{{ t('ui.paletteSyntax') }}</span>
         <span :class="{ on: mode === 'file' }">{{ t('ui.palettePages') }}</span>
         <span :class="{ on: mode === 'cmd' }"><kbd>&gt;</kbd> {{ t('ui.paletteCommands') }}</span>
         <span :class="{ on: mode === 'heading' }"><kbd>@</kbd> {{ t('ui.paletteHeadings') }}</span>
@@ -265,14 +288,14 @@ onMounted(() => { input.value?.focus(); });
 .list li.grp { font-size: 11.5px; font-weight: 600; color: var(--ui-faint); min-height: 0; padding: 8px 10px 4px; cursor: default; }
 .ex { margin-left: 30px; margin-top: 2px; font-size: 12.5px; color: var(--ui-muted); line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ex mark { background: var(--ui-badge); color: var(--ui-text); border-radius: 2px; padding: 0 1px; }
-.syn { color: var(--ui-faint); }
+.list li.syn { color: var(--ui-faint); font-size: 12px; min-height: 0; padding-top: 10px; }
 .ic { width: 20px; display: grid; place-items: center; font-size: 11px; color: var(--ui-faint); font-weight: 600; flex: none; }
 .list li.on .ic { color: var(--ui-accent); }
 .lbl { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 .det { color: var(--ui-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sp { flex: 1; }
 .none { color: var(--ui-muted); cursor: default !important; }
-.foot { display: flex; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--ui-border); background: var(--ui-side); font-size: 11.5px; color: var(--ui-muted); flex-wrap: wrap; }
+.foot { display: flex; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--ui-border); background: var(--ui-side); font-size: 11.5px; color: var(--ui-muted); white-space: nowrap; overflow: hidden; }
 .foot .on { color: var(--ui-text); font-weight: 600; }
 .foot kbd { margin-right: 2px; }
 </style>

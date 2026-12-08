@@ -65,9 +65,18 @@ export function statusClass(status: string): string {
   return `sd-status s-${statusLook(status)}${words.map((w) => ` s-${w}`).join('')}`;
 }
 
+/** Color per look: one source for the badge, the band above a closed page and the dot in the status menu. */
+const COLORS: Record<StatusLook, string> = {
+  open: 'var(--doc-muted)', active: 'var(--doc-success)', rejected: 'var(--doc-danger)', closed: 'var(--doc-warning)', other: 'var(--doc-muted)',
+};
+
+export function statusColor(status: string): string {
+  return COLORS[statusLook(status)];
+}
+
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /** Badge as HTML. */
 export function statusBadge(status: string): string {
-  return `<span class="${statusClass(status)}">${esc(status)}</span>`;
+  return `<span class="${statusClass(status)}" style="--sd-st: ${statusColor(status)}">${esc(status)}</span>`;
 }

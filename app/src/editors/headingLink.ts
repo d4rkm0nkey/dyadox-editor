@@ -57,7 +57,7 @@ export class HeadingLinkWidget extends WidgetType {
 
 export const headingLinkTheme = EditorView.theme({
   '.cm-lp-hlink': {
-    display: 'inline-flex', alignItems: 'center', verticalAlign: 'middle', marginLeft: '.4em', padding: '.15em', border: '0', borderRadius: '4px',
+    display: 'inline-flex', alignItems: 'center', verticalAlign: 'middle', marginLeft: '.4em', padding: '.15em', border: '0', borderRadius: 'var(--doc-radius-s)',
     background: 'none', cursor: 'pointer', color: 'var(--doc-muted)', lineHeight: '1', opacity: '0', transition: 'opacity .12s',
   },
   // Scales with the heading level, but stays small next to the text

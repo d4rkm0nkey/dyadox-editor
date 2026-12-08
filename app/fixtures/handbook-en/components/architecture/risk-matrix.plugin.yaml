@@ -1,7 +1,6 @@
-# Risk matrix: variant of the 2×2 matrix with its own name, axes and colors.
-# Shows how a built-in behavior becomes a new type with "extends" and "name".
-extends: matrix
-name: risk-matrix
+# Risk matrix: the shorthand of the 2×2 matrix as a 5×5 grid of likelihood and impact.
+# The behavior is built in; texts, example and look can be changed here.
+extends: risk-matrix
 title:
   en: Risk matrix
   de: Risikomatrix
@@ -13,29 +12,22 @@ useWhen:
   en: Assess technical risks and debt (arc42 chapter 11) – what is likely and expensive?
   de: Technische Risiken und Schulden einschätzen (arc42 Kapitel 11) – was ist wahrscheinlich und teuer?
 
+# Classes: .c (cell) with .lo, .mid, .hi (product of the levels up to 4, up to 9, above), .n (number of a risk), .rl (list)
 css: |
-  .q0 { fill: color-mix(in srgb, var(--doc-warning) 12%, var(--doc-bg)); }
-  .q1 { fill: color-mix(in srgb, var(--doc-danger) 14%, var(--doc-bg)); }
-  .q2 { fill: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); }
-  .q3 { fill: color-mix(in srgb, var(--doc-warning) 12%, var(--doc-bg)); }
-  @media (prefers-color-scheme: dark) {
-    .q0, .q3 { fill: color-mix(in srgb, var(--doc-warning) 22%, var(--doc-bg)); }
-    .q1 { fill: color-mix(in srgb, var(--doc-danger) 26%, var(--doc-bg)); }
-    .q2 { fill: color-mix(in srgb, var(--doc-success) 18%, var(--doc-bg)); }
-  }
+  /* e.g. .hi { background: #f8d7d3; } */
 
 template:
   en: |
-    <risk-matrix x="Likelihood" y="Impact" quadrants="monitor, act now, accept, prevent">
-      Parcel service API goes down: 6, 8 – no second provider
-      Database full: 2, 9
-      Certificate expires: 8, 3 – reminder missing
-      Old library: 7, 6
+    <risk-matrix x="Likelihood" y="Impact" max="5">
+      Parcel service API goes down: 3, 4 – no second provider
+      Database full: 1, 5
+      Certificate expires: 4, 2 – reminder missing
+      Old library: 4, 3
     </risk-matrix>
   de: |
-    <risk-matrix x="Wahrscheinlichkeit" y="Schaden" quadrants="beobachten, sofort handeln, hinnehmen, vorbeugen">
-      Paketdienst-API fällt aus: 6, 8 – kein zweiter Anbieter
-      Datenbank voll: 2, 9
-      Zertifikat wird ungültig: 8, 3 – Erinnerung fehlt
-      Alte Bibliothek: 7, 6
+    <risk-matrix x="Wahrscheinlichkeit" y="Schaden" max="5">
+      Paketdienst-API fällt aus: 3, 4 – kein zweiter Anbieter
+      Datenbank voll: 1, 5
+      Zertifikat wird ungültig: 4, 2 – Erinnerung fehlt
+      Alte Bibliothek: 4, 3
     </risk-matrix>

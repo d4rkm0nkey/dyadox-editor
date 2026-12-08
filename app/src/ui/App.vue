@@ -3,17 +3,19 @@ import { isTrusted } from '../core/trust';
 import { setTrusted } from '../core/trustPrefs';
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, getCached, subscribe, flushAll, brokenLinks, undo, redo, createFile } from '../core/store';
-import { nav, top, openFile, hashOf, pushViz, pushPlugin, popTo, pop, entryLabel, entryFile, validateStack } from './nav';
-import { useCommands, runCommand, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, bindingsOf, shortcut } from '../core/commands';
+import { nav, top, openFile, hashOf, pushViz, pushPlugin, popTo, pop, entryLabel, entryFile, validateStack, pageNameOf } from './nav';
+import { useCommands, runCommand, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, bindingsOf } from '../core/commands';
 import { setRevealKey } from './treeContext';
 import JumpOverlay from './JumpOverlay.vue';
 import { dirname, basename, ext, stem } from '../core/paths';
 import { START_FILE, START_TITLE, isStart, pageTitle } from '../core/start';
 import { suggestTargets } from '../core/linkCheck';
+import { buildTree } from '../core/tree';
 import CmdButton from './CmdButton.vue';
 import { askPrint } from './print';
 import Kbd from './Kbd.vue';
 import Icon from './Icon.vue';
+import StatusDot from './StatusDot.vue';
 import CommandPalette from './CommandPalette.vue';
 import ShortcutsOverlay from './ShortcutsOverlay.vue';
 import SettingsDialog from './SettingsDialog.vue';
@@ -86,6 +88,11 @@ const treeWidth = ref(clampTree(getPref('state', 'tree.width', TREE_W.def)));
 const treeOff = computed(() => !narrow.value && treeHidden.value);
 const treeShown = computed(() => (narrow.value ? sideOpen.value : !treeHidden.value));
 function clampTree(w: number) { return Math.round(Math.min(TREE_W.max, Math.max(TREE_W.min, w))); }
+/** Columns of the app, also for the placeholder while loading */
+const frame = computed(() => ({
+  class: { 'with-chat': chatOpen.value || replacePanel.open || linkPanel.open, narrow: narrow.value, 'side-open': sideOpen.value, 'tree-off': treeOff.value },
+  style: { '--tree-w': treeOff.value ? '0px' : treeWidth.value + 'px' },
+}));
 function setTreeWidth(w: number) {
   treeWidth.value = clampTree(w);
   setPref('state', 'tree.width', treeWidth.value);
@@ -125,7 +132,6 @@ const editorKind = computed(() => {
   return e.kind;
 });
 const docName = computed(() => (state.root || '').split(/[\\/]/).filter(Boolean).pop() ?? t('ui.docNameFallback'));
-const quickKey = computed(() => shortcut('app.quickOpen'));
 // Notices disappear by themselves after a while, errors stay until clicked
 let noticeTimer = 0;
 watch(() => state.notice, (n) => {
@@ -153,6 +159,8 @@ function onOpen(e: Event) {
 
 /** Address of a file that does not exist (nav.missing): shown instead of the editor, the address stays so it can be corrected. */
 const missingSimilar = computed(() => (nav.missing ? suggestTargets(nav.missing.file, state.files.filter((f) => f.type === 'file').map((f) => f.path)).slice(0, 3) : []));
+/** Documentation without pages (templates and types do not count): offer the first one */
+const noPages = computed(() => !buildTree().some((n) => !n.special));
 
 function routeFromHash() {
   const p = decodeURI(location.hash.replace(/^#\/?/, ''));
@@ -305,7 +313,7 @@ const trail = computed<Ancestor[]>(() => {
   for (let d = dirname(b.file); d; d = dirname(d)) {
     const page = d + '.md';
     out.unshift(hasFile(page)
-      ? { label: basename(d), file: page, title: page === parent ? tip('nav.parent', t('ui.crumbParent')) : t('ui.crumbOpenPage') }
+      ? { label: pageNameOf(page).label, file: page, title: page === parent ? tip('nav.parent', t('ui.crumbParent')) : t('ui.crumbOpenPage') }
       : { label: basename(d), folder: d + '/', title: t('ui.crumbShowFolder') });
   }
   if (hasFile(START_FILE)) out.unshift({ label: START_TITLE, file: START_FILE, title: tip('app.home', t('ui.crumbHome')) });
@@ -347,8 +355,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app" :class="{ 'with-chat': chatOpen || replacePanel.open || linkPanel.open, narrow, 'side-open': sideOpen, 'tree-off': treeOff }"
-    :style="{ '--tree-w': treeOff ? '0px' : treeWidth + 'px' }" v-if="ready">
+  <div class="app" v-bind="frame" v-if="ready">
     <div v-if="narrow && sideOpen" class="scrim" aria-hidden="true" @click="closeSide" />
     <aside id="sd-side" class="side" data-region="tree" :aria-label="t('ui.sidebarLabel')" @keydown.esc="narrow && sideOpen && (closeSide(), $event.stopPropagation())">
       <div class="brand" :title="state.root">
@@ -358,7 +365,7 @@ onBeforeUnmount(() => {
       <button class="search" :title="tip('app.quickOpen')" @click="openPalette('')">
         <Icon name="search" :size="15" />
         <span class="search-label">{{ t('common.search') }}</span>
-        <span class="search-key">{{ quickKey }}</span>
+        <Kbd cmd="app.quickOpen" class="search-key" />
       </button>
       <FileTree />
       <button v-if="broken.length" class="broken" :class="{ on: linkPanel.open }" :title="broken.slice(0, 30).map((b) => `${b.from} → ${b.raw}: ${problemText(b)}`).join('\n') + '\n\n' + t('ui.brokenLinksClickHint')" @click="toggleLinkPanel()">
@@ -380,17 +387,20 @@ onBeforeUnmount(() => {
           <template v-for="(e, i) in nav.stack" :key="e.id">
             <span v-if="i > 0" class="sep">/</span>
             <button class="crumb" :class="{ cur: i === nav.stack.length - 1 }" :tabindex="i === nav.stack.length - 1 ? 0 : -1"
-              :title="crumbTitle(i)" :aria-current="i === nav.stack.length - 1 ? 'location' : undefined" @click="goCrumb(i)">{{ entryLabel(e) }}</button>
+              :title="crumbTitle(i) ?? (e.kind === 'page' ? e.file : undefined)" :aria-current="i === nav.stack.length - 1 ? 'location' : undefined" @click="goCrumb(i)"><StatusDot
+                v-if="e.kind === 'page' && pageNameOf(e.file).status" :status="pageNameOf(e.file).status!" /> {{ entryLabel(e) }}</button>
           </template>
         </div>
         <span class="spacer" />
         <span class="save" :class="{ busy: state.saving > 0 }" role="status">{{ state.saving > 0 ? t('ui.saving') : t('ui.saved') }}</span>
-        <CmdButton cmd="app.undo" class="icon-btn"><Icon name="undo" /></CmdButton>
-        <CmdButton cmd="app.redo" class="icon-btn"><Icon name="redo" /></CmdButton>
+        <CmdButton cmd="app.undo" class="icon-btn phone-moved"><Icon name="undo" /></CmdButton>
+        <CmdButton cmd="app.redo" class="icon-btn phone-moved"><Icon name="redo" /></CmdButton>
         <div id="sd-bar-tools" class="bar-tools" />
-        <CmdButton cmd="app.shortcuts" class="icon-btn shortcuts-btn" :label="t('ui.shortcutsButton')"><Icon name="keyboard" /></CmdButton>
-        <CmdButton cmd="app.settings" class="icon-btn settings-btn" :label="t('settings.title')"><Icon name="settings" /></CmdButton>
-        <CmdButton cmd="ai.toggleChat" class="icon-btn" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="sparkles" /></CmdButton>
+        <div class="app-tools">
+          <CmdButton cmd="app.shortcuts" class="icon-btn shortcuts-btn" :label="t('ui.shortcutsButton')"><Icon name="keyboard" /></CmdButton>
+          <CmdButton cmd="app.settings" class="icon-btn settings-btn" :label="t('settings.title')"><Icon name="settings" /></CmdButton>
+          <CmdButton cmd="ai.toggleChat" class="icon-btn labeled phone-moved" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="message" /><span>{{ t('ui.aiShort') }}</span></CmdButton>
+        </div>
       </nav>
       <div class="editor" v-if="current" data-editor-root data-region="editor">
         <MarkdownEditor v-if="editorKind === 'page'" :key="current.id" :entry="current" />
@@ -415,11 +425,17 @@ onBeforeUnmount(() => {
           <a v-if="hasFile(START_FILE)" :href="hashOf(START_FILE)">{{ t('ui.crumbHome') }}</a>
         </p>
       </div>
+      <div v-else-if="noPages" class="empty">
+        <Icon name="file-plus" :size="28" />
+        <h2>{{ t('ui.emptyNoPagesTitle') }}</h2>
+        <p>{{ t('ui.emptyNoPagesText') }}</p>
+        <p class="actions"><button class="btn primary" @click="nav.dialog = { kind: 'newPage', node: null }">{{ t('ui.treeCreateFirst') }}</button></p>
+      </div>
       <div v-else class="empty">
         <Icon name="book" :size="28" />
         <h2>{{ t('ui.emptyTitle') }}</h2>
-        <p>{{ t('ui.emptyChoose') }} <Kbd cmd="app.quickOpen" />.</p>
-        <p class="hint">{{ t('ui.emptyAllCommands') }} <Kbd cmd="app.commandPalette" /> · {{ t('ui.emptyAllShortcuts') }} <Kbd cmd="app.shortcuts" /></p>
+        <p>{{ t('ui.emptyChoose') }}</p>
+        <p class="actions"><CmdButton cmd="app.quickOpen" class="btn primary" /></p>
       </div>
       <HintBar />
     </main>
@@ -455,6 +471,11 @@ onBeforeUnmount(() => {
     <ShortcutsOverlay v-if="ui.shortcuts" />
     <SettingsDialog v-if="ui.settings" />
   </div>
+  <!-- While loading: the frame with placeholders in the shape of tree and page -->
+  <div v-else class="app" v-bind="frame" aria-busy="true">
+    <div class="side"><span v-for="w in [70, 55, 80, 60, 75, 50]" :key="w" class="ph" :style="{ width: `${w}%` }" /></div>
+    <div class="main"><div class="crumbs" /><div class="ph-page"><span class="ph title" /><span v-for="w in [100, 96, 100, 70]" :key="w" class="ph" :style="{ width: `${w}%` }" /></div></div>
+  </div>
 </template>
 
 <style scoped>
@@ -470,7 +491,7 @@ onBeforeUnmount(() => {
 .icon-btn.on { background: var(--ui-active); color: var(--ui-accent); }
 .side { position: relative; background: var(--ui-side); border-right: 1px solid var(--ui-border); display: flex; flex-direction: column; min-height: 0; padding: 10px 8px 8px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 10px; min-width: 0; }
-.mark { width: 26px; height: 26px; border-radius: 8px; background: var(--ui-accent); color: var(--ui-on-accent); display: grid; place-items: center; flex: none;
+.mark { width: 26px; height: 26px; border-radius: var(--ui-r-m); background: var(--ui-accent); color: var(--ui-on-accent); display: grid; place-items: center; flex: none;
   box-shadow: inset 0 -1px 0 rgba(0,0,0,.15); }
 .brand-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .brand-text b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -479,7 +500,6 @@ onBeforeUnmount(() => {
   background: var(--ui-raised); color: var(--ui-faint); cursor: pointer; text-align: left; box-shadow: var(--ui-shadow-1); transition: border-color var(--ui-fast), color var(--ui-fast); }
 .search:hover { border-color: var(--ui-border-strong); color: var(--ui-muted); }
 .search-label { flex: 1; }
-.search-key { font-size: 11.5px; font-weight: 500; white-space: nowrap; }
 .broken { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 7px 8px; font-size: 12.5px; color: var(--ui-warn); border: 0; background: none;
   border-radius: var(--ui-r-s); cursor: pointer; text-align: left; }
 .broken:hover, .broken.on { background: var(--ui-hover); }
@@ -504,6 +524,7 @@ onBeforeUnmount(() => {
 .save.busy::before { background: var(--ui-accent); animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
 .bar-tools { display: contents; }
+.app-tools { display: flex; align-items: center; gap: 2px; margin-left: 12px; }
 /* Tight bar (window with a side panel, not phones): the save state keeps only its dot, only the current page stays in
    the trail, and where the page editor has its "…" menu, shortcuts and settings move into it (MarkdownEditor.vue) */
 @container sd-bar (max-width: 600px) {
@@ -519,6 +540,10 @@ onBeforeUnmount(() => {
 .empty p { margin: 2px 0; }
 .empty a { color: var(--ui-accent); }
 .empty .actions { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.ph { display: block; height: 12px; margin: 12px 8px; border-radius: var(--ui-r-s); background: var(--ui-hover); }
+.ph-page { width: min(660px, 100% - 64px); margin: 40px auto; }
+.ph-page .ph { margin: 0 0 16px; }
+.ph-page .ph.title { width: 45%; height: 32px; margin-bottom: 40px; }
 .toasts { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 940; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: min(560px, 90vw); padding: 8px 8px 8px 14px; border-radius: var(--ui-r-l);
   background: var(--ui-text); color: var(--ui-bg); box-shadow: var(--ui-shadow-3); font-size: 13px; cursor: pointer; }
@@ -554,9 +579,13 @@ onBeforeUnmount(() => {
 .app.narrow .crumbs { padding: 0 4px; gap: 0; overflow-x: auto; scrollbar-width: none; }
 .app.narrow .crumbs .anc, .app.narrow .crumbs .anc + .sep { display: none; }
 .app.narrow .crumbs .trail { flex: 0 1 auto; min-width: 48px; }
-.app.narrow .crumb { max-width: 40vw; }
+.app.narrow .crumb { max-width: none; }
 .app.narrow .save { font-size: 0; margin: 0 4px; }
 .app.narrow .shortcuts-btn { display: none; }
+/* Where the page editor has its "…" menu, these move into it (MarkdownEditor.vue), so the page title has room and
+   the bar need not scroll, which would cut off the menu */
+.app.narrow .crumbs:has(.more-wrap) { overflow-x: clip; }
+.app.narrow .crumbs:has(.more-wrap) :is(.phone-moved, .settings-btn) { display: none; }
 .app.narrow .search-key { display: none; }
 .app.narrow .toasts { bottom: 16px; }
 </style>

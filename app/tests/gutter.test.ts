@@ -1,5 +1,7 @@
 // One content edge (--sd-gutter, editors/livePreview.ts): text starts on it, and so does the surface of a block that has
 // one (code block, card, table line, diagram); the properties label too. Edit and read mode, readable width at 1440px.
+// Text mode keeps that edge at the readable and the full width, its line numbers stand in the margin left of it; so does
+// read mode with its outline of the sections, which stands in the margin right of the column.
 // Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -79,10 +81,29 @@ try {
     assert.ok(quote.text - quote.bar >= 14 && quote.text - quote.bar <= 16, `${mode}: quote text 14-16 px right of the bar (${quote.text - quote.bar})`);
     await page.context().close();
   }
+  for (const width of ['readable', 'full']) {
+    fs.writeFileSync(path.join(h.root, 'Modes.md'), `---\nwidth: ${width}\n---\n\nA paragraph.\n\n## One\n\n## Two\n\n## Three\n`);
+    const page = await h.open('#/Modes.md');
+    await page.setViewportSize({ width: 1440, height: 1200 });
+    const left: Record<string, number> = {};
+    for (const [mode, button] of [['edit', 'Bearbeiten'], ['read', 'Lesen'], ['text', /^Text/]] as const) {
+      await page.getByRole('group', { name: 'Ansicht' }).getByRole('button', { name: button, exact: mode !== 'text' }).click();
+      await page.waitForTimeout(500);
+      if (mode === 'read') assert.equal(await page.locator('main nav.outline').isVisible(), width === 'readable', `${width}: outline when reading`);
+      left[mode] = await page.evaluate(() => {
+        const r = document.createRange();
+        r.selectNodeContents([...document.querySelectorAll('main .cm-line')].find((l) => l.textContent === 'A paragraph.')!);
+        return r.getClientRects()[0].left;
+      });
+    }
+    assert.ok(await page.locator('main .cm-lineNumbers').count(), `${width}: line numbers in text mode`);
+    for (const mode of ['read', 'text']) assert.ok(Math.abs(left[mode] - left.edit) <= 1, `${width}: ${mode} on the text edge of edit (${left[mode]} at ${left.edit})`);
+    await page.context().close();
+  }
   // Only hidden keys (`width:`, blank line after the header as the width menu writes it): no properties line, the heading
   // stands where it does without a header. A visible key next to it: the line counts only that one.
   const heads: Record<string, string> = { 'Plain.md': '', 'Width.md': '---\nwidth: wide\n---\n\n', 'Mixed.md': '---\nstatus: offen\nwidth: wide\n---\n' };
-  const top: Record<string, { y: number; props: string | null }> = {};
+  const top: Record<string, { y: number; props: string | null; status: string | null }> = {};
   for (const [f, head] of Object.entries(heads)) {
     fs.writeFileSync(path.join(h.root, f), `${head}# Heading\n\nA paragraph.\n`);
     const page = await h.open(`#/${f}`);
@@ -91,12 +112,14 @@ try {
     top[f] = await page.evaluate(() => ({
       y: [...document.querySelectorAll('main .cm-line')].find((l) => l.textContent === 'Heading')!.getBoundingClientRect().top,
       props: document.querySelector('main .cm-lp-props')?.textContent ?? null,
+      status: document.querySelector('main .cm-lp-props-status')?.shadowRoot?.textContent ?? null,
     }));
     await page.context().close();
   }
   assert.equal(top['Width.md'].props, null, 'no properties line with only hidden keys');
   assert.ok(Math.abs(top['Width.md'].y - top['Plain.md'].y) <= 1, `heading as without a header (${top['Width.md'].y} vs ${top['Plain.md'].y})`);
   assert.equal(top['Mixed.md'].props, 'Metadaten1 Eintrag');
+  assert.equal(top['Mixed.md'].status, 'offen', 'collapsed, the status stays visible');
   console.log('gutter: ok');
 } finally {
   await h.close();

@@ -33,7 +33,7 @@ export interface PageListInput {
 /** All accepted names of the fixed columns (canonical and aliases), e.g. for `dyadox check`. */
 export const FIXED_COLUMNS: string[] = allKeywordForms('pageListColumn');
 /** keys that are never suggested as a column */
-const HIDDEN_KEYS = new Set(['format', 'order', 'template', 'covers', 'properties']);
+const HIDDEN_KEYS = new Set(['format', 'order', 'template', 'covers', 'properties', 'title']);
 
 const FIXED_LABELS: Record<string, MessageKey> = { number: 'views.pageListColNumber', title: 'views.pageListColTitle', path: 'views.pageListColPath', links: 'views.pageListColLinks' };
 const labelOf = (key: string) => { const c = columnKey(key); return FIXED_LABELS[c] ? translate(docLang(), FIXED_LABELS[c]) : keyLabel(key); };

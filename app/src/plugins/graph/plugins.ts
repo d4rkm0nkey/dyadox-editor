@@ -2,9 +2,9 @@
 // A description only defines what makes a diagram type special: kinds (tags) with their look,
 // arrows, example. Parser, layout, drawing and editor come from the graph base.
 import { registerPlugin, type PluginCtx, type PluginDef } from '../../core/registry';
-import { parseGraph, isRef, type Dialect, type GNode, type GraphModel } from './model';
+import { parseGraph, isRef, splitColumn, keyRow, type Dialect, type GNode, type GraphModel } from './model';
 import { drawGraph, GRAPH_CSS, type GraphLayout, type GraphStyle, type Interaction } from './draw';
-import { GRAPH_LAYOUTS, graphDialect, graphAttributes, graphSyntax, graphTemplate, fillHtml, type GraphSpec, type LookSpec } from './spec';
+import { GRAPH_LAYOUTS, graphDialect, graphAttributes, graphSyntax, graphTemplate, fillHtml, textIn, type GraphLook, type GraphSpec, type LookSpec } from './spec';
 // Reading and checking descriptions lives in spec.ts (no DOM, also for the command line)
 export * from './spec';
 import * as G from './edit';
@@ -13,6 +13,8 @@ import type { bindCommand } from '../../core/commands';
 import { openNodeDialog } from '../../ui/nodeDialog';
 import { setHtml } from '../../core/trust';
 import { t } from '../../core/i18n';
+import { docLang } from '../../core/i18n/docLang';
+import { canonicalKeyword } from '../../core/i18n/keywords';
 
 export interface GraphPluginDef extends PluginDef {
   dialect: Dialect;
@@ -63,28 +65,30 @@ function lookCss(l: LookSpec | undefined): string {
   if (!l) return '';
   let css = '';
   const c = l.color;
-  if (c === 'dark') css += 'background:var(--doc-dark-fill);color:var(--doc-dark-ink);border-color:var(--doc-dark-fill);box-shadow:none;--n-accent:var(--doc-dark-ink);';
-  // external systems: dashed border, no color stripe
-  else if (c === 'external') css += 'background:var(--doc-bg);color:var(--doc-text);border-style:dashed;border-color:var(--doc-external);box-shadow:none;--n-accent:var(--doc-muted);';
-  // theme colors: light node, color as a stripe on the left and for the kind; this fits every company theme
-  else if (c && STRONG[c]) css += `--n-accent:${STRONG[c]};background:color-mix(in srgb, ${STRONG[c]} 5%, var(--doc-bg));color:var(--doc-text);`
-    + `border-color:color-mix(in srgb, ${STRONG[c]} 22%, var(--doc-border));box-shadow:inset 4px 0 0 ${STRONG[c]}, 0 1px 2px rgba(16,18,24,.05);`;
-  else if (c === 'warning') css += 'background:var(--doc-warning-bg);border-color:var(--doc-warning);color:var(--doc-text);';
-  else if (c === 'surface') css += 'background:var(--doc-surface);color:var(--doc-text);';
-  else if (c === 'plain') css += 'background:var(--doc-bg);color:var(--doc-text);';
+  if (c === 'dark') css += '--n-fill:var(--doc-dark-fill);color:var(--doc-dark-ink);--n-line:var(--doc-dark-fill);box-shadow:none;--n-accent:var(--doc-dark-ink);';
+  // external systems: dashed border
+  else if (c === 'external') css += '--n-fill:var(--doc-bg);color:var(--doc-text);border-style:dashed;--n-line:var(--doc-external);box-shadow:none;--n-accent:var(--doc-muted);';
+  // theme colors: light node, color for the border and the kind; this fits every company theme
+  else if (c && STRONG[c]) css += `--n-accent:${STRONG[c]};--n-fill:color-mix(in srgb, ${STRONG[c]} 5%, var(--doc-bg));color:var(--doc-text);`
+    + `--n-line:${STRONG[c]};box-shadow:0 1px 2px rgba(16,18,24,.05);`;
+  else if (c === 'warning') css += '--n-fill:var(--doc-warning-bg);--n-line:var(--doc-warning);color:var(--doc-text);';
+  else if (c === 'surface') css += '--n-fill:var(--doc-surface);--n-line:var(--doc-border);color:var(--doc-text);';
+  else if (c === 'plain') css += '--n-fill:var(--doc-bg);color:var(--doc-text);';
   else if (c) {
     // custom color: dark or white text depending on luminance, so it stays readable in light and dark mode
     const lum = luminance(c);
-    css += `background:${c};border-color:color-mix(in srgb, ${c} 70%, #000);`;
+    css += `--n-fill:${c};--n-line:color-mix(in srgb, ${c} 70%, #000);`;
     // threshold 0.18: from there on dark text has more contrast than white
     if (lum !== null) css += `color:${lum > 0.18 ? '#1d2330' : '#fff'};`;
   }
+  // as variables, so a shape drawn as SVG (NODE_SHAPES in draw.ts) gets them too
+  if (c) css += 'background:var(--n-fill);border-color:var(--n-line, var(--doc-border));';
   switch (l.shape) {
-    // round shapes: a border in the accent color instead of a stripe
-    case 'rounded': css += 'border-radius:22px;box-shadow:none;border-color:var(--n-accent, var(--doc-border));'; break;
+    // round shapes: a border in the accent color, no shadow
     case 'pill': css += 'border-radius:999px;padding:8px 18px;box-shadow:none;border-color:var(--n-accent, var(--doc-border));'; break;
-    case 'cylinder': css += 'border-radius:50% / 16%;padding-top:16px;box-shadow:none;border-color:var(--n-accent, var(--doc-border));'; break;
     case 'circle': css += 'border-radius:50%;aspect-ratio:1;min-width:64px;box-shadow:none;border-color:var(--n-accent, var(--doc-border));'; break;
+    // rounded is kept for existing types; there are only three roundings, so it draws a box
+    case 'rounded':
     case 'box': css += 'border-radius:var(--doc-node-radius);'; break;
   }
   if (l.style) css += l.style.trim().replace(/;?$/, ';');
@@ -102,6 +106,12 @@ const MEMBER_CSS = `
 /* Entries are code lines: the box may grow wider; what still does not fit wraps with a hanging indent */
 .sd-node.n-members { max-width: 420px; }
 .n-members .m-item { white-space: normal; overflow-wrap: anywhere; padding-left: 2ch; text-indent: -2ch; }
+.n-members .m-cols { display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; align-items: baseline; }
+.m-cols .m-pk { font-weight: 600; }
+.m-cols .m-type { color: var(--doc-muted); }
+.m-cols .m-keys { display: flex; gap: 3px; justify-content: flex-end; }
+.m-key { font: 600 9.5px/1.4 var(--doc-font); letter-spacing: .04em; padding: 0 4px; border-radius: 4px; border: 1px solid var(--doc-border); color: var(--doc-muted); }
+.m-key.m-pk { font-weight: 700; color: var(--doc-text); background: var(--doc-surface); }
 `;
 
 function el(tag: string, cls: string, text?: string) {
@@ -131,8 +141,14 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
     direction: (attrs.direction ?? spec.direction ?? 'tb') === 'lr' ? 'RIGHT' : 'DOWN',
     layout: (GRAPH_LAYOUTS as string[]).includes(attrs.layout ?? '') ? attrs.layout as GraphLayout : spec.layout ?? 'layered',
     lanes: !!spec.lanes,
+    look: canonicalKeyword('graphLook', attrs.look ?? '') as GraphLook | undefined,
     numbered: !!spec.numbered,
+    transitions: !!spec.transitions,
     rank: (n: GNode) => n.tags.map((tag) => tags[tag]?.rank).find(Boolean),
+    groupKind: (gt) => [...gt].reverse().map((tag) => tags[tag]?.kind).find(Boolean),
+    row: members === true ? keyRow : undefined,
+    // as in the CSS: the last kind in the description wins over earlier ones and over node
+    shape: (n: GNode) => [spec.node, ...Object.keys(tags).filter((tag) => n.tags.includes(tag)).map((tag) => tags[tag])].reverse().find((l) => l?.shape)?.shape,
     nodeClass: (n: GNode) => ['n', ...n.tags.map((tag) => `t-${slug(tag)}`), members && n.members.length ? 'n-members' : ''].join(' '),
     renderNode(n, e, body) {
       const looks = n.tags.map((tag) => tags[tag]).filter(Boolean) as LookSpec[];
@@ -159,13 +175,21 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
       renderMembers();
       function renderMembers() {
         if (!(members && n.members.length)) return;
+        const rows = n.members.map((m, i) => ({ m, i }));
         const groups = members === 'uml'
-          ? [n.members.filter((m) => !m.includes('(')), n.members.filter((m) => m.includes('('))]
-          : [n.members];
+          ? [rows.filter(({ m }) => !m.includes('(')), rows.filter(({ m }) => m.includes('('))]
+          : [rows];
         for (const g of groups) {
           if (!g.length) continue;
-          const sec = el('div', 'm-sec');
-          for (const m of g) sec.append(el('div', 'm-item', m));
+          const sec = el('div', members === true ? 'm-sec m-cols' : 'm-sec');
+          for (const { m, i } of g) {
+            if (members !== true) { sec.append(el('div', 'm-item', m)); continue; }
+            // table columns: name and type lined up, the keys as marks at the right; the row number lets an edge attach (GraphStyle.row)
+            const c = splitColumn(m), name = el('span', 'm-item m-name' + (c.keys.includes('PK') ? ' m-pk' : ''), c.name), keys = el('span', 'm-keys');
+            name.dataset.row = String(i);
+            for (const k of c.keys) keys.append(el('span', `m-key m-${k.toLowerCase()}`, k));
+            sec.append(name, el('span', 'm-item m-type', c.type), keys);
+          }
           e.append(sec);
         }
       }
@@ -175,6 +199,11 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
     edge(arrow) {
       const a = arrows[arrow] ?? {};
       return { dashed: !!a.dashed, start: a.start, end: a.end ?? (a.start ? 'none' : 'arrow') };
+    },
+    // names in the document language; a kind with `kind` or `badge` already names itself in its box
+    legend: canonicalKeyword('yesNo', attrs.legend ?? '') === 'no' ? undefined : {
+      arrows: Object.fromEntries(arrowKeys.map((a) => [a, textIn(arrows[a] ?? {}, 'label', docLang()) ?? a])),
+      kinds: Object.fromEntries(Object.entries(tags).filter(([, l]) => !l?.kind && !l?.badge).map(([k, l]) => [k, textIn(l ?? {}, 'label', docLang()) ?? k])),
     },
   });
 

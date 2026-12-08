@@ -104,8 +104,10 @@ Editing also works with the mouse: **✎ Edit** on the list opens the attributes
 At the top of every page with front matter there is a slim bar: the status as a colored badge, date, people involved, and paths to other pages as links. Open [decision 4](Decisions/0004-pulsar-instead-of-kafka.md) and [decision 2](Decisions/0002-kafka-for-all-events.md) and compare:
 
 - Decision 4 has `supersedes: [0002-kafka-for-all-events.md]` in its front matter. The bar shows “Supersedes: 2. Kafka for all events”.
-- Decision 2 shows “Superseded by: 4. Pulsar instead of Kafka”. That is not in its file; Dyadox finds it through the backlink.
-- A click on the badge opens a menu to change the status. A click next to it shows the front matter as text.
+- Decision 2 shows “Superseded by: 4. Pulsar instead of Kafka”, also as a band above the page. That is not in its file; Dyadox finds it through the backlink. A rejected page gets a band as well.
+- In the tree, the breadcrumbs and the search, a page with a number in its file name and a status shows as “2 · Kafka for all events”, with a dot in the look of its status.
+- When the bar is collapsed, the status stays visible. A click on the badge opens a menu to change the status. A click next to it shows the front matter as text.
+- Expanded, a click on any other value turns it into an input field, a date into a date field. Lists such as the deciders are comma separated in it. Enter or a click elsewhere saves, Escape discards, an empty field removes the entry. Only that one line of the front matter changes.
 
 **Statuses** are free words. These have a built-in look:
 
@@ -114,7 +116,7 @@ At the top of every page with front matter there is a slim bar: the status as a 
 | open, dashed | proposed, draft, open |
 | in force, green | accepted, active |
 | rejected, red | rejected |
-| done, struck through | deprecated, superseded |
+| done, orange | deprecated, superseded |
 
 The German forms (angenommen, abgelöst …) work as well. Your own statuses get their look in `theme.css` via the class `.s-<word>`, e.g. `.sd-status.s-waiting { background: var(--doc-warning-bg); }`. With `properties: false` in the front matter you hide the bar for a page.
 

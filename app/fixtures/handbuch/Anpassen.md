@@ -21,7 +21,9 @@ Dieses Handbuch hat ein eigenes `theme.css`. Darin stehen nur die Werte, die vom
 }
 ```
 
-Wichtige Variablen: `--doc-primary`, `--doc-system`, `--doc-person`, `--doc-external`, `--doc-success`, `--doc-warning`, `--doc-danger`, `--doc-bg`, `--doc-surface`, `--doc-text`, `--doc-muted`, `--doc-border`, `--doc-font`, `--doc-font-mono`, `--doc-radius`, `--doc-node-radius`, `--doc-series-1` … `--doc-series-4`.
+Die Grautöne rechnet Dyadox aus drei Eingaben: `--doc-hue` (Grundton als OKLCH-Farbton, Standard 270), `--doc-primary` (Akzent) und `--doc-contrast` (0 normal, 1 hoch; bei der Systemeinstellung „mehr Kontrast“ automatisch 1). Flächen, Linien und `--doc-muted` sind Mischungen aus `--doc-bg` und `--doc-text`, Personen haben die Farbe von `--doc-primary`. Setzt du einen dieser Werte selbst, gilt dein Wert.
+
+Wichtige Variablen: `--doc-primary`, `--doc-system`, `--doc-person`, `--doc-external`, `--doc-success`, `--doc-warning`, `--doc-danger`, `--doc-bg`, `--doc-surface`, `--doc-text`, `--doc-muted`, `--doc-border`, `--doc-font`, `--doc-font-mono`, `--doc-radius`, `--doc-radius-s`, `--doc-node-radius`, `--doc-series-1` … `--doc-series-4`, `--doc-series-ink` (Schrift der Werte in Balken, schwarz).
 
 Für gefüllte Flächen mit Schrift darauf (Teilnehmer im Sequenzdiagramm, Kopfzeilen der Story-Map, Endknoten) gibt es je Rolle ein Paar: `--doc-<rolle>-fill` ist die Fläche, `--doc-<rolle>-ink` die Schrift darauf. Rollen: `primary`, `person`, `system`, `external`, `success`, `warning`, `danger`, `dark`. Ohne eigene Werte ist die Fläche die Farbe der Rolle (`--doc-person-fill` = `--doc-person`) und die Schrift `--doc-on-primary`: weiß im hellen, fast schwarz im dunklen Design, wo die Farben hell sind. Bleibt eine Farbe im dunklen Design dunkel, setz dort die Schrift selbst, z. B. `--doc-system-ink: #fff;`. Jedes Paar braucht mindestens 4,5 : 1, hell und dunkel; `dyadox render` meldet ein zu schwaches Paar mit den Namen der Variablen und dem Farbschema. Eigenes HTML nutzt die Paare genauso: `background: var(--doc-primary-fill); color: var(--doc-primary-ink);`.
 
@@ -49,7 +51,7 @@ Typische Änderungen am Ablauf `<flow>`:
 ```yaml
 tags:
   start: { label: Start, color: success, shape: pill }
-  frage: { label: Entscheidung, color: system, shape: box }   # andere Farbe
+  frage: { label: Entscheidung, color: system, shape: hexagon }   # andere Farbe
   extern: { label: Fremdsystem, color: external }              # neue Art [extern]
 arrows:
   "->": { label: Übergang }
@@ -93,7 +95,7 @@ direction: lr
 node: { color: surface, shape: box }
 tags:
   server: { label: Server, color: system }
-  firewall: { label: Firewall, color: danger, shape: pill }
+  firewall: { label: Firewall, color: danger }
 arrows:
   "->": { label: Verbindung }
   "-->": { label: VPN, dashed: true }
@@ -104,26 +106,28 @@ template: |
 
 Als `icon` passt der Name eines App-Icons, etwa `network`, `chart` oder `workflow`, oder eines der Diagramm-Icons wie `flow`, `erd` oder `swimlane`. Die **Felder-Hilfe** listet alle. Emojis gehen auch, passen aber optisch nicht zu den anderen Icons.
 
-Zwei Felder ändern die Anordnung: `layout` wählt zwischen `layered` (Schichten, Standard), `tree` (kompakter Baum) und `radial` (um die Mitte, wie die [Mindmap](Darstellungen/Diagramme.md#mindmap)). Mit `lanes: true` werden die Gruppen der obersten Ebene zu Bahnen, wie bei der [Swimlane](Darstellungen/Diagramme.md#swimlane). Mit `numbered:` wird eine Zahl am Anfang einer Pfeil-Beschriftung zum Schritt im Kreis, und der Editor schlägt beim Verbinden die nächste Nummer vor, wie bei der [Domain Story](Darstellungen/Fachlichkeit.md#domain-storytelling). Eine Art mit `rank: first` steht immer am Anfang des Ablaufs, eine mit `rank: last` am Ende, so wie Start und Ende im [Ablauf](Darstellungen/Diagramme.md#ablauf).
+Die Form einer Art wählt `shape`: `box` (Standard), `pill` und `circle`, dazu `hexagon` für Entscheidungen, `cylinder` für Datenbanken und Speicher, `queue` für Warteschlangen, `person` und `document`. Die Farbe aus `color` füllt auch diese Formen. Auch eine Gruppe kann eine Art tragen (`Produktion [umgebung]:`): Ihr `kind` steht dann als Marke neben dem Titel der Gruppe, wie beim [Deployment](Darstellungen/Diagramme.md#deployment).
+
+Zwei Felder ändern die Anordnung: `layout` wählt zwischen `layered` (Schichten, Standard), `tree` (kompakter Baum) und `radial` (Äste rechts und links der Mitte, wie die [Mindmap](Darstellungen/Diagramme.md#mindmap)). Mit `lanes: true` werden die Gruppen der obersten Ebene zu Bahnen, wie bei der [Swimlane](Darstellungen/Diagramme.md#swimlane). Mit `numbered:` wird eine Zahl am Anfang einer Pfeil-Beschriftung zum Schritt im Kreis, und der Editor schlägt beim Verbinden die nächste Nummer vor, wie bei der [Domain Story](Darstellungen/Fachlichkeit.md#domain-storytelling). Mit `transitions: true` ist eine Pfeil-Beschriftung ein Übergang `Ereignis [Bedingung] / Aktion`, und jeder Teil bekommt seine eigene Schrift, wie im [Zustandsautomaten](Darstellungen/Diagramme.md#zustandsautomat). Eine Art mit `rank: first` steht immer am Anfang des Ablaufs, eine mit `rank: last` am Ende, so wie Start und Ende im [Ablauf](Darstellungen/Diagramme.md#ablauf). Im Baum steht eine Art mit `rank: side` neben der Linie unter ihrem Vorgänger, wie die Stabsstelle im [Organigramm](Darstellungen/Diagramme.md#organigramm).
 
 ## Eine Variante mit eigenem Namen
 
 Einige Darstellungen haben eingebautes Verhalten, das sich nicht beschreiben lässt: Zeitachse, Sequenzdiagramm, Matrix, Board, Spalten und ein paar mehr. Von ihnen leitest du mit `extends` eine Variante ab. Das Verhalten bleibt gleich, Titel, Beispiel und Aussehen sind deine.
 
-Die [Risikomatrix](Darstellungen/Planung.md) in diesem Handbuch ist so entstanden, aus `components/architektur/risk-matrix.plugin.yaml`:
+Zum Beispiel eine Matrix für Prioritäten unter eigenem Namen, als `components/planung/priority-matrix.plugin.yaml`:
 
 ```yaml
 extends: matrix          # das Verhalten der 2×2-Matrix
-name: risk-matrix        # neuer Tag <risk-matrix>; ohne name wird <matrix> selbst angepasst
-title: Risikomatrix
-icon: ⚠️
-description: Risiken nach Eintrittswahrscheinlichkeit und Schaden
+name: priority-matrix    # neuer Tag <priority-matrix>; ohne name wird <matrix> selbst angepasst
+title: Prioritäten
+icon: ⭐
+description: Vorhaben nach Aufwand und Nutzen
 css: |
-  .q1 { fill: color-mix(in srgb, var(--doc-danger) 14%, var(--doc-bg)); }
+  .q0 { fill: color-mix(in srgb, var(--doc-success) 14%, var(--doc-bg)); }
 template: |
-  <risk-matrix x="Wahrscheinlichkeit" y="Schaden" quadrants="beobachten, sofort handeln, hinnehmen, vorbeugen">
-    Datenbank voll: 2, 9
-  </risk-matrix>
+  <priority-matrix x="Aufwand" y="Nutzen" quadrants="Quick Wins, Große Projekte, Lückenfüller, Zeitfresser">
+    Größenberater: 3, 8
+  </priority-matrix>
 ```
 
 Erlaubt sind hier nur `extends`, `name`, `title`, `icon`, `description`, `useWhen`, `css` und `template`. Eigenes CSS wird nach dem eingebauten angehängt und überschreibt es. Welche Klassen es gibt, steht als Kommentar am Ende der Datei, die **✎ Typ anpassen** öffnet.
