@@ -52,6 +52,8 @@ export const en = {
   brokenLinksTitle: 'Broken links',
   closeEsc: 'Close (Esc)',
   brokenLinksOpenLine: 'Open line {line}',
+  brokenLinksLine: 'Ln {line}',
+  brokenLinksOpenAt: 'Open line {line}, column {col}',
   brokenLinksNone: 'No broken links. Links, anchors and embedded code are correct.',
   brokenLinksCi: 'Can also be checked in CI:',
   // ChatPanel.vue
@@ -369,6 +371,8 @@ export const de: Translation<typeof en> = {
   brokenLinksTitle: 'Kaputte Links',
   closeEsc: 'Schließen (Esc)',
   brokenLinksOpenLine: 'Zeile {line} öffnen',
+  brokenLinksLine: 'Z. {line}',
+  brokenLinksOpenAt: 'Zeile {line}, Spalte {col} öffnen',
   brokenLinksNone: 'Keine kaputten Links. Links, Anker und eingebundener Code stimmen.',
   brokenLinksCi: 'Auch in CI prüfbar:',
   // ChatPanel.vue

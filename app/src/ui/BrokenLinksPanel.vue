@@ -62,8 +62,8 @@ onMounted(focusFirst);
           <span class="cnt">{{ p.items.length }}</span>
         </div>
         <div v-for="it in p.items" :key="it.link.start" class="m">
-          <button class="txt" :title="t('ui.brokenLinksOpenLine', { line: it.line })" @click="openLinkAt(it.link)">
-            <span class="ln">{{ it.line }}:{{ it.col }}</span>
+          <button class="txt" :title="t('ui.brokenLinksOpenAt', { line: it.line, col: it.col })" @click="openLinkAt(it.link)">
+            <span class="ln">{{ t('ui.brokenLinksLine', { line: it.line }) }}</span>
             <span class="body">
               <code>{{ it.link.raw }}</code>
               <span class="why">{{ problemText(it.link) }}</span>
@@ -98,7 +98,7 @@ onMounted(focusFirst);
 .m { padding: 2px 4px 4px 18px; }
 .txt { display: flex; gap: 6px; border: 0; background: none; cursor: pointer; text-align: left; padding: 3px 4px; border-radius: var(--ui-r-s); width: 100%; color: var(--ui-text); }
 .txt:hover, .txt:focus-visible { background: var(--ui-hover); }
-.ln { color: var(--ui-faint); font-size: 11px; min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.ln { color: var(--ui-faint); font-size: 11px; min-width: 34px; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; padding-top: 2px; }
 .body { display: flex; flex-direction: column; min-width: 0; }
 .body code { font-size: 12px; text-decoration: line-through wavy var(--ui-danger); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .why { font-size: 11.5px; color: var(--ui-muted); }
