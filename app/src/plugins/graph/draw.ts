@@ -860,8 +860,12 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   }
 }
 
+/** Arrowheads shared by graphs and the sequence diagram: a small filled triangle for synchronous and default, an open angle for asynchronous and optional (dashed). */
+export const ARROW_MARKERS = `<marker id="m-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0.6 L10,5 L0,9.4 z" class="sd-mk-head"/></marker>
+  <marker id="m-arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M2,1 L9,5 L2,9" class="sd-mk-line"/></marker>`;
+
 const MARKER_DEFS = `<defs>
-  <marker id="m-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1.5,1.5 L9,5 L1.5,8.5" class="sd-mk-line"/></marker>
+  ${ARROW_MARKERS}
   <marker id="m-triangle-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 z" class="sd-mk-open"/></marker>
   <marker id="m-diamond" viewBox="0 0 14 10" refX="13" refY="5" markerWidth="14" markerHeight="10" orient="auto-start-reverse"><path d="M1,5 L7,1 L13,5 L7,9 z" class="sd-mk-fill"/></marker>
   <marker id="m-crowfoot" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M1,7 L13,7 M13,1 L1,7 L13,13" class="sd-mk-open" fill="none"/></marker>
@@ -912,8 +916,10 @@ function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, sty
     p.setAttribute('d', `M${x1 + nx * off},${y1 + ny * off} L${x2 + nx * off},${y2 + ny * off}`);
   }
   p.setAttribute('class', 'sd-edge-line' + (st.dashed ? ' sd-dashed' : ''));
-  if (st.end && st.end !== 'none') p.setAttribute('marker-end', `url(#m-${st.end})`);
-  if (st.start && st.start !== 'none') p.setAttribute('marker-start', `url(#m-${st.start})`);
+  // a dashed arrow is asynchronous or optional: open angle instead of the filled triangle
+  const mk = (m: Marker) => `url(#m-${m}${m === 'arrow' && st.dashed ? '-open' : ''})`;
+  if (st.end && st.end !== 'none') p.setAttribute('marker-end', mk(st.end));
+  if (st.start && st.start !== 'none') p.setAttribute('marker-start', mk(st.start));
   const hit = p.cloneNode() as SVGPathElement;
   hit.setAttribute('class', 'sd-edge-hit');
   hit.removeAttribute('marker-end');
@@ -1071,7 +1077,8 @@ ${fitToColumn('.sd-graph')}
 .sd-edge-hit { fill: none; stroke: transparent; stroke-width: 12; }
 .sd-mk-fill { fill: var(--doc-muted); }
 .sd-mk-open { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: 1.2; }
-.sd-mk-line { fill: none; stroke: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-bg)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sd-mk-head { fill: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-bg)); }
+.sd-mk-line { fill: none; stroke: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-bg)); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sd-edge-label-wrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .sd-edge-label { background: var(--doc-bg); color: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-text)); font: ${LABEL_FONT}px/1.3 var(--doc-font);
   padding: 2px 4px; border-radius: 5px; text-align: center; white-space: pre; }

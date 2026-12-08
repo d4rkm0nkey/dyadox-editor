@@ -230,7 +230,7 @@ Das Aussehen hat die Felder:
 - `shape`: `box` (Ecken `--doc-node-radius`), `pill` (ganz rund, nur für Start, Ende und Topics), `cylinder` oder `circle`. `rounded` zeichnet wie `box`.
 - `html`: Vorlage mit `{{name}}`, `{{desc}}`, `{{kind}}`, `{{badge}}` und `{{tags}}`
 
-Spitzen der Pfeile: `arrow`, `triangle-open`, `diamond`, `diamond-open`, `crowfoot`, `none`.
+Spitzen der Pfeile: `arrow`, `triangle-open`, `diamond`, `diamond-open`, `crowfoot`, `none`. `arrow` ist ein kleines gefülltes Dreieck, an einem gestrichelten Pfeil ein offener Winkel (asynchron, optional), wie im Sequenzdiagramm.
 
 **Baustein** (`kind: block`, deutsch `kind: baustein`): HTML-Vorlage mit Attributen.
 

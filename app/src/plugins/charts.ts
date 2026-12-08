@@ -11,7 +11,7 @@ import { docLang, formatNumber } from '../core/i18n/docLang';
 import { canonicalKeyword, spellKeyword, allKeywordForms, type KeywordGroupName } from '../core/i18n/keywords';
 import { labelSize, LABEL_FONT } from './graph/route';
 import { stepLead, STEP_CSS } from './graph/steps';
-import { fitToColumn } from './graph/draw';
+import { fitToColumn, ARROW_MARKERS } from './graph/draw';
 import { symbolSvg } from '../ui/diagramIcons';
 
 // ---------------------------------------------------------------------------------------------
@@ -184,8 +184,8 @@ foreignObject { overflow: visible; }
 ${STEP_CSS}
 .m-hit { stroke: transparent; stroke-width: 14; fill: none; }
 .msg:hover .m-line { stroke: var(--doc-primary); }
-.mk-fill { fill: var(--doc-text); } .m-async .mk-open { stroke: var(--doc-muted); }
-.mk-open { fill: none; stroke: var(--doc-text); stroke-width: 1.5; }
+.sd-mk-head { fill: var(--doc-text); }
+.sd-mk-line { fill: none; stroke: var(--doc-muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .div-line { stroke: var(--doc-muted); stroke-width: 1; stroke-dasharray: 2 3; }
 .div-box { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: 1; }
 .div-t { fill: var(--doc-muted); font-size: 11.5px; font-weight: 650; }
@@ -276,7 +276,7 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
       const a = idx.get(s.from)!, b = idx.get(s.to)!;
       const lab = labels.get(s)!;
       const cls = `msg${s.async ? ' m-async' : ''}`;
-      const mk = s.async ? 'url(#mk-open)' : 'url(#mk-fill)';
+      const mk = s.async ? 'url(#m-arrow-open)' : 'url(#m-arrow)';
       let g: string;
       if (a === b) {
         // beside the loop, centred on it; nothing above the loop, so it moves up
@@ -323,10 +323,7 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
   wrap.style.setProperty('--sd-w', `${width}px`);
   wrap.style.setProperty('--sd-h', `${height}px`);
   wrap.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(dt('views.sequenceTitle'))}">
-    <defs>
-      <marker id="mk-fill" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk-fill" d="M0 0 L10 5 L0 10 z"/></marker>
-      <marker id="mk-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk-open" d="M1 1 L9 5 L1 9"/></marker>
-    </defs>${heads}${body}</svg>`
+    <defs>${ARROW_MARKERS}</defs>${heads}${body}</svg>`
     + (errors.length ? `<div class="sd-err">${errors.map(esc).join('<br>')}</div>` : '');
   const tip = tooltip(root, wrap);
   wrap.querySelectorAll<SVGGElement>('g.msg').forEach((g) => {
