@@ -6,11 +6,22 @@ order: [Warum-Dyadox, Anpassen, Bearbeiten, Befehl, Darstellungen, Einstieg, Ent
 
 Willkommen! Dieses Handbuch ist selbst eine Dyadox-Doku. Alles, was hier beschrieben wird, kannst du direkt auf der Seite ausprobieren. Ändere ruhig alles: Es ist deine eigene Kopie.
 
-<columns>
-  <kpi label="Darstellungsarten" value="13" note="Diagramme, Zeitachse, Kennzahlen …"></kpi>
-  <kpi label="Dateiformat" value="1" note="Markdown mit Tags und HTML"></kpi>
-  <kpi label="Mausfrei" value="100" unit="%" status="gut" note="jede Aktion auch per Tastatur"></kpi>
-</columns>
+<flow>
+  Du in Dyadox [start] -> Ordner mit Textdateien: schreiben
+  KI-Agent -> Ordner mit Textdateien: mitschreiben
+  Ordner mit Textdateien -> dyadox check: prüfen
+  Ordner mit Textdateien -> dyadox build: bauen
+  dyadox build -> Website [ende]
+</flow>
+
+Dieses Diagramm sind fünf Zeilen Text. Fahr mit der Maus darüber und klick auf **✎ Bearbeiten**: Oben siehst du das Bild, unten die Zeilen. Ändere eine davon und schau zu, wie sich das Bild mitändert.
+
+## Dein erstes Diagramm
+
+1. Geh in eine leere Zeile, hier oder auf einer neuen Seite (**＋** über dem Dateibaum).
+2. Tipp `/ablauf` und drück <kbd>Enter</kbd>. Dyadox fügt einen Ablauf mit Beispielzeilen ein.
+3. Fahr mit der Maus über den Ablauf, klick auf **✎ Bearbeiten** und ersetz im Quelltext unten die Beispielzeilen durch eigene, zum Beispiel `Idee -> Entwurf`. Das Bild darüber zeichnet beim Tippen mit.
+4. Über die Brotkrumen oben kommst du zurück auf die Seite. Gespeichert ist schon alles. Weitere Diagrammtypen stehen unter [Darstellungen](Darstellungen.md).
 
 ## Was ist Dyadox?
 
@@ -43,7 +54,7 @@ Dieses Handbuch schreibt die Kürzel für Windows und Linux. Auf dem Mac gilt: <
 ## Drei Dinge zum Ausprobieren
 
 - [ ] Klick in diesen Text und schreib einen Satz dazu. Gespeichert wird automatisch.
-- [ ] Fahr mit der Maus über die Kennzahlen oben und klick auf **✎ Bearbeiten**.
+- [ ] Klick oben rechts auf **Text**. So steht die Seite als reiner Markdown-Text da, auch das Diagramm. **Bearbeiten** führt zurück.
 - [ ] Drück <kbd>Strg</kbd>+<kbd>K</kbd> und tipp „zeit“. So findest du jede Seite und jede Darstellung.
 
 > Du hast etwas kaputt gemacht? Kein Problem: `dyadox handbuch ~/Handbuch-Neu` legt eine frische Kopie an.
