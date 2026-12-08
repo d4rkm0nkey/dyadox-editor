@@ -189,7 +189,7 @@
     },
     "eventstorming": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "processes/eventstorming.plugin.yaml",
         "de": "prozesse/eventstorming.plugin.yaml"
@@ -198,6 +198,10 @@
         "1": {
           "en": "0513a18d5b249a",
           "de": "01dcdf7f44a426"
+        },
+        "2": {
+          "en": "18b2075318d56e",
+          "de": "0897d493e04959"
         }
       }
     },
@@ -309,7 +313,7 @@
     },
     "org-chart": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "organization/org-chart.plugin.yaml",
         "de": "organisation/org-chart.plugin.yaml"
@@ -318,6 +322,10 @@
         "1": {
           "en": "17b4219fe9d321",
           "de": "13573f20ff02c2"
+        },
+        "2": {
+          "en": "1a40c306e01dde",
+          "de": "1594c0b14c6321"
         }
       }
     },

@@ -51,7 +51,8 @@ const STORY_CSS = BASE_CSS + `
   padding: 6px 8px; font-size: 12.5px; box-shadow: 0 1px 2px rgba(16,18,24,.06); }
 .st small { display: block; color: color-mix(in srgb, var(--doc-muted) 75%, var(--doc-text)); font-size: 11.5px; margin-top: 2px; }
 .st .ic { float: right; margin-left: 4px; font-size: 12px; }
-.st.t-done { opacity: .6; } .st.t-done .ic { color: var(--doc-success); }
+.st.t-done { color: var(--doc-muted); background: color-mix(in srgb, var(--doc-warning-bg) 50%, var(--doc-bg)); border-color: var(--doc-border); box-shadow: none; }
+.st.t-done .ic { color: var(--doc-success); }
 .st.t-risk { border-color: var(--doc-danger); } .st.t-risk .ic { color: var(--doc-danger); }
 .chip { display: inline-block; font-size: 10.5px; color: var(--doc-muted); border: 1px solid var(--doc-border); border-radius: 999px; padding: 0 6px; margin: 3px 3px 0 0; }
 `;

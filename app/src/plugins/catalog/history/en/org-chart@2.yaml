@@ -1,0 +1,119 @@
+name: org-chart
+title: { en: Org chart, de: Organigramm }
+icon: org-chart
+description:
+  en: Who reports to whom – departments, teams and positions as a tree
+  de: Wer berichtet an wen – Bereiche, Teams und Stellen als Baum
+useWhen:
+  en: Show the structure of a department or team, find contacts, make open positions and functional assignments visible.
+  de: Aufbau eines Bereichs oder Teams zeigen, Ansprechpartner finden, offene Stellen und fachliche Zuordnungen sichtbar machen.
+direction: tb
+layout: tree
+
+# The top is the first element without an incoming connection.
+# "A -- B": B reports to A (line management). "A .. B": functional assignment (dashed).
+# "Name: Text" writes the person or role below the position.
+
+node:
+  color: surface
+  shape: rounded
+  style: "min-width: 130px"
+
+tags:
+  lead:
+    aliases: { de: leitung }
+    label: { en: Lead, de: Leitung }
+    color: primary
+    shape: rounded
+  staff:
+    aliases: { de: stab }
+    label: { en: Staff position, de: Stabsstelle }
+    kind: { en: Staff, de: Stab }
+    color: system
+    shape: rounded
+  vacant:
+    aliases: { de: vakant }
+    label: { en: open position, de: offene Stelle }
+    kind: { en: open, de: offen }
+    shape: rounded
+    style: "border-style: dashed; background: var(--doc-bg); color: var(--doc-muted)"
+  external:
+    aliases: { de: extern }
+    label: { en: External, de: Extern }
+    kind: { en: external, de: extern }
+    color: external
+    shape: rounded
+
+  # Roles of individual people: shown as an abbreviation above the name, several with commas: [tl, be]
+  tl:
+    label: Teamlead
+    badge: TL
+    color: primary
+  po:
+    label: Product Owner
+    badge: PO
+    color: warning
+  fe:
+    label: Frontend
+    badge: FE
+  be:
+    label: Backend
+    badge: BE
+
+arrows:
+  "--": { label: { en: reports to, de: berichtet an }, end: none }
+  "..": { label: { en: functionally assigned, de: fachlich zugeordnet }, dashed: true, end: none }
+
+# For teams with a member list in the box (<part for="Team">…</part>):
+# <span class="rolle tl">TL</span> sets a role abbreviation, "tl" and "po" are colored.
+css: |
+  .sd-node-part ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.7; }
+  .sd-node-part li { white-space: nowrap; }
+  .sd-node-part li:has(.rolle) { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 2px 0; }
+  .rolle { display: inline-block; min-width: 2.4em; padding: 0 5px; border-radius: 6px; font-size: 10.5px; line-height: 1.5; font-weight: 600; text-align: center; color: var(--doc-muted); border: 1px solid var(--doc-border); background: var(--doc-bg); }
+  .rolle.tl { color: var(--doc-primary); border-color: var(--doc-primary); }
+  .rolle.po { color: var(--doc-text); border-color: var(--doc-warning); background: var(--doc-warning-bg); }
+
+template:
+  en: |
+    Management [lead]: Maria Berg
+    Management -- Assistant [staff]
+    Management -- Sales [lead]
+    Management -- Engineering [lead]
+    Sales: Jonas Weber
+    Engineering: Lea Carter
+    Sales -- Inside sales
+    Sales -- Key Account
+    Engineering -- Team Shop
+    Engineering -- Team Logistics
+    Engineering -- Data Engineer [vacant]
+    Team Shop .. Key Account
+  de: |
+    Geschäftsführung [leitung]: Maria Berg
+    Geschäftsführung -- Assistenz [stab]
+    Geschäftsführung -- Vertrieb [leitung]
+    Geschäftsführung -- Technik [leitung]
+    Vertrieb: Jonas Weber
+    Technik: Lea Krüger
+    Vertrieb -- Innendienst
+    Vertrieb -- Key Account
+    Technik -- Team Shop
+    Technik -- Team Logistik
+    Technik -- Data Engineer [vakant]
+    Team Shop .. Key Account
+
+syntax:
+  - code:
+      en: "Top [lead]\nTop -- Department\nDepartment: Name of the person"
+      de: "Spitze [leitung]\nSpitze -- Bereich\nBereich: Name der Person"
+    text:
+      en: Top, departments and who leads them; ".." for a functional assignment across
+      de: Spitze, Bereiche und wer sie leitet; „..“ für fachliche Zuordnung quer
+  - code: "Team -- Anna Schmidt [tl, be]\nTeam -- Tom Meyer [po]"
+    text:
+      en: People with a role (tl, po, fe, be); with many people set direction="lr"
+      de: Personen mit Rolle (tl, po, fe, be); bei vielen Personen direction="lr" setzen
+  - code: "<part for=\"Team\">\n<ul>\n  <li>Anna Schmidt <span class=\"rolle tl\">TL</span></li>\n</ul>\n</part>"
+    text:
+      en: Team as a box with a member list; "rolle tl" and "rolle po" are colored
+      de: Team als Kästchen mit Mitgliederliste; „rolle tl“ und „rolle po“ farbig
