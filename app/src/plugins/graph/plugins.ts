@@ -9,7 +9,7 @@ import { GRAPH_LAYOUTS, graphDialect, graphAttributes, graphSyntax, graphTemplat
 export * from './spec';
 import * as G from './edit';
 import { nextStepLabel, edgeSteps } from './steps';
-import { addStepPlayer, STEP_PLAYER_CSS } from '../stepPlayer';
+import { addStepPlayer, addTagFilter, STEP_PLAYER_CSS } from '../stepPlayer';
 import type { bindCommand } from '../../core/commands';
 import { openNodeDialog } from '../../ui/nodeDialog';
 import { setHtml } from '../../core/trust';
@@ -135,9 +135,9 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
   const members = spec.members ?? false;
   const arrowKeys = Object.keys(arrows);
 
-  const css = GRAPH_CSS + MEMBER_CSS
-    // while playing, a click on a label jumps to its step
-    + (spec.numbered || PLAYED_IN_ORDER.includes(spec.name) ? STEP_PLAYER_CSS + ':host(.sd-playing) [data-step] .sd-edge-label { pointer-events: auto; }\n' : '')
+  // step player and tag filter; while playing, a click on a label jumps to its step
+  const css = GRAPH_CSS + MEMBER_CSS + STEP_PLAYER_CSS
+    + (spec.numbered || PLAYED_IN_ORDER.includes(spec.name) ? ':host(.sd-playing) [data-step] .sd-edge-label { pointer-events: auto; }\n' : '')
     + `.n{${lookCss(spec.node)}}`
     + Object.entries(tags).map(([k, l]) => `.t-${slug(k)}{${lookCss(l ?? {})}}`).join('\n')
     + '\n.sd-node { max-width: 260px; }\n'
@@ -259,6 +259,18 @@ async function renderGraphPlugin(def: GraphPluginDef, ctx: PluginCtx) {
   });
   const inOrder = PLAYED_IN_ORDER.includes(def.spec.name);
   if ((def.spec.numbered || inOrder) && !interaction) markSteps(ctx.root, model, inOrder);
+  if (!interaction) markTags(ctx.root, model, def.spec.tags ?? {});
+}
+
+/** Marks elements with their free tags (not kinds of the type) and adds a filter chip per tag (plugins/stepPlayer.ts). */
+function markTags(root: ShadowRoot, model: GraphModel, kinds: Record<string, unknown>) {
+  const free = new Set<string>();
+  root.querySelectorAll<HTMLElement>('.sd-node[data-id]').forEach((el) => {
+    const tags = model.nodes.get(el.dataset.id!)?.tags.filter((tag) => !(tag in kinds)) ?? [];
+    el.dataset.tags = tags.join(',');
+    tags.forEach((tag) => free.add(tag));
+  });
+  addTagFilter(root, [...free]);
 }
 
 /** Marks connections and elements with their steps and adds the step player (plugins/stepPlayer.ts). */

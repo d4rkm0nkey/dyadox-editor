@@ -257,6 +257,8 @@ export const en = {
   playBack: 'Previous step (←)',
   playNext: 'Next step (→)',
   playEnd: 'Show all steps',
+  // tag filter above graph diagrams
+  tagFilter: 'Filter by tag',
   sequenceTemplate: `<sequence numbered="yes">
   Shop [person]
   Shop -> API: POST /orders
@@ -630,6 +632,7 @@ export const de: Translation<typeof en> = {
   playBack: 'Vorheriger Schritt (←)',
   playNext: 'Nächster Schritt (→)',
   playEnd: 'Alle Schritte zeigen',
+  tagFilter: 'Nach Tag filtern',
   sequenceTemplate: `<sequence numbered="ja">
   Shop [person]
   Shop -> API: POST /orders

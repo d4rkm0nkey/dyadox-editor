@@ -407,6 +407,10 @@ Jedes Diagramm mit Kästen und Pfeilen kennt das Attribut `layout`: `layered` (S
 
 Nutzt ein Diagramm zwei oder mehr Pfeilarten oder drei oder mehr Arten von Elementen, steht darunter eine kleine Legende. Sie zeigt jede Pfeilart und Art so, wie sie im Diagramm gezeichnet ist, mit ihrem Namen aus dem Diagrammtyp. Arten, die ihren Namen schon im Kasten tragen (wie „Person“ im C4-Kontext), erscheinen nicht, die Mindmap hat keine Legende. `<flow legend="nein">` lässt sie weg.
 
+## Nach Tags filtern
+
+Tags, die keine Art des Diagrammtyps sind, kannst du frei vergeben, etwa `Shop [personenbezogen]`. Kommt mindestens ein solcher Tag vor, stehen über dem Diagramm beim Lesen Chips mit diesen Tags. Ein Klick auf einen Chip hebt die Elemente mit dem Tag und die Verbindungen zwischen ihnen hervor und dämpft den Rest, ein zweiter Klick zeigt wieder alles. So liest du ein großes Diagramm auf eine Frage hin, zum Beispiel „Was berührt personenbezogene Daten?“.
+
 ## Aussehen
 
 Das Attribut `look` gibt dem ganzen Diagramm eins von drei festen Aussehen: `klar` ist der Standard. `einfarbig` macht alle Flächen neutral und Linien und Schrift so dunkel wie den Text, gut für den Druck. Arten bleiben an Fläche, Linienart und Form unterscheidbar. `skizze` lässt Linien und Ränder zittern wie von Hand gezeichnet: Das Diagramm ist ein Entwurf, Rückmeldung ist erwünscht.

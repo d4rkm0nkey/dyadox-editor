@@ -406,6 +406,10 @@ Every diagram with boxes and arrows knows the attribute `layout`: `layered` (lay
 
 When a diagram uses two or more arrow kinds or three or more kinds of elements, a small legend appears below it. It shows each arrow kind and element kind as drawn in the diagram, with its name from the diagram type. Kinds that already carry their name in the box (like "Person" in the C4 context) are left out, and the mindmap has no legend. `<flow legend="no">` leaves it out.
 
+## Filter by tags
+
+You can add tags of your own that are not kinds of the diagram type, for example `Shop [personal data]`. When at least one such tag is used, chips with these tags appear above the diagram while reading. A click on a chip highlights the elements with the tag and the connections between them and dims the rest; a second click shows everything again. This way you read a large diagram with one question in mind, such as "What touches personal data?".
+
 ## Look
 
 The attribute `look` gives the whole diagram one of three fixed looks: `clear` is the default. `mono` makes all areas neutral and lines and text as dark as the text, good for print. Kinds stay apart by area, line style and shape. `sketch` makes lines and borders tremble as if drawn by hand: the diagram is a draft, feedback is welcome.
