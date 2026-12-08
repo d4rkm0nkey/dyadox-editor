@@ -18,6 +18,7 @@ import CmdButton from '../ui/CmdButton.vue';
 import Kbd from '../ui/Kbd.vue';
 import { useCommands, openPicker, showNotice } from '../core/commands';
 import { nearest, boxesOf, type Dir } from './spatial';
+import { arrange, type Arrange } from './snap';
 import { takePendingNode } from './searchMarks';
 import { t, translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
@@ -357,11 +358,11 @@ function deleteSel() {
   sel.value = null;
 }
 
-/** Position of a drawn element as it is saved: shown shifted by the margin (topmost element at the top), saved without. */
+/** Position of a drawn element as it is saved (shown shifted by the margin, saved without), and its size. */
 function shownPos(id: string) {
   const el = sr?.querySelector<HTMLElement>(`.sd-node[data-id="${CSS.escape(id)}"]`);
   const g = el?.closest<HTMLElement>('.sd-graph');
-  return el ? { x: el.offsetLeft - Number(g?.dataset.normX ?? 0), y: el.offsetTop - Number(g?.dataset.normY ?? 0) } : undefined;
+  return el ? { x: el.offsetLeft - Number(g?.dataset.normX ?? 0), y: el.offsetTop - Number(g?.dataset.normY ?? 0), w: el.offsetWidth, h: el.offsetHeight } : undefined;
 }
 
 /** Moves the selected nodes by keyboard (pins them). */
@@ -373,6 +374,13 @@ function nudge(dx: number, dy: number) {
   }
   if (Object.keys(moves).length) onMove(moves);
 }
+
+/** Aligns or distributes the selected nodes (pins them, one undo step). */
+function arrangeSel(how: Arrange) {
+  const moves = arrange(nodesSel.value.flatMap((id) => { const b = shownPos(id); return b ? [{ id, ...b }] : []; }), how);
+  if (Object.keys(moves).length) onMove(moves);
+}
+const arrangeBy = (how: Arrange, min = 2) => ({ run: () => arrangeSel(how), enabled: () => nodesSel.value.length >= min });
 
 function unpinSelected() {
   const pos = { ...(p.positions.value ?? {}) };
@@ -542,6 +550,14 @@ useCommands({
   'graph.unpinSelected': { run: () => unpinSelected(), enabled: () => nodesSel.value.some((id) => !!p.positions.value?.[id]) },
   'graph.enter': { run: () => editPart(nodesSel.value[0]), enabled: () => nodesSel.value.length === 1 },
   'graph.unpinAll': { run: () => p.savePositions(null), enabled: () => pinnedCount.value > 0 },
+  'graph.alignLeft': arrangeBy('left'),
+  'graph.alignCenter': arrangeBy('center'),
+  'graph.alignRight': arrangeBy('right'),
+  'graph.alignTop': arrangeBy('top'),
+  'graph.alignMiddle': arrangeBy('middle'),
+  'graph.alignBottom': arrangeBy('bottom'),
+  'graph.distributeX': arrangeBy('spreadX', 3),
+  'graph.distributeY': arrangeBy('spreadY', 3),
   'graph.toggleDirection': () => p.setAttr('direction', direction.value === 'tb' ? 'lr' : 'tb'),
   'graph.zoomFit': zoomFit,
   'graph.zoomActual': () => setZoom(1),
@@ -586,6 +602,11 @@ const membersLabel = t('diagramEditor.graphMembers').split('{example}');
 const KBD: Record<string, string> = {
   '{selectAll}': 'graph.selectAll', '{delete}': 'graph.delete', '{addNode}': 'graph.addNode', '{connect}': 'graph.connect',
   '{rename}': 'graph.rename', '{toSource}': 'graph.toSource', '{shortcuts}': 'app.shortcuts', '{key}': 'graph.moveRight',
+};
+/** Align and distribute buttons for a multiple selection: command → icon */
+const ALIGN: Record<string, string> = {
+  alignLeft: 'align-left', alignCenter: 'align-center', alignRight: 'align-right', alignTop: 'align-top',
+  alignMiddle: 'align-middle', alignBottom: 'align-bottom', distributeX: 'distribute-x', distributeY: 'distribute-y',
 };
 </script>
 
@@ -645,6 +666,9 @@ const KBD: Record<string, string> = {
           <div class="panel-title">{{ t('diagramEditor.graphSelectedCount', { n: nodesSel.length }) }}</div>
           <p class="hint">{{ nodesSel.map((id) => model.nodes.get(id)?.label ?? id).join(', ') }}</p>
           <p class="hint"><template v-for="(s, i) in segs(t('diagramEditor.graphMultiHint'))" :key="i"><Kbd v-if="KBD[s]" :cmd="KBD[s]" /><template v-else>{{ s }}</template></template></p>
+          <div class="row">
+            <CmdButton v-for="(icon, a) in ALIGN" :key="a" :cmd="`graph.${a}`" class="btn"><Icon :name="icon" :size="15" /></CmdButton>
+          </div>
           <div class="row end">
             <CmdButton cmd="graph.duplicate" class="btn">{{ t('diagramEditor.graphDuplicate') }}</CmdButton>
             <CmdButton cmd="graph.unpinSelected" class="btn"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpinSelected') }}</CmdButton>

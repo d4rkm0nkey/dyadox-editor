@@ -34,6 +34,7 @@ Im Editor steht der Cursor zuerst im Quelltext unter der Fläche, du kannst also
 | Position freigeben | **Position lösen** im Seitenbereich oder <kbd>P</kbd> für die Markierung; <kbd>Umschalt</kbd>+<kbd>P</kbd> löst alle |
 | mehrere markieren | <kbd>Umschalt</kbd>/<kbd>Strg</kbd> + Klick, Rahmen auf freier Fläche ziehen (auch unter dem Diagramm) oder <kbd>Strg</kbd>+<kbd>A</kbd> |
 | kopieren, einfügen, duplizieren | <kbd>Strg</kbd>+<kbd>C</kbd>, <kbd>Strg</kbd>+<kbd>V</kbd>, <kbd>Strg</kbd>+<kbd>D</kbd>. Kopiert wird die Kurzschreibweise der markierten Elemente und der Verbindungen zwischen ihnen, sie passt also auch in ein anderes Diagramm oder einen Text. Kopien bekommen einen eigenen Schlüssel und stehen versetzt neben dem Original. |
+| ausrichten, verteilen | bei mehreren markierten Elementen die Knöpfe im Seitenbereich oder die Befehlspalette: links, mittig, rechts, oben, unten; gleichmäßig verteilen waagerecht (<kbd>Alt</kbd>+<kbd>Umschalt</kbd>+<kbd>H</kbd>) oder senkrecht (<kbd>Alt</kbd>+<kbd>Umschalt</kbd>+<kbd>V</kbd>). Beim Ziehen rastet ein Element an Kanten und Mitten seiner Nachbarn ein, eine Hilfslinie zeigt das. |
 | löschen | <kbd>Entf</kbd> |
 | fein verschieben | Pfeiltasten, mit <kbd>Umschalt</kbd> größere Schritte |
 | eigenes HTML in ein Element | **＋ HTML-Inhalt** im Graph-Editor, siehe [Eigenes HTML](Darstellungen/Eigenes-HTML.md) |

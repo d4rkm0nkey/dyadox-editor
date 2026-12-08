@@ -8,6 +8,7 @@ import { orthoRoute, segmentHits, placeLabels, labelSize, transitionSize, selfLo
 import { layoutLanes, laneAt } from './lanes';
 import { buildTree, layoutTree, treeLink, MIND_LINE } from './tree';
 import { splitStep, stepLead, STEP_CSS } from './steps';
+import { snapToNeighbours } from '../../editors/snap';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang } from '../../core/i18n/docLang';
 
@@ -959,6 +960,9 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       let last: PointerEvent | null = null;
       let raf = 0;
       let moved = false;
+      // Alignment guides: the other elements (moved along when the area shifts) and one line per axis
+      const others = [...rects].filter(([g]) => !starts.has(g)).map(([, r]) => r);
+      const guides = ['x', 'y'].map((a) => Object.assign(document.createElement('div'), { className: `sd-guide sd-guide-${a}` }));
       try { el.setPointerCapture(ev.pointerId); } catch { /* synthetische Ereignisse */ }
       const update = () => {
         const e = last!;
@@ -967,7 +971,11 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
         const dy = (e.clientY - sy + ((sc?.scrollTop ?? 0) - s0y)) / z;
         if (!moved && Math.hypot(dx, dy) < 4) return;
         moved = true;
-        const ddx = Math.round(dx / 4) * 4, ddy = Math.round(dy / 4) * 4;
+        // An edge or centre near a neighbour's snaps to it and shows a guide; otherwise the 4 px grid applies
+        const box = [...starts.values()];
+        const x0 = Math.min(...box.map((r) => r.x)), y0 = Math.min(...box.map((r) => r.y));
+        const n = snapToNeighbours({ x: x0 + dx, y: y0 + dy, w: Math.max(...box.map((r) => r.x + r.w)) - x0, h: Math.max(...box.map((r) => r.y + r.h)) - y0 }, others);
+        const ddx = n.x === undefined ? Math.round(dx / 4) * 4 : dx + n.dx, ddy = n.y === undefined ? Math.round(dy / 4) * 4 : dy + n.dy;
         for (const [g, st] of starts) {
           const r = rects.get(g)!;
           r.x = st.x + ddx;
@@ -988,6 +996,12 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
           shiftX += gx; shiftY += gy;
           computeGroups();
         }
+        // The guide lies where the neighbour is now (moved along with the area)
+        [n.x, n.y].forEach((at, i) => {
+          if (at === undefined) { guides[i].remove(); return; }
+          guides[i].style[i ? 'top' : 'left'] = `${at + (lanesOn ? 0 : i ? gy : gx)}px`;
+          wrap.appendChild(guides[i]);
+        });
         place();
         if (sc && (gx || gy)) {
           sc.scrollLeft += gx * z; sc.scrollTop += gy * z;
@@ -1026,6 +1040,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
         el.removeEventListener('pointermove', move);
         el.removeEventListener('pointerup', up);
         for (const g of group) nodeEls.get(g)?.classList.remove('sd-dragging');
+        guides.forEach((g) => g.remove());
         // Saved without the shift of the area, so other pinned positions still fit
         // (drawing shifts everything anyway so that nothing sticks out at the top/left)
         if (moved && lanesOn) {
@@ -1449,6 +1464,9 @@ a.sd-link:focus-visible { outline: 2px solid var(--doc-primary); outline-offset:
 .sd-node.sd-drop { outline: 2px dashed var(--doc-primary); outline-offset: 3px; }
 .sd-edge-grip { position: absolute; box-sizing: border-box; width: 12px; height: 12px; margin: -6px; border-radius: 50%;
   background: var(--doc-bg); border: 2px solid var(--doc-primary); cursor: move; z-index: 6; }
+.sd-guide { position: absolute; z-index: 8; pointer-events: none; background: var(--doc-primary); }
+.sd-guide-x { top: 0; bottom: 0; width: 1px; }
+.sd-guide-y { left: 0; right: 0; height: 1px; }
 .sd-rubber { position: absolute; border: 1.5px solid var(--doc-primary); background: color-mix(in srgb, var(--doc-primary) 10%, transparent); border-radius: 3px; z-index: 8; pointer-events: none; }
 .sd-connect-line { stroke: var(--doc-primary); stroke-width: 2; stroke-dasharray: 4 3; }
 /* Looks. Mono: the theme colours become the text colour, so kinds stay apart by fill, line style and shape */

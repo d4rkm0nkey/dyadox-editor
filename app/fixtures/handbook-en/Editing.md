@@ -34,6 +34,7 @@ In the editor the cursor starts in the source below the canvas, so you can start
 | release a position | **Unpin position** in the side panel or <kbd>P</kbd> for the selection; <kbd>Shift</kbd>+<kbd>P</kbd> releases all |
 | select several | <kbd>Shift</kbd>/<kbd>Ctrl</kbd> + click, drag a frame on an empty area (also below the diagram) or <kbd>Ctrl</kbd>+<kbd>A</kbd> |
 | copy, paste, duplicate | <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>D</kbd>. The shorthand of the selected elements and the connections between them is copied, so it also fits into another diagram or a text. Copies get a key of their own and stand offset next to the original. |
+| align, distribute | with several elements selected, the buttons in the side panel or the command palette: left, centre, right, top, bottom; distribute evenly horizontally (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>) or vertically (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>). While dragging, an element snaps to the edges and centres of its neighbours, a guide line shows it. |
 | delete | <kbd>Del</kbd> |
 | move precisely | arrow keys, with <kbd>Shift</kbd> for bigger steps |
 | put custom HTML into an element | **＋ HTML content** in the graph editor, see [Custom HTML](Visuals/Custom-HTML.md) |

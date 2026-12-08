@@ -12,7 +12,8 @@ import {
   Italic, Strikethrough, Heading1, Heading2, Heading3, Pilcrow, List, ListOrdered, ListChecks, Quote, Table, Minus,
   ChevronRight, ChevronDown, Check, Sparkles, BookOpen, Hourglass, Star, ArrowUpRight, Puzzle, Shapes, FilePlus,
   FolderPlus, Eye, PanelLeft, Network, Clock, Info, Type, LayoutGrid, Command, Palette, FileCode, Settings,
-  Copy, ChevronUp, ChevronLeft, Printer, MessageSquare,
+  Copy, ChevronUp, ChevronLeft, Printer, MessageSquare, AlignStartVertical, AlignCenterVertical, AlignEndVertical,
+  AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter,
 } from 'lucide-vue-next';
 
 const BY_NAME: Record<string, Component> = {
@@ -29,6 +30,9 @@ const BY_NAME: Record<string, Component> = {
   'file-plus': FilePlus, 'folder-plus': FolderPlus, eye: Eye, 'panel-left': PanelLeft, network: Network, clock: Clock,
   info: Info, type: Type, grid: LayoutGrid, command: Command, palette: Palette, 'file-code': FileCode, settings: Settings,
   copy: Copy, 'chevron-up': ChevronUp, 'chevron-left': ChevronLeft, printer: Printer, message: MessageSquare,
+  'align-left': AlignStartVertical, 'align-center': AlignCenterVertical, 'align-right': AlignEndVertical,
+  'align-top': AlignStartHorizontal, 'align-middle': AlignCenterHorizontal, 'align-bottom': AlignEndHorizontal,
+  'distribute-x': AlignHorizontalDistributeCenter, 'distribute-y': AlignVerticalDistributeCenter,
 };
 
 // Characters from existing *.plugin.yaml and code plugins
