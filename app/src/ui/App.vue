@@ -168,6 +168,9 @@ async function createMissing() {
 }
 // The missing file exists (again): created here or from outside (git checkout back and forth)
 watch(() => nav.missing && hasFile(nav.missing.file), (back) => { if (back) openFile(nav.missing!.file); });
+// The view replaces the editor: its first action takes the focus (create the page, else a link)
+const missingView = ref<HTMLElement>();
+watch(() => nav.missing, (m) => m && whenFocusLost(() => (missingView.value?.querySelector<HTMLElement>('.actions button') ?? missingView.value?.querySelector<HTMLElement>('a[href]'))?.focus()));
 
 // Links in rendered content (also in shadow DOM)
 function onClick(e: MouseEvent) {
@@ -259,12 +262,15 @@ function parentPage(): string | undefined {
   return hasFile(START_FILE) ? START_FILE : undefined;
 }
 
-/** After changing the level: do not leave the focus nowhere (the page editor takes it by itself). */
-async function keepFocusInEditor() {
+/** After a view change: do not leave the focus nowhere, but keep it where it is (dialog, palette, side panel, the page editor that took it by itself). */
+async function whenFocusLost(focus: () => void) {
   await nextTick();
   await nextTick();
   const a = document.activeElement;
-  if (!a || a === document.body || !a.isConnected) focusRegion('editor');
+  if (!a || a === document.body || !a.isConnected) focus();
+}
+function keepFocusInEditor() {
+  return whenFocusLost(() => focusRegion('editor'));
 }
 
 // Breadcrumbs: one tab stop (the current level), arrows left/right inside
@@ -396,7 +402,7 @@ onBeforeUnmount(() => {
         <PluginWorkshop v-else-if="editorKind === 'workshop'" :key="current.id" :entry="current" />
         <FileView v-else :key="current.id" :entry="current" />
       </div>
-      <div v-else-if="nav.missing" class="empty">
+      <div v-else-if="nav.missing" ref="missingView" class="empty">
         <Icon name="warn" :size="28" />
         <h2>{{ t('ui.notFoundTitle') }}</h2>
         <p>{{ t('ui.notFoundText', { path: nav.missing.file }) }}</p>

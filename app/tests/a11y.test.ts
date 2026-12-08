@@ -129,6 +129,19 @@ try {
       await page.locator('main .cm-content').first().waitFor();
       assert.equal(await page.evaluate(() => location.hash), '#/Einstieg.md');
     });
+    await check('unknown address: the focus is on "create page", Enter creates it; without that button on the first link', async () => {
+      const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim());
+      await page.evaluate(() => { location.hash = '#/Neu.md'; });
+      await page.waitForFunction(() => document.activeElement?.matches('main .empty .actions button'));
+      assert.equal(await focused(), 'Seite anlegen');
+      await page.keyboard.press('Enter');
+      await page.locator('main .cm-content').first().waitFor();
+      assert.ok(fs.existsSync(path.join(h.root, 'Neu.md')), 'page created');
+      fs.rmSync(path.join(h.root, 'Neu.md'));
+      await page.evaluate(() => { location.hash = '#/Einsteig.png'; });
+      await page.waitForFunction(() => document.activeElement?.matches('main .empty a'));
+      assert.equal(await focused(), 'Einstieg');
+    });
     await page.context().close();
   }
 
@@ -337,27 +350,28 @@ try {
       await page.setViewportSize({ width: 1400, height: 900 });
     });
     await check('390px: "broken links" in the drawer closes it, the panel is not covered, Esc returns the focus to the page', async () => {
-      // The manual has no broken link: one page with one, only for this window
+      // The manual has no broken link: a page with one, written while the app is open
       const file = path.join(h.root, 'Kaputt.md');
       fs.writeFileSync(file, '# Kaputt\n\n[x](Fehlt.md)\n');
-      const phone = await h.open('#/Einstieg.md');
       try {
-        await phone.setViewportSize({ width: 390, height: 844 });
-        await phone.locator('.menu-btn').click();
-        await phone.locator('#sd-side .broken').click();
-        await phone.locator('.blp').waitFor();
-        await phone.locator('#sd-side').waitFor({ state: 'hidden', timeout: 2000 });
-        const shown = await phone.evaluate(() => {
+        await page.locator('#sd-side .broken').waitFor({ state: 'attached', timeout: 3000 });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.locator('.menu-btn').click();
+        await page.locator('#sd-side .broken').click();
+        await page.locator('.blp').waitFor();
+        await page.locator('#sd-side').waitFor({ state: 'hidden', timeout: 2000 });
+        const shown = await page.evaluate(() => {
           const r = document.querySelector('.blp')!.getBoundingClientRect();
           return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.blp');
         });
         assert.ok(shown, 'panel covered by the drawer');
-        await phone.keyboard.press('Escape');
-        await phone.locator('.blp').waitFor({ state: 'detached' });
-        assert.ok(await phone.evaluate(() => !!document.activeElement?.closest('main')), 'focus back on the page');
+        await page.keyboard.press('Escape');
+        await page.locator('.blp').waitFor({ state: 'detached' });
+        assert.ok(await page.evaluate(() => !!document.activeElement?.closest('main')), 'focus back on the page');
       } finally {
         fs.rmSync(file);
-        await phone.context().close();
+        await page.setViewportSize({ width: 1400, height: 900 });
+        await page.locator('#sd-side .broken').waitFor({ state: 'detached', timeout: 3000 });
       }
     });
     await check('AI panel: Esc in the input closes it and returns the focus to the page', async () => {

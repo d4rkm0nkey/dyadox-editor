@@ -65,7 +65,8 @@ try {
   await page.keyboard.type('more');
   await page.waitForTimeout(1000);
   assert.ok(!fs.existsSync(ki), 'stays deleted');
-  await page.getByRole('button', { name: 'Wieder anlegen' }).click();
+  assert.ok(await page.getByRole('button', { name: 'Wieder anlegen' }).evaluate((b) => b === document.activeElement), 'focus on "create again"');
+  await page.keyboard.press('Enter');
   await page.locator('main .cm-content').waitFor();
   await page.waitForTimeout(500);
   assert.equal(fs.readFileSync(ki, 'utf8'), '# KI\n\nRewritten outside.\n Last words.', 'created again with the last text');
