@@ -1,12 +1,10 @@
 // Flow of a question: the user's AI gets the tools and calls them until it answers.
-// Without a connected AI the panel only shows matching pages (search runs locally).
 import { reactive } from 'vue';
 import { t } from '../core/i18n';
-import { TOOLS, runTool, describeCall, searchPages, WRITE_TOOLS, ERROR_PREFIX } from './tools';
-import { chatCompletion, connected, type ChatMessage } from './llm';
+import { TOOLS, runTool, describeCall, WRITE_TOOLS, ERROR_PREFIX } from './tools';
+import { chatCompletion, type ChatMessage } from './llm';
 import { changes, accept } from './changes';
 import { stripThinking } from './links';
-import type { Hit } from './search';
 
 export interface Step { label: string; error?: boolean; write?: boolean }
 
@@ -16,8 +14,6 @@ export interface Turn {
   text: string;
   /** Tool calls of the AI (for traceability) */
   steps?: Step[];
-  /** Answer without AI: pages found */
-  sources?: Hit[];
   pending?: boolean;
   error?: string;
   /** Pages applied in auto mode */
@@ -60,7 +56,7 @@ ${currentPage ? `\nThe user currently has the page ${currentPage} open. "This pa
 function history(): ChatMessage[] {
   const out: ChatMessage[] = [];
   let used = 0;
-  const done = chat.turns.filter((t) => !t.pending && !t.error && (t.role === 'user' || !t.sources));
+  const done = chat.turns.filter((t) => !t.pending && !t.error);
   for (let i = done.length - 1; i >= 0; i--) {
     const t = done[i];
     if (used + t.text.length > HISTORY_CHARS) break;
@@ -85,15 +81,6 @@ export async function ask(question: string, currentPage?: string) {
   if (!q) return;
   const prior = history();
   chat.turns.push({ id: nextId++, role: 'user', text: q });
-
-  if (!connected()) {
-    const hits = searchPages(q, 5);
-    chat.turns.push({
-      id: nextId++, role: 'assistant', sources: hits,
-      text: hits.length ? t('ai.noAiHits') : t('ai.noAiNoHits'),
-    });
-    return;
-  }
 
   const turn = reactive<Turn>({ id: nextId++, role: 'assistant', text: '', steps: [], pending: true });
   chat.turns.push(turn);
