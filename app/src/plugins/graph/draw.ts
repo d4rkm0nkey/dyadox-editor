@@ -396,7 +396,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   }));
 
   // ELK layout (groups as compound nodes)
-  type ElkNode = { id: string; width?: number; height?: number; x?: number; y?: number; children?: ElkNode[]; layoutOptions?: Record<string, string>; labels?: { text: string; width: number; height: number; layoutOptions?: Record<string, string> }[]; ports?: { id: string; x: number; y: number; layoutOptions: Record<string, string> }[] };
+  type ElkNode = { id: string; width?: number; height?: number; x?: number; y?: number; children?: ElkNode[]; layoutOptions?: Record<string, string>; labels?: { text: string; width: number; height: number; layoutOptions?: Record<string, string> }[]; ports?: { id: string; x?: number; y?: number; layoutOptions?: Record<string, string> }[] };
   // Room for self-loops beside their box, reserved in the layout as an invisible label outside the box
   const loopLabels = new Map<string, { w: number; h: number }[]>();
   for (const e of model.edges) if (e.from === e.to && model.nodes.has(e.from)) {
@@ -448,7 +448,14 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     (node.ports ??= []).push({ id: `${end}:${e.line}`, x: end === 'from' ? size.get(id)!.w : 0, y, layoutOptions: { 'elk.port.side': end === 'from' ? 'EAST' : 'WEST' } });
     node.layoutOptions!['elk.portConstraints'] = 'FIXED_POS';
   }
-  const endAt = (e: GEdge, end: 'from' | 'to') => (style.row ? `${end}:${e.line}` : nid(e[end]));
+  // Edges with the same arrow whose open triangle points at the same box (inheritance to one superclass) leave it at
+  // one port: ELK routes them as one stem that forks
+  const hub = (e: GEdge, end: 'from' | 'to') => ((end === 'from' ? style.edge(e.arrow).start : style.edge(e.arrow).end) === 'triangle-open' ? `${end}:${e.arrow}:${e[end]}` : undefined);
+  for (const e of model.edges) for (const end of ['from', 'to'] as const) {
+    const id = hub(e, end), node = leaves.get(e[end]);
+    if (id && node && e.from !== e.to && !node.ports?.some((p) => p.id === id)) (node.ports ??= []).push({ id });
+  }
+  const endAt = (e: GEdge, end: 'from' | 'to') => hub(e, end) ?? (style.row ? `${end}:${e.line}` : nid(e[end]));
   for (const g of model.groups.values()) if (!placed.has(g.id) && elkNodes.has(gid(g.id))) { placed.add(g.id); attach(elkNodes.get(gid(g.id))!, g.parent); }
   if (!lanesOn) for (const g of model.groups.values()) {
     const node = elkNodes.get(gid(g.id))!;
@@ -1024,6 +1031,23 @@ function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, sty
     h.setAttribute('d', halo.map((c) => c.along === 'x' ? `M${c.x - HALO},${c.y} h${2 * HALO}` : `M${c.x},${c.y - HALO} v${2 * HALO}`).join(' '));
     g.insertBefore(h, p);
   }
+  // Texts at the ends (multiplicities): beside the line, past the arrowhead, running away from the box. The start's text
+  // above or right of the line, the end's below or left, so on a short line they do not run into each other.
+  if (route && e.ends) {
+    const n = route.pts.length;
+    for (const [text, p, q, mark, side] of [[e.ends[0], route.pts[0], route.pts[1], st.start, -1], [e.ends[1], route.pts[n - 1], route.pts[n - 2], st.end, 1]] as const) {
+      if (!text) continue;
+      const flat = Math.abs(q.x - p.x) > Math.abs(q.y - p.y), dir = Math.sign(flat ? q.x - p.x : q.y - p.y), off = mark && mark !== 'none' ? END_PAST_MARK : END_GAP;
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('class', 'sd-edge-end');
+      t.setAttribute('x', String(flat ? p.x + dir * off : p.x - side * END_GAP));
+      t.setAttribute('y', String(flat ? p.y + side * END_GAP : p.y + dir * (off + END_GAP)));
+      t.setAttribute('text-anchor', (flat ? dir : -side) < 0 ? 'end' : 'start');
+      t.setAttribute('dominant-baseline', flat ? (side < 0 ? 'auto' : 'hanging') : 'central');
+      t.textContent = text;
+      g.appendChild(t);
+    }
+  }
   const label = [e.label, ...e.tags.map((t) => `[${t}]`)].filter(Boolean).join(' ');
   if (label && lab) {
     // A margin around the label's size, so a slightly different rendering is not clipped
@@ -1057,6 +1081,9 @@ function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, sty
 
 /** Colour of a mind map's main branch: the theme's series colours in turn */
 const BRANCH = (i: number) => `var(--doc-series-${i % 4 + 1})`;
+
+/** Distance of an end text (multiplicity) from its line and from the box, or from the box past an arrowhead (the diamond is the longest) */
+const END_GAP = 6, END_PAST_MARK = 24;
 
 /** Half the length of a halo along the upper line: enough to cover the lower line and its selection outline. */
 const HALO = 4;
@@ -1185,6 +1212,8 @@ ${fitToColumn('.sd-graph')}
 .sd-edge-label-wrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .sd-edge-label { background: var(--doc-bg); color: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-text)); font: ${FONT.label.weight} ${LABEL_FONT}px/1.3 var(--doc-font);
   padding: 2px 4px; border-radius: 5px; text-align: center; white-space: pre; }
+.sd-edge-end { fill: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-text)); font: ${FONT.label.weight} ${LABEL_FONT}px var(--doc-font);
+  paint-order: stroke; stroke: var(--doc-bg); stroke-width: 3px; stroke-linejoin: round; }
 .sd-edge-label-step { display: inline-flex; align-items: center; gap: 5px; color: var(--doc-text); }
 ${STEP_CSS}
 .sd-graph-edit .sd-node { cursor: grab; user-select: none; }

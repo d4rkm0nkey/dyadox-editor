@@ -58,9 +58,27 @@ Properties and methods are indented below the class.
     +price: Money
   Article:
     +name: string
-  Order *-- LineItem: 1..*
-  LineItem o-- Article
+  Book:
+    +isbn: string
+  Voucher:
+    +value: Money
+  Order "1" *-- "1..*" LineItem
+  LineItem "*" -- "1" Article
+  Article <|-- Book
+  Article <|-- Voucher
 </classes>
+
+| Arrow | Meaning |
+|---|---|
+| `A -- B` | association |
+| `A -> B` | directed association |
+| `A ..> B` | dependency |
+| `A <\|-- B` | B inherits from A |
+| `B ..\|> A` | B realizes the interface A |
+| `A *-- B` | composition: B belongs to A |
+| `A o-- B` | aggregation |
+
+Multiplicities go in quotes beside the arrow: `Order "1" *-- "1..*" LineItem`. Several subclasses of the same superclass hang from one common stem.
 
 ## Flow
 

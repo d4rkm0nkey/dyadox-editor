@@ -123,7 +123,7 @@
     },
     "classes": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "models/classes.plugin.yaml",
         "de": "modelle/classes.plugin.yaml"
@@ -132,6 +132,10 @@
         "1": {
           "en": "0b074cbae03637",
           "de": "02a07cbbd4877c"
+        },
+        "2": {
+          "en": "050c17f8de584d",
+          "de": "0162e262398c50"
         }
       }
     },

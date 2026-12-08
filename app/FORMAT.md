@@ -144,6 +144,7 @@ Name [tag, tag]: Beschreibung         Element mit Tags und Beschreibung
 A -> B                                Verbindung; welche Pfeile es gibt, legt der Typ fest
 A -> B: Beschriftung [tag]            Verbindung mit Beschriftung und Tags
 A [extern] -> B                       Tags am Namen gelten für das Element
+A "1" -- "*" B                        Texte an den Enden der Verbindung (Multiplizitäten), in Anführungszeichen neben dem Pfeil
 Gruppe:                               Gruppe, wenn darunter eingerückte Zeilen folgen
   A -> B
 Klasse:                               bei Typen mit Mitgliedern: eingerückte Zeilen mit + - ~
@@ -151,7 +152,7 @@ Klasse:                               bei Typen mit Mitgliedern: eingerückte Ze
 kennung = Name [tags]: Beschreibung   Element mit Kennung, verbunden über $kennung
 ```
 
-Gleicher Name heißt gleiches Element. Soll derselbe Name mehrmals als eigenes Element vorkommen, bekommt jedes eine Kennung. Kennungen bleiben beim Umbenennen stabil, Positionen und `<part>` hängen an ihnen. Ein Pfeil enthält `--`, `..` oder `->` und kein Leerzeichen (`->`, `-->`, `o--`, `..>`).
+Gleicher Name heißt gleiches Element. Soll derselbe Name mehrmals als eigenes Element vorkommen, bekommt jedes eine Kennung. Kennungen bleiben beim Umbenennen stabil, Positionen und `<part>` hängen an ihnen. Ein Pfeil enthält `--`, `..` oder `->` und kein Leerzeichen (`->`, `-->`, `o--`, `..>`). Verbindungen mit demselben Pfeil, deren offenes Dreieck (`triangle-open`) auf denselben Kasten zeigt, laufen dort als ein Stamm zusammen (Vererbung zu einer Oberklasse).
 
 **Eigenes HTML in einem Element:** `<part for="Name">…</part>` im Inhalt ersetzt das Innere eines Kastens, `<part for="$kennung">` das eines Elements mit Kennung. `<part name="…">` ist für benannte Bereiche eines Typs reserviert.
 

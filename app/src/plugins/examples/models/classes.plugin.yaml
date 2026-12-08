@@ -19,13 +19,15 @@ tags:
   enum: { label: «enum», badge: «enum» }
 
 arrows:
-  "->":   { label: { en: Association, de: Assoziation } }
+  "->":   { label: { en: Directed association, de: Gerichtete Assoziation } }
+  "--":   { label: { en: Association, de: Assoziation }, end: none }
   "..>":
     label:
       en: Dependency
       de: Abhängigkeit
     dashed: true
   "<|--": { label: { en: Inheritance, de: Vererbung }, start: triangle-open }
+  "..|>": { label: { en: Realization, de: Realisierung }, dashed: true, end: triangle-open }
   "*--":  { label: { en: Composition, de: Komposition }, start: diamond }
   "o--":  { label: Aggregation, start: diamond-open }
 
@@ -36,14 +38,14 @@ template:
       +total(): Money
     LineItem:
       +quantity: int
-    Order *-- LineItem: 1..*
+    Order "1" *-- "1..*" LineItem
   de: |
     Bestellung:
       +nummer: string
       +summe(): Geld
     Position:
       +menge: int
-    Bestellung *-- Position: 1..*
+    Bestellung "1" *-- "1..*" Position
 
 syntax:
   - code:
@@ -52,3 +54,9 @@ syntax:
     text:
       en: Class with attributes and methods (indented)
       de: Klasse mit Attributen und Methoden (eingerückt)
+  - code:
+      en: 'Order "1" *-- "1..*" LineItem'
+      de: 'Bestellung "1" *-- "1..*" Position'
+    text:
+      en: Multiplicities in quotes at the ends
+      de: Multiplizitäten in Anführungszeichen an den Enden

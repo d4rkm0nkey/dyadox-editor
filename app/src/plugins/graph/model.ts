@@ -3,6 +3,7 @@
 //   # comment
 //   Name [tag, tag]: description          → element
 //   A -> B: label [tag]                   → connection (arrows per dialect)
+//   A "1" -- "*" B                        → texts at the ends of a connection (multiplicities)
 //   A [external] -> B                     → tags right at the name apply to the element
 //   Group:                                → group, if indented lines follow below
 //     A -> B
@@ -40,6 +41,8 @@ export interface GEdge {
   line: number;
   fromText: string;           // e.g. "Sage [extern]" as written
   toText: string;
+  /** Texts at the start and end (multiplicities), in quotes beside the arrow: A "1" -- "*" B */
+  ends?: [string, string];
 }
 
 export interface GGroup {
@@ -156,14 +159,16 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
 
     const em = edgeRe.exec(t);
     if (em) {
-      const f = splitTags(em[1]);
-      const to = splitTags(em[3]);
+      const fe = /\s+"([^"]*)"$/.exec(em[1]), te = /^"([^"]*)"\s+/.exec(em[3]);
+      const fromText = fe ? em[1].slice(0, fe.index) : em[1], toText = te ? em[3].slice(te[0].length) : em[3];
+      const f = splitTags(fromText);
+      const to = splitTags(toText);
       const lab = splitTags(em[4] ?? '');
       const fn = ensure(f.text, group);
       const tn = ensure(to.text, group);
       for (const tg of canon(f.tags, fn)) if (!fn.tags.includes(tg)) fn.tags.push(tg);
       for (const tg of canon(to.tags, tn)) if (!tn.tags.includes(tg)) tn.tags.push(tg);
-      edges.push({ from: f.text, to: to.text, arrow: em[2], label: lab.text, tags: lab.tags, line: i, fromText: em[1].trim(), toText: em[3].trim() });
+      edges.push({ from: f.text, to: to.text, arrow: em[2], label: lab.text, tags: lab.tags, line: i, fromText: fromText.trim(), toText: toText.trim(), ...(fe || te ? { ends: [fe?.[1] ?? '', te?.[1] ?? ''] as [string, string] } : {}) });
       continue;
     }
 

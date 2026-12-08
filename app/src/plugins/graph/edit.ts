@@ -1,7 +1,7 @@
 // Serializer of the graph base: changes to the model as minimal text changes.
 // Every function gets the current raw text and returns the new raw text.
 // Kinds keep the form the diagram already uses ([extern] stays [extern]); see spell().
-import { parseGraph, declHead, isRef, type Dialect, type GraphModel, type GNode } from './model';
+import { parseGraph, declHead, isRef, type Dialect, type GraphModel, type GNode, type GEdge } from './model';
 import { findParts } from '../../core/scan';
 
 function lineStarts(raw: string): number[] {
@@ -99,7 +99,7 @@ function stripInlineNodeTags(raw: string, d: Dialect, id: string): string {
   let out = raw;
   for (const e of [...m.edges].reverse()) {
     if (e.from !== id && e.to !== id) continue;
-    out = replaceLine(out, e.line, edgeText(indentOfLine(m, e.line), e.from === id ? id : e.fromText, e.arrow, e.to === id ? id : e.toText, e.label, e.tags));
+    out = replaceLine(out, e.line, edgeText(indentOfLine(m, e.line), e.from === id ? id : e.fromText, withEnds(e, e.arrow), e.to === id ? id : e.toText, e.label, e.tags));
   }
   return out;
 }
@@ -192,7 +192,7 @@ export function renameNode(raw: string, d: Dialect, oldId: string, newId: string
   const changes: { line: number; text: string }[] = [];
   for (const e of m.edges) {
     if (e.from !== oldId && e.to !== oldId) continue;
-    changes.push({ line: e.line, text: edgeText(indentOfLine(m, e.line), rename(e.fromText), e.arrow, rename(e.toText), e.label, e.tags) });
+    changes.push({ line: e.line, text: edgeText(indentOfLine(m, e.line), rename(e.fromText), withEnds(e, e.arrow), rename(e.toText), e.label, e.tags) });
   }
   const n = m.nodes.get(oldId);
   if (n?.declLine !== undefined) {
@@ -224,6 +224,9 @@ export function deleteNode(raw: string, d: Dialect, id: string): string {
   return out;
 }
 
+/** The arrow with the texts at its ends as written: "1" -- "*" */
+const withEnds = (e: GEdge, arrow: string) => (e.ends ? [e.ends[0] && `"${e.ends[0]}"`, arrow, e.ends[1] && `"${e.ends[1]}"`].filter(Boolean).join(' ') : arrow);
+
 export function edgeText(indent: string, from: string, arrow: string, to: string, label: string, tags: string[]) {
   return `${indent}${from} ${arrow} ${to}${label || tags.length ? ':' : ''}${label ? ` ${label}` : ''}${tagsText(tags)}`;
 }
@@ -244,7 +247,7 @@ export function setEdge(raw: string, d: Dialect, line: number, change: { label?:
   const m = parseGraph(raw, d);
   const e = m.edges.find((x) => x.line === line);
   if (!e) return raw;
-  return replaceLine(raw, line, edgeText(indentOfLine(m, line), e.fromText, change.arrow ?? e.arrow, e.toText, change.label ?? e.label, change.tags ?? e.tags));
+  return replaceLine(raw, line, edgeText(indentOfLine(m, line), e.fromText, withEnds(e, change.arrow ?? e.arrow), e.toText, change.label ?? e.label, change.tags ?? e.tags));
 }
 
 export function deleteEdge(raw: string, line: number): string {

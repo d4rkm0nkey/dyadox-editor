@@ -55,6 +55,8 @@ assert.ok(c4.css!.includes('.t-person{'));
 const cls = buildGraphPlugin(parseSpec(ex('classes')));
 assert.equal(cls.dialect.members, true);
 assert.equal(cls.style({}).edge('<|--').start, 'triangle-open');
+assert.deepEqual(cls.style({}).edge('..|>'), { dashed: true, start: undefined, end: 'triangle-open' });
+assert.equal(cls.style({}).edge('--').end, 'none');
 
 // the template for new types is valid
 const starter = buildGraphPlugin(parseSpec(STARTER('er', 'ER-Diagramm')));

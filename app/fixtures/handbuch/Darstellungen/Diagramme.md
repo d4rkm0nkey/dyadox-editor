@@ -58,9 +58,27 @@ Eigenschaften und Methoden stehen eingerückt unter der Klasse.
     +preis: Geld
   Artikel:
     +name: string
-  Bestellung *-- Position: 1..*
-  Position o-- Artikel
+  Buch:
+    +isbn: string
+  Gutschein:
+    +wert: Geld
+  Bestellung "1" *-- "1..*" Position
+  Position "*" -- "1" Artikel
+  Artikel <|-- Buch
+  Artikel <|-- Gutschein
 </classes>
+
+| Pfeil | Bedeutung |
+|---|---|
+| `A -- B` | Assoziation |
+| `A -> B` | gerichtete Assoziation |
+| `A ..> B` | Abhängigkeit |
+| `A <\|-- B` | B erbt von A |
+| `B ..\|> A` | B realisiert die Schnittstelle A |
+| `A *-- B` | Komposition: B gehört zu A |
+| `A o-- B` | Aggregation |
+
+Multiplizitäten stehen in Anführungszeichen neben dem Pfeil: `Bestellung "1" *-- "1..*" Position`. Mehrere Unterklassen derselben Oberklasse hängen an einem gemeinsamen Stamm.
 
 ## Ablauf
 
