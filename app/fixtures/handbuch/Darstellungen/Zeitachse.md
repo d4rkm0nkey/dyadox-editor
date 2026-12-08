@@ -34,7 +34,7 @@ Fahr mit der Maus über einen Balken: Die eingerückten Zeilen erscheinen als To
 | `today="aus"` | Heute-Linie ausblenden, oder fester Monat wie `2026-06` |
 | `scale="quartal"` | Einteilung der Achse: `monat`, `quartal` oder `jahr`; ohne Angabe nach der Breite |
 
-Eine Abhängigkeit erscheint als Linie vom Ende des einen zum Anfang des anderen Balkens. Beginnt der zweite, bevor der erste endet, wird die Linie rot und `dyadox check` meldet es.
+Eine Abhängigkeit erscheint als Linie vom Ende des einen zum Anfang des anderen Balkens. Beginnt der zweite, bevor der erste endet, wird die Linie rot und `dyadox check` gibt eine Warnung aus.
 
 ## Mit der Maus
 

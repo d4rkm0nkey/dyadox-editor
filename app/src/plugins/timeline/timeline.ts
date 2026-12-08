@@ -115,7 +115,8 @@ function drawDeps(wrap: HTMLElement, model: TlModel, placed: Placed[], L: TlLayo
       const down = e.y >= s.y;
       path = seg(s.b, down ? s.y + BAR_H : s.y, s.b, down ? e.y : e.y + BAR_H, arrow);
     }
-    return `<g class="dep${d.late ? ' late' : ''}">${path}</g>`;
+    const title = d.late ? `<title>${esc(dt('views.timelineLate', { from: model.items[d.from].name, to: model.items[d.to].name }))}</title>` : '';
+    return `<g class="dep${d.late ? ' late' : ''}">${title}${path}</g>`;
   });
   wrap.querySelector('.over')!.insertAdjacentHTML('beforeend', `<svg class="deps"><defs>${DEP_MARKERS}</defs>${lines.join('')}</svg>`);
 }
@@ -325,7 +326,7 @@ export const TIMELINE_CSS = `
 .vl { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--doc-text); opacity: .45; }
 .deps { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .dep line { stroke: var(--doc-muted); stroke-width: 1.5; stroke-linecap: square; }
-.dep.late line { stroke: var(--doc-danger); }
+.dep.late line { stroke: var(--doc-danger); pointer-events: stroke; }
 .sd-mk-head { fill: var(--doc-muted); } .sd-mk-late { fill: var(--doc-danger); }
 .today { position: absolute; top: -40px; bottom: 0; border-left: 2px solid color-mix(in srgb, var(--doc-danger) 80%, transparent); z-index: 0; }
 .today span { position: absolute; white-space: nowrap; font-size: 10.5px; line-height: 16px; font-weight: 700; color: var(--doc-danger); background: var(--doc-bg); padding: 0 3px; border-radius: 3px; }
@@ -397,7 +398,10 @@ const timelinePlugin: PluginDef = {
   },
   editor: 'timeline',
   textContent: true,
-  validate: (raw, attrs) => parseTimeline(raw, defaultBaseYear(attrs)).errors.map((e) => ({ line: e.line, message: e.text })),
+  validate: (raw, attrs) => {
+    const m = parseTimeline(raw, defaultBaseYear(attrs));
+    return [...m.errors.map((e) => ({ line: e.line, message: e.text })), ...m.warnings.map((w) => ({ line: w.line, message: w.text, severity: 'warning' as const }))];
+  },
   get attributes() {
     return {
       year: { label: t('views.timelineAttrYear'), type: 'number' as const, help: t('views.timelineAttrYearHelp') },

@@ -47,6 +47,8 @@ export interface TlModel {
   deps: TlDep[];
   /** `message` with line prefix for display, `text` without it (for `validate`) */
   errors: { line: number; message: string; text: string }[];
+  /** Planning conflicts ("B starts before A ends"): no format error, a warning in `dyadox check` */
+  warnings: { line: number; text: string }[];
   baseYear: number;
   /** Keyword language the block uses (month names, "to", status tags), undefined if not recognizable */
   lang?: string;
@@ -328,7 +330,7 @@ export function defaultBaseYear(attrs: Record<string, string>, now = new Date())
 
 export function parseTimeline(raw: string, baseYear: number): TlModel {
   const lines = raw.split('\n');
-  const model: TlModel = { lanes: [], items: [], deps: [], errors: [], baseYear };
+  const model: TlModel = { lanes: [], items: [], deps: [], errors: [], warnings: [], baseYear };
   const error = (line: number, text: string) => model.errors.push({ line, text, message: t('views.atLine', { line: line + 1, text }) });
   const langs = new Map<string, number>();
   const vote = (lang: string | undefined) => { if (lang) langs.set(lang, (langs.get(lang) ?? 0) + 1); };
@@ -381,7 +383,7 @@ export function parseTimeline(raw: string, baseYear: number): TlModel {
       const a = model.items[idx[k - 1]], b = model.items[idx[k]];
       const late = edge(a, true) > edge(b, false) + EPS;
       model.deps.push({ from: idx[k - 1], to: idx[k], line, late });
-      if (late) error(line, t('views.timelineLate', { from: a.name, to: b.name }));
+      if (late) model.warnings.push({ line, text: t('views.timelineLate', { from: a.name, to: b.name }) });
     }
   }
   // the language most keywords of the block are written in

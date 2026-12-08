@@ -217,7 +217,8 @@ assert.deepEqual(mixed.items.map((x) => T.timelineStatus(x.tags[0])), ['done', '
 const deps = T.parseTimeline('\n  Design: Jan–Feb\n  Build: Mar–May\n  Test: May\n  ◆ Launch: Jun\n  Design -> Build -> Test\n  Build -> Launch\n  Test -> Nope\n', Y);
 assert.deepEqual(deps.items.length, 4, 'a dependency line is not an item');
 assert.deepEqual(deps.deps.map((d) => [d.from, d.to, d.late]), [[0, 1, false], [1, 2, true], [1, 3, false]]);
-assert.deepEqual(deps.errors.map((e) => e.message), ['Line 6: "Test" starts before "Build" ends', 'Line 8: no item named "Nope"']);
+assert.deepEqual(deps.errors.map((e) => e.message), ['Line 8: no item named "Nope"'], 'only the unknown name is a format error');
+assert.deepEqual(deps.warnings, [{ line: 5, text: '"Test" starts before "Build" ends' }], 'a planning conflict is a warning');
 assert.deepEqual(T.visibleRange(deps, { scale: 'jahr' }), { first: at(1), last: at(12) }); // i18n-ok
 assert.deepEqual(T.visibleRange(T.parseTimeline('\n  A: Nov–Feb\n', Y), { scale: 'year' }), { first: at(1), last: at(24) });
 

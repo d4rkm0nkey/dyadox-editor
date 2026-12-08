@@ -67,7 +67,7 @@ export interface PluginDef {
    * Checks the shorthand without drawing (also in Node, for `dyadox check`).
    * `line` counts from 0 in `raw` (line 0 = rest of the line with the opening tag).
    */
-  validate?(raw: string, attrs: Record<string, string>): { line: number; message: string }[];
+  validate?(raw: string, attrs: Record<string, string>): { line: number; message: string; severity?: 'warning' }[];
 }
 
 /** Converts error texts "Line 3: …" (counting from 1, in any UI language) into { line, message }. */

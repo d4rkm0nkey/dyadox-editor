@@ -34,7 +34,7 @@ Hover over a bar: the indented lines appear as a tooltip.
 | `today="off"` | hide the today line, or a fixed month like `2026-06` |
 | `scale="quarter"` | division of the axis: `month`, `quarter` or `year`; without it, it follows the width |
 
-A dependency is drawn as a line from the end of one bar to the start of the other. If the second one starts before the first one ends, the line turns red and `dyadox check` reports it.
+A dependency is drawn as a line from the end of one bar to the start of the other. If the second one starts before the first one ends, the line turns red and `dyadox check` shows a warning.
 
 ## With the mouse
 

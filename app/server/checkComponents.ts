@@ -23,7 +23,11 @@ import { KEYWORDS, canonicalKeyword, type KeywordGroupName } from '../src/core/i
 /** What the check needs to know about a type. */
 export type TypeInfo = Pick<PluginDef, 'alias' | 'attributes' | 'validate' | 'htmlContent'>
   & Partial<Pick<PluginDef, 'title' | 'description' | 'useWhen' | 'syntax' | 'template'>>
-  & { file?: string; /** Graph types only: shorthand → elements and connections (for dyadox diff) */ graph?: (raw: string) => GraphModel };
+  & {
+    file?: string;
+    /** Graph types only: shorthand → elements and connections (for dyadox diff), and how each arrow looks (for the export) */
+    graph?: (raw: string) => GraphModel; arrows?: GraphSpec['arrows'];
+  };
 
 export interface TypeTable {
   types: Map<string, TypeInfo>; issues: CheckIssue[];
@@ -79,7 +83,7 @@ export function loadTypes(specFiles: Map<string, string>): TypeTable {
           alias: spec.name, title: spec.title, description: spec.description, useWhen: spec.useWhen,
           attributes: graphAttributes(spec), syntax: graphSyntax(spec), template: graphTemplate(spec, lang),
           validate: (raw) => parseGraph(raw, dialect).errors,
-          graph: (raw) => parseGraph(raw, dialect),
+          graph: (raw) => parseGraph(raw, dialect), arrows: spec.arrows,
         };
         fixedColors(file, text, spec.css, issues);
       }
@@ -223,7 +227,7 @@ export function checkComponents(file: string, text: string, table: TypeTable): C
       if (def.validate && !el.selfClosing) {
         const first = at(el.innerStart).line;
         for (const e of def.validate(text.slice(el.innerStart, el.innerEnd), attrs)) {
-          issues.push({ file, line: first + e.line, column: 1, severity: 'error', code: 'syntax', message: `<${def.alias}>: ${e.message}` });
+          issues.push({ file, line: first + e.line, column: 1, severity: e.severity ?? 'error', code: 'syntax', message: `<${def.alias}>: ${e.message}` });
         }
       }
       if (def.htmlContent && !el.selfClosing) visit(el.innerStart, el.innerEnd);
