@@ -93,7 +93,8 @@ async function redraw() {
       onMove,
       onLane: (moves) => p.setRaw(Object.entries(moves).reduce((r, [id, lane]) => G.moveToGroup(r, dialect.value, id, lane), p.raw.value)),
       onConnect: connectNodes,
-      onAddAt: (pos, group) => addNode({ pos, group }),
+      onAddAt: (pos, group, from) => addNode({ pos, group, from }),
+      onReconnect: (line, end, id) => p.setRaw(G.setEdge(p.raw.value, dialect.value, line, { [end]: id })),
       onEditNode: (id) => { selectNodes([id]); editName(); },
       onEditEdge: (line) => { nodesSel.value = []; sel.value = { kind: 'edge', line }; editName(); },
     },
@@ -212,11 +213,12 @@ function uniqueName(base: string) {
 
 /**
  * New element; if one is selected, the new one is connected to it. Afterwards the cursor is in the name.
- * `at`: double-click on the canvas, pinned there if the diagram has its own file (no question to move it).
+ * `at`: double-click on the canvas or a handle dropped there (connected to `from`), pinned there if the diagram has
+ * its own file (no question to move it).
  */
-function addNode(at?: { pos: { x: number; y: number }; group: string | undefined }) {
+function addNode(at?: { pos: { x: number; y: number }; group: string | undefined; from?: string }) {
   const id = uniqueName(translate(docLang(), 'diagramEditor.docNewElement'));
-  const from = selNode.value?.id;
+  const from = at?.from ?? selNode.value?.id;
   const group = at ? at.group : selGroup.value?.id ?? selNode.value?.group;
   let raw = G.addNode(p.raw.value, dialect.value, id, group);
   if (from) raw = G.addEdge(raw, dialect.value, from, id, gdef.value.defaultArrow, gdef.value.newEdgeLabel(model.value, from));

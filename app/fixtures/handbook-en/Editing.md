@@ -25,7 +25,8 @@ Move the mouse over a visual:
 |---|---|
 | add an element | **＋ Element** or double-click on an empty spot. Inside a group it ends up in the group. If an element is selected, the new one is connected to it right away. |
 | rename | double-click the element, or select it and press <kbd>Enter</kbd> |
-| connect | click an element and drag the **blue dot** onto another one. A dialog then asks for the label. By keyboard: <kbd>C</kbd> |
+| connect | point at an element, then drag one of the **blue dots** at its edge onto another one. Released on an empty spot, it adds a new connected element there. A dialog then asks for the label. By keyboard: <kbd>C</kbd> |
+| move a connection's end | click the connection and drag one of the round grips at its ends onto another element. Choose the kind of arrow in the side panel. |
 | label a connection | double-click the line or its label |
 | move | drag. The position is remembered (📌), lines route around other boxes. |
 | release a position | **Unpin position** in the dialog or <kbd>P</kbd>; <kbd>Shift</kbd>+<kbd>P</kbd> releases all |

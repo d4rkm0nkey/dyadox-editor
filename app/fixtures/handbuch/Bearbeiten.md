@@ -25,7 +25,8 @@ Fahr mit der Maus über eine Darstellung:
 |---|---|
 | ein Element anlegen | **＋ Element** oder Doppelklick auf eine freie Stelle. In einer Gruppe landet es in der Gruppe. Ist ein Element markiert, wird das neue gleich damit verbunden. |
 | umbenennen | Doppelklick auf das Element, oder markieren und <kbd>Enter</kbd> |
-| verbinden | Element anklicken und den **blauen Punkt** auf ein anderes ziehen. Danach fragt ein Dialog nach der Beschriftung. Per Tastatur: <kbd>C</kbd> |
+| verbinden | Zeiger auf ein Element, dann einen der **blauen Punkte** am Rand auf ein anderes ziehen. Auf einer freien Stelle losgelassen, entsteht dort ein neues, verbundenes Element. Danach fragt ein Dialog nach der Beschriftung. Per Tastatur: <kbd>C</kbd> |
+| Verbindung umhängen | Verbindung anklicken und einen der runden Griffe an ihren Enden auf ein anderes Element ziehen. Die Art des Pfeils wählst du im Seitenbereich. |
 | Verbindung beschriften | Linie oder Beschriftung doppelt anklicken |
 | verschieben | ziehen. Die Position wird gemerkt (📌), Linien weichen anderen Kästen aus. |
 | Position freigeben | **Position lösen** im Dialog oder <kbd>P</kbd>; <kbd>Umschalt</kbd>+<kbd>P</kbd> löst alle |

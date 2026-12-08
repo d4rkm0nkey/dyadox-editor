@@ -344,9 +344,8 @@ function previewInteraction(def: GraphPluginDef, ctx: PluginCtx, model: GraphMod
 
   // --- elements --------------------------------------------------------------------------------
 
-  /** Creates an element: asks for name/description, then inserts it, pins it and connects it to the selected one if any. */
-  const addAt = (pos: { x: number; y: number }, group: string | undefined) => {
-    const from = selNode;
+  /** Creates an element: asks for name/description, then inserts it, pins it and connects it to `from` (default: the selected one) if any. */
+  const addAt = (pos: { x: number; y: number }, group: string | undefined, from = selNode) => {
     openNodeDialog({
       title: from ? t('graph.previewNewAfter', { name: labelOf(from) }) : group ? t('graph.previewNewIn', { group }) : t('graph.previewNew'),
       name: '', desc: '', withDesc,

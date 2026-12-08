@@ -61,7 +61,7 @@ try {
 
   // Connecting with the handle finds the element under the pointer
   await node('Eingang').click();
-  const a = (await page.locator('.sd-connect').boundingBox())!;
+  const a = (await page.locator('.sd-selected > .sd-connect-right').boundingBox())!;
   const v = await box('Versand');
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await page.mouse.down();

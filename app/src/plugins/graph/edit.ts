@@ -245,11 +245,12 @@ export function addEdge(raw: string, d: Dialect, from: string, to: string, arrow
   return insertLineAfter(raw, lastContentLine(m, raw), edgeText(baseIndent(m), from, a, to, label, []));
 }
 
-export function setEdge(raw: string, d: Dialect, line: number, change: { label?: string; arrow?: string; tags?: string[] }): string {
+/** Changes a connection; `from`/`to` hang that end onto another element. */
+export function setEdge(raw: string, d: Dialect, line: number, change: { label?: string; arrow?: string; tags?: string[]; from?: string; to?: string }): string {
   const m = parseGraph(raw, d);
   const e = m.edges.find((x) => x.line === line);
   if (!e) return raw;
-  return replaceLine(raw, line, edgeText(indentOfLine(m, line), e.fromText, withEnds(e, change.arrow ?? e.arrow), e.toText, change.label ?? e.label, change.tags ?? e.tags));
+  return replaceLine(raw, line, edgeText(indentOfLine(m, line), change.from ?? e.fromText, withEnds(e, change.arrow ?? e.arrow), change.to ?? e.toText, change.label ?? e.label, change.tags ?? e.tags));
 }
 
 export function deleteEdge(raw: string, line: number): string {

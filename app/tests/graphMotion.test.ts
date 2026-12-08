@@ -35,8 +35,8 @@ try {
   const lefts = () => page.locator('.ge .sd-graph .sd-node').evaluateAll((els) => els.map((e) => `${(e as HTMLElement).dataset.id}@${(e as HTMLElement).style.left},${(e as HTMLElement).style.top}`).join(' '));
   const connect = async (from: string, to: string) => {
     await node(from).click();
-    await page.locator('.sd-connect').waitFor();
-    const a = (await page.locator('.sd-connect').boundingBox())!;
+    await page.locator('.sd-selected > .sd-connect-right').waitFor();
+    const a = (await page.locator('.sd-selected > .sd-connect-right').boundingBox())!;
     const b = (await node(to).boundingBox())!;
     await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
     await page.mouse.down();

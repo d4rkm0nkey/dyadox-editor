@@ -62,6 +62,8 @@ assert.equal(parseGraph(r6, c4).nodes.get('Lager')!.group, 'Lumora');
 const e = m.edges.find((x) => x.to === 'Web-Shop')!;
 const r7 = G.setEdge(raw, c4, e.line, { label: 'buys now', arrow: '-->' });
 assert.ok(r7.includes('  Kundin --> Web-Shop: buys now'), r7);
+// hang an end onto another element (dragging the end in the graph editor)
+assert.ok(G.setEdge(raw, c4, e.line, { to: 'Zahlung' }).includes('  Kundin -> Zahlung: bestellt'));
 
 // classes including an enum without +/-
 const craw = `

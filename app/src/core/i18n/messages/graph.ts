@@ -18,6 +18,7 @@ export const en = {
   drawAddElement: '＋ Element',
   drawAddElementTitle: 'Add a new element – or double-click an empty spot',
   drawConnectHandle: 'Drag to create a connection',
+  drawEdgeGrip: 'Drag onto another element to move this end',
 
   // shorthand (model.ts)
   modelRefNameMissing: 'Name for {ref} missing ("{key} = Name")',
@@ -162,6 +163,7 @@ export const de: Translation<typeof en> = {
   drawAddElement: '＋ Element',
   drawAddElementTitle: 'Neues Element anlegen – auch per Doppelklick auf eine freie Stelle',
   drawConnectHandle: 'Ziehen, um eine Verbindung anzulegen',
+  drawEdgeGrip: 'Auf ein anderes Element ziehen, um dieses Ende umzuhängen',
 
   modelRefNameMissing: 'Name für {ref} fehlt („{key} = Name“)',
   modelRefDuplicate: 'Kennung {ref} ist schon in Zeile {line} definiert',

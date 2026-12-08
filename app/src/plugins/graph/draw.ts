@@ -216,8 +216,13 @@ export interface Interaction {
    * of groups; a button "＋ Element".
    */
   moveOnly?: boolean;
-  /** Double-click on an empty area: new element. Position (top left corner) and group under the pointer. */
-  onAddAt?(pos: { x: number; y: number }, group: string | undefined): void;
+  /**
+   * Double-click on an empty area: new element. Position (top left corner) and group under the pointer.
+   * `from`: dragged from this element's handle onto the empty area, the new element is connected to it.
+   */
+  onAddAt?(pos: { x: number; y: number }, group: string | undefined, from?: string): void;
+  /** An end of the selected connection was dragged onto another element. */
+  onReconnect?(line: number, end: 'from' | 'to', id: string): void;
   /** Swimlanes: elements were dragged into another lane (id → lane). */
   onLane?(moves: Record<string, string>): void;
   /** Double-click on an element: edit its name. */
@@ -824,6 +829,13 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       clearTimer = window.setTimeout(() => it.onSelect(null), 280);
     });
   }
+  const inside = (r: Rect, x: number, y: number) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  /** Innermost group at a point of the drawing. */
+  const groupAt = (x: number, y: number) => {
+    let group: string | undefined, area = Infinity;
+    for (const [gid, r] of groupRects) if (inside(r, x, y) && r.w * r.h < area) { group = gid; area = r.w * r.h; }
+    return group;
+  };
   // Double-click on an empty area adds an element there
   wrap.addEventListener('dblclick', (ev) => {
     clearTimeout(clearTimer);
@@ -831,13 +843,47 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     ev.preventDefault();
     const wr = wrap.getBoundingClientRect(), scale = scaleOf(wrap);
     const x = (ev.clientX - wr.left) / scale, y = (ev.clientY - wr.top) / scale;
-    // innermost group under the pointer
-    let group: string | undefined, area = Infinity;
-    for (const [gid, r] of groupRects) {
-      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h && r.w * r.h < area) { group = gid; area = r.w * r.h; }
-    }
-    it.onAddAt(stored(x - 70, y - 25), group);
+    it.onAddAt(stored(x - 70, y - 25), groupAt(x, y));
   });
+  /**
+   * Drags a dashed line from `start` (a point of the drawing) to the pointer; the element under the pointer (other than
+   * `skip`) is outlined. On release `drop` gets that element, if any, and the point.
+   */
+  const dragLine = (ev: PointerEvent, start: { x: number; y: number }, skip: string, drop: (target: string | undefined, x: number, y: number) => void) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const h = ev.target as HTMLElement;
+    try { h.setPointerCapture(ev.pointerId); } catch { /* synthetische Ereignisse */ }
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('class', 'sd-connect-line');
+    line.setAttribute('x1', String(start.x));
+    line.setAttribute('y1', String(start.y));
+    svg.appendChild(line);
+    const wr = wrap.getBoundingClientRect(), z = scaleOf(wrap);
+    let target: string | undefined;
+    const at = (e: PointerEvent) => {
+      const x = (e.clientX - wr.left) / z, y = (e.clientY - wr.top) / z;
+      return { x, y, id: [...rects].find(([tid, r]) => tid !== skip && inside(r, x, y))?.[0] };
+    };
+    const move = (e: PointerEvent) => {
+      const p = at(e);
+      line.setAttribute('x2', String(p.x));
+      line.setAttribute('y2', String(p.y));
+      if (p.id === target) return;
+      if (target) nodeEls.get(target)?.classList.remove('sd-drop');
+      if ((target = p.id)) nodeEls.get(target)?.classList.add('sd-drop');
+    };
+    const up = (e: PointerEvent) => {
+      h.removeEventListener('pointermove', move);
+      h.removeEventListener('pointerup', up);
+      line.remove();
+      if (target) nodeEls.get(target)?.classList.remove('sd-drop');
+      const p = at(e);
+      drop(p.id, p.x, p.y);
+    };
+    h.addEventListener('pointermove', move);
+    h.addEventListener('pointerup', up);
+  };
   // Selection rectangle on an empty area
   if (!it.moveOnly) wrap.addEventListener('pointerdown', (ev) => {
     if (!isBackground(ev.target) || (ev.target as Element).closest?.('[data-line]')) return;
@@ -993,39 +1039,37 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       el.addEventListener('pointerup', up);
     });
 
-    // Connect: handle on the selected node
-    if (selNodes.size === 1 && selNodes.has(id)) {
+    // Connect: a handle on each side, shown on hover; released on an empty area it adds a connected element there
+    for (const side of ['top', 'right', 'bottom', 'left'] as const) {
       const h = document.createElement('div');
-      h.className = 'sd-connect';
+      h.className = `sd-connect sd-connect-${side}`;
       h.title = t('graph.drawConnectHandle');
       el.appendChild(h);
       h.addEventListener('pointerdown', (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        try { h.setPointerCapture(ev.pointerId); } catch { /* synthetische Ereignisse */ }
-        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        line.setAttribute('class', 'sd-connect-line');
-        svg.appendChild(line);
         const r = rects.get(id)!;
-        const wr = wrap.getBoundingClientRect(), z = scaleOf(wrap);
-        const move = (e: PointerEvent) => {
-          line.setAttribute('x1', String(r.x + r.w / 2));
-          line.setAttribute('y1', String(r.y + r.h / 2));
-          line.setAttribute('x2', String((e.clientX - wr.left) / z));
-          line.setAttribute('y2', String((e.clientY - wr.top) / z));
-        };
-        const up = (e: PointerEvent) => {
-          h.removeEventListener('pointermove', move);
-          h.removeEventListener('pointerup', up);
-          line.remove();
-          const x = (e.clientX - wr.left) / z, y = (e.clientY - wr.top) / z;
-          for (const [tid, tr] of rects) {
-            if (tid !== id && x >= tr.x && x <= tr.x + tr.w && y >= tr.y && y <= tr.y + tr.h) { it.onConnect(id, tid); return; }
-          }
-        };
-        h.addEventListener('pointermove', move);
-        h.addEventListener('pointerup', up);
+        const start = { x: r.x + (side === 'left' ? 0 : side === 'right' ? r.w : r.w / 2), y: r.y + (side === 'top' ? 0 : side === 'bottom' ? r.h : r.h / 2) };
+        dragLine(ev, start, id, (target, x, y) => {
+          if (target) it.onConnect(id, target);
+          else if (!inside(r, x, y) && Math.hypot(x - start.x, y - start.y) > 20) it.onAddAt?.(stored(x - 70, y - 25), groupAt(x, y), id);
+        });
       });
+    }
+  }
+  // Ends of the selected connection: grips to drag an end onto another element (above the boxes, unlike the line)
+  const edge = sel?.kind === 'edge' && it.onReconnect ? model.edges.find((x) => x.line === sel.line) : undefined;
+  const path = edge && svg.querySelector<SVGPathElement>(`.sd-edge[data-line="${edge.line}"] .sd-edge-line`);
+  if (path && edge) {
+    const ends = { from: path.getPointAtLength(0), to: path.getPointAtLength(path.getTotalLength()) };
+    for (const end of ['from', 'to'] as const) {
+      const g = document.createElement('div');
+      g.className = 'sd-edge-grip';
+      g.dataset.end = end;
+      g.title = t('graph.drawEdgeGrip');
+      Object.assign(g.style, { left: `${ends[end].x}px`, top: `${ends[end].y}px` });
+      wrap.appendChild(g);
+      g.addEventListener('pointerdown', (ev) => dragLine(ev, ends[end === 'from' ? 'to' : 'from'], edge[end], (target) => {
+        if (target) it.onReconnect!(edge.line, end, target);
+      }));
     }
   }
 }
@@ -1385,9 +1429,15 @@ a.sd-link:focus-visible { outline: 2px solid var(--doc-primary); outline-offset:
 /* Let clicks through the group area to the free area, the title stays clickable */
 .sd-graph-edit .sd-group { pointer-events: none; }
 .sd-graph-edit .sd-group-label { cursor: pointer; pointer-events: auto; }
-.sd-connect { position: absolute; right: -1px; top: 50%; width: 14px; height: 14px; margin-top: -7px;
+.sd-connect { position: absolute; width: 14px; height: 14px; margin: -7px; display: none;
   border-radius: 50%; background: var(--doc-primary); border: 2px solid var(--doc-bg); cursor: crosshair; z-index: 6; }
-.sd-node:has(.sd-connect) { overflow: visible; }
+.sd-connect-top { left: 50%; top: 0; } .sd-connect-right { left: 100%; top: 50%; }
+.sd-connect-bottom { left: 50%; top: 100%; } .sd-connect-left { left: 0; top: 50%; }
+.sd-node:is(:hover, .sd-selected):not(.sd-dragging) > .sd-connect { display: block; }
+.sd-node:has(> .sd-connect):is(:hover, .sd-selected) { overflow: visible; }
+.sd-node.sd-drop { outline: 2px dashed var(--doc-primary); outline-offset: 3px; }
+.sd-edge-grip { position: absolute; box-sizing: border-box; width: 12px; height: 12px; margin: -6px; border-radius: 50%;
+  background: var(--doc-bg); border: 2px solid var(--doc-primary); cursor: move; z-index: 6; }
 .sd-rubber { position: absolute; border: 1.5px solid var(--doc-primary); background: color-mix(in srgb, var(--doc-primary) 10%, transparent); border-radius: 3px; z-index: 8; pointer-events: none; }
 .sd-connect-line { stroke: var(--doc-primary); stroke-width: 2; stroke-dasharray: 4 3; }
 /* Looks. Mono: the theme colours become the text colour, so kinds stay apart by fill, line style and shape */
