@@ -109,9 +109,9 @@ export async function elkLayout(api: ElkApi, graph: ElkGraph, wrap: boolean): Pr
   const input = wrap ? structuredClone(graph) : graph;
   const laid = await api.layout(graph);
   const one = boxes(laid);
-  // Wrapped is the innermost graph wider than WRAP_WIDTH: the root with its groups whole in the rows, or a single
-  // group that leaves at least half the width to the boxes beside it. Several such groups are left alone: wrapped
-  // each on its own, they would still stand side by side.
+  // Wrapped is the innermost graph wider than WRAP_WIDTH if that is a single group that leaves at least half the
+  // width to the boxes beside it. Otherwise the root, with its groups whole in the rows: several wide groups wrapped
+  // each on its own would still stand side by side, and a group wider than WRAP_WIDTH makes its row wider.
   const wide: ElkGraph[] = [];
   const pick = (n: ElkGraph): boolean => {
     const inner = (n.children ?? []).filter(pick).length > 0, w = !!n.children?.length && n.width! > WRAP_WIDTH;
@@ -119,7 +119,9 @@ export async function elkLayout(api: ElkApi, graph: ElkGraph, wrap: boolean): Pr
     return w || inner;
   };
   if (wrap) pick(laid);
-  const target = wide.length === 1 ? wide[0] : undefined, room = WRAP_WIDTH - laid.width! + (target?.width ?? 0);
+  const fits = (n: ElkGraph) => WRAP_WIDTH - laid.width! + n.width! >= WRAP_WIDTH / 2;
+  const target = wide.length === 1 && fits(wide[0]) ? wide[0] : wide.length ? laid : undefined;
+  const room = WRAP_WIDTH - laid.width! + (target?.width ?? 0);
   /** Gap a forward edge spans in the unwrapped layout */
   const gap = (e: ElkExtendedEdge) => {
     const a = one.get(e.sources[0]), b = one.get(e.targets[0]);
@@ -137,7 +139,7 @@ export async function elkLayout(api: ElkApi, graph: ElkGraph, wrap: boolean): Pr
     });
   };
   let best = laid, rows = target ? Math.ceil(target.width! / room) : 0;
-  for (let i = 0; target && room >= WRAP_WIDTH / 2 && i < 4 && best.width! > WRAP_WIDTH; i++) {
+  for (let i = 0; target && i < 4 && best.width! > WRAP_WIDTH; i++) {
     const set = (n: ElkGraph) => {
       if (n.id === target.id) n.layoutOptions = { ...n.layoutOptions, 'elk.layered.wrapping.strategy': 'MULTI_EDGE', 'elk.aspectRatio': String(target.width! / ((rows + 0.5) ** 2 * target.height!)) };
       // Groups in the rows start at the left edge of their column, not in its middle

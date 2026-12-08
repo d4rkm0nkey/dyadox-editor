@@ -129,14 +129,14 @@ Anfang [start] -> B`);
 }
 
 /** Rows of a flow laid out by elkLayout (wrapping on): element ids per row, top to bottom, left to right. Groups as in draw.ts. */
-async function rowsOf(src: string): Promise<{ width: number; rows: string[][]; groups: { x: number; y: number }[] }> {
+async function rowsOf(src: string, boxWidth = 100): Promise<{ width: number; rows: string[][]; groups: { x: number; y: number }[] }> {
   const m = parseGraph(src, { arrows: ['->'] });
   type Box = { id: string; width?: number; height?: number; x?: number; y?: number; children?: Box[]; layoutOptions?: Record<string, string> };
   const children: Box[] = [], groups = new Map<string, Box>();
   for (const n of m.nodes.values()) {
     const g = n.group && (groups.get(n.group) ?? groups.set(n.group, { id: `g:${n.group}`, children: [], layoutOptions: { 'elk.padding': '[top=34,left=16,bottom=16,right=16]', ...PER_GRAPH } }).get(n.group)!);
     if (g && !children.includes(g)) children.push(g);
-    (g ? g.children! : children).push({ id: n.id, width: 100, height: 40 });
+    (g ? g.children! : children).push({ id: n.id, width: boxWidth, height: 40 });
   }
   const laid = await elkLayout(elk as never, {
     id: 'root',
@@ -192,14 +192,27 @@ const chain = (n: number) => Array.from({ length: n - 1 }, (_, i) => `S${i + 1} 
   for (let p = 0; p < 4; p++) assert.equal(rows.filter((r) => r.some((id) => +id.slice(1) > p * 7 && +id.slice(1) <= p * 7 + 7)).length, 1, `phase ${p + 1} in one row: ${JSON.stringify(rows)}`);
 }
 
+/** Phases (groups) of the given numbers of steps S1, S2, … in a row, each linked to the next */
+const phases = (sizes: number[]) => {
+  const first = sizes.map((_, p) => sizes.slice(0, p).reduce((a, b) => a + b, 0) + 1);
+  const phase = (p: number) => `Phase ${p + 1}:\n${Array.from({ length: sizes[p] - 1 }, (_, i) => `  S${first[p] + i} -> S${first[p] + i + 1}`).join('\n')}`;
+  return `${sizes.map((_, p) => phase(p)).join('\n')}\n${first.slice(1).map((f) => `S${f - 1} -> S${f}`).join('\n')}`;
+};
+
 // Phases of different length in rows start at the same left edge, not each in the middle of the column
 {
-  const sizes = [5, 2, 4, 3], first = sizes.map((_, p) => sizes.slice(0, p).reduce((a, b) => a + b, 0) + 1);
-  const phase = (p: number) => `Phase ${p + 1}:\n${Array.from({ length: sizes[p] - 1 }, (_, i) => `  S${first[p] + i} -> S${first[p] + i + 1}`).join('\n')}`;
-  const { rows, groups } = await rowsOf(`${sizes.map((_, p) => phase(p)).join('\n')}\n${[1, 2, 3].map((p) => `S${first[p] - 1} -> S${first[p]}`).join('\n')}`);
+  const { rows, groups } = await rowsOf(phases([5, 2, 4, 3]));
   assert.ok(rows.length > 1, JSON.stringify(rows));
   const lefts = [...new Set(groups.map((g) => g.y))].map((y) => Math.min(...groups.filter((g) => g.y === y).map((g) => g.x)));
   assert.ok(lefts.length > 1 && Math.max(...lefts) - Math.min(...lefts) <= 10, `left edges of the rows: ${lefts}`);
+}
+
+// A phase wider than WRAP_WIDTH on its own does not keep the whole flow in one row: the phases go whole into rows
+{
+  const { width, rows } = await rowsOf(phases([7, 3, 6, 4]), 140);
+  // wider than WRAP_WIDTH (phase 1 alone), but far from the about 3800 px of one row
+  assert.ok(rows.length > 1 && width > WRAP_WIDTH && width < 2 * WRAP_WIDTH, `${width}: ${JSON.stringify(rows)}`);
+  assert.deepEqual(rows.flat(), Array.from({ length: 20 }, (_, i) => `S${i + 1}`), JSON.stringify(rows));
 }
 
 console.log('layout tests passed');
