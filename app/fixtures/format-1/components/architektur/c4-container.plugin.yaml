@@ -23,7 +23,6 @@ tags:
     label: Web-App
     kind: Web-App
     color: system
-    style: "border-top: 7px solid color-mix(in srgb, var(--doc-system) 55%, #000); border-radius: 6px"
   db:
     label: Datenbank
     kind: Datenbank
@@ -39,7 +38,6 @@ tags:
     label: Job
     kind: Job
     color: surface
-    style: "border-left: 5px solid var(--doc-system)"
   extern:
     label: Extern
     kind: Externes System

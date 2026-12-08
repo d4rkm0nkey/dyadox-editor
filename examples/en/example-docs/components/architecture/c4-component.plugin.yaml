@@ -25,12 +25,10 @@ tags:
     label: { en: Interface, de: Schnittstelle }
     kind: { en: Interface, de: Schnittstelle }
     color: system
-    style: "border-top: 6px solid color-mix(in srgb, var(--doc-system) 55%, #000)"
   repo:
     label: Repository
     kind: Repository
     color: surface
-    style: "border-left: 5px solid var(--doc-system)"
   db:
     label: { en: Database, de: Datenbank }
     kind: { en: Database, de: Datenbank }

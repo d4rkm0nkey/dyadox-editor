@@ -31,7 +31,7 @@
     },
     "c4-component": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "architecture/c4-component.plugin.yaml",
         "de": "architektur/c4-component.plugin.yaml"
@@ -40,12 +40,16 @@
         "1": {
           "en": "146e1854d640e7",
           "de": "17553a63b1205a"
+        },
+        "2": {
+          "en": "0b031dc09cb696",
+          "de": "094f22091806ea"
         }
       }
     },
     "c4-container": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "architecture/c4-container.plugin.yaml",
         "de": "architektur/c4-container.plugin.yaml"
@@ -58,6 +62,10 @@
         "2": {
           "en": "09a75fa6aeeebe",
           "de": "0c9e7028e3a3ca"
+        },
+        "3": {
+          "en": "0f346784485816",
+          "de": "12d69bbaf27fcf"
         }
       }
     },
@@ -147,7 +155,7 @@
     },
     "deployment": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "architecture/deployment.plugin.yaml",
         "de": "architektur/deployment.plugin.yaml"
@@ -156,6 +164,10 @@
         "1": {
           "en": "0d39aff2fb8bf3",
           "de": "05f32698214942"
+        },
+        "2": {
+          "en": "10e2d3c830ce90",
+          "de": "12efba4d1abc78"
         }
       }
     },
@@ -225,7 +237,7 @@
     },
     "impact-map": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "planning/impact-map.plugin.yaml",
         "de": "planung/impact-map.plugin.yaml"
@@ -234,6 +246,10 @@
         "1": {
           "en": "0d91a0a55ebe6d",
           "de": "09a66a030f9102"
+        },
+        "2": {
+          "en": "0364e73ddcb6ba",
+          "de": "0a6c0022876481"
         }
       }
     },

@@ -40,7 +40,6 @@ tags:
     label: { en: Deliverable (What?), de: Lieferung (Was?) }
     kind: { en: Deliverable, de: Lieferung }
     color: surface
-    style: "border-left: 4px solid var(--doc-system)"
 
 arrows:
   "->":

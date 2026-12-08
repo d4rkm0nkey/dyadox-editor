@@ -37,7 +37,6 @@ tags:
     label: Job
     kind: Cronjob
     color: surface
-    style: "border-left: 5px solid var(--doc-system)"
   storage:
     aliases: { de: speicher }
     label: { en: Storage, de: Speicher }

@@ -64,13 +64,13 @@ function lookCss(l: LookSpec | undefined): string {
   let css = '';
   const c = l.color;
   if (c === 'dark') css += 'background:var(--doc-dark-fill);color:var(--doc-dark-ink);border-color:var(--doc-dark-fill);box-shadow:none;--n-accent:var(--doc-dark-ink);';
-  // external systems: dashed border, no color stripe
+  // external systems: dashed border
   else if (c === 'external') css += 'background:var(--doc-bg);color:var(--doc-text);border-style:dashed;border-color:var(--doc-external);box-shadow:none;--n-accent:var(--doc-muted);';
-  // theme colors: light node, color as a stripe on the left and for the kind; this fits every company theme
+  // theme colors: light node, color for the border and the kind; this fits every company theme
   else if (c && STRONG[c]) css += `--n-accent:${STRONG[c]};background:color-mix(in srgb, ${STRONG[c]} 5%, var(--doc-bg));color:var(--doc-text);`
-    + `border-color:color-mix(in srgb, ${STRONG[c]} 22%, var(--doc-border));box-shadow:inset 4px 0 0 ${STRONG[c]}, 0 1px 2px rgba(16,18,24,.05);`;
+    + `border-color:${STRONG[c]};box-shadow:0 1px 2px rgba(16,18,24,.05);`;
   else if (c === 'warning') css += 'background:var(--doc-warning-bg);border-color:var(--doc-warning);color:var(--doc-text);';
-  else if (c === 'surface') css += 'background:var(--doc-surface);color:var(--doc-text);';
+  else if (c === 'surface') css += 'background:var(--doc-surface);border-color:var(--doc-border);color:var(--doc-text);';
   else if (c === 'plain') css += 'background:var(--doc-bg);color:var(--doc-text);';
   else if (c) {
     // custom color: dark or white text depending on luminance, so it stays readable in light and dark mode
@@ -80,7 +80,7 @@ function lookCss(l: LookSpec | undefined): string {
     if (lum !== null) css += `color:${lum > 0.18 ? '#1d2330' : '#fff'};`;
   }
   switch (l.shape) {
-    // round shapes: a border in the accent color instead of a stripe
+    // round shapes: a border in the accent color, no shadow
     case 'rounded': css += 'border-radius:22px;box-shadow:none;border-color:var(--n-accent, var(--doc-border));'; break;
     case 'pill': css += 'border-radius:999px;padding:8px 18px;box-shadow:none;border-color:var(--n-accent, var(--doc-border));'; break;
     case 'cylinder': css += 'border-radius:50% / 16%;padding-top:16px;box-shadow:none;border-color:var(--n-accent, var(--doc-border));'; break;

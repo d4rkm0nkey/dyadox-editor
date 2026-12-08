@@ -2,6 +2,7 @@
 // texts per language, aliases of kinds, and copies in the example docs that must keep working.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import YAML from 'yaml';
 import { parseSpec, buildGraphPlugin, SpecError, fillHtml } from '../src/plugins/graph/plugins';
 import { STARTER, BLOCK_STARTER, extendStarter } from '../src/core/components-starter';
 import { parseGraph } from '../src/plugins/graph/model';
@@ -276,8 +277,8 @@ for (const f of specCopies) {
   if (kind === 'extends') { parseExtendSpec(text, (n) => BEHAVIORS.includes(n)); continue; }
   if (kind === 'block') { buildBlockPlugin(parseBlockSpec(text)); continue; }
   const def = buildGraphPlugin(parseSpec(text));
-  // the texts are the same in every UI language
-  assert.equal(parseSpec(text, 'en').title, def.title, f);
+  // plain texts are the same in every UI language (the English handbook has texts per language)
+  if (typeof YAML.parse(text).title === 'string') assert.equal(parseSpec(text, 'en').title, def.title, f);
   // every kind key is still a kind under its own name, with its CSS class, and the example parses
   for (const k of Object.keys(def.spec.tags ?? {})) {
     assert.equal(def.dialect.tagAliases![k.toLowerCase()], k, `${f}: ${k}`);
