@@ -4,6 +4,18 @@
 //   Customer [person] -> Order [document]: 1 places      → step 1, label "places"
 //   Order -> Shop [system]: at                           → same sentence, no own number
 import type { GraphModel } from './model';
+import type { Measure } from './route';
+
+/** Height of the step circle in px; also the sequence diagram draws its message numbers with it. */
+export const STEP_SIZE = 18;
+/** The step mark (class sd-step) at the start of a label: a filled circle, wider from three digits on. */
+export const STEP_CSS = `
+.sd-step { flex: none; min-width: ${STEP_SIZE}px; height: ${STEP_SIZE}px; padding: 0 3px; box-sizing: border-box; border-radius: ${STEP_SIZE / 2}px;
+  background: var(--doc-primary-fill); color: var(--doc-primary-ink); font: 600 11.5px/${STEP_SIZE}px var(--doc-font); text-align: center; }`;
+/** Room for the step mark before the text of a label (`measure` in the font of the mark), with 5 px gap to the text. */
+export function stepLead(step: string, text: string, measure?: Measure): number {
+  return Math.max(STEP_SIZE, (measure?.(step) ?? 0) + 6) + (text ? 5 : 0);
+}
 
 const STEP_RE = /^(\d{1,3})(?:[.)])?(?:\s+(.*))?$/s;
 

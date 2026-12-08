@@ -1,6 +1,7 @@
 // Simple orthogonal edge routes around boxes: straight, L-shaped or Z-shaped.
 // Used where ELK delivers no route: one end was moved by hand, swimlanes, tree layout.
 // Pure computation, so it can be tested.
+import { STEP_SIZE } from './steps';
 
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface P { x: number; y: number }
@@ -282,11 +283,11 @@ export function wrapLabel(text: string, measure: Measure, max: number): string[]
 
 /**
  * Size and lines of an edge label as drawn (LABEL_FONT, at most LABEL_MAX wide). `lead` is the room before the text
- * (step number: a circle 20 px high).
+ * (step mark, see steps.ts).
  */
 export function labelSize(text: string, measure: Measure = estimate, lead = 0): { w: number; h: number; lines: string[] } {
   const lines = text ? wrapLabel(text, measure, LABEL_MAX - 8 - lead) : [];
-  const h = Math.max(lead && 20, lines.length * LABEL_FONT * 1.3);
+  const h = Math.max(lead && STEP_SIZE, lines.length * LABEL_FONT * 1.3);
   return { w: Math.ceil(lead + Math.max(0, ...lines.map(measure))) + 8, h: Math.ceil(h) + 4, lines };
 }
 

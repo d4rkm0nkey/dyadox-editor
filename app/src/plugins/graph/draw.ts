@@ -6,7 +6,7 @@ import { nodePart } from './model';
 import type { Positions } from '../../core/store';
 import { orthoRoute, segmentHits, placeLabels, labelSize, selfLoop, loopArea, isBackEdge, separateRoutes, layerRoutes, LABEL_FONT, type Crossing, type Measure } from './route';
 import { layoutLanes, laneAt } from './lanes';
-import { splitStep } from './steps';
+import { splitStep, stepLead, STEP_CSS } from './steps';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang } from '../../core/i18n/docLang';
 
@@ -317,13 +317,13 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     ...[textFont, stepFont].map((f) => document.fonts?.load(f, model.edges.map(labelText).join('')).catch(() => null))]);
   const measure = measureIn(textFont), measureStep = measureIn(stepFont);
   const layouts = new Map<string, LabelLayout>();
-  /** Lines and size of an edge's label (circle of a step number: at least 20 px, 5 px gap to the text). */
+  /** Lines and size of an edge's label (with the step mark of steps.ts before the text). */
   const labelOf = (e: GEdge): LabelLayout => {
     const t = labelText(e);
     let l = layouts.get(t);
     if (!l) {
       const s = style.numbered ? splitStep(t) : { text: t };
-      const lead = s.step ? Math.max(20, (measureStep?.(s.step) ?? 0) + 10) + (s.text ? 5 : 0) : 0;
+      const lead = s.step ? stepLead(s.step, s.text, measureStep) : 0;
       layouts.set(t, l = labelSize(s.text, measure, lead));
     }
     return l;
@@ -1025,6 +1025,12 @@ export const MIN_FIT_SCALE = 0.6;
 // measured. The negative margins give back the height and width the transform does not shrink (the width counts
 // where the diagram scrolls in its own element: an embedded .viz, the built page).
 // tan(atan2(a, b)) is a / b as a plain number; −1px keeps rounding from causing a scroll bar.
+// The element sets its natural size as --sd-w and --sd-h (also the sequence diagram).
+export const fitToColumn = (sel: string) => `@container sd-column (min-width: 0) {
+  ${sel} { --sd-z: clamp(${MIN_FIT_SCALE}, tan(atan2(100cqi - 1px, var(--sd-w))), 1);
+    transform: scale(var(--sd-z)); transform-origin: 0 0; margin-bottom: calc(var(--sd-h) * (var(--sd-z) - 1) + 4px);
+    margin-right: calc(var(--sd-w) * (var(--sd-z) - 1)); }
+}`;
 export const GRAPH_CSS = `
 .sd-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .sd-lanes .sd-lane { border-radius: 0; background: color-mix(in srgb, var(--doc-primary) 3%, transparent); border-color: var(--doc-border); }
@@ -1036,11 +1042,7 @@ export const GRAPH_CSS = `
 .sd-lanes-lr .sd-lane > .sd-group-label { left: 0; top: 0; bottom: 0; width: 120px; border-right: 1px solid var(--doc-border); }
 .sd-lanes-tb .sd-lane > .sd-group-label { left: 0; top: 0; right: 0; height: 40px; border-bottom: 1px solid var(--doc-border); }
 .sd-graph { position: relative; font-family: var(--doc-font); color: var(--doc-text); margin: 4px 0; }
-@container sd-column (min-width: 0) {
-  .sd-graph { --sd-z: clamp(${MIN_FIT_SCALE}, tan(atan2(100cqi - 1px, var(--sd-w))), 1);
-    transform: scale(var(--sd-z)); transform-origin: 0 0; margin-bottom: calc(var(--sd-h) * (var(--sd-z) - 1) + 4px);
-    margin-right: calc(var(--sd-w) * (var(--sd-z) - 1)); }
-}
+${fitToColumn('.sd-graph')}
 .sd-graph-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .sd-graph-edit .sd-graph-edges { pointer-events: auto; }
 .sd-graph-move .sd-graph-edges { pointer-events: none; }
@@ -1074,8 +1076,7 @@ export const GRAPH_CSS = `
 .sd-edge-label { background: var(--doc-bg); color: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-text)); font: ${LABEL_FONT}px/1.3 var(--doc-font);
   padding: 2px 4px; border-radius: 5px; text-align: center; white-space: pre; }
 .sd-edge-label-step { display: inline-flex; align-items: center; gap: 5px; color: var(--doc-text); }
-.sd-step { flex: none; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px;
-  background: var(--doc-primary-fill); color: var(--doc-primary-ink); font: 600 11.5px/20px var(--doc-font); text-align: center; }
+${STEP_CSS}
 .sd-graph-edit .sd-node { cursor: grab; user-select: none; }
 .sd-graph-edit .sd-node.sd-dragging { cursor: grabbing; opacity: .95; box-shadow: 0 12px 28px -8px rgba(16,18,24,.3); z-index: 5; }
 .sd-graph-edit .sd-node.sd-fixed::after { content: ''; position: absolute; right: 5px; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--doc-primary); opacity: .6; }

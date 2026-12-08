@@ -9,6 +9,9 @@ import { registerPlugin, type PluginDef } from '../core/registry';
 import { t, translate, type MessageKey, type Params } from '../core/i18n';
 import { docLang, formatNumber } from '../core/i18n/docLang';
 import { canonicalKeyword, spellKeyword, allKeywordForms, type KeywordGroupName } from '../core/i18n/keywords';
+import { labelSize, LABEL_FONT } from './graph/route';
+import { stepLead, STEP_CSS } from './graph/steps';
+import { fitToColumn } from './graph/draw';
 
 // ---------------------------------------------------------------------------------------------
 // Shared helpers
@@ -66,10 +69,10 @@ function splitTags(s: string): { text: string; tags: string[] } {
 
 let measureCtx: CanvasRenderingContext2D | null = null;
 /** Text width in px (canvas); estimated roughly without a canvas. */
-export function textWidth(text: string, size: number, weight = 400): number {
+export function textWidth(text: string, size: number, weight = 400, family = 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif'): number {
   if (!measureCtx && typeof document !== 'undefined') measureCtx = document.createElement('canvas').getContext('2d');
   if (!measureCtx) return text.length * size * 0.56;
-  measureCtx.font = `${weight} ${size}px Inter, system-ui, -apple-system, "Segoe UI", sans-serif`;
+  measureCtx.font = `${weight} ${size}px ${family}`;
   return measureCtx.measureText(text).width;
 }
 
@@ -157,7 +160,8 @@ export function parseSequence(raw: string) {
 
 const SEQ_CSS = `
 :host { display: block; }
-.seq { position: relative; overflow-x: auto; font-family: var(--doc-font); color: var(--doc-text); }
+.seq { position: relative; width: fit-content; font-family: var(--doc-font); color: var(--doc-text); }
+${fitToColumn('.seq')}
 svg { display: block; }
 .p-box { fill: var(--doc-system-fill); stroke: color-mix(in srgb, var(--doc-system-fill) 70%, #000); stroke-width: 1; }
 .p-name { fill: var(--doc-system-ink); font-size: 13px; font-weight: 650; }
@@ -173,10 +177,10 @@ svg { display: block; }
 .act { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: 1; }
 .m-line { stroke: var(--doc-text); stroke-width: 1.5; fill: none; }
 .m-async .m-line { stroke-dasharray: 6 4; stroke: var(--doc-muted); }
-.m-label { fill: var(--doc-text); font-size: 12px; }
-.m-async .m-label { fill: var(--doc-muted); }
-.m-num { fill: var(--doc-primary-fill); }
-.m-num-t { fill: var(--doc-primary-ink); font-size: 10px; font-weight: 700; }
+foreignObject { overflow: visible; }
+.m-label { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px; font: ${LABEL_FONT}px/1.3 var(--doc-font); white-space: pre; }
+.m-async .m-label { color: var(--doc-muted); }
+${STEP_CSS}
 .m-hit { stroke: transparent; stroke-width: 14; fill: none; }
 .msg:hover .m-line { stroke: var(--doc-primary); }
 .mk-fill { fill: var(--doc-text); } .m-async .mk-open { stroke: var(--doc-muted); }
@@ -189,7 +193,12 @@ svg { display: block; }
 .sd-err { color: var(--doc-danger); font: 12px var(--doc-font-mono); }
 ` + TIP_CSS;
 
-function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+/** Gap between neighbouring lifelines: all as wide as the widest needed one, within these bounds. */
+const SEQ_GAP_MIN = 150, SEQ_GAP_MAX = 260;
+/** From this height on the heads are repeated below the messages. */
+const SEQ_REPEAT_HEADS = 600;
+
+async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
   const { participants: ps, steps, errors } = parseSequence(raw);
   const wrap = document.createElement('div');
   wrap.className = 'seq';
@@ -198,24 +207,30 @@ function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, str
   const numbered = attrs.numbered !== undefined && canonicalKeyword('yesNo', attrs.numbered) !== 'no';
   const idx = new Map(ps.map((p, i) => [p.name, i]));
 
-  // widths: header per participant, gaps by the longest labels
+  // message labels as in graph edges: measured in the font of the page, wrapped evenly, step mark before the text
+  const family = getComputedStyle(wrap).fontFamily, labelFont = `${LABEL_FONT}px ${family}`;
+  const texts = steps.map((s) => (s.kind === 'msg' ? s.label : '')).join('');
+  await Promise.all([labelFont, `600 ${labelFont}`].map((f) => document.fonts?.load(f, texts + '0123456789').catch(() => null)));
+  const labels = new Map(steps.flatMap((s) => (s.kind === 'msg'
+    ? [[s, labelSize(s.label, (x) => textWidth(x, LABEL_FONT, 400, family), numbered ? stepLead(String(s.n), s.label, (x) => textWidth(x, 11.5, 600, family)) : 0)] as const]
+    : [])));
+
+  // widths: header per participant, gaps by the widest labels, then evened out
   const boxW = ps.map((p) => Math.max(110, Math.min(220, Math.max(textWidth(p.name, 13, 650), textWidth(p.desc, 11)) + 28)));
   const gap = ps.map((_, i) => (i < ps.length - 1 ? boxW[i] / 2 + boxW[i + 1] / 2 + 28 : 0));
-  const labelW = (s: SeqStep) => (s.kind === 'msg' ? textWidth(s.label, 12) + (numbered ? 30 : 12) + 16 : 0);
   let rightExtra = 0;
-  for (const s of steps) {
-    if (s.kind !== 'msg') continue;
+  for (const [s, lab] of labels) {
     const a = idx.get(s.from)!, b = idx.get(s.to)!;
     if (a === b) {
-      const need = labelW(s) + 34;
-      if (a < ps.length - 1) gap[a] = Math.max(gap[a], need + boxW[a + 1] / 2);
+      const need = 40 + lab.w + 8;
+      if (a < ps.length - 1) gap[a] = Math.max(gap[a], need);
       else rightExtra = Math.max(rightExtra, need - boxW[a] / 2);
       continue;
     }
     const lo = Math.min(a, b), hi = Math.max(a, b);
     let span = 0;
     for (let i = lo; i < hi; i++) span += gap[i];
-    const need = labelW(s);
+    const need = lab.w + 20;
     if (span < need) { const add = (need - span) / (hi - lo); for (let i = lo; i < hi; i++) gap[i] += add; }
   }
   for (const s of steps) {
@@ -224,6 +239,8 @@ function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, str
     const need = textWidth(s.label, 12) + 24;
     if (i < ps.length - 1) gap[i] = Math.max(gap[i], need / 2 + boxW[i + 1] / 2 + 8);
   }
+  const even = Math.min(SEQ_GAP_MAX, Math.max(SEQ_GAP_MIN, ...gap));
+  for (let i = 0; i < ps.length - 1; i++) gap[i] = Math.max(gap[i], even);
   const pad = 12;
   const cx: number[] = [];
   let x = pad + boxW[0] / 2;
@@ -235,6 +252,10 @@ function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, str
   let y = headH + 26;
   const out: string[] = [];
   const msgs: { el: string; tip: string }[] = [];
+  /** Label at (lx, ly) as in graph edges: HTML in a foreignObject, lines from labelSize. */
+  const labelEl = (lab: { w: number; h: number; lines: string[] }, n: number, lx: number, ly: number) => (lab.lines.length || numbered
+    ? `<foreignObject x="${lx}" y="${ly}" width="${lab.w}" height="${lab.h}"><div class="m-label">${numbered ? `<span class="sd-step">${n}</span>` : ''}${esc(lab.lines.join('\n'))}</div></foreignObject>`
+    : '');
   for (const s of steps) {
     if (s.kind === 'divider') {
       y += 6;
@@ -252,32 +273,34 @@ function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, str
       y += 36;
     } else {
       const a = idx.get(s.from)!, b = idx.get(s.to)!;
+      const lab = labels.get(s)!;
       const cls = `msg${s.async ? ' m-async' : ''}`;
       const mk = s.async ? 'url(#mk-open)' : 'url(#mk-fill)';
-      const num = numbered ? `<circle class="m-num" cx="__NX__" cy="${y - 6}" r="8"/><text class="m-num-t" x="__NX__" y="${y - 2.5}" text-anchor="middle">${s.n}</text>` : '';
       let g: string;
       if (a === b) {
+        // beside the loop, centred on it; nothing above the loop, so it moves up
         const x0 = cx[a];
-        const lx = x0 + 42 + (numbered ? 20 : 0);
+        y += Math.max(0, lab.h / 2 - 11) - 14;
         g = `<g class="${cls}"><path class="m-hit" d="M${x0} ${y} h30 v18 h-30"/><path class="m-line" d="M${x0 + 4} ${y} h30 v18 h-28" marker-end="${mk}"/>`
-          + num.replace(/__NX__/g, String(x0 + 46)) + `<text class="m-label" x="${lx}" y="${y + 13}">${esc(s.label)}</text></g>`;
-        y += 44;
+          + labelEl(lab, s.n, x0 + 40, y + 9 - lab.h / 2) + '</g>';
+        y += lab.h / 2 + 40;
       } else {
+        // above the line, starting at the sender: 6 px between text and line
+        y += Math.max(0, lab.h - 20);
         const x1 = cx[a] + (b > a ? 4 : -4), x2 = cx[b] + (b > a ? -6 : 6);
-        const mid = (x1 + x2) / 2;
-        const lw = textWidth(s.label, 12);
-        const lx = mid + (numbered ? 10 : 0);
         g = `<g class="${cls}"><line class="m-hit" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}"/><line class="m-line" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" marker-end="${mk}"/>`
-          + num.replace(/__NX__/g, String(lx - lw / 2 - 12)) + `<text class="m-label" x="${lx}" y="${y - 6}" text-anchor="middle">${esc(s.label)}</text></g>`;
+          + labelEl(lab, s.n, b > a ? cx[a] + 6 : cx[a] - 6 - lab.w, y - 4 - lab.h) + '</g>';
         y += 38;
       }
       msgs.push({ el: g, tip: `<b>${numbered ? `${s.n}. ` : ''}${esc(s.from)} → ${esc(s.to)}</b><br>${esc(s.label) || '–'}<br><span style="opacity:.75">${esc(dt(s.async ? 'views.sequenceAsync' : 'views.sequenceSync'))}</span>` });
       out.push(`<!--msg${msgs.length - 1}-->`);
     }
   }
-  const height = y + 4;
+  // a long diagram shows the heads again at the end
+  const foot = y > SEQ_REPEAT_HEADS ? y + 4 : 0;
+  const height = foot ? foot + headH : y + 4;
 
-  const heads = ps.map((p, i) => {
+  const head = (p: SeqParticipant, i: number, top: number) => {
     const w = boxW[i], x0 = cx[i] - w / 2;
     const name = p.name.length > 30 ? p.name.slice(0, 29) + '…' : p.name;
     const kinds = p.tags.map(seqKind);
@@ -285,16 +308,19 @@ function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, str
     const cls = [...new Set(p.tags.flatMap((x, k) => [`t-${x}`, kinds[k] ? `t-${kinds[k]}` : '']).filter(Boolean))].join(' ');
     const rx = kinds.includes('person') ? 18 : kinds.includes('queue') ? headH / 2 : 6;
     return `<g class="${cls}"><title>${esc(p.name)}${p.desc ? ` – ${esc(p.desc)}` : ''}</title>`
-      + `<line class="life" x1="${cx[i]}" x2="${cx[i]}" y1="${headH}" y2="${height}"/>`
-      + `<rect class="p-box" x="${x0}" y="2" width="${w}" height="${headH - 4}" rx="${rx}"/>`
-      + (kinds.includes('db') ? `<path class="p-box" d="M${x0} 9 q${w / 2} 10 ${w} 0" style="fill:none"/>` : '')
-      + `<text class="p-name" x="${cx[i]}" y="${p.desc ? 22 : headH / 2 + 4}" text-anchor="middle">${esc(name)}</text>`
-      + (p.desc ? `<text class="p-desc" x="${cx[i]}" y="38" text-anchor="middle">${esc(p.desc.length > 34 ? p.desc.slice(0, 33) + '…' : p.desc)}</text>` : '')
+      + (top ? '' : `<line class="life" x1="${cx[i]}" x2="${cx[i]}" y1="${headH}" y2="${foot || height}"/>`)
+      + `<rect class="p-box" x="${x0}" y="${top + 2}" width="${w}" height="${headH - 4}" rx="${rx}"/>`
+      + (kinds.includes('db') ? `<path class="p-box" d="M${x0} ${top + 9} q${w / 2} 10 ${w} 0" style="fill:none"/>` : '')
+      + `<text class="p-name" x="${cx[i]}" y="${top + (p.desc ? 22 : headH / 2 + 4)}" text-anchor="middle">${esc(name)}</text>`
+      + (p.desc ? `<text class="p-desc" x="${cx[i]}" y="${top + 38}" text-anchor="middle">${esc(p.desc.length > 34 ? p.desc.slice(0, 33) + '…' : p.desc)}</text>` : '')
       + '</g>';
-  }).join('');
+  };
+  const heads = ps.map((p, i) => head(p, i, 0) + (foot ? head(p, i, foot) : '')).join('');
 
   let body = out.join('');
   msgs.forEach((m, i) => { body = body.replace(`<!--msg${i}-->`, m.el.replace('<g ', `<g data-i="${i}" `)); });
+  wrap.style.setProperty('--sd-w', `${width}px`);
+  wrap.style.setProperty('--sd-h', `${height}px`);
   wrap.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(dt('views.sequenceTitle'))}">
     <defs>
       <marker id="mk-fill" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk-fill" d="M0 0 L10 5 L0 10 z"/></marker>
@@ -339,7 +365,7 @@ const sequencePlugin: PluginDef = {
   /** Example to insert: in the document language, because it ends up in the page. */
   get template() { return dt('views.sequenceTemplate'); },
   css: SEQ_CSS,
-  render(ctx) { renderSequence(ctx.root, ctx.raw, ctx.attrs); },
+  render: (ctx) => renderSequence(ctx.root, ctx.raw, ctx.attrs),
 };
 registerPlugin(sequencePlugin);
 
