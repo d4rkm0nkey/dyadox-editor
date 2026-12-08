@@ -100,6 +100,17 @@ export function parseProjectConfig(text: string): ProjectConfig {
   return cfg;
 }
 
+/**
+ * Text of dyadox.yaml with `lang` set to `lang`, or without the key (null: the language is detected from the text).
+ * Only the `lang:` line changes: comments, unknown keys and a comment behind the value stay as they are.
+ */
+export function withProjectLang(text: string, lang: string | null): string {
+  const line = /^(lang[ \t]*:[ \t]*)(.*?)([ \t]*(?:#.*)?)$/gm;
+  if (!lang) return text.replace(/^lang[ \t]*:.*(?:\r?\n|$)/gm, '');
+  if (line.test(text)) { line.lastIndex = 0; return text.replace(line, (_m, key: string, _old: string, rest: string) => `${key}${lang}${rest}`); }
+  return `${text}${text && !text.endsWith('\n') ? '\n' : ''}lang: ${lang}\n`;
+}
+
 /** Locale for Intl formatting in the document language ('de' → 'de-DE', 'en' → 'en-US'). */
 export function intlLocale(lang = current): string {
   return lang === 'de' ? 'de-DE' : lang === 'en' ? 'en-US' : lang;

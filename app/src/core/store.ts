@@ -8,7 +8,7 @@ import { parseLineRange } from './codeInfo';
 import { linksIn, linkProblem, makeLinkSpace, type LinkRef } from './linkCheck';
 import { readFrontmatter } from './frontmatter';
 import { t } from './i18n';
-import { docLang, setDocLang, resolveDocLang, parseProjectConfig, PROJECT_CONFIG_FILE, DEFAULT_DOC_LANG } from './i18n/docLang';
+import { docLang, setDocLang, resolveDocLang, parseProjectConfig, withProjectLang, PROJECT_CONFIG_FILE, DEFAULT_DOC_LANG } from './i18n/docLang';
 
 export interface FileEntry { path: string; type: 'file' | 'dir'; /** Bytes, if the server provides them */ size?: number }
 
@@ -571,6 +571,24 @@ let docLangPath: string | null = null;
 function projectLang(): string | undefined {
   const text = hasFile(PROJECT_CONFIG_FILE) ? texts.get(PROJECT_CONFIG_FILE) : undefined;
   return text === undefined ? undefined : parseProjectConfig(text).lang;
+}
+
+/** `lang` from dyadox.yaml for the settings dialog (reactive), undefined = not set: detected from the text. */
+export function projectDocLang(): string | undefined {
+  void state.version;
+  return projectLang();
+}
+
+/**
+ * Writes the document language of the project into dyadox.yaml (null = remove the key). Only the `lang:` line
+ * changes. The file is created if it is missing and a language is set.
+ */
+export async function setProjectDocLang(lang: string | null): Promise<void> {
+  if (!hasFile(PROJECT_CONFIG_FILE)) {
+    if (lang) await createFile(PROJECT_CONFIG_FILE, withProjectLang('', lang));
+    return;
+  }
+  setText(PROJECT_CONFIG_FILE, withProjectLang(await getText(PROJECT_CONFIG_FILE), lang), 'settings');
 }
 
 /**

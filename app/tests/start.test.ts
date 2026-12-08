@@ -28,6 +28,8 @@ assert.equal(titleOf('Architektur/README.md'), 'README');
 
 // Hidden in the tree: start page and its folder
 assert.ok(HIDDEN_ROOT.has('README.md') && HIDDEN_ROOT.has('README'));
+// and the project settings, which the settings dialog edits
+assert.ok(HIDDEN_ROOT.has('dyadox.yaml'));
 assert.equal(suggestPath({ page: 'README.md', text: '## So geht es\n', pos: 14, name: 'image.png', taken: () => false }), 'README/so-geht-es.png');
 assert.equal(isAttachment('README/so-geht-es.png', (p) => p === 'README.md'), true);
 

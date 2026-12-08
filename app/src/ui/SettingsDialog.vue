@@ -1,12 +1,15 @@
 <script setup lang="ts">
 // All user settings in one dialog, generated from the registry (core/settings.ts): a new setting there appears
 // here with its texts from the catalog (core/i18n/messages/settings.ts). Changes apply and are saved right away.
+// The last section holds the settings of the documentation itself (dyadox.yaml in the docs folder, shared via Git).
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import Icon from './Icon.vue';
 import { pushModal, ui, useCommands } from '../core/commands';
 import { SECTIONS, getSetting, isDefault, resetSetting, setSetting, settingDef, settingDefault, settingKeys, type SettingKey, type SettingSection } from '../core/settings';
 import { prefsInfo } from '../core/prefs';
 import { hasMessage, t, type MessageKey } from '../core/i18n';
+import { DOC_LANGUAGES } from '../core/i18n/docLang';
+import { projectDocLang, setProjectDocLang } from '../core/store';
 
 const popModal = pushModal('settings');
 onBeforeUnmount(popModal);
@@ -35,6 +38,15 @@ const sectionTitle = (s: SettingSection) => msg(`section${cap(s)}`);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const set = (key: SettingKey, value: string | boolean) => setSetting(key, value as any);
 const value = (key: SettingKey) => getSetting(key) as string | boolean;
+
+// Settings of the documentation: the language from dyadox.yaml. '' = key not set, the language is detected.
+// A language set by hand that the dialog does not offer (lang: fr) is shown as its own option, so it is not lost.
+const projectLang = computed(() => projectDocLang() ?? '');
+const projectLangs = computed(() => {
+  const known: string[] = ['', ...DOC_LANGUAGES];
+  return known.includes(projectLang.value) ? known : [...known, projectLang.value];
+});
+const projectLangLabel = (l: string) => (!l ? msg('projectLangOptAuto') : has(`projectLangOpt${cap(l)}`) ? msg(`projectLangOpt${cap(l)}`) : l);
 
 function close() {
   const back = ui.settings?.returnFocus;
@@ -95,6 +107,22 @@ onMounted(() => {
             </div>
           </component>
         </section>
+        <section aria-labelledby="sd-set-project">
+          <h3 id="sd-set-project">{{ msg('sectionProject') }}</h3>
+          <p class="note">{{ msg('projectNote') }}</p>
+          <fieldset class="row" aria-describedby="sd-hint-project-lang">
+            <legend class="lbl">{{ msg('projectLangLabel') }}</legend>
+            <span id="sd-hint-project-lang" class="hint">{{ msg('projectLangHint') }}</span>
+            <div class="ctl">
+              <div class="seg">
+                <label v-for="l in projectLangs" :key="l" :class="{ on: projectLang === l }">
+                  <input type="radio" name="project.lang" :value="l" :checked="projectLang === l" @change="setProjectDocLang(l || null)" />
+                  <span>{{ projectLangLabel(l) }}</span>
+                </label>
+              </div>
+            </div>
+          </fieldset>
+        </section>
       </div>
       <footer :title="prefsInfo.paths.settings">
         {{ t('settings.footer', { path: home(prefsInfo.paths.settings || '~/.config/dyadox/settings.json') }) }}
@@ -114,6 +142,7 @@ h2 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
   background: linear-gradient(transparent, var(--ui-raised) 60%) bottom / 100% 32px no-repeat local,
     radial-gradient(farthest-side at 50% 100%, oklch(from var(--ui-raised) calc(l - .14) c h), transparent) bottom / 100% 12px no-repeat scroll; }
 h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); margin: 18px 0 4px; }
+.note { margin: 0; font-size: 12px; color: var(--ui-muted); }
 .row { display: grid; grid-template: 'lbl reset ctl' 'hint hint ctl' / auto 1fr auto; gap: 2px 8px; align-items: center; padding: 10px 0; border: 0; margin: 0; min-width: 0; }
 /* A legend does not take part in the grid: float takes it into the row */
 legend.lbl { float: left; padding: 0; }
