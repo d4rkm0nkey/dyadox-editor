@@ -5,7 +5,7 @@ description: Wo läuft was – Umgebungen, Cluster, Namespaces, Server und die V
 useWhen: Betrieb und Infrastruktur zeigen, z. B. auf welchem Cluster ein Dienst läuft, wie viele Instanzen es gibt und welche Ports offen sind.
 direction: tb
 
-# Gruppen lassen sich verschachteln: „Produktion:“ → „Cluster:“ → „Namespace:“.
+# Gruppen lassen sich verschachteln: „Produktion [umgebung]:“ → „prod-1 [cluster]:“ → „shop [namespace]:“.
 # Instanzen und Technik stehen in der Beschreibung, z. B. „3× · .NET 8“.
 
 node:
@@ -46,6 +46,17 @@ tags:
     label: Extern
     kind: Externes System
     color: external
+  # Arten von Gruppen, als Marke am Titel, z. B. „Produktion [umgebung]:“
+  umgebung:
+    kind: Umgebung
+  zone:
+    kind: Zone
+  cluster:
+    kind: Cluster
+  namespace:
+    kind: Namespace
+  knoten:
+    kind: Rechenknoten
 
 arrows:
   "->":  { label: Verbindung }
@@ -53,15 +64,15 @@ arrows:
 
 template: |
   Kundin [person]
-  Produktion:
-    Cluster prod-1:
-      shop:
+  Produktion [umgebung]:
+    prod-1 [cluster]:
+      shop [namespace]:
         Ingress [lb]: nginx · :443
         Web-Shop: 2× · Vue.js
         Bestell-API: 3× · .NET 8
         Ingress -> Web-Shop
         Ingress -> Bestell-API: /api
-    Datenbank-Server:
+    Datenbank-Server [knoten]:
       Bestell-DB [db]: PostgreSQL 16 · primär
       Bestell-DB-Replik [db]: PostgreSQL 16 · lesend
       Bestell-DB --> Bestell-DB-Replik: Streaming-Replikation
@@ -69,5 +80,5 @@ template: |
   Bestell-API -> Bestell-DB: :5432
 
 syntax:
-  - code: "Produktion:\n  Cluster:\n    Dienst: 3× · .NET 8"
-    text: Umgebungen, Cluster und Namespaces verschachtelt; Instanzen und Technik in der Beschreibung
+  - code: "Produktion [umgebung]:\n  prod-1 [cluster]:\n    Dienst: 3× · .NET 8"
+    text: Umgebungen, Cluster und Namespaces verschachtelt, ihre Art in Klammern als Marke am Titel; Instanzen und Technik in der Beschreibung

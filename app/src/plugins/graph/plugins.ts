@@ -135,6 +135,7 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
     lanes: !!spec.lanes,
     numbered: !!spec.numbered,
     rank: (n: GNode) => n.tags.map((tag) => tags[tag]?.rank).find(Boolean),
+    groupKind: (gt) => [...gt].reverse().map((tag) => tags[tag]?.kind).find(Boolean),
     // as in the CSS: the last kind in the description wins over earlier ones and over node
     shape: (n: GNode) => [spec.node, ...Object.keys(tags).filter((tag) => n.tags.includes(tag)).map((tag) => tags[tag])].reverse().find((l) => l?.shape)?.shape,
     nodeClass: (n: GNode) => ['n', ...n.tags.map((tag) => `t-${slug(tag)}`), members && n.members.length ? 'n-members' : ''].join(' '),

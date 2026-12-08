@@ -183,7 +183,7 @@
     },
     "deployment": {
       "since": 1,
-      "version": 5,
+      "version": 6,
       "files": {
         "en": "architecture/deployment.plugin.yaml",
         "de": "architektur/deployment.plugin.yaml"
@@ -208,6 +208,10 @@
         "5": {
           "en": "18d20e16a1d781",
           "de": "031a9a71832f44"
+        },
+        "6": {
+          "en": "1836ba783347c2",
+          "de": "14103a497e8acb"
         }
       }
     },

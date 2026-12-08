@@ -102,15 +102,15 @@ Wo läuft was? Gruppen lassen sich beliebig tief verschachteln: Umgebung, Cluste
 
 <deployment>
   Kundin [person]
-  Produktion:
-    Cluster prod-1:
-      shop:
+  Produktion [umgebung]:
+    prod-1 [cluster]:
+      shop [namespace]:
         Ingress [lb]: nginx · :443
         Web-Shop: 2× · Vue.js
         Bestell-API: 3× · .NET 8
         Ingress -> Web-Shop
         Ingress -> Bestell-API: /api
-    Datenbank-Server:
+    Datenbank-Server [knoten]:
       Bestell-DB [db]: PostgreSQL 16 · primär
       Bestell-DB-Replik [db]: PostgreSQL 16 · lesend
       Bestell-DB --> Bestell-DB-Replik: Streaming-Replikation
@@ -118,7 +118,7 @@ Wo läuft was? Gruppen lassen sich beliebig tief verschachteln: Umgebung, Cluste
   Bestell-API -> Bestell-DB: :5432
 </deployment>
 
-Arten: `[lb]`, `[db]`, `[queue]`, `[job]`, `[speicher]`, `[person]`, `[extern]`.
+Arten: `[lb]`, `[db]`, `[queue]`, `[job]`, `[speicher]`, `[person]`, `[extern]`. Arten von Gruppen stehen als Marke am Titel: `[umgebung]`, `[zone]`, `[cluster]`, `[namespace]`, `[knoten]`.
 
 ## Messaging
 

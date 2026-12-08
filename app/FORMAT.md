@@ -225,7 +225,7 @@ Unbekannte Felder werden bei Graph-Typen und Bausteinen übergangen. Bei `extend
 
 Das Aussehen hat die Felder:
 
-- `label`, `kind`, `badge`, `style`
+- `label`, `kind`, `badge`, `style`. Trägt eine Gruppe den Tag (`Produktion [umgebung]:`), steht ihr `kind` als Marke neben dem Titel; das übrige Aussehen gilt nur für Elemente.
 - `color`: Theme-Farbe `primary`, `system`, `person`, `external`, `success`, `warning`, `danger`, `surface`, `plain`, oder eine CSS-Farbe
 - `shape`: `box` (Ecken `--doc-node-radius`), `pill` (ganz rund, nur für Start, Ende und Topics), `circle`, `hexagon` (Entscheidung), `cylinder` (Datenbank, Speicher), `queue` (Warteschlange), `person` oder `document`. `rounded` zeichnet wie `box`. Die Formen ab `hexagon` sind als SVG hinter den Text gezeichnet; Fläche und Linie kommen aus `color`, nicht aus `background` oder `border` in `style`.
 - `html`: Vorlage mit `{{name}}`, `{{desc}}`, `{{kind}}`, `{{badge}}` und `{{tags}}`

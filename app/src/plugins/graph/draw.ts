@@ -35,6 +35,8 @@ export interface GraphStyle {
   rank?(n: GNode): 'first' | 'last' | 'side' | undefined;
   /** `shape` of the element; one of NODE_SHAPES is drawn as SVG behind the text */
   shape?(n: GNode): string | undefined;
+  /** `kind` of a group's tags, shown as a mark next to its title */
+  groupKind?(tags: string[]): string | undefined;
 }
 
 /**
@@ -96,6 +98,11 @@ export const GROUP = {
   ...PER_GRAPH,
   'elk.layered.crossingMinimization.forceNodeModelOrder': 'true',
 };
+
+/** Options that keep a group at least `w` wide (for its title). elkjs applies a group's minimum size turned by 90° in a top-down layout. */
+export const groupMinWidth = (w: number, direction: 'DOWN' | 'RIGHT') => ({
+  'elk.nodeSize.constraints': 'MINIMUM_SIZE', 'elk.nodeSize.minimum': direction === 'DOWN' ? `(0, ${w})` : `(${w}, 0)`,
+});
 
 
 /**
@@ -339,6 +346,8 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const lab = document.createElement('div');
     lab.className = 'sd-group-label';
     lab.textContent = g.id;
+    const kind = style.groupKind?.(g.tags);
+    if (kind) lab.append(Object.assign(document.createElement('span'), { className: 'sd-group-kind', textContent: kind }));
     el.appendChild(lab);
     groupLayer.appendChild(el);
     groupEls.set(g.id, el);
@@ -375,6 +384,14 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     // +1 px reserve against rounding when the width is set later
     size.set(id, { w: Math.max(60, w ? Math.ceil(w) + 1 : 140), h: Math.max(32, h ? Math.ceil(h) : 60) });
   }
+  // A group is at least as wide as its title with the mark of its kind on one line (12 px on either side)
+  const titleW = new Map([...groupEls].map(([id, el]) => {
+    const lab = el.firstElementChild as HTMLElement;
+    lab.style.width = 'max-content';
+    const w = Math.ceil(lab.getBoundingClientRect().width / scale) + 24;
+    lab.style.width = '';
+    return [id, w];
+  }));
 
   // ELK layout (groups as compound nodes)
   type ElkNode = { id: string; width?: number; height?: number; x?: number; y?: number; children?: ElkNode[]; layoutOptions?: Record<string, string>; labels?: { text: string; width: number; height: number; layoutOptions?: Record<string, string> }[] };
@@ -394,7 +411,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   const gid = (id: string) => `g:${id}`;
   const nid = (id: string) => `n:${id}`;
   // Swimlanes: ELK arranges everything flat (without groups) along the flow, layoutLanes sets the lanes
-  if (!lanesOn) for (const g of model.groups.values()) elkNodes.set(gid(g.id), { id: gid(g.id), children: [], layoutOptions: { ...GROUP } });
+  if (!lanesOn) for (const g of model.groups.values()) elkNodes.set(gid(g.id), { id: gid(g.id), children: [], layoutOptions: { ...GROUP, ...groupMinWidth(titleW.get(g.id)!, style.direction) } });
   // ELK follows the order of the children (model order): a group takes the place of its first element,
   // so the order matches the text
   const placed = new Set<string>();
@@ -518,7 +535,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       if (!inner.length) { groupRects.set(g.id, { x: PAD, y: PAD, w: 160, h: 60 }); continue; }
       const x1 = Math.min(...inner.map((r) => r.x)) - 16, y1 = Math.min(...inner.map((r) => r.y)) - 34;
       const x2 = Math.max(...inner.map((r) => r.x + r.w)) + 16, y2 = Math.max(...inner.map((r) => r.y + r.h)) + 16;
-      groupRects.set(g.id, { x: x1, y: y1, w: x2 - x1, h: y2 - y1 });
+      groupRects.set(g.id, { x: x1, y: y1, w: Math.max(x2 - x1, titleW.get(g.id)!), h: y2 - y1 });
     }
   };
   computeGroups();
@@ -1140,6 +1157,7 @@ ${fitToColumn('.sd-graph')}
 .sd-group-alt { background: var(--doc-bg); }
 /* Groups are filled: the lines run above them, only the titles lie above the lines */
 .sd-group-label { position: absolute; z-index: 1; left: 12px; top: 7px; font-size: 11.5px; font-weight: 600; color: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-text)); }
+.sd-group-kind { margin-left: 6px; padding: 0 5px; border: 1px solid var(--doc-border); background: var(--doc-bg); border-radius: var(--doc-radius-s); font-size: ${FONT.kind.size}px; font-weight: ${FONT.kind.weight}; }
 .sd-edge-line { fill: none; stroke: var(--doc-muted); stroke-width: var(--doc-line-width); }
 .sd-edge-line.sd-dashed { stroke-dasharray: 5 4; }
 .sd-edge-halo { fill: none; stroke: var(--doc-bg); stroke-width: calc(var(--doc-line-width) + 6px); }

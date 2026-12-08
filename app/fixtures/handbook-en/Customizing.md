@@ -106,7 +106,7 @@ template: |
 
 For `icon`, use the name of an app icon such as `network`, `chart` or `workflow`, or one of the diagram icons such as `flow`, `erd` or `swimlane`. The **Field help** lists them all. Emojis work too, but do not match the other icons visually.
 
-`shape` chooses the shape of a kind: `box` (default), `pill` and `circle`, plus `hexagon` for decisions, `cylinder` for databases and storage, `queue` for queues, `person` and `document`. The color from `color` fills these shapes too.
+`shape` chooses the shape of a kind: `box` (default), `pill` and `circle`, plus `hexagon` for decisions, `cylinder` for databases and storage, `queue` for queues, `person` and `document`. The color from `color` fills these shapes too. A group can carry a kind too (`Production [environment]:`): its `kind` then shows as a mark next to the group's title, as in the [deployment](Visuals/Diagrams.md#deployment).
 
 Two fields change the arrangement: `layout` chooses between `layered` (layers, default), `tree` (compact tree) and `radial` (branches right and left of the center, like the [mindmap](Visuals/Diagrams.md#mindmap)). With `lanes: true` the top-level groups become lanes, as in the [swimlane](Visuals/Diagrams.md#swimlane). With `numbered:` a number at the start of an arrow label becomes a step in a circle, and the editor suggests the next number when connecting, as in the [domain story](Visuals/Domain.md#domain-storytelling). A kind with `rank: first` always stands at the start of the flow, one with `rank: last` at the end, like start and end in the [flow](Visuals/Diagrams.md#flow). In a tree a kind with `rank: side` stands beside the line below its predecessor, like the staff position in the [org chart](Visuals/Diagrams.md#org-chart).
 

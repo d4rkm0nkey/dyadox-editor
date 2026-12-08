@@ -163,8 +163,11 @@ assert.equal(erd.def.style({}).edge('--').end, 'none');
 assert.equal(erd.def.style({}).edge('>--<').start, 'crowfoot');
 assert.deepEqual(erd.m.edges.map((e) => e.arrow), ['--<', '--<']);
 const dep = example('deployment');
-assert.equal(dep.m.groups.get('shop')!.parent, 'Cluster prod-1');
-assert.equal(dep.m.groups.get('Cluster prod-1')!.parent, 'Produktion');
+assert.equal(dep.m.groups.get('shop')!.parent, 'prod-1');
+assert.equal(dep.m.groups.get('prod-1')!.parent, 'Produktion');
+// A group's kind ([umgebung] is an alias of environment) is the mark at its title
+assert.deepEqual(dep.m.groups.get('Produktion')!.tags, ['environment']);
+assert.ok(['Umgebung', 'Environment'].includes(dep.def.style({}).groupKind!(dep.m.groups.get('Produktion')!.tags)!));
 assert.equal(dep.m.nodes.get('Bestell-API')!.group, 'shop');
 assert.equal(example('c4-component').m.nodes.get('Bestell-Dienst')!.group, 'Bestell-API');
 const msg = example('messaging');

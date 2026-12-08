@@ -102,15 +102,15 @@ What runs where? Groups can be nested as deep as you like: environment, cluster,
 
 <deployment>
   Customer [person]
-  Production:
-    Cluster prod-1:
-      shop:
+  Production [environment]:
+    prod-1 [cluster]:
+      shop [namespace]:
         Ingress [lb]: nginx · :443
         Web shop: 2× · Vue.js
         Order API: 3× · .NET 8
         Ingress -> Web shop
         Ingress -> Order API: /api
-    Database server:
+    Database server [host]:
       Order DB [db]: PostgreSQL 16 · primary
       Order DB replica [db]: PostgreSQL 16 · read-only
       Order DB --> Order DB replica: streaming replication
@@ -118,7 +118,7 @@ What runs where? Groups can be nested as deep as you like: environment, cluster,
   Order API -> Order DB: :5432
 </deployment>
 
-Kinds: `[lb]`, `[db]`, `[queue]`, `[job]`, `[storage]`, `[person]`, `[external]`.
+Kinds: `[lb]`, `[db]`, `[queue]`, `[job]`, `[storage]`, `[person]`, `[external]`. Kinds of groups show as a mark at the title: `[environment]`, `[zone]`, `[cluster]`, `[namespace]`, `[host]`.
 
 ## Messaging
 
