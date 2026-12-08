@@ -79,7 +79,11 @@ interface Stmt { text: string; line: number }
 
 function statements(code: string): Stmt[] {
   const out: Stmt[] = [];
-  code.replace(/\r\n?/g, '\n').split('\n').forEach((raw, i) => {
+  code.replace(/\r\n?/g, '\n')
+    // Front matter (title, config such as layout and look) and %%{init}%% (a comment below): Dyadox draws
+    // with its own layout and theme, so Mermaid's defaults and settings do not apply. Lines keep their numbers.
+    .replace(/^\s*---\n[\s\S]*?\n---[ \t]*(?=\n|$)/, (m) => m.replace(/[^\n]/g, ''))
+    .split('\n').forEach((raw, i) => {
     const l = raw.replace(/%%.*$/, '');
     let depth = 0, quote = false, start = 0;
     for (let j = 0; j < l.length; j++) {

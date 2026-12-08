@@ -38,7 +38,7 @@ dyadox               # öffnet docs/ in einem eigenen Fenster
 
 **Prüfen:** `dyadox check` findet kaputte Links, unbekannte Komponenten, falsche Attribute und Fehler in der Kurzschreibweise, mit Zeile und Vorschlag.
 
-**Mermaid:** Vorhandene ` ```mermaid `-Blöcke zeigt Dyadox im eigenen Stil an, `dyadox check` meldet sie, und `dyadox convert --write` oder der Knopf unter dem Diagramm wandelt sie um. Bisher für `flowchart`, andere Typen bleiben Codeblöcke.
+**Mermaid:** Vorhandene ` ```mermaid `-Blöcke zeigt Dyadox im eigenen Stil an, `dyadox check` meldet sie, und `dyadox convert --write` oder der Knopf unter dem Diagramm wandelt sie um. Bisher für `flowchart`, `sequenceDiagram`, `pie` und `xychart`, andere Typen bleiben Codeblöcke. Dyadox bindet kein Mermaid ein, sondern liest die Syntax von Mermaid 11 selbst und zeichnet im eigenen Layout und Theme. Die Standards für Layout und Look einer Mermaid-Version (etwa die neuen in Mermaid 12) ändern daher nichts, Frontmatter und `%%{init}%%` werden übergangen.
 
 ## Befehle
 

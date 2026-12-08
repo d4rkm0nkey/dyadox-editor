@@ -128,6 +128,12 @@ const lines = (r: Converted) => r.body.split('\n');
   // Element without connections gets its own line
   assert.deepEqual(lines(ok('flowchart LR\n  A[Alone]')), ['Alone']);
 }
+{
+  // Front matter and %%{init}%% (layout, look) do not apply: Dyadox draws itself; line numbers stay
+  const r = ok('---\nconfig:\n  layout: elk\n  look: handDrawn\n---\n%%{init: {"look": "neo"}}%%\nflowchart LR\n  A --> B\n  ??? what');
+  assert.deepEqual(lines(r), ['A -> B']);
+  assert.deepEqual(r.dropped, [{ kind: 'unparsed', line: 9 }]);
+}
 
 // --- other Mermaid types -------------------------------------------------------------------------
 
