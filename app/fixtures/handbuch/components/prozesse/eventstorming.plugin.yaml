@@ -170,10 +170,10 @@ css: |
   .sechseck { clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); padding: 8px 24px; }
 
   /* Read Model: Tabelle mit Kopfzeile und Linien */
-  .tabelle { padding: 0 0 6px; border: 1.5px solid color-mix(in srgb, var(--c) 55%, #000); border-radius: var(--doc-node-radius);
-    background: repeating-linear-gradient(transparent 0 15px, color-mix(in srgb, var(--c) 70%, #000) 15px 16px) 0 22px / 100% calc(100% - 22px) no-repeat, color-mix(in srgb, var(--c) 45%, #fff); }
+  .tabelle { padding: 0 0 12px; border: 1.5px solid color-mix(in srgb, var(--c) 55%, #000); border-radius: var(--doc-node-radius);
+    background: color-mix(in srgb, var(--c) 45%, #fff); }
   .tabelle .kopf { background: var(--c); padding: 3px 10px; opacity: 1; border-bottom: 1.5px solid color-mix(in srgb, var(--c) 55%, #000); }
-  .tabelle .name, .tabelle .desc { padding: 4px 10px 0; }
+  .tabelle .name, .tabelle .desc { padding: 4px 10px 3px; border-bottom: 1px solid color-mix(in srgb, var(--c) 70%, #000); }
 
   /* Externes System: Server mit Lüftungsschlitzen links */
   .server { border-radius: var(--doc-node-radius); padding-left: 26px; border: 1.5px solid color-mix(in srgb, var(--c) 55%, #000);
