@@ -59,6 +59,10 @@ assert.deepEqual(lineDiff('a\nb\nb', 'b\nc\nb'), { added: ['c'], removed: ['a'] 
   const b = changes.find((c) => c.file === 'B.viz')!;
   assert.deepEqual(b.nodes.moved, ['X']);
   assert.deepEqual(b.mark.after.changed, ['X']);
+  // New and removed groups are marked like elements
+  const grp = compareDocs(['G.md'], { before: () => '<flow>\n  Alt:\n    P\n  P -> Q\n</flow>\n', after: () => '<flow>\n  Neu:\n    P\n  P -> Q\n</flow>\n' }, { before: table, after: table })[0];
+  assert.deepEqual(grp.groups, { added: ['Neu'], removed: ['Alt'] });
+  assert.deepEqual([grp.mark.after.added, grp.mark.before.removed], [['Neu'], ['Alt']]);
   // Whole file removed
   const w = changes.find((c) => c.file === 'Weg.md')!;
   assert.equal(w.status, 'removed');

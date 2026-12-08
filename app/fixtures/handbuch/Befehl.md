@@ -31,6 +31,10 @@ Für ein bestehendes Repo richtet `dyadox init` alles ein: Startseite, Diagrammt
 
 `dyadox build --out public` baut aus der Doku eine statische Website mit Navigation. Neben jeder Seite liegt ihr Markdown unter derselben Adresse mit `.md`; oben auf der Seite verlinken „Markdown“ und „Als Markdown kopieren“ darauf, damit Leser eine Seite an einen Assistenten geben können. `llms.txt` listet alle Seiten für KI-Werkzeuge, `llms-full.txt` enthält sie in einer Datei. Mit `--no-html` entstehen nur Markdown und llms-Dateien, ohne Browser.
 
+## Diagramme im Merge Request vergleichen
+
+`dyadox diff` vergleicht die Diagramme mit dem Zielbranch und legt einen Bericht mit Bildern vorher und nachher an. Neue Elemente, Gruppen und Verbindungen sind grün markiert, geänderte gelb, entfernte im Vorher-Bild rot.
+
 ## Seiten aus Vorlagen
 
 ```bash

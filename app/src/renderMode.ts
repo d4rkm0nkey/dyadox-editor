@@ -7,7 +7,7 @@
 //                 converting CRLF to LF). This way dyadox diff finds the same diagram before and after.
 //   &export=1     additionally static HTML of the page (dyadox build): diagrams as declarative shadow DOM,
 //                 CSS as shared files, links and files as placeholders {{page:…}} {{file:…}} {{css:n}}
-//   &mark=<json>  highlight elements and connections in color (dyadox diff): { added, changed, removed:
+//   &mark=<json>  highlight elements, groups and connections in color (dyadox diff): { added, changed, removed:
 //                 ids; edgesAdded, edgesChanged, edgesRemoved: [from, to] }
 //
 // Result: window.__sdRender (Promise) with the clip for the screenshot, findings and errors.
@@ -261,7 +261,8 @@ const MARK_COLOR = { added: '#16a34a', changed: '#d97706', removed: '#dc2626' };
 
 function applyMark(root: Element, m: Mark) {
   const all = [...deep(root)];
-  const node = (id: string) => all.find((e) => e.classList.contains('sd-node') && (e as HTMLElement).dataset.id === id) as HTMLElement | undefined;
+  // Elements and groups
+  const node = (id: string) => all.find((e) => (e.classList.contains('sd-node') || e.classList.contains('sd-group')) && (e as HTMLElement).dataset.id === id) as HTMLElement | undefined;
   const edge = ([from, to]: string[]) => all.filter((e) => (e.classList.contains('sd-edge') || e.localName === 'foreignObject') && e.getAttribute('data-from') === from && e.getAttribute('data-to') === to);
   for (const kind of ['added', 'changed', 'removed'] as const) {
     const color = MARK_COLOR[kind];

@@ -138,9 +138,9 @@ export function compareDocs(
         attributes,
         lines: isGraph ? { added: [], removed: [] } : lineDiff(b?.raw ?? '', a?.raw ?? ''),
         mark: {
-          before: { removed: g?.nodes.removed ?? [], edgesRemoved: (g?.edges.removed ?? []).map(pair) },
+          before: { removed: [...(g?.nodes.removed ?? []), ...(g?.groups.removed ?? [])], edgesRemoved: (g?.edges.removed ?? []).map(pair) },
           after: {
-            added: g?.nodes.added ?? [], changed: [...new Set([...(g?.nodes.changed ?? []), ...movedIds])],
+            added: [...(g?.nodes.added ?? []), ...(g?.groups.added ?? [])], changed: [...new Set([...(g?.nodes.changed ?? []), ...movedIds])],
             edgesAdded: (g?.edges.added ?? []).map(pair), edgesChanged: (g?.edges.changed ?? []).map(pair),
           },
         },

@@ -31,6 +31,10 @@ For an existing repo, `dyadox init` sets everything up: start page, diagram type
 
 `dyadox build --out public` turns the docs into a static website with navigation. Next to every page lies its Markdown under the same address with `.md`; at the top of the page “Markdown” and “Copy as Markdown” lead to it, so readers can hand a page to an assistant. `llms.txt` lists all pages for AI tools, `llms-full.txt` holds them in one file. With `--no-html` only the Markdown and the llms files are made, without a browser.
 
+## Comparing diagrams in a merge request
+
+`dyadox diff` compares the diagrams with the target branch and writes a report with images before and after. New elements, groups and connections are marked green, changed ones yellow, removed ones red in the before image.
+
 ## Pages from templates
 
 ```bash
