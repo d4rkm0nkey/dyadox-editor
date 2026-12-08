@@ -176,8 +176,9 @@ body { margin: 0; display: grid; grid-template-columns: minmax(200px, 260px) min
 .sd-nav a[aria-current] { background: color-mix(in srgb, var(--doc-primary, #2563eb) 15%, transparent); font-weight: 600; }
 main { padding: 24px 32px 64px; min-width: 0; }
 /* Text column and wider area for tables and diagrams as in the editor's readable width (src/editors/MarkdownEditor.vue).
-   sd-column: diagrams wider than the area shrink to fit (GRAPH_CSS in src/plugins/graph/draw.ts) */
-.sd-doc { max-width: 1080px; overflow-x: auto; container: sd-column / inline-size; }
+   sd-column: diagrams wider than the area shrink to fit (GRAPH_CSS in src/plugins/graph/draw.ts).
+   --sd-static-min: no script redraws here, so drawings that follow the width (timeline) scroll below the text column */
+.sd-doc { max-width: 1080px; overflow-x: auto; container: sd-column / inline-size; --sd-static-min: 660px; }
 .sd-doc > div > :not(table, [data-sd-wide]) { max-width: 660px; }
 .sd-doc > div > [data-sd-wide] { width: fit-content; min-width: min(100%, 660px); max-width: 100%; }
 /* width: wide or full in the front matter: as in the editor, the text takes the whole column */

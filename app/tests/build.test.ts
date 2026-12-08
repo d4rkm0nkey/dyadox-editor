@@ -25,6 +25,7 @@ const docs: Record<string, string> = {
   'components/flow.plugin.yaml': fs.readFileSync('fixtures/handbuch/components/prozesse/flow.plugin.yaml', 'utf8'),
   'components/board.plugin.yaml': fs.readFileSync('fixtures/handbuch/components/layout/board.plugin.yaml', 'utf8'),
   'components/card.plugin.yaml': fs.readFileSync('fixtures/handbuch/components/layout/card.plugin.yaml', 'utf8'),
+  'components/timeline.plugin.yaml': fs.readFileSync('fixtures/handbuch/components/planung/timeline.plugin.yaml', 'utf8'),
 };
 const paths = [...new Set(Object.keys(docs).flatMap((p) => p.split('/').map((_, i, a) => a.slice(0, i + 1).join('/'))))];
 const read = (p: string) => docs[p] ?? '';
@@ -101,6 +102,7 @@ if (exe && fs.existsSync('dist/index.html')) {
   // A board with six tiles on a readable and on a wide page
   const board = `\n<board>\n${Array.from({ length: 6 }, (_, i) => `  <card title="K${i}">Text</card>`).join('\n')}\n</board>\n`;
   for (const p of ['Betrieb.md', 'Lose/Notiz.md']) fs.appendFileSync(path.join(root, p), board);
+  fs.appendFileSync(path.join(root, 'Lose/Notiz.md'), '\n<timeline year="2026" today="no">\n  == Shop ==\n  Checkout: 01-03\n  Suche: 03-12\n</timeline>\n');
   fs.appendFileSync(path.join(root, 'Prozesse.md'), `\n<flow>\n${Array.from({ length: 23 }, (_, i) => `  S${i + 1} -> S${i + 2}`).join('\n')}\n  S1 -> S24\n</flow>\n`);
   const r = await runBuild(root, path.resolve('dist'), { out, renderer: () => openRenderer(path.resolve('dist')) });
   assert.deepEqual(r.problems, []);
@@ -141,6 +143,17 @@ if (exe && fs.existsSync('dist/index.html')) {
     return page.evaluate(() => new Set([...document.querySelector('sd-board')!.shadowRoot!.querySelectorAll('.board-item')].map((e) => e.getBoundingClientRect().left)).size);
   };
   assert.deepEqual([await columns('Betrieb.html', 1440), await columns('Lose/Notiz.html', 1440), await columns('Lose/Notiz.html', 390)], [2, 3, 1]);
+  // The timeline (drawn once, at the render width) stretches with a wider column and scrolls below the text column
+  // instead of squeezing its rows and labels
+  const timeline = () => page.evaluate(() => {
+    const e = document.querySelector('sd-timeline')!;
+    return { host: e.clientWidth, drawn: Math.round(e.shadowRoot!.querySelector('.tl')!.getBoundingClientRect().width) };
+  });
+  const narrow = await timeline();
+  assert.ok(narrow.host < 400 && narrow.drawn === 660, `scrolls when narrow (${JSON.stringify(narrow)})`);
+  await columns('Lose/Notiz.html', 1440);
+  const stretched = await timeline();
+  assert.ok(stretched.host > 900 && stretched.drawn === stretched.host, `stretches on a wide page (${JSON.stringify(stretched)})`);
   await browser.close();
 } else console.log('build: HTML skipped (no Chromium or frontend not built)');
 fs.rmSync(tmp, { recursive: true, force: true });

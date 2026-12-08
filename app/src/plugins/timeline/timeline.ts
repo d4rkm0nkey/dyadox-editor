@@ -130,6 +130,9 @@ export function renderTimeline(host: HTMLElement | ShadowRoot, raw: string, attr
   const wrap = document.createElement('div');
   wrap.className = 'tl' + (opts.editable ? ' editable' : '');
   wrap.style.setProperty('--tl-label', `${L.labelW}px`);
+  // The built page does not redraw (--sd-static-min, server/build.ts): it stretches with the percentages but
+  // keeps a minimum width, narrower it scrolls instead of letting labels and rows overlap
+  wrap.style.minWidth = `min(${opts.width}px, var(--sd-static-min, 0px))`;
   const pct = (m: number) => `${((m - L.first) / L.months) * 100}%`;
 
   // Header: years and months or quarters
