@@ -23,6 +23,7 @@ Eine Darstellung ist ein Tag wie `<flow>` oder `<kpi>` mitten in der Seite. Zwis
 | C4-Container | `<c4-container>` | Dienste, Datenbanken, Topics eines Systems | [Diagramme](Darstellungen/Diagramme.md) |
 | C4-Komponente | `<c4-component>` | Aufbau eines einzelnen Dienstes | [Diagramme](Darstellungen/Diagramme.md) |
 | Deployment | `<deployment>` | wo was läuft: Umgebungen, Cluster, Server | [Diagramme](Darstellungen/Diagramme.md) |
+| System Design | `<system-design>` | großes Bild: Clients, Gateway, Dienste, Caches, Queues | [Diagramme](Darstellungen/Diagramme.md) |
 | Messaging | `<messaging>` | Events, Topics, wer veröffentlicht und abonniert | [Diagramme](Darstellungen/Diagramme.md) |
 | Context Map | `<context-map>` | Bounded Contexts und ihre Beziehungen | [Diagramme](Darstellungen/Diagramme.md) |
 | Klassendiagramm | `<classes>` | Datenmodell | [Diagramme](Darstellungen/Diagramme.md) |

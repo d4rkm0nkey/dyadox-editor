@@ -35,6 +35,8 @@ export interface PluginCtx {
   editRaw?(update: (raw: string) => string): void;
   /** Renders embedded HTML/Markdown (e.g. <part> content) with correct positions. */
   renderFragment(container: HTMLElement, text: string, offsetInRaw: number): void;
+  /** Attributes for a link written in the content, relative to `file`: the same a Markdown link gets (data-sd-link, broken mark). */
+  linkAttrs?(href: string): Record<string, string>;
 }
 
 export type EditorKind = 'graph' | 'board' | 'properties' | 'timeline';

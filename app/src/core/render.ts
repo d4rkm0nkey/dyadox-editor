@@ -108,6 +108,17 @@ md.renderer.rules.image = (tokens, idx, _opts, env: { file: string; depth: numbe
 
 const safeDecode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
 
+/** Attributes of a link from `file` outside of Markdown (graph elements): the same as link_open sets. */
+export function linkAttrs(file: string, href: string): Record<string, string> {
+  const target = href.startsWith('#') ? file : resolveLink(file, href);
+  if (!target) return { href, target: '_blank', rel: 'noopener' };
+  const a: Record<string, string> = { 'data-sd-link': target, href: `#/${encodeURI(target)}` };
+  const hash = href.indexOf('#');
+  if (hash >= 0 && hash < href.length - 1) a['data-sd-anchor'] = safeDecode(href.slice(hash + 1));
+  if (missing(target)) Object.assign(a, { class: 'sd-broken', title: t('content.renderTargetMissing', { path: target }) });
+  return a;
+}
+
 const defaultLinkOpen = md.renderer.rules.link_open ?? ((tokens, idx, opts, _env, self) => self.renderToken(tokens, idx, opts));
 md.renderer.rules.link_open = (tokens, idx, opts, env: { file: string }, self) => {
   const tok = tokens[idx];
@@ -451,6 +462,7 @@ function ensureElement(name: string) {
             const d = dedentMap(text);
             mount(container, d.text, { file, base: innerStart >= 0 ? innerStart + offsetInRaw : -1, map: innerStart >= 0 ? (p) => innerStart + offsetInRaw + d.map(p) : undefined, depth: depth + 1, editable });
           },
+          linkAttrs: (href) => linkAttrs(file, href),
         };
         Array.from(root.children).filter((x) => x.classList.contains('sd-edit-btn') || x.classList.contains('sd-error')).forEach((x) => x.remove());
         try {

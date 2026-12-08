@@ -150,7 +150,10 @@ Gruppe:                               Gruppe, wenn darunter eingerückte Zeilen 
 Klasse:                               bei Typen mit Mitgliedern: eingerückte Zeilen mit + - ~
   +total(): decimal
 kennung = Name [tags]: Beschreibung   Element mit Kennung, verbunden über $kennung
+[Name](Seite.md) [tags]: Text        Element oder Gruppe mit Link zu einer Seite oder Darstellung
 ```
+
+**Verlinkte Elemente:** Steht der Name einer Deklaration als Markdown-Link da (`[Bestell-API](Bestell-API.md)`, auch `kennung = [Name](…)` und Gruppen `[Lumora](Lumora.md):`), heißt das Element weiter `Bestell-API` und Verbindungen nennen es ohne Link. Der Name im Kasten wird zum Link auf das Ziel, relativ zur Datei, in der das Diagramm steht. Beim Bearbeiten in der Vorschau ist er nur markiert. Das Ziel prüft und verschiebt Dyadox wie jeden anderen Link.
 
 Gleicher Name heißt gleiches Element. Soll derselbe Name mehrmals als eigenes Element vorkommen, bekommt jedes eine Kennung. Kennungen bleiben beim Umbenennen stabil, Positionen und `<part>` hängen an ihnen. Ein Pfeil enthält `--`, `..` oder `->` und kein Leerzeichen (`->`, `-->`, `o--`, `..>`). Verbindungen mit demselben Pfeil, deren offenes Dreieck (`triangle-open`) auf denselben Kasten zeigt, laufen dort als ein Stamm zusammen (Vererbung zu einer Oberklasse).
 

@@ -138,6 +138,33 @@ Wo läuft was? Gruppen lassen sich beliebig tief verschachteln: Umgebung, Cluste
 
 Arten: `[lb]`, `[db]`, `[queue]`, `[job]`, `[speicher]`, `[person]`, `[extern]`. Arten von Gruppen stehen als Marke am Titel: `[umgebung]`, `[zone]`, `[cluster]`, `[namespace]`, `[knoten]`.
 
+## System Design
+
+Das große Bild für ein Design-Review: Wie läuft eine Anfrage durchs System, wo wird skaliert, zwischengespeichert und abgelegt? Weniger formal als C4 und ohne Ebenen. Gruppen sind Regionen oder Zonen.
+
+<system-design>
+  Kundin [client]: Browser · App
+  CDN [cdn]: Bilder · JS
+  eu-central [region]:
+    Load Balancer [lb]
+    Gateway [gateway]: Auth · Rate Limit
+    Bestell-Dienst: 3× · Go
+    Redis [cache]: Warenkörbe
+    Bestell-DB [db]: PostgreSQL · Replik
+    orders [queue]: Kafka
+    Versand-Worker [worker]
+    Load Balancer -> Gateway
+    Gateway -> Bestell-Dienst
+    Bestell-Dienst -> Redis
+    Bestell-Dienst -> Bestell-DB
+    Bestell-Dienst --> orders: OrderPlaced
+    orders --> Versand-Worker
+  Kundin -> CDN
+  Kundin -> Load Balancer: HTTPS
+</system-design>
+
+Arten: `[client]`, `[cdn]`, `[lb]`, `[gateway]`, `[cache]`, `[db]`, `[suche]`, `[speicher]`, `[queue]`, `[worker]`, `[extern]`. Arten von Gruppen: `[region]`, `[zone]`.
+
 ## Messaging
 
 Ein Pfeil in ein Topic heißt veröffentlichen, ein Pfeil aus einem Topic heißt abonnieren.
@@ -389,6 +416,20 @@ Das Attribut `look` gibt dem ganzen Diagramm eins von drei festen Aussehen: `kla
   Entwurf [frage] -> Umsetzung: passt
   Entwurf --> Idee: noch nicht
 </flow>
+
+## Verlinkte Elemente
+
+Schreib den Namen eines Elements oder einer Gruppe als Markdown-Link, dann führt ein Klick auf den Namen zu der Seite oder Darstellung mit den Details. So kommst du vom Container-Diagramm zum Aufbau eines Dienstes oder zu seinem Ablauf. Pfeile nennen das Element weiter nur beim Namen:
+
+<c4-container>
+  Kundin [person]
+  [Bestell-API](Sequenz.md): .NET · nimmt Bestellungen an
+  Bestell-DB [db]: PostgreSQL
+  Kundin -> Bestell-API: bestellt
+  Bestell-API -> Bestell-DB: SQL
+</c4-container>
+
+Der Link zählt wie jeder andere: `dyadox check` meldet ihn, wenn das Ziel fehlt, und verschiebst du die Zielseite, wird er angepasst.
 
 ## Gleicher Name, zwei Elemente
 

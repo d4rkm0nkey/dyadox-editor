@@ -233,6 +233,31 @@ export interface DrawOptions {
   interaction?: Interaction;
   /** Name of the figure for screen readers, e.g. the title of the diagram type ("C4 context"). */
   label?: string;
+  /** Attributes of a link "[Name](target)" at an element or group (href, data-sd-link …). Without it, or while editing, the name is only marked. */
+  link?(target: string): Record<string, string>;
+}
+
+/**
+ * Makes the name of a linked element or group a link (drill-down). While editing it is a marked span,
+ * so that a click selects instead of leaving the diagram. Without a title (own html), the whole box is the link.
+ */
+function linkName(host: HTMLElement, title: HTMLElement | null, target: string, name: string, opts: DrawOptions) {
+  const live = !opts.interaction && opts.link;
+  const a = document.createElement(live ? 'a' : 'span');
+  a.className = 'sd-link';
+  if (live) for (const [k, v] of Object.entries(opts.link!(target))) {
+    if (k === 'class') a.classList.add(...v.split(/\s+/).filter(Boolean));
+    else a.setAttribute(k, v);
+  }
+  if (!a.title) a.title = target;
+  if (title) {
+    a.append(...Array.from(title.childNodes));
+    title.append(a);
+    return;
+  }
+  a.classList.add('sd-node-link');
+  a.setAttribute('aria-label', name);
+  host.append(a);
 }
 
 interface Rect { x: number; y: number; w: number; h: number }
@@ -339,6 +364,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       opts.renderPart(body, raw.slice(part.tag.innerStart, part.tag.innerEnd), part.tag.innerStart);
     }
     style.renderNode(n, el, body);
+    if (n.link) linkName(el, el.querySelector<HTMLElement>('.sd-title'), n.link, n.label, opts);
     const depth = mind?.depth.get(n.id), branch = mind?.branch.get(n.id);
     if (depth !== undefined) el.dataset.depth = String(Math.min(depth, 2));
     if (branch !== undefined) el.style.setProperty('--sd-branch', BRANCH(branch));
@@ -364,6 +390,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const lab = document.createElement('div');
     lab.className = 'sd-group-label';
     lab.textContent = g.id;
+    if (g.link) linkName(lab, lab, g.link, g.id, opts);
     const kind = style.groupKind?.(g.tags);
     if (kind) lab.append(Object.assign(document.createElement('span'), { className: 'sd-group-kind', textContent: kind }));
     el.appendChild(lab);
@@ -1330,6 +1357,12 @@ ${STEP_CSS}
 .sd-selected.sd-node, .sd-selected.sd-group { outline: 2px solid var(--doc-primary); outline-offset: 3px; }
 .sd-edge.sd-selected .sd-edge-line { stroke: var(--doc-primary); stroke-width: 2.5px; }
 .sd-group-label { cursor: default; }
+/* Linked element or group (drill-down): the name is the link, underlined like a link in the text */
+.sd-link { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
+a.sd-link:hover { text-decoration-color: currentColor; }
+a.sd-link:focus-visible { outline: 2px solid var(--doc-primary); outline-offset: 2px; border-radius: 2px; }
+.sd-link.sd-broken { text-decoration: underline wavy var(--doc-danger); }
+.sd-node-link { position: absolute; inset: 0; z-index: 1; text-decoration: none; }
 /* Let clicks through the group area to the free area, the title stays clickable */
 .sd-graph-edit .sd-group { pointer-events: none; }
 .sd-graph-edit .sd-group-label { cursor: pointer; pointer-events: auto; }

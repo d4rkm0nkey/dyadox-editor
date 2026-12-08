@@ -1,5 +1,5 @@
 {
-  "revision": 1,
+  "revision": 2,
   "types": {
     "bars": {
       "since": 1,
@@ -608,6 +608,20 @@
         "4": {
           "en": "098d8e8a1de6ad",
           "de": "12a3738a3c8370"
+        }
+      }
+    },
+    "system-design": {
+      "since": 2,
+      "version": 1,
+      "files": {
+        "en": "architecture/system-design.plugin.yaml",
+        "de": "architektur/system-design.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "0e14a593e0b304",
+          "de": "152b9d1f34ed43"
         }
       }
     },

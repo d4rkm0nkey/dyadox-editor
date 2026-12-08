@@ -285,7 +285,7 @@ This folder is Dyadox documentation: Markdown with embedded diagrams that follow
   agentsStatusNew: '- Create new pages with `status: {status}`. Acceptance happens in the review, not by the agent.',
   agentsStatusCovers: '- Set `covers:` in the front matter to the affected code (patterns relative to the Git root). Then `dyadox drift` reports when this code changes.',
   agentsSharedHeading: '### For all diagrams with boxes and arrows',
-  agentsSharedExtra: '- `id = Name [tags]: Text` and `$id`: the same name as a separate element\n- Attributes `direction` (tb | lr) and `layout` (layered | tree | radial)',
+  agentsSharedExtra: '- `id = Name [tags]: Text` and `$id`: the same name as a separate element\n- `[Name](Page.md) [tags]: Text`: the element links to a page or visual with the details (drill-down); connections name it by `Name` only\n- Attributes `direction` (tb | lr) and `layout` (layered | tree | radial)',
   agentsComponentsHeading: '## Components',
 
   // check.ts, report.ts
@@ -780,7 +780,7 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
   agentsStatusNew: '- Neue Seiten mit `status: {status}` anlegen. Angenommen wird im Review, nicht vom Agenten.',
   agentsStatusCovers: '- Im Seitenkopf `covers:` auf den betroffenen Code setzen (Muster relativ zum Git-Root). Dann meldet `dyadox drift`, wenn sich dieser Code ändert.',
   agentsSharedHeading: '### Für alle Diagramme mit Kästen und Pfeilen',
-  agentsSharedExtra: '- `kennung = Name [tags]: Text` und `$kennung` derselbe Name als eigenes Element\n- Attribute `direction` (tb | lr) und `layout` (layered | tree | radial)',
+  agentsSharedExtra: '- `kennung = Name [tags]: Text` und `$kennung` derselbe Name als eigenes Element\n- `[Name](Seite.md) [tags]: Text`: das Element verlinkt auf eine Seite oder Darstellung mit den Details (Drill-down); Pfeile nennen es nur mit `Name`\n- Attribute `direction` (tb | lr) und `layout` (layered | tree | radial)',
   agentsComponentsHeading: '## Komponenten',
 
   // check.ts, report.ts

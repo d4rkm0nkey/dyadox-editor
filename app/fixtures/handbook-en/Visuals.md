@@ -23,6 +23,7 @@ A visual is a tag like `<flow>` or `<kpi>` right in the middle of the page. Betw
 | C4 container | `<c4-container>` | services, databases and topics of a system | [Diagrams](Visuals/Diagrams.md) |
 | C4 component | `<c4-component>` | structure of a single service | [Diagrams](Visuals/Diagrams.md) |
 | Deployment | `<deployment>` | what runs where: environments, clusters, servers | [Diagrams](Visuals/Diagrams.md) |
+| System design | `<system-design>` | the big picture: clients, gateway, services, caches, queues | [Diagrams](Visuals/Diagrams.md) |
 | Messaging | `<messaging>` | events, topics, who publishes and who subscribes | [Diagrams](Visuals/Diagrams.md) |
 | Context map | `<context-map>` | bounded contexts and their relationships | [Diagrams](Visuals/Diagrams.md) |
 | Class diagram | `<classes>` | data model | [Diagrams](Visuals/Diagrams.md) |

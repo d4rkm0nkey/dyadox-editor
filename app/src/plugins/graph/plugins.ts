@@ -248,6 +248,7 @@ async function renderGraphPlugin(def: GraphPluginDef, ctx: PluginCtx) {
     renderPart: (c, html, off) => ctx.renderFragment(c, html, off),
     interaction: previewInteraction(def, ctx, model),
     label: def.title,
+    link: ctx.linkAttrs,
   });
 }
 

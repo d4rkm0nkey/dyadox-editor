@@ -1,0 +1,101 @@
+name: system-design
+title: System Design
+icon: system-design
+description: Das große Bild eines Systems – Clients, CDN, Load Balancer, Gateway, Dienste, Caches, Datenbanken und Queues
+useWhen: Skizzieren, wie eine Anfrage durch das System läuft und wo es skaliert, zwischenspeichert und Daten ablegt, z. B. für ein Design-Review. Weniger formal als C4, ohne Ebenen.
+direction: tb
+
+# Gruppen sind Regionen oder Verfügbarkeitszonen: „eu-central [region]:“.
+# Instanzen und Technik stehen in der Beschreibung, z. B. „3× · Go“.
+
+node:
+  kind: Dienst
+  color: system
+  style: "min-width: 130px"
+
+tags:
+  client:
+    label: Client
+    kind: Client
+    color: person
+    shape: person
+  cdn:
+    label: CDN
+    kind: CDN
+    color: surface
+  lb:
+    label: Load Balancer
+    kind: Load Balancer
+    color: surface
+  gateway:
+    label: API-Gateway
+    kind: API-Gateway
+    color: surface
+  cache:
+    label: Cache
+    kind: Cache
+    color: warning
+    shape: cylinder
+  db:
+    label: Datenbank
+    kind: Datenbank
+    color: system
+    shape: cylinder
+  suche:
+    label: Suchindex
+    kind: Suchindex
+    color: system
+    shape: cylinder
+  speicher:
+    label: Speicher
+    kind: Objektspeicher
+    color: surface
+    shape: cylinder
+  queue:
+    label: Queue
+    kind: Queue
+    color: surface
+    shape: queue
+  worker:
+    label: Worker
+    kind: Worker
+    color: surface
+  extern:
+    label: Extern
+    kind: Externes System
+    color: external
+  # Arten von Gruppen, als Marke am Titel, z. B. „eu-central [region]:“
+  region:
+    kind: Region
+  zone:
+    kind: Zone
+
+arrows:
+  "->":  { label: Anfrage }
+  "-->": { label: asynchron, dashed: true }
+
+template: |
+  Kundin [client]: Browser · App
+  CDN [cdn]: Bilder · JS
+  eu-central [region]:
+    Load Balancer [lb]
+    Gateway [gateway]: Auth · Rate Limit
+    Bestell-Dienst: 3× · Go
+    Redis [cache]: Warenkörbe
+    Bestell-DB [db]: PostgreSQL · Replik
+    orders [queue]: Kafka
+    Versand-Worker [worker]
+    Load Balancer -> Gateway
+    Gateway -> Bestell-Dienst
+    Bestell-Dienst -> Redis
+    Bestell-Dienst -> Bestell-DB
+    Bestell-Dienst --> orders: OrderPlaced
+    orders --> Versand-Worker
+  Kundin -> CDN
+  Kundin -> Load Balancer: HTTPS
+
+syntax:
+  - code: "Kundin [client] -> Load Balancer [lb]: HTTPS"
+    text: "Arten in Klammern: client, cdn, lb, gateway, cache, db, suche, speicher, queue, worker, extern"
+  - code: "eu-central [region]:\n  Dienst: 3× · Go"
+    text: Regionen und Zonen als Gruppen, Instanzen und Technik in der Beschreibung

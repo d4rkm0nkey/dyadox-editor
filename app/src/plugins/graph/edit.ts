@@ -178,7 +178,7 @@ export function duplicateNode(raw: string, d: Dialect, id: string): { raw: strin
   const m = parseGraph(raw, d);
   const n = m.nodes.get(id);
   if (!n) return { raw, id };
-  const copy: Pick<GNode, 'id' | 'label'> = { id: uniqueRef(m, n.label), label: n.label };
+  const copy: Pick<GNode, 'id' | 'label' | 'link'> = { id: uniqueRef(m, n.label), label: n.label, link: n.link };
   return { raw: addDeclLine(raw, m, copy.id, n.group, declText('', declHead(copy), spell(m, d, n, n.tags), n.desc)), id: copy.id };
 }
 
@@ -187,7 +187,9 @@ export function renameNode(raw: string, d: Dialect, oldId: string, newId: string
   if (isRef(oldId)) return setLabel(raw, d, oldId, newId);
   const m = parseGraph(raw, d);
   let out = raw;
-  const rename = (s: string) => (s === oldId ? newId : s.replace(new RegExp(`^${oldId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=\\s*\\[)`), newId));
+  const esc = oldId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // "Old", "Old [tag]" and the link form "[Old](target)"
+  const rename = (s: string) => (s === oldId ? newId : s.replace(new RegExp(`^${esc}(?=\\s*\\[)`), newId).replace(new RegExp(`^\\[${esc}\\](?=\\()`), `[${newId}]`));
   // change lines from the back, so that line numbers stay valid
   const changes: { line: number; text: string }[] = [];
   for (const e of m.edges) {

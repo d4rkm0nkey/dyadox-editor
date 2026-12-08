@@ -11,6 +11,9 @@
 //     +total(): decimal
 //   key = Name [tags]: description        → element with a key; reference with $key.
 //                                            This way the same name can appear several times as separate elements.
+//   [Name](Page.md) [tags]: description   → element (or group) that links to a page or diagram; the name stays "Name",
+//                                            connections name it without the link. The link checker finds the target
+//                                            like any Markdown link (core/linkCheck.ts).
 //
 // Tags that are kinds of the diagram type are stored in their canonical form (the key in the description
 // file), whatever alias or case was written: [extern] and [External] both become 'external' if the
@@ -30,6 +33,8 @@ export interface GNode {
   memberLines: number[];
   /** Kinds as written at this element: canonical → written form (only for dialects with tagAliases). */
   tagForms?: Record<string, string>;
+  /** Link target as written in "[Name](target)", relative to the file (drill-down to a page or diagram). */
+  link?: string;
 }
 
 export interface GEdge {
@@ -52,6 +57,8 @@ export interface GGroup {
   indent: number;
   tags: string[];
   desc: string;
+  /** Link target as written in "[Group](target):" */
+  link?: string;
 }
 
 export interface GraphModel {
@@ -82,12 +89,32 @@ function splitTags(s: string): { text: string; tags: string[] } {
   return { text: s.slice(0, m.index).trim(), tags: m[1].split(',').map((t) => t.trim()).filter(Boolean) };
 }
 
+/** Name written as a Markdown link: "[Name](target)" (the target without spaces, as in linkCheck.ts). */
+const LINK_NAME_RE = /^\[([^\]]+)\]\(\s*<?([^)\s>]+)>?\s*\)/;
+
+/** Splits "[Name](target)" into name and target; any other text stays as it is. */
+export function splitLink(s: string): { text: string; link?: string } {
+  const m = LINK_NAME_RE.exec(s.trim());
+  if (!m || s.trim().length !== m[0].length) return { text: s.trim() };
+  return { text: m[1].trim(), link: m[2] };
+}
+
+/** End of a link name at the start of `t` ("key = [Name](target)" included), so that a ":" in the target does not end the name. */
+function linkNameEnd(t: string): number {
+  const def = /^[A-Za-z_][\w-]*\s*=\s*/.exec(t);
+  const at = def ? def[0].length : 0;
+  const m = LINK_NAME_RE.exec(t.slice(at));
+  return m ? at + m[0].length : 0;
+}
+
 /** Key definition "key = Name …" */
 export const DEF_RE = /^([A-Za-z_][\w-]*)\s*=\s*(.*)$/;
 export const isRef = (id: string) => id.startsWith('$');
 /** Head of a declaration line: "Name" or "key = Name". */
-export function declHead(n: Pick<GNode, 'id' | 'label'>): string {
-  return isRef(n.id) ? `${n.id.slice(1)} = ${n.label}` : n.id;
+export function declHead(n: Pick<GNode, 'id' | 'label' | 'link'>): string {
+  const name = isRef(n.id) ? n.label : n.id;
+  const shown = n.link ? `[${name}](${n.link})` : name;
+  return isRef(n.id) ? `${n.id.slice(1)} = ${shown}` : shown;
 }
 
 /** Arrow-like token between two name parts, e.g. "--" in "A -- B": at least two of - . = < > | o * x, one of them - . or =. An ellipsis "..." is text. */
@@ -161,11 +188,14 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
     if (em) {
       const fe = /\s+"([^"]*)"$/.exec(em[1]), te = /^"([^"]*)"\s+/.exec(em[3]);
       const fromText = fe ? em[1].slice(0, fe.index) : em[1], toText = te ? em[3].slice(te[0].length) : em[3];
-      const f = splitTags(fromText);
-      const to = splitTags(toText);
+      const f = splitTags(fromText), fl = splitLink(f.text);
+      const to = splitTags(toText), tl = splitLink(to.text);
+      f.text = fl.text; to.text = tl.text;
       const lab = splitTags(em[4] ?? '');
       const fn = ensure(f.text, group);
       const tn = ensure(to.text, group);
+      if (fl.link) fn.link ??= fl.link;
+      if (tl.link) tn.link ??= tl.link;
       for (const tg of canon(f.tags, fn)) if (!fn.tags.includes(tg)) fn.tags.push(tg);
       for (const tg of canon(to.tags, tn)) if (!tn.tags.includes(tg)) tn.tags.push(tg);
       edges.push({ from: f.text, to: to.text, arrow: em[2], label: lab.text, tags: lab.tags, line: i, fromText: fromText.trim(), toText: toText.trim(), ...(fe || te ? { ends: [fe?.[1] ?? '', te?.[1] ?? ''] as [string, string] } : {}) });
@@ -173,20 +203,22 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
     }
 
     // declaration: Name [tags]: description
-    const ci = t.indexOf(':');
+    const ci = t.indexOf(':', linkNameEnd(t));
     const head = ci >= 0 ? t.slice(0, ci) : t;
     const desc = ci >= 0 ? t.slice(ci + 1).trim() : '';
     const h = splitTags(head);
     // key = Name
     const def = DEF_RE.exec(h.text);
-    let label: string | undefined;
+    let label: string | undefined, link: string | undefined;
     if (def) {
+      const named = splitLink(def[2]);
       h.text = '$' + def[1];
-      label = def[2].trim();
+      label = named.text;
+      link = named.link;
       if (!label) { errors.push({ line: i, message: tr('graph.modelRefNameMissing', { ref: h.text, key: def[1] }) }); continue; }
       if (defined.has(h.text)) errors.push({ line: i, message: tr('graph.modelRefDuplicate', { ref: h.text, line: defined.get(h.text)! + 1 }) });
       defined.set(h.text, i);
-    }
+    } else ({ text: h.text, link } = splitLink(h.text));
     if (!h.text) { errors.push({ line: i, message: tr('graph.modelNameMissing') }); continue; }
     const child = ci >= 0 && !desc ? nextIndented(i, ind) : -1;
     if (child >= 0) {
@@ -196,10 +228,11 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
         if (n.declLine === undefined) n.group = group;
         n.declLine = i;
         if (label) n.label = label;
+        if (link) n.link = link;
         n.tags = canon(h.tags, n);
         stack.push({ indent: ind, kind: 'class', id: h.text });
       } else {
-        groups.set(h.text, { id: h.text, line: i, parent: group, indent: ind, tags: canon(h.tags), desc: '' });
+        groups.set(h.text, { id: h.text, line: i, parent: group, indent: ind, tags: canon(h.tags), desc: '', ...(link ? { link } : {}) });
         stack.push({ indent: ind, kind: 'group', id: h.text });
       }
       continue;
@@ -215,6 +248,7 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
     if (n.declLine === undefined) n.group = group;
     n.declLine = i;
     if (label) n.label = label;
+    if (link) n.link = link;
     n.tags = [...new Set([...n.tags, ...canon(h.tags, n)])];
     n.desc = desc;
   }

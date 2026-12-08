@@ -173,4 +173,41 @@ assert.match(G.setNode('  A -> B\n', ext, 'A', { tags: ['external'] }), /A \[ext
 assert.deepEqual(parseGraph('X [Extern]', c4).nodes.get('X')!.tags, ['Extern']);
 void setDocLang;
 
+// Linked names "[Name](target)": the name stays the key, connections use it without the link, edits keep the link
+{
+  const lraw = `
+  [Bestell-API](Bestell-API.md) [api]: .NET 8
+  pay = [Zahlung](https://pay.example/docs#a:b): extern
+  [Lumora](Lumora.md):
+    Web-Shop
+  Web-Shop -> Bestell-API: REST
+  Bestell-API -> $pay
+  [Lager](Lager/kontext.viz) -> Web-Shop
+`;
+  const lm = parseGraph(lraw, c4);
+  assert.deepEqual(lm.errors, []);
+  assert.equal(lm.nodes.get('Bestell-API')!.link, 'Bestell-API.md');
+  assert.deepEqual(lm.nodes.get('Bestell-API')!.tags, ['api']);
+  assert.equal(lm.nodes.get('Bestell-API')!.desc, '.NET 8');
+  // a ":" in the target does not end the name
+  assert.equal(lm.nodes.get('$pay')!.label, 'Zahlung');
+  assert.equal(lm.nodes.get('$pay')!.link, 'https://pay.example/docs#a:b');
+  assert.equal(lm.nodes.get('$pay')!.desc, 'extern');
+  assert.equal(lm.groups.get('Lumora')!.link, 'Lumora.md');
+  assert.equal(lm.nodes.get('Web-Shop')!.group, 'Lumora');
+  assert.equal(lm.nodes.get('Lager')!.link, 'Lager/kontext.viz');
+  assert.equal(lm.edges.length, 3);
+
+  // editing keeps the link
+  assert.match(G.setNode(lraw, c4, 'Bestell-API', { desc: 'Java' }), /^ {2}\[Bestell-API\]\(Bestell-API\.md\) \[api\]: Java$/m);
+  assert.match(G.setLabel(lraw, c4, '$pay', 'PayFlux'), /^ {2}pay = \[PayFlux\]\(https:\/\/pay\.example\/docs#a:b\): extern$/m);
+  const ren = G.renameNode(lraw, c4, 'Bestell-API', 'Order-API');
+  assert.match(ren, /^ {2}\[Order-API\]\(Bestell-API\.md\) \[api\]: \.NET 8$/m);
+  assert.match(ren, /Web-Shop -> Order-API: REST/);
+  assert.match(G.renameNode(lraw, c4, 'Lager', 'Depot'), /\[Depot\]\(Lager\/kontext\.viz\) -> Web-Shop/);
+  assert.match(G.duplicateNode(lraw, c4, 'Bestell-API').raw, /bestell-api = \[Bestell-API\]\(Bestell-API\.md\) \[api\]: \.NET 8/);
+  // without a link the text stays as before
+  assert.equal(parseGraph('  A [x]: b', c4).nodes.get('A')!.link, undefined);
+}
+
 console.log('graph tests passed');

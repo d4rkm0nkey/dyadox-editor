@@ -27,6 +27,7 @@ This folder is Dyadox documentation: Markdown with embedded diagrams that follow
 - `Group: ⏎ A -> B` Group (indented)
 - `<part for="Name">…</part>` custom HTML in the element
 - `id = Name [tags]: Text` and `$id`: the same name as a separate element
+- `[Name](Page.md) [tags]: Text`: the element links to a page or visual with the details (drill-down); connections name it by `Name` only
 - Attributes `direction` (tb | lr) and `layout` (layered | tree | radial)
 
 ### bars – Bar chart

@@ -13,6 +13,8 @@ export const DIAGRAM_ICONS: Record<string, string> = {
   'c4-component': '<rect x="7" y="3" width="14" height="18" rx="2"/><rect x="4" y="7" width="6" height="3" rx="1"/><rect x="4" y="14" width="6" height="3" rx="1"/>',
   // Server stack
   deployment: '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01M12 10v4"/>',
+  // Client → service → database
+  'system-design': '<circle cx="4.5" cy="12" r="2.5"/><rect x="9" y="8" width="6" height="8" rx="1.5"/><ellipse cx="20" cy="8" rx="2.5" ry="1.2"/><path d="M17.5 8v8c0 1.6 5 1.6 5 0V8M7 12h2M15 12h2.5"/>',
   // Producer → Topic → Consumer
   messaging: '<rect x="2" y="9" width="5" height="6" rx="1"/><rect x="9.5" y="7" width="5" height="10" rx="2.5"/><rect x="17" y="9" width="5" height="6" rx="1"/><path d="M7 12h2.5M14.5 12H17"/>',
   // Two bounded contexts with a relationship

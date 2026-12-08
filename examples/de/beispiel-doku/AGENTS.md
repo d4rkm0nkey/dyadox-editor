@@ -27,6 +27,7 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
 - `Gruppe: ⏎ A -> B` Gruppe (eingerückt)
 - `<part for="Name">…</part>` eigenes HTML im Element
 - `kennung = Name [tags]: Text` und `$kennung` derselbe Name als eigenes Element
+- `[Name](Seite.md) [tags]: Text`: das Element verlinkt auf eine Seite oder Darstellung mit den Details (Drill-down); Pfeile nennen es nur mit `Name`
 - Attribute `direction` (tb | lr) und `layout` (layered | tree | radial)
 
 ### board – Board

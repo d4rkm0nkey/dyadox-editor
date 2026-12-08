@@ -138,6 +138,33 @@ What runs where? Groups can be nested as deep as you like: environment, cluster,
 
 Kinds: `[lb]`, `[db]`, `[queue]`, `[job]`, `[storage]`, `[person]`, `[external]`. Kinds of groups show as a mark at the title: `[environment]`, `[zone]`, `[cluster]`, `[namespace]`, `[host]`.
 
+## System design
+
+The big picture for a design review: how does a request flow through the system, where does it scale, cache and store data? Less formal than C4 and without levels. Groups are regions or zones.
+
+<system-design>
+  User [client]: browser · app
+  CDN [cdn]: images · JS
+  eu-central [region]:
+    Load balancer [lb]
+    Gateway [gateway]: auth · rate limit
+    Order service: 3× · Go
+    Redis [cache]: carts
+    Order DB [db]: PostgreSQL · replica
+    orders [queue]: Kafka
+    Shipping worker [worker]
+    Load balancer -> Gateway
+    Gateway -> Order service
+    Order service -> Redis
+    Order service -> Order DB
+    Order service --> orders: OrderPlaced
+    orders --> Shipping worker
+  User -> CDN
+  User -> Load balancer: HTTPS
+</system-design>
+
+Kinds: `[client]`, `[cdn]`, `[lb]`, `[gateway]`, `[cache]`, `[db]`, `[search]`, `[storage]`, `[queue]`, `[worker]`, `[external]`. Kinds of groups: `[region]`, `[zone]`.
+
 ## Messaging
 
 An arrow into a topic means publish, an arrow out of a topic means subscribe.
@@ -388,6 +415,20 @@ The attribute `look` gives the whole diagram one of three fixed looks: `clear` i
   Draft [decision] -> Build: fits
   Draft --> Idea: not yet
 </flow>
+
+## Linked elements
+
+Write the name of an element or group as a Markdown link, and a click on the name leads to the page or visual with the details. This takes you from the container diagram to how a service is built or to its flow. Connections still name the element by its name only:
+
+<c4-container>
+  Customer [person]
+  [Order API](Sequence.md): .NET · accepts orders
+  Order DB [db]: PostgreSQL
+  Customer -> Order API: orders
+  Order API -> Order DB: SQL
+</c4-container>
+
+The link counts like any other: `dyadox check` reports it if the target is missing, and when you move the target page, it is updated.
 
 ## Same name, two elements
 
