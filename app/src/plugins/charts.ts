@@ -1,13 +1,13 @@
 // Views with their own shorthand, but without graph layout:
 //   <sequence>  sequence diagram: who sends whom which message when
 //   <pipeline>  processing chains: steps in order, one measured value per step
-//   <bars>      bar and column chart from lines "Label: value, value"
+//   <bars>      bar, column, line and area chart from lines "Label: value, value"
 // All three only read text, write nothing and use the theme variables (--doc-*).
 // Keywords (note, kinds, attribute values) are accepted in every language, see core/i18n/keywords.ts.
 // Labels inside the diagrams and numbers follow the document language, messages and type descriptions the UI language.
 import { registerPlugin, type PluginDef } from '../core/registry';
 import { t, translate, type MessageKey, type Params } from '../core/i18n';
-import { docLang, formatNumber } from '../core/i18n/docLang';
+import { docLang, formatNumber, parseNumber } from '../core/i18n/docLang';
 import { canonicalKeyword, spellKeyword, allKeywordForms, type KeywordGroupName } from '../core/i18n/keywords';
 import { labelSize, LABEL_FONT, FONT } from './graph/route';
 import { stepLead, STEP_CSS } from './graph/steps';
@@ -26,38 +26,6 @@ const spell = (group: KeywordGroupName, canonical: string) => spellKeyword(group
 /** Message with line prefix ("Line 3: …") and the same as { line, message } for validate (line from 0). */
 interface LineProblem { line: number; message: string }
 const lineMessage = (p: LineProblem) => t('views.atLine', { line: p.line + 1, text: p.message });
-
-/**
- * Number as written in a document, German or English: "1.234" = 1234, "2,5" = 2.5, "1,234.5" = 1234.5,
- * "1.234,5" = 1234.5, "-12", also with "%".
- * Both separators: the last one is the decimal separator. Only dots: thousands separators if there are
- * several or each is followed by three digits ("1.234", "1.234.567"), else a decimal point ("2.5").
- * Only commas: several commas are thousands separators (groups of three); a single comma is a decimal
- * comma, except "1,234" (three digits after it) outside German documents.
- */
-export function parseNumber(s: string): number | null {
-  const m = /^([-+−]?)([\d.,]+)$/.exec(s.trim().replace(/\s*%$/, ''));
-  if (!m || !/\d/.test(m[2])) return null;
-  const body = m[2];
-  const hasDot = body.includes('.'), hasComma = body.includes(',');
-  let dec: '.' | ',' | null = null;
-  if (hasDot && hasComma) dec = body.lastIndexOf('.') > body.lastIndexOf(',') ? '.' : ',';
-  else if (hasDot) dec = /^\d{1,3}(\.\d{3})+$/.test(body) || /\..*\./.test(body) ? null : '.';
-  else if (hasComma) {
-    const grouped = /^\d{1,3}(,\d{3})+$/.test(body);
-    if (/,.*,/.test(body)) { if (!grouped) return null; } else dec = grouped && docLang() !== 'de' ? null : ',';
-  }
-  let int = body, frac = '';
-  if (dec) {
-    const i = body.lastIndexOf(dec);
-    int = body.slice(0, i); frac = body.slice(i + 1);
-    if (frac && !/^\d+$/.test(frac)) return null;
-  }
-  int = int.replace(/[.,]/g, '') || (frac ? '0' : '');
-  if (!/^\d+$/.test(int)) return null;
-  const n = Number(frac ? `${int}.${frac}` : int);
-  return m[1] === '-' || m[1] === '−' ? -n : n;
-}
 
 /** Number formatted in the document language. */
 const fmt = (n: number, digits = 0) => formatNumber(n, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
@@ -633,6 +601,12 @@ const BARS_CSS = `
   background: var(--doc-text); color: var(--doc-bg); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .col .seg:last-child { border-radius: 4px 4px 0 0; }
 .col:hover .seg { filter: brightness(1.08); }
+/* line and area: the lines over the grid, a vertical guide line at the hovered point */
+.lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.lines polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.lines polygon { fill-opacity: .18; stroke: none; }
+.lc .col { position: relative; }
+.lc .col:hover::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed var(--doc-text); }
 .xl { display: flex; grid-column: 2; color: var(--doc-muted); margin-top: 4px; }
 .xl span { flex: 1; text-align: center; white-space: nowrap; overflow: visible; min-width: 0; font-size: 11px; }
 details { margin-top: 8px; color: var(--doc-muted); }
@@ -649,7 +623,11 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
   const nSeries = Math.max(1, ...rows.map((r) => r.values.length));
   while (series.length < nSeries) series.push(nSeries === 1 ? (attrs.unit ?? dt('views.chartValue')) : dt('views.barsSeries', { n: series.length + 1 }));
   const share = canonicalKeyword('barsScale', attrs.scale ?? '') === 'share';
-  const vertical = canonicalKeyword('barsForm', attrs.form ?? '') === 'columns';
+  const form = canonicalKeyword('barsForm', attrs.form ?? '') ?? 'bars';
+  /** Line and area: the axes of the columns, one line per series instead of stacked columns. */
+  const lines = form === 'line' || form === 'area';
+  /** Several values per row add up (bars, columns): sum in the tooltip and the table. Lines do not. */
+  const stacked = nSeries > 1 && !lines;
   const unit = attrs.unit ? ` ${attrs.unit}` : '';
   const sc = (i: number) => `s${Math.min(i, 4)}`;
   const wrap = document.createElement('div');
@@ -666,16 +644,32 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
   const pctAll = (r: { values: number[] }) => (grand ? (total(r) / grand) * 100 : 0);
   const maxAll = Math.max(...rows.map(pctAll), 1e-9);
   const tipFor = (r: { label: string; values: number[] }) => `<b>${esc(r.label)}</b><br>` + r.values.map((v, i) =>
-    `<span class="sw ${sc(i)}"></span>${esc(series[i])}: ${fmt(v, 2)}${unit}${nSeries > 1 ? ` (${fmt(pctOf(r, i), 1)} %)` : ofAll ? ` (${fmt(pctAll(r), 1)} %)` : ''}`).join('<br>')
-    + (nSeries > 1 ? `<br>${esc(dt('views.barsSum'))}: ${fmt(total(r), 2)}${unit}` : '');
+    `<span class="sw ${sc(i)}"></span>${esc(series[i])}: ${fmt(v, 2)}${unit}${nSeries > 1 && (!lines || share) ? ` (${fmt(pctOf(r, i), 1)} %)` : ofAll ? ` (${fmt(pctAll(r), 1)} %)` : ''}`).join('<br>')
+    + (stacked ? `<br>${esc(dt('views.barsSum'))}: ${fmt(total(r), 2)}${unit}` : '');
   /** Value printed in a segment or above a column; shown only where it fits (BARS_CSS). */
   const label = (text: string, cls = '') => `<span${cls ? ` class="${cls}"` : ''} style="--need:${Math.ceil(textWidth(text, 11, 600)) + 6}px">${esc(text)}</span>`;
   const segText = (r: { values: number[] }, i: number) => (share ? `${fmt(pctOf(r, i))} %` : fmt(r.values[i], 2));
 
+  /** One line per series through the middle of each column slot; `area` fills down to the axis. */
+  const lineSvg = (h: number, axisMax: number) => {
+    const pt = (r: { values: number[] }, ri: number, i: number) => {
+      const v = ofAll ? pctAll(r) : share ? pctOf(r, i) : r.values[i];
+      return `${ri + 0.5},${h - (v / axisMax) * h}`;
+    };
+    return `<svg class="lines" viewBox="0 0 ${rows.length} ${h}" preserveAspectRatio="none">${series.map((_, i) => {
+      const own = rows.map((r, ri) => ({ r, ri })).filter(({ r }) => r.values[i] !== undefined);
+      if (!own.length) return '';
+      const pts = own.map(({ r, ri }) => pt(r, ri, i)).join(' ');
+      const color = i < 4 ? `var(--doc-series-${i + 1})` : 'var(--doc-muted)';
+      return (form === 'area' ? `<polygon points="${own[0].ri + 0.5},${h} ${pts} ${own[own.length - 1].ri + 0.5},${h}" style="fill:${color}"/>` : '')
+        + `<polyline points="${pts}" style="stroke:${color}"/>`;
+    }).join('')}</svg>`;
+  };
+
   let html = attrs.title ? `<div class="title">${esc(attrs.title)}</div>` : '';
   if (nSeries > 1) html += `<div class="legend">${series.map((s, i) => `<span><span class="sw ${sc(i)}"></span>${esc(s)}</span>`).join('')}</div>`;
 
-  if (!vertical) {
+  if (form === 'bars') {
     const max = share ? 100 : Math.max(...rows.map(total), 1);
     html += '<div class="hb">' + rows.map((r, ri) => {
       const segs = r.values.map((v, i) => {
@@ -687,29 +681,32 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
     }).join('') + '</div>';
   } else {
     const h = Number(attrs.height) || 180;
-    const top = ofAll ? maxAll : share ? 100 : Math.max(...rows.map(total), 1);
+    const top = ofAll ? maxAll : share ? 100 : Math.max(...rows.map((r) => (lines ? Math.max(...r.values) : total(r))), 1);
     const step = share && !ofAll ? 25 : niceStep(top);
     const axisMax = share && !ofAll ? 100 : Math.ceil(top / step) * step;
     const ticks: number[] = [];
     for (let v = 0; v <= axisMax + 1e-9; v += step) ticks.push(v);
     const every = Math.ceil(rows.length / 14);
-    // Height and value of each column's top, for the sum above it and the guide line; none when every column is 100 %
+    // Height and value of each column's top (or the point of a single line), for the sum above it and the guide
+    // line; none when every column is 100 % or there are several lines
     const tops = rows.map((r) => ofAll ? { px: (pctAll(r) / axisMax) * h, text: `${fmt(pctAll(r), 1)} %` }
-      : share ? null : { px: (total(r) / axisMax) * h, text: fmt(total(r), 2) });
+      : share || (lines && nSeries > 1) ? null : { px: (total(r) / axisMax) * h, text: fmt(total(r), 2) });
     const tickText = (v: number) => `${fmt(v)}${share ? ' %' : ''}`;
     const axW = Math.ceil(Math.max(...ticks.map((v) => textWidth(tickText(v), 12))));
-    html += `<div class="vb"><div class="ax" style="height:${h}px;width:${axW}px">${ticks.map((v) => `<span style="top:${h - (v / axisMax) * h}px">${tickText(v)}</span>`).join('')}</div>`
+    html += `<div class="vb${lines ? ' lc' : ''}"><div class="ax" style="height:${h}px;width:${axW}px">${ticks.map((v) => `<span style="top:${h - (v / axisMax) * h}px">${tickText(v)}</span>`).join('')}</div>`
       + `<div class="plot" style="height:${h}px">${ticks.slice(1).map((v) => `<div class="grid" style="top:${h - (v / axisMax) * h}px"></div>`).join('')}`
-      + `<div class="cols">${rows.map((r, ri) => `<div class="col grp" data-i="${ri}"${tops[ri] ? ` data-top="${h - tops[ri]!.px}"` : ''}>${r.values.map((v, i) => {
+      + (lines ? lineSvg(h, axisMax) : '')
+      // the columns, or for lines empty slots that take the pointer for tooltip and guide lines
+      + `<div class="cols">${rows.map((r, ri) => `<div class="col grp" data-i="${ri}"${tops[ri] ? ` data-top="${h - tops[ri]!.px}" data-val="${tops[ri]!.text}"` : ''}>${lines ? '' : r.values.map((v, i) => {
         const px = ofAll ? (pctAll(r) / axisMax) * h : share ? (pctOf(r, i) / 100) * h : (v / axisMax) * h;
         // 15 px: room for the 11 px value
         return px > 0 ? `<div class="seg ${sc(i)}" style="height:${Math.max(2, px - 2)}px">${nSeries > 1 && px >= 15 ? label(segText(r, i)) : ''}</div>` : '';
-      }).join('')}${tops[ri] ? label(tops[ri]!.text, 'sum') : ''}</div>`).join('')}</div><div class="guide" hidden><span></span></div></div>`
+      }).join('')}${tops[ri] && !lines ? label(tops[ri]!.text, 'sum') : ''}</div>`).join('')}</div><div class="guide" hidden><span></span></div></div>`
       + `<div class="xl">${rows.map((r, i) => `<span>${i % every === 0 ? esc(r.label) : ''}</span>`).join('')}</div></div>`;
   }
   // table as an alternative to the chart (accessibility, exact values)
-  html += `<details><summary>${esc(dt('views.barsAsTable'))}</summary><table><tr><th></th>${series.map((s) => `<th>${esc(s)}</th>`).join('')}${nSeries > 1 ? `<th>${esc(dt('views.barsSum'))}</th>` : ''}</tr>`
-    + rows.map((r) => `<tr><td>${esc(r.label)}</td>${series.map((_, i) => `<td>${r.values[i] !== undefined ? fmt(r.values[i], 2) : ''}</td>`).join('')}${nSeries > 1 ? `<td>${fmt(total(r), 2)}</td>` : ''}</tr>`).join('')
+  html += `<details><summary>${esc(dt('views.barsAsTable'))}</summary><table><tr><th></th>${series.map((s) => `<th>${esc(s)}</th>`).join('')}${stacked ? `<th>${esc(dt('views.barsSum'))}</th>` : ''}</tr>`
+    + rows.map((r) => `<tr><td>${esc(r.label)}</td>${series.map((_, i) => `<td>${r.values[i] !== undefined ? fmt(r.values[i], 2) : ''}</td>`).join('')}${stacked ? `<td>${fmt(total(r), 2)}</td>` : ''}</tr>`).join('')
     + '</table></details>';
   if (errors.length) html += `<div class="sd-err">${errors.map(esc).join('<br>')}</div>`;
   wrap.innerHTML = html;
@@ -720,7 +717,7 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
     const r = rows[Number(el.dataset.i)];
     el.addEventListener('mousemove', (ev) => {
       tip.show(tipFor(r), ev);
-      if (guide && el.dataset.top) { guide.style.top = `${el.dataset.top}px`; guide.firstElementChild!.textContent = el.querySelector('.sum')!.textContent; guide.hidden = false; }
+      if (guide && el.dataset.top) { guide.style.top = `${el.dataset.top}px`; guide.firstElementChild!.textContent = el.dataset.val!; guide.hidden = false; }
     });
     el.addEventListener('mouseleave', () => { tip.hide(); if (guide) guide.hidden = true; });
   });
@@ -739,9 +736,10 @@ const barsPlugin: PluginDef = {
   /** Choices of `form` and `scale` in the document language; every form is read (core/i18n/keywords.ts). */
   get attributes() {
     const bars = spell('barsForm', 'bars'), absolute = spell('barsScale', 'absolute');
+    const forms = ['bars', 'columns', 'line', 'area'].map((f) => spell('barsForm', f));
     return {
       title: { label: t('views.barsAttrTitle'), type: 'text' as const },
-      form: { label: t('views.barsAttrForm'), type: 'enum' as const, values: [bars, spell('barsForm', 'columns')], default: bars, help: t('views.barsAttrFormHelp') },
+      form: { label: t('views.barsAttrForm'), type: 'enum' as const, values: forms, default: bars, help: t('views.barsAttrFormHelp') },
       series: { label: t('views.barsAttrSeries'), type: 'text' as const, help: t('views.barsAttrSeriesHelp') },
       scale: { label: t('views.barsAttrScale'), type: 'enum' as const, values: [absolute, spell('barsScale', 'share')], default: absolute, help: t('views.barsAttrScaleHelp') },
       unit: { label: t('views.barsAttrUnit'), type: 'text' as const },
@@ -754,6 +752,7 @@ const barsPlugin: PluginDef = {
       { code: t('views.barsSyntaxStacked'), text: t('views.barsSyntaxStackedText') },
       { code: t('views.barsSyntaxSeries'), text: t('views.barsSyntaxSeriesText') },
       { code: t('views.barsSyntaxColumns'), text: t('views.barsSyntaxColumnsText') },
+      { code: t('views.barsSyntaxLine'), text: t('views.barsSyntaxLineText') },
       { code: t('views.barsSyntaxShare'), text: t('views.barsSyntaxShareText') },
     ];
   },

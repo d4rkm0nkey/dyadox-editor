@@ -181,9 +181,9 @@ assert.deepEqual(convertMermaid('gitGraph\n  commit'), { ok: false, type: 'gitGr
 {
   // Horizontal, numeric x range, only a line
   const r = ok('xychart-beta horizontal\n  x-axis 0 --> 10\n  line [1, 2, 3]');
-  assert.deepEqual(r.attrs, {});
+  assert.deepEqual(r.attrs, { form: 'line' });
   assert.deepEqual(lines(r), ['0: 1', '5: 2', '10: 3']);
-  assert.deepEqual(r.dropped, [{ kind: 'line', line: 3 }]);
+  assert.deepEqual(r.dropped, []);
   // Without x-axis: numbered
   assert.deepEqual(lines(ok('xychart\n  bar [3, 4]')), ['1: 3', '2: 4']);
 }

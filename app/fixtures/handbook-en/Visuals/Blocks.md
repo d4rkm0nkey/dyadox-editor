@@ -5,7 +5,7 @@ Small parts from which overviews and status dashboards can be built.
 ## KPI
 
 <columns>
-  <kpi label="Response time" value="180" unit="ms" trend="-20" status="good"></kpi>
+  <kpi label="Response time" value="180" unit="ms" trend="-20" status="good" history="240, 220, 230, 205, 200, 180"></kpi>
   <kpi label="Error rate" value="2.1" unit="%" trend="+0.8" status="warning" note="Payment provider slow"></kpi>
   <kpi label="Open tickets" value="37" status="bad"></kpi>
 </columns>
@@ -14,7 +14,7 @@ Small parts from which overviews and status dashboards can be built.
 <kpi label="Response time" value="180" unit="ms" trend="-20" status="good"></kpi>
 ```
 
-`status` is `neutral`, `good`, `warning` or `bad`.
+`status` is `neutral`, `good`, `warning` or `bad`. `history="240, 220, 205, 180"` draws earlier values as a small line (sparkline).
 
 ## Card
 

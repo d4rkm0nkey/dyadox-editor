@@ -170,6 +170,7 @@
       "name": "kpi",
       "file": "components/zahlen/kpi.plugin.yaml",
       "attributes": [
+        "history",
         "label",
         "note",
         "status",

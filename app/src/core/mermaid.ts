@@ -37,7 +37,6 @@ export type Dropped =
   | 'subgraph-edge'  // connections from or to a subgraph
   | 'axis'           // axis titles and ranges of a chart (bars starts at 0 and has no axis titles)
   | 'series'         // further data series of a chart (bars stacks several values, Mermaid draws them side by side)
-  | 'line'           // a line series drawn as columns
   | 'unparsed';      // a line the converter did not understand
 
 export interface Converted {
@@ -467,7 +466,7 @@ function convertPie(stmts: Stmt[]): MermaidResult {
 /**
  * xychart-beta [horizontal]: x-axis categories (or a number range), bar and line series → bars. bars shows one
  * series as bars or columns; several values per row would be stacked, while Mermaid draws them side by side.
- * So the first bar series is kept (or, without bars, the first line, drawn as columns) and the rest is reported.
+ * So the first bar series is kept (or, without bars, the first line, drawn as a line) and the rest is reported.
  */
 function convertXyChart(stmts: Stmt[]): MermaidResult {
   const dropped: Converted['dropped'] = [];
@@ -504,7 +503,6 @@ function convertXyChart(stmts: Stmt[]): MermaidResult {
   }
   const kept = series.find((x) => x.kind === 'bar') ?? series[0];
   for (const x of series) if (x !== kept) drop('series', x.line);
-  if (kept?.kind === 'line') drop('line', kept.line);
   const n = kept?.values.length ?? 0;
   const label = (i: number): string => {
     if (labels?.[i]) return labels[i];
@@ -516,7 +514,8 @@ function convertXyChart(stmts: Stmt[]): MermaidResult {
   };
   const rows = (kept?.values ?? []).map((v, i) => `${label(i)}: ${v}`);
   // Mermaid draws vertical columns by default; "horizontal" gives bars, the default of bars
-  if (head?.[1]?.toLowerCase() !== 'horizontal') attrs.form = 'columns';
+  if (kept?.kind === 'line') attrs.form = 'line';
+  else if (head?.[1]?.toLowerCase() !== 'horizontal') attrs.form = 'columns';
   dropped.sort((a, b) => a.line - b.line);
   return { ok: true, tag: 'bars', attrs, body: rows.join('\n'), dropped };
 }

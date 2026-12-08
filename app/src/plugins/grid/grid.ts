@@ -6,9 +6,9 @@
 // Labels inside the diagrams follow the document language, messages and type descriptions the UI language.
 import { registerPlugin, type PluginDef } from '../../core/registry';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
-import { docLang, formatNumber } from '../../core/i18n/docLang';
+import { docLang, formatNumber, parseNumber } from '../../core/i18n/docLang';
 import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, NO_RELEASE, type Problem, type DecisionTable, type MatrixItem } from './model';
-import { parseNumber, textWidth } from '../charts';
+import { textWidth } from '../charts';
 import { symbolSvg } from '../../ui/diagramIcons';
 import { MIN_FIT_SCALE } from '../graph/draw';
 

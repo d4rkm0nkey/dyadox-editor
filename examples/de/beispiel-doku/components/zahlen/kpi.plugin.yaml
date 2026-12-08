@@ -10,6 +10,7 @@ attributes:
   value:  { label: Wert, default: "0" }
   unit:   { label: Einheit }
   trend:  { label: Trend, help: "z. B. +3 % oder -12" }
+  history: { label: Verlauf, help: "frühere Werte für eine kleine Linie, z. B. 12, 15, 14, 18" }
   status: { label: Bewertung, values: [neutral, gut, warnung, schlecht], default: neutral }
   note:   { label: Hinweis }
 
@@ -17,6 +18,7 @@ html: |
   <div class="kpi {{status}}">
     <div class="kpi-label">{{label}}</div>
     <div class="kpi-value">{{value}}{{#unit}}<span class="kpi-unit">{{unit}}</span>{{/unit}}</div>
+    {{#history}}<svg class="kpi-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{history|verlauf}}"/></svg>{{/history}}
     {{#trend}}<div class="kpi-trend {{trend|richtung}}">{{trend|pfeil}} {{trend}}</div>{{/trend}}
     {{#note}}<div class="kpi-note">{{note}}</div>{{/note}}
   </div>
@@ -33,6 +35,8 @@ css: |
   .kpi-unit { font-size: 15px; font-weight: 500; color: var(--doc-muted); margin-left: 3px; }
   .kpi-trend { display: inline-block; font-size: 12px; font-weight: 600; margin-top: 8px; padding: 1px 8px; border-radius: 99px;
     color: color-mix(in srgb, var(--kpi-c) 80%, var(--doc-text)); background: color-mix(in srgb, var(--kpi-c) 12%, transparent); }
+  .kpi-spark { display: block; width: 100%; height: 24px; margin-top: 8px; overflow: visible; }
+  .kpi-spark polyline { fill: none; stroke: var(--kpi-c); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .kpi-note { font-size: 12px; color: var(--doc-muted); margin-top: 6px; }
   .gut { --kpi-c: var(--doc-success); } .warnung { --kpi-c: var(--doc-warning); } .schlecht { --kpi-c: var(--doc-danger); }
 
@@ -41,4 +45,5 @@ template: <kpi label="Bestellungen heute" value="1.284" trend="+6 %" status="gut
 syntax:
   - { code: '<kpi label="…" value="…"></kpi>', text: Beschriftung und Wert }
   - { code: 'trend="+6 %" status="gut"', text: "Trend und Bewertung (gut, warnung, schlecht)" }
+  - { code: 'history="12, 15, 14, 18"', text: Frühere Werte als kleine Linie (Sparkline) }
   - { code: 'unit="ms" note="…"', text: Einheit und Hinweis }

@@ -98,6 +98,8 @@ export const KEYWORDS = {
   barsForm: {
     bars: { de: ['balken'] },
     columns: { de: ['säulen', 'saeulen'] },
+    line: { de: ['linie'] },
+    area: { de: ['fläche', 'flaeche'] },
   },
   /** Bar chart: attribute `scale`. */
   barsScale: {
@@ -125,6 +127,7 @@ export const KEYWORDS = {
     arrow: { de: ['pfeil'] },
     lower: { de: ['klein'] },
     upper: { de: ['gross'] },
+    sparkline: { de: ['verlauf'] },
     number: { de: ['zahl'] },
     slug: {},
   },

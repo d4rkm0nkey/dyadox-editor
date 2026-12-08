@@ -255,7 +255,7 @@ In der Vorlage gilt:
 - `{{attribut}}` setzt den Wert als Text ein.
 - `{{#attribut}}…{{/attribut}}` erscheint nur, wenn der Wert gesetzt ist, `{{^attribut}}…{{/attribut}}` nur, wenn er leer ist.
 - `{{content}}` (deutsch `{{inhalt}}`) ist der Inhalt zwischen den Tags, als Markdown und HTML.
-- Filter: `{{wert|direction}}` (up, down, same), `|arrow` (▲ ▼ ▶), `|lower`, `|upper`, `|number`. Die deutschen Filter `|richtung` (steigt, fällt, gleich), `|pfeil`, `|klein`, `|gross`, `|zahl` gelten weiter. Der Name des Filters bestimmt die Sprache der Ausgabe.
+- Filter: `{{wert|direction}}` (up, down, same), `|arrow` (▲ ▼ ▶), `|lower`, `|upper`, `|number`, `|sparkline` (Punkte für `<polyline>` in `viewBox="0 0 100 24"` aus Zahlen wie `12, 15, 14`). Die deutschen Filter `|richtung` (steigt, fällt, gleich), `|pfeil`, `|klein`, `|gross`, `|zahl`, `|verlauf` gelten weiter. Der Name des Filters bestimmt die Sprache der Ausgabe.
 
 **Eingebautes Verhalten** (`extends:`): Ein fester Typ mit Code bekommt eigene Texte, ein eigenes Beispiel und eigenes CSS, auf Wunsch unter eigenem `name`. Erlaubt sind nur die gemeinsamen Felder. Verhalten gibt es für:
 
@@ -289,7 +289,7 @@ Die Sprache der Oberfläche ist davon unabhängig und eine Einstellung der Perso
 | Entscheidungstabelle | `any`, `not`, `or`, `to` | `egal`, `nicht`, `oder`, `bis` |
 | Sequenz | `note A: …`, `[external]`, `alt`, `opt`, `loop`, `par`, `else`, `end` | `notiz A: …`, `[extern]`, `alternative`, `optional`, `schleife`, `parallel`, `sonst`, `ende` |
 | Pipeline | `[external]`, `[ai]`, `[check]`, `[new]`, `[legacy]` | `[extern]`, `[ki]`, `[prüfung]`, `[neu]`, `[alt]` |
-| Balken | `form="bars"`/`"columns"`, `scale="absolute"`/`"share"` | `balken`/`säulen`, `absolut`/`anteil` |
+| Balken | `form="bars"`/`"columns"`/`"line"`/`"area"`, `scale="absolute"`/`"share"` | `balken`/`säulen`/`linie`/`fläche`, `absolut`/`anteil` |
 | Seitenliste: Spalten | `number`, `title`, `path`, `links` | `nummer`, `titel`, `pfad` |
 | Schalter in Attributen | `yes`/`on`/`true`, `no`/`off`/`false` | `ja`, `nein`/`aus` |
 | Graph: Aussehen (`look`) | `clear`, `mono`, `sketch` | `klar`, `einfarbig`, `skizze` |

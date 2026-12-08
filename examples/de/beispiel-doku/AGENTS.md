@@ -442,10 +442,11 @@ Phasen einer Kundenreise mit Aktionen, Schmerzpunkten, Chancen und Stimmungskurv
 
 Eine Zahl mit Beschriftung und Trend. Eine wichtige Zahl hervorheben, z. B. in einer Übersicht oder auf einem Board.
 
-Attribute: `label`, `value`, `unit`, `trend`, `status` (neutral | gut | warnung | schlecht), `note`
+Attribute: `label`, `value`, `unit`, `trend`, `history`, `status` (neutral | gut | warnung | schlecht), `note`
 
 - `<kpi label="…" value="…"></kpi>` Beschriftung und Wert
 - `trend="+6 %" status="gut"` Trend und Bewertung (gut, warnung, schlecht)
+- `history="12, 15, 14, 18"` Frühere Werte als kleine Linie (Sparkline)
 - `unit="ms" note="…"` Einheit und Hinweis
 
 ```html

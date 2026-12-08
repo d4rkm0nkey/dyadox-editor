@@ -43,7 +43,7 @@ A visual is a tag like `<flow>` or `<kpi>` right in the middle of the page. Betw
 | Flow | `<flow>` | processes and states | [Diagrams](Visuals/Diagrams.md) |
 | Sequence diagram | `<sequence>` | who calls whom in which order | [Sequence](Visuals/Sequence.md) |
 | Timeline | `<timeline>` | roadmaps and milestones | [Timeline](Visuals/Timeline.md) |
-| Bar chart | `<bars>` | compare amounts | [Numbers](Visuals/Numbers.md) |
+| Bar chart | `<bars>` | compare amounts, show developments | [Numbers](Visuals/Numbers.md) |
 | Pipeline | `<pipeline>` | processing chains with measurements | [Numbers](Visuals/Numbers.md) |
 | Key figure | `<kpi>` | one important number | [Blocks](Visuals/Blocks.md) |
 | Card | `<card>` | notes, warnings | [Blocks](Visuals/Blocks.md) |

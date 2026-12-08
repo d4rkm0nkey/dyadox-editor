@@ -43,7 +43,7 @@ Eine Darstellung ist ein Tag wie `<flow>` oder `<kpi>` mitten in der Seite. Zwis
 | Ablauf | `<flow>` | Prozesse und Zustände | [Diagramme](Darstellungen/Diagramme.md) |
 | Sequenzdiagramm | `<sequence>` | wer ruft wen in welcher Reihenfolge | [Sequenz](Darstellungen/Sequenz.md) |
 | Zeitachse | `<timeline>` | Roadmaps und Meilensteine | [Zeitachse](Darstellungen/Zeitachse.md) |
-| Balkendiagramm | `<bars>` | Mengen vergleichen | [Zahlen](Darstellungen/Zahlen.md) |
+| Balkendiagramm | `<bars>` | Mengen vergleichen, Verläufe zeigen | [Zahlen](Darstellungen/Zahlen.md) |
 | Pipeline | `<pipeline>` | Verarbeitungsketten mit Messwerten | [Zahlen](Darstellungen/Zahlen.md) |
 | Kennzahl | `<kpi>` | eine wichtige Zahl | [Bausteine](Darstellungen/Bausteine.md) |
 | Karte | `<card>` | Hinweise, Warnungen | [Bausteine](Darstellungen/Bausteine.md) |

@@ -3,7 +3,7 @@
   "types": {
     "bars": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "numbers/bars.plugin.yaml",
         "de": "zahlen/bars.plugin.yaml"
@@ -12,6 +12,10 @@
         "1": {
           "en": "1b548270b45eb4",
           "de": "1b206c2fee3c36"
+        },
+        "2": {
+          "en": "0e7e711e527028",
+          "de": "09b66d3a251a09"
         }
       }
     },
@@ -369,7 +373,7 @@
     },
     "kpi": {
       "since": 1,
-      "version": 3,
+      "version": 4,
       "files": {
         "en": "numbers/kpi.plugin.yaml",
         "de": "zahlen/kpi.plugin.yaml"
@@ -386,6 +390,10 @@
         "3": {
           "en": "153fd212088ab3",
           "de": "097127890eaa9f"
+        },
+        "4": {
+          "en": "1dcc2a0547b6ee",
+          "de": "1adb48984547b7"
         }
       }
     },

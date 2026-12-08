@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseCond, NO_RELEASE, rowTone } from '../src/plugins/grid/model';
 import { setLocale } from '../src/core/i18n/index';
-import { setDocLang } from '../src/core/i18n/docLang';
-import { parseNumber } from '../src/plugins/charts';
+import { setDocLang, parseNumber } from '../src/core/i18n/docLang';
 import { placeLabels, riskLevel } from '../src/plugins/grid/grid';
 
 // The German part is the proof that existing German docs keep working (German messages and labels).

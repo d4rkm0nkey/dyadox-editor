@@ -5,9 +5,8 @@
 //   <decisions>  decision table with a check for overlaps and gaps
 // Keywords (story status, journey row names, words in conditions) are accepted in every language,
 // see core/i18n/keywords.ts. Messages come in the UI language, labels in the diagram in the document language.
-import { parseNumber } from '../charts';
 import { t, translate } from '../../core/i18n';
-import { docLang, formatNumber } from '../../core/i18n/docLang';
+import { docLang, formatNumber, parseNumber } from '../../core/i18n/docLang';
 import { canonicalKeyword, allKeywordForms } from '../../core/i18n/keywords';
 
 export interface Line { text: string; indent: number; line: number }

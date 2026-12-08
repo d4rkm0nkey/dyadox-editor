@@ -56,7 +56,6 @@ const DROPPED = {
   'subgraph-edge': 'cli.convertDroppedSubgraphEdge',
   axis: 'cli.convertDroppedAxis',
   series: 'cli.convertDroppedSeries',
-  line: 'cli.convertDroppedLine',
   unparsed: 'cli.convertDroppedUnparsed',
 } as const satisfies Record<Dropped, string>;
 

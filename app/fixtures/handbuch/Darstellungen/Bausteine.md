@@ -5,7 +5,7 @@ Kleine Teile, aus denen sich Übersichten und Lagebilder bauen lassen.
 ## Kennzahl
 
 <columns>
-  <kpi label="Antwortzeit" value="180" unit="ms" trend="-20" status="gut"></kpi>
+  <kpi label="Antwortzeit" value="180" unit="ms" trend="-20" status="gut" history="240, 220, 230, 205, 200, 180"></kpi>
   <kpi label="Fehlerquote" value="2,1" unit="%" trend="+0,8" status="warnung" note="Zahlungsanbieter langsam"></kpi>
   <kpi label="Offene Tickets" value="37" status="schlecht"></kpi>
 </columns>
@@ -14,7 +14,7 @@ Kleine Teile, aus denen sich Übersichten und Lagebilder bauen lassen.
 <kpi label="Antwortzeit" value="180" unit="ms" trend="-20" status="gut"></kpi>
 ```
 
-`status` ist `neutral`, `gut`, `warnung` oder `schlecht`.
+`status` ist `neutral`, `gut`, `warnung` oder `schlecht`. `history="240, 220, 205, 180"` zeichnet frühere Werte als kleine Linie (Sparkline).
 
 ## Karte
 
