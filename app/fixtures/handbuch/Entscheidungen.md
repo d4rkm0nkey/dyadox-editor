@@ -74,16 +74,16 @@ Der Schlüssel `template:` fällt beim Anlegen weg, alles andere wird übernomme
 
 <page-list from="Entscheidungen" where="status=angenommen" view="list" columns="titel, status, date"></page-list>
 
-**Nach Status gruppiert**, als Karten:
+**Als Board** (Kanban), eine Spalte je Status:
 
-<page-list from="Entscheidungen" group="status" view="cards" columns="titel, date, deciders"></page-list>
+<page-list from="Entscheidungen" view="board" columns="titel, date, deciders"></page-list>
 
 So steht es im Text:
 
 ```html
 <page-list from="Entscheidungen" columns="nummer, titel, status, date, deciders" sort="-nummer"></page-list>
 <page-list from="Entscheidungen" where="status=angenommen" view="list" columns="titel, status, date"></page-list>
-<page-list from="Entscheidungen" group="status" view="cards" columns="titel, date, deciders"></page-list>
+<page-list from="Entscheidungen" view="board" columns="titel, date, deciders"></page-list>
 ```
 
 | Attribut | Bedeutung | Standard |
@@ -92,8 +92,8 @@ So steht es im Text:
 | `columns` | Schlüssel aus dem Seitenkopf oder `nummer`, `titel`, `pfad`, `links`; `date:Beschlossen` ändert die Überschrift | `titel` und Schlüssel, die die Hälfte der Seiten hat |
 | `sort` | Spalte, mit `-` absteigend; mehrere mit Komma | Reihenfolge wie im Baum |
 | `where` | `status=angenommen\|vorgeschlagen`, `status!=abgelöst`, `owner` (gesetzt), `!supersedes` (leer); mehrere mit Komma | alle Seiten |
-| `group` | Gruppen nach einer Spalte | keine |
-| `view` | `table`, `list` oder `cards` | `table` |
+| `group` | Gruppen nach einer Spalte | keine, bei `board` `status` |
+| `view` | `table`, `list`, `cards` oder `board` (eine Spalte je Gruppe, nur Anzeige) | `table` |
 | `depth` | wie viele Ebenen Unterordner dazugehören | `1` |
 | `empty` | Text, wenn keine Seite passt | „Keine Seiten.“ |
 

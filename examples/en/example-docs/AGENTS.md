@@ -621,15 +621,16 @@ Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (c
 
 ### page-list – Page list
 
-Pages of a folder as a table, list or cards, with columns from the page header; maintains itself. Overview of decisions (ADRs), runbooks, services or meetings that picks up new pages by itself.
+Pages of a folder as a table, list, cards or board, with columns from the page header; maintains itself. Overview of decisions (ADRs), runbooks, services or meetings that picks up new pages by itself.
 
-Attributes: `from`, `columns`, `sort`, `where`, `group`, `view` (table | list | cards), `depth`, `empty`
+Attributes: `from`, `columns`, `sort`, `where`, `group`, `view` (table | list | cards | board), `depth`, `empty`
 
 - `from="Decisions"` folder relative to the page; without it the page's own folder (X.md → X/)
 - `columns="number, title, status, date"` columns; number = number at the start of the file name, title = first heading
 - `sort="-number"` descending by number
 - `where="status!=superseded"` filter; several separated by commas, join values with |
-- `group="status" view="cards"` groups and view (table, list, cards)
+- `group="status" view="cards"` groups and view (table, list, cards, board)
+- `view="board"` board: one column per group (default: status), cards in it
 
 ```html
 <page-list columns="number, title, status, date" sort="-number"></page-list>

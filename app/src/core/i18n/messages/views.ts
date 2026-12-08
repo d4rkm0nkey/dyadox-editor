@@ -332,7 +332,7 @@ export const en = {
 
   // page list
   pageListTitle: 'Page list',
-  pageListDescription: 'Pages of a folder as a table, list or cards, with columns from the front matter; maintains itself',
+  pageListDescription: 'Pages of a folder as a table, list, cards or board, with columns from the front matter; maintains itself',
   pageListUseWhen: 'Overview of decisions (ADRs), runbooks, services or meetings that picks up new pages by itself.',
   pageListAttrFrom: 'Folder',
   pageListAttrFromHelp: 'relative to the page, several separated by commas; empty = the page\'s own folder',
@@ -356,9 +356,10 @@ export const en = {
   pageListSyntaxSortText: 'descending by number',
   pageListSyntaxWhere: 'where="status!=superseded"',
   pageListSyntaxWhereText: 'filter; several separated by commas, join values with |',
-  pageListSyntaxGroupText: 'groups and view (table, list, cards)',
+  pageListSyntaxGroupText: 'groups and view (table, list, cards, board)',
+  pageListSyntaxBoardText: 'board: one column per group (default: status), cards in it',
   pageListNoFolder: 'Folder "{dir}" does not exist (from="{from}").',
-  pageListBadView: 'view="{view}" does not exist. Allowed: table, list, cards',
+  pageListBadView: 'view="{view}" does not exist. Allowed: table, list, cards, board',
   pageListBadDepth: 'depth is a number from 1 to 9',
   pageListBadWhere: 'Filter "{where}" cannot be read. Example: status=accepted',
   pageListColNumber: 'No.',
@@ -695,7 +696,7 @@ export const de: Translation<typeof en> = {
 
   // page list
   pageListTitle: 'Seitenliste',
-  pageListDescription: 'Seiten eines Ordners als Tabelle, Liste oder Karten, mit Spalten aus dem Seitenkopf; pflegt sich selbst',
+  pageListDescription: 'Seiten eines Ordners als Tabelle, Liste, Karten oder Board, mit Spalten aus dem Seitenkopf; pflegt sich selbst',
   pageListUseWhen: 'Übersicht über Entscheidungen (ADRs), Runbooks, Services oder Besprechungen, die neue Seiten von selbst aufnimmt.',
   pageListAttrFrom: 'Ordner',
   pageListAttrFromHelp: 'relativ zur Seite, mehrere mit Komma; leer = eigener Ordner der Seite',
@@ -719,9 +720,10 @@ export const de: Translation<typeof en> = {
   pageListSyntaxSortText: 'absteigend nach Nummer',
   pageListSyntaxWhere: 'where="status!=abgelöst"',
   pageListSyntaxWhereText: 'Filter; mehrere mit Komma, Werte mit | verbinden',
-  pageListSyntaxGroupText: 'Gruppen und Ansicht (table, list, cards)',
+  pageListSyntaxGroupText: 'Gruppen und Ansicht (table, list, cards, board)',
+  pageListSyntaxBoardText: 'Board: eine Spalte je Gruppe (ohne Angabe nach status), darin Karten',
   pageListNoFolder: 'Ordner „{dir}“ gibt es nicht (from="{from}").',
-  pageListBadView: 'view="{view}" gibt es nicht. Erlaubt: table, list, cards',
+  pageListBadView: 'view="{view}" gibt es nicht. Erlaubt: table, list, cards, board',
   pageListBadDepth: 'depth ist eine Zahl von 1 bis 9',
   pageListBadWhere: 'Filter „{where}“ nicht lesbar. Beispiel: status=angenommen',
   pageListColNumber: 'Nr.',

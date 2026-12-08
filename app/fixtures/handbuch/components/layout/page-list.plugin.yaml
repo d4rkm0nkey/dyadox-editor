@@ -1,13 +1,13 @@
-# Seitenliste: Seiten eines Ordners als Tabelle, Liste oder Karten, mit Spalten aus dem Seitenkopf.
+# Seitenliste: Seiten eines Ordners als Tabelle, Liste, Karten oder Board, mit Spalten aus dem Seitenkopf.
 # Gedacht für Übersichten, die sich selbst pflegen: Entscheidungen (ADRs), Runbooks, Services, Besprechungen.
 # Das Verhalten ist eingebaut; hier lassen sich Texte, Beispiel und Aussehen ändern.
 extends: page-list
 title: Seitenliste
 icon: page-list
-description: Seiten eines Ordners als Tabelle, Liste oder Karten, mit Spalten aus dem Seitenkopf; pflegt sich selbst
+description: Seiten eines Ordners als Tabelle, Liste, Karten oder Board, mit Spalten aus dem Seitenkopf; pflegt sich selbst
 useWhen: Übersicht über Entscheidungen (ADRs), Runbooks, Services oder Besprechungen, die neue Seiten von selbst aufnimmt.
 
-# Klassen: .pl-table (Tabelle, Zellen .c-<spalte>), .pl-list, .pl-cards / .pl-card, .pl-group (Gruppe),
+# Klassen: .pl-table (Tabelle, Zellen .c-<spalte>), .pl-list, .pl-cards / .pl-card, .pl-board / .pl-column, .pl-group (Gruppe),
 # .pl-meta (weitere Werte). Status erscheinen als .sd-status mit .s-<wort>, z. B. .s-angenommen.
 css: |
   /* .pl-table td.c-status { width: 1%; } */

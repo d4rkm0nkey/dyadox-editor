@@ -1,4 +1,4 @@
-// <page-list>: pages of a folder as a table, list or cards, columns from the front matter
+// <page-list>: pages of a folder as a table, list, cards or board (Kanban), columns from the front matter
 // (docs/23-entscheidungen.md, section 2). Pure functions without DOM and store: the view
 // (pageList.ts) and `dyadox check` pass the pages in.
 // Fixed column names are keywords (`number`, German alias `nummer` …, see core/i18n/keywords.ts);
@@ -56,13 +56,16 @@ export interface PageList {
   dirs: string[];
   columns: Column[];
   groups: Group[];
-  view: 'table' | 'list' | 'cards';
+  view: (typeof VIEWS)[number];
   empty: string;
   problems: string[];
   /** all keys from the front matter of the pages found (for suggestions in `dyadox check`) */
   keys: string[];
   count: number;
 }
+
+/** Views of the list; `board` shows the groups as columns side by side (Kanban, display only). */
+export const VIEWS = ['table', 'list', 'cards', 'board'] as const;
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const splitList = (v: string | undefined) => (v ?? '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -117,7 +120,9 @@ export function buildPageList(input: PageListInput): PageList {
   const { file, attrs } = input;
   const dirs = fromDirs(file, attrs.from);
   const depth = Math.max(1, Math.min(9, Number(attrs.depth) || 1));
-  const view = (['table', 'list', 'cards'] as const).find((v) => v === attrs.view) ?? 'table';
+  const view = VIEWS.find((v) => v === attrs.view) ?? 'table';
+  // a board needs groups: by status unless given
+  const group = attrs.group || (view === 'board' ? 'status' : '');
   const problems: string[] = [];
   for (const d of dirs) if (d && !input.dirExists(d)) problems.push(t('views.pageListNoFolder', { dir: d, from: attrs.from ?? '' }));
 
@@ -201,7 +206,7 @@ export function buildPageList(input: PageListInput): PageList {
   let rows = metas.filter(passes).map((m) => {
     const cells: Record<string, Cell> = {};
     for (const c of columns) cells[c.key] = cellFor(c.key, m);
-    for (const s of [...splitList(attrs.sort), attrs.group ?? ''].map((x) => x.replace(/^-/, '')).filter(Boolean)) if (!cells[s]) cells[s] = cellFor(s, m);
+    for (const s of [...splitList(attrs.sort), group].map((x) => x.replace(/^-/, '')).filter(Boolean)) if (!cells[s]) cells[s] = cellFor(s, m);
     return { row: { path: m.page.path, href: href(m.page.path), title: label(m.page.path), cells } as Row, m };
   });
 
@@ -230,10 +235,10 @@ export function buildPageList(input: PageListInput): PageList {
 
   // groups in order of first appearance
   const groups: Group[] = [];
-  if (attrs.group) {
+  if (group) {
     const by = new Map<string, Row[]>();
     for (const { row } of rows) {
-      const c = row.cells[attrs.group];
+      const c = row.cells[group];
       const g = !c ? '' : c.kind === 'links' ? c.items.map((i) => i.label).join(', ') : c.text;
       if (!by.has(g)) by.set(g, []);
       by.get(g)!.push(row);
@@ -285,7 +290,9 @@ export function pageListHtml(l: PageList): string {
     return `<div class="pl-card"><div class="pl-card-head"><a href="${esc(r.href)}">${esc(r.title)}</a>${badge}</div>${m ? `<div class="pl-meta">${m}</div>` : ''}</div>`;
   };
   const block = (rows: Row[]) => (l.view === 'list' ? `<ul class="pl-list">${rows.map(item).join('')}</ul>` : `<div class="pl-cards">${rows.map(item).join('')}</div>`);
-  return `<div class="pl">${problems}${l.groups.map((g) => (grouped ? `<div class="pl-group">${esc(g.label)} <span class="pl-n">${g.rows.length}</span></div>` : '') + block(g.rows)).join('')}</div>`;
+  const heading = (g: Group) => `<div class="pl-group">${esc(g.label)} <span class="pl-n">${g.rows.length}</span></div>`;
+  if (l.view === 'board') return `<div class="pl">${problems}<div class="pl-board">${l.groups.map((g) => `<div class="pl-column">${heading(g)}${block(g.rows)}</div>`).join('')}</div></div>`;
+  return `<div class="pl">${problems}${l.groups.map((g) => (grouped ? heading(g) : '') + block(g.rows)).join('')}</div>`;
 }
 
 /** The page's own folder as a suggestion for `from` (editor). */

@@ -471,7 +471,7 @@
     },
     "page-list": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "layout/page-list.plugin.yaml",
         "de": "layout/page-list.plugin.yaml"
@@ -480,6 +480,10 @@
         "1": {
           "en": "0b53996a07aa43",
           "de": "05c7f25646d46a"
+        },
+        "2": {
+          "en": "04c4a3d5cce02c",
+          "de": "1c30008ec693d9"
         }
       }
     },

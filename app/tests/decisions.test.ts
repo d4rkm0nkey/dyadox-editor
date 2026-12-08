@@ -259,6 +259,13 @@ const list = (attrs: Record<string, string>, file = 'Architektur/Entscheidungen.
   assert.ok(html.includes('<span class="sd-status s-closed s-abgelöst s-superseded" style="--sd-st: var(--doc-warning)">abgelöst</span>'));
   assert.ok(pageListHtml(list({ view: 'cards', columns: 'titel, status, date' })).includes('class="pl-card"'));
   assert.ok(pageListHtml(list({ where: 'status=nix', empty: 'Noch nichts.' })).includes('Noch nichts.'));
+  // Board: one column per group, by status unless group is given; filter and sorting apply within
+  const b = list({ view: 'board', columns: 'titel, date', where: 'status!=abgelöst', sort: '-date' });
+  assert.deepEqual(b.groups.map((x) => `${x.label}:${x.rows.map((r) => leadingNumber(r.path)).join('')}`), ['angenommen:431', 'Accepted:5']);
+  const bh = pageListHtml(b);
+  assert.equal(bh.match(/class="pl-column"/g)?.length, 2);
+  assert.ok(bh.includes('<div class="pl-board"><div class="pl-column"><div class="pl-group">angenommen <span class="pl-n">3</span></div><div class="pl-cards">'));
+  assert.deepEqual(list({ view: 'board', group: 'deciders' }).groups.map((x) => x.label), ['Team A, Team B', '(ohne Angabe)']);
   // Templates never belong in a list
   assert.equal(buildPageList({ file: 'README.md', attrs: { from: 'templates' }, pages, dirExists: () => true }).count, 0);
 }
@@ -340,6 +347,7 @@ const list = (attrs: Record<string, string>, file = 'Architektur/Entscheidungen.
     'Architektur/Entscheidungen/0001-kafka-für-alles.md supersedes-status',
     'Architektur/Entscheidungen/0002-doppelt.md template-placeholder',
     'Architektur/Entscheidungen/0002-pulsar-statt-kafka.md number-duplicate',
+    'components/page-list.plugin.yaml type-update', // the bare copy counts as version 1 of the catalog
   ], codes.join('\n'));
   assert.equal(r.issues.find((i) => i.code === 'page-list-column')!.suggestion, 'status');
   assert.equal(r.issues.find((i) => i.code === 'number-duplicate')!.suggestion, 'Architektur/Entscheidungen/0003-pulsar-statt-kafka.md');
