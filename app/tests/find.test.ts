@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { EditorState } from '@codemirror/state';
-import { SearchQuery } from '@codemirror/search';
-import { matchCount } from '../src/editors/find';
+import { SearchQuery, getSearchQuery } from '@codemirror/search';
+import { matchCount, findInPage } from '../src/editors/find';
+import { makePattern, findMatches, type FindOptions } from '../src/core/search';
 import { skipReason, startHarness } from './a11y/harness';
 
 const doc = Array.from({ length: 2000 }, (_, i) => (i % 100 === 0 ? `Line ${i} Dyadox` : `line ${i}`)).join('\n');
@@ -24,6 +25,32 @@ assert.deepEqual(matchCount(state(), q('')), { n: 0, current: 0 });
 assert.deepEqual(matchCount(state(), q('line 1', { wholeWord: true })), { n: 1, current: 0 });
 
 console.log('find (count): ok');
+
+// The same switches find the same hits in the page and across pages (core/search.ts)
+{
+  const text = 'Lager und lager.\nab\nLäger Lager_x Größe\n\tTab a\\nb\n foo x foo\nxa\nb STRASSE straße';
+  const page = EditorState.create({ doc: text, extensions: findInPage() });
+  const inPage = (search: string, o: FindOptions) => {
+    const cursor = new SearchQuery({ ...getSearchQuery(page), search, caseSensitive: o.caseSensitive, wholeWord: o.wholeWord, regexp: o.regex }).getCursor(page);
+    const out: [number, number][] = [];
+    for (let m = cursor.next(); !m.done; m = cursor.next()) if (m.value.to > m.value.from) out.push([m.value.from, m.value.to]);
+    return out;
+  };
+  const acrossPages = (search: string, o: FindOptions) => findMatches(text, makePattern(search, o)!).map((m) => [m.start, m.end]);
+  const cases: [string, FindOptions][] = [
+    ['lager', {}], ['Lager', { caseSensitive: true }], ['straße', {}], ['\\n', {}], ['\\t', {}], ['a\\nb', {}],
+    ['^Lager', { regex: true }], ['lager.$', { regex: true }], ['b$', { regex: true }], ['^\\s*foo', { regex: true }],
+    ['a\\nb', { regex: true }], ['a.b', { regex: true }], ['a\\sb', { regex: true }], ['\\t\\w+', { regex: true }],
+    ['ger', { wholeWord: true }], ['Größe', { wholeWord: true }], [' foo', { wholeWord: true }], ['foo ', { wholeWord: true }],
+    ['\\w+', { regex: true, wholeWord: true }],
+  ];
+  for (const [search, o] of cases) {
+    const hits = acrossPages(search, o);
+    assert.deepEqual(inPage(search, o), hits, `${search} ${JSON.stringify(o)}`);
+  }
+  assert.ok(acrossPages('\\n', {}).length && acrossPages('b$', { regex: true }).length, 'the cases find something');
+}
+console.log('find (same as across pages): ok');
 
 const dist = path.resolve('dist');
 const skip = skipReason(dist);

@@ -1,6 +1,7 @@
 // Find in the page (Ctrl+F) for every text editor (cm.ts). Matching, highlighting, jumping and replacing are those of
 // @codemirror/search; only the bar is our own. Its counter covers the whole document, also the lines CodeMirror does
 // not draw, which the browser's own search cannot see. Read mode only finds: the replace row is hidden there.
+// Literal as in the search across pages: without a regular expression \n is a backslash and an n, not a line break.
 import { h, render, type Component } from 'vue';
 import { EditorView, type Command, type Panel } from '@codemirror/view';
 import type { EditorState, Extension } from '@codemirror/state';
@@ -152,7 +153,7 @@ const theme = EditorView.theme({
 
 /** The find in the page for an editor. */
 export function findInPage(): Extension {
-  return [search({ createPanel: findBar, scrollToMatch: scrollTo }), theme];
+  return [search({ literal: true, createPanel: findBar, scrollToMatch: scrollTo }), theme];
 }
 
 /** The editor with the focus, otherwise the one of the open page. */
