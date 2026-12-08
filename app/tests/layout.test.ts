@@ -129,7 +129,7 @@ Anfang [start] -> B`);
 }
 
 /** Rows of a flow laid out by elkLayout (wrapping on): element ids per row, top to bottom, left to right. Groups as in draw.ts. */
-async function rowsOf(src: string): Promise<{ width: number; rows: string[][] }> {
+async function rowsOf(src: string): Promise<{ width: number; rows: string[][]; groups: { x: number; y: number }[] }> {
   const m = parseGraph(src, { arrows: ['->'] });
   type Box = { id: string; width?: number; height?: number; x?: number; y?: number; children?: Box[]; layoutOptions?: Record<string, string> };
   const children: Box[] = [], groups = new Map<string, Box>();
@@ -144,15 +144,15 @@ async function rowsOf(src: string): Promise<{ width: number; rows: string[][] }>
     children,
     edges: m.edges.map((e, i) => ({ id: `e${i}`, sources: [e.from], targets: [e.to] })),
   } as never, true);
-  const rows = new Map<number, { id: string; x: number }[]>();
+  const rows = new Map<number, { id: string; x: number }[]>(), frames: { x: number; y: number }[] = [];
   const walk = (b: Box, x: number, y: number) => {
     for (const c of b.children ?? []) {
-      if (c.children) walk(c, x + c.x!, y + c.y!);
+      if (c.children) { frames.push({ x: x + c.x!, y: y + c.y! }); walk(c, x + c.x!, y + c.y!); }
       else rows.set(y + c.y!, [...rows.get(y + c.y!) ?? [], { id: c.id, x: x + c.x! }]);
     }
   };
   walk(laid as Box, 0, 0);
-  return { width: laid.width!, rows: [...rows].sort((a, b) => a[0] - b[0]).map(([, r]) => r.sort((a, b) => a.x - b.x).map((n) => n.id)) };
+  return { groups: frames, width: laid.width!, rows: [...rows].sort((a, b) => a[0] - b[0]).map(([, r]) => r.sort((a, b) => a.x - b.x).map((n) => n.id)) };
 }
 const chain = (n: number) => Array.from({ length: n - 1 }, (_, i) => `S${i + 1} -> S${i + 2}`).join('\n');
 
@@ -190,6 +190,16 @@ const chain = (n: number) => Array.from({ length: n - 1 }, (_, i) => `S${i + 1} 
   assert.ok(width <= WRAP_WIDTH && rows.length > 1, `${width}: ${JSON.stringify(rows)}`);
   assert.deepEqual(rows.flat(), Array.from({ length: 28 }, (_, i) => `S${i + 1}`), JSON.stringify(rows));
   for (let p = 0; p < 4; p++) assert.equal(rows.filter((r) => r.some((id) => +id.slice(1) > p * 7 && +id.slice(1) <= p * 7 + 7)).length, 1, `phase ${p + 1} in one row: ${JSON.stringify(rows)}`);
+}
+
+// Phases of different length in rows start at the same left edge, not each in the middle of the column
+{
+  const sizes = [5, 2, 4, 3], first = sizes.map((_, p) => sizes.slice(0, p).reduce((a, b) => a + b, 0) + 1);
+  const phase = (p: number) => `Phase ${p + 1}:\n${Array.from({ length: sizes[p] - 1 }, (_, i) => `  S${first[p] + i} -> S${first[p] + i + 1}`).join('\n')}`;
+  const { rows, groups } = await rowsOf(`${sizes.map((_, p) => phase(p)).join('\n')}\n${[1, 2, 3].map((p) => `S${first[p] - 1} -> S${first[p]}`).join('\n')}`);
+  assert.ok(rows.length > 1, JSON.stringify(rows));
+  const lefts = [...new Set(groups.map((g) => g.y))].map((y) => Math.min(...groups.filter((g) => g.y === y).map((g) => g.x)));
+  assert.ok(lefts.length > 1 && Math.max(...lefts) - Math.min(...lefts) <= 10, `left edges of the rows: ${lefts}`);
 }
 
 console.log('layout tests passed');

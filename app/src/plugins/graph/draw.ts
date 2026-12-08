@@ -140,6 +140,8 @@ export async function elkLayout(api: ElkApi, graph: ElkGraph, wrap: boolean): Pr
   for (let i = 0; target && room >= WRAP_WIDTH / 2 && i < 4 && best.width! > WRAP_WIDTH; i++) {
     const set = (n: ElkGraph) => {
       if (n.id === target.id) n.layoutOptions = { ...n.layoutOptions, 'elk.layered.wrapping.strategy': 'MULTI_EDGE', 'elk.aspectRatio': String(target.width! / ((rows + 0.5) ** 2 * target.height!)) };
+      // Groups in the rows start at the left edge of their column, not in its middle
+      else if (n.children?.length && target.children!.some((c) => c.id === n.id)) n.layoutOptions = { ...n.layoutOptions, 'elk.alignment': 'LEFT' };
       n.children?.forEach(set);
     };
     const tried = structuredClone(input);
