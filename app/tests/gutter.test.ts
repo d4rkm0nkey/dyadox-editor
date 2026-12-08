@@ -1,5 +1,6 @@
 // One content edge (--sd-gutter, editors/livePreview.ts): text starts on it, and so does the surface of a block that has
 // one (code block, card, table line, diagram); the properties label too. Edit and read mode, readable width at 1440px.
+// Text mode keeps that edge at the readable and the full width, its line numbers stand in the margin left of it.
 // Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -77,6 +78,24 @@ try {
     });
     assert.ok(Math.abs(quote.bar - edges.paragraph) <= 1, `${mode}: quote bar on the text edge (${quote.bar} at ${edges.paragraph})`);
     assert.ok(quote.text - quote.bar >= 14 && quote.text - quote.bar <= 16, `${mode}: quote text 14-16 px right of the bar (${quote.text - quote.bar})`);
+    await page.context().close();
+  }
+  for (const width of ['readable', 'full']) {
+    fs.writeFileSync(path.join(h.root, 'Modes.md'), `---\nwidth: ${width}\n---\n\nA paragraph.\n`);
+    const page = await h.open('#/Modes.md');
+    await page.setViewportSize({ width: 1440, height: 1200 });
+    const left: Record<string, number> = {};
+    for (const [mode, button] of [['edit', 'Bearbeiten'], ['read', 'Lesen'], ['text', /^Text/]] as const) {
+      await page.getByRole('group', { name: 'Ansicht' }).getByRole('button', { name: button, exact: mode !== 'text' }).click();
+      await page.waitForTimeout(500);
+      left[mode] = await page.evaluate(() => {
+        const r = document.createRange();
+        r.selectNodeContents([...document.querySelectorAll('main .cm-line')].find((l) => l.textContent === 'A paragraph.')!);
+        return r.getClientRects()[0].left;
+      });
+    }
+    assert.ok(await page.locator('main .cm-lineNumbers').count(), `${width}: line numbers in text mode`);
+    for (const mode of ['read', 'text']) assert.ok(Math.abs(left[mode] - left.edit) <= 1, `${width}: ${mode} on the text edge of edit (${left[mode]} at ${left.edit})`);
     await page.context().close();
   }
   // Only hidden keys (`width:`, blank line after the header as the width menu writes it): no properties line, the heading

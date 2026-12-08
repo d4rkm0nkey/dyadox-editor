@@ -4,8 +4,9 @@
 // at the top, <details>) is one step, j jumps over it, so its hidden lines are not counted. It shows the number of
 // its first line.
 //
-// Pages (Markdown) follow the setting and have none in read mode; code editors always have numbers, relative if
-// that is chosen. All open editors switch as soon as the setting changes (cm.ts).
+// Pages (Markdown) follow the setting, have none in read mode and count as code in text mode, where `dyadox check` and
+// agents speak of lines; code editors always have numbers, relative if that is chosen. All open editors switch as soon
+// as the setting changes (cm.ts).
 import { BlockType, EditorView, GutterMarker, gutter, type BlockInfo } from '@codemirror/view';
 import type { EditorState, Extension } from '@codemirror/state';
 import { getSetting } from '../core/settings';
@@ -91,14 +92,11 @@ export function numberGutter(relative: boolean): Extension {
   ];
 }
 
-/** The numbers for an editor of this kind under the current setting (`hidden`: e.g. a page in read mode). */
-export function lineNumbersFor(kind: NumbersKind, hidden = false): Extension {
-  if (kind === 'none' || hidden) return [];
+/** The numbers for an editor of this kind under the current setting. */
+export function lineNumbersFor(kind: NumbersKind): Extension {
+  if (kind === 'none') return [];
   const mode = getSetting('editor.lineNumbers');
-  if (mode === 'relative') return [numberGutter(true), pageClass(kind)];
-  if (mode === 'on' || kind === 'code') return [numberGutter(false), pageClass(kind)];
+  if (mode === 'relative') return numberGutter(true);
+  if (mode === 'on' || kind === 'code') return numberGutter(false);
   return [];
 }
-
-/** Pages center text and numbers together (livePreview.ts), otherwise the numbers sit far left at the edge. */
-const pageClass = (kind: NumbersKind): Extension => (kind === 'page' ? EditorView.editorAttributes.of({ class: 'sd-numbers' }) : []);

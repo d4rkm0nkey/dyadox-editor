@@ -2,7 +2,7 @@
 import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { Compartment } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import { codeEditor, setLineNumbersHidden } from './cm';
+import { codeEditor, setLineNumbers } from './cm';
 import { livePreview, refreshBlocks, exportBlock } from './livePreview';
 import { readRole } from './readRole';
 import { attachments, pickAttachments } from './media';
@@ -132,6 +132,8 @@ function openLink(href: string) {
 }
 
 const lp = () => (raw.value ? [] : livePreview(file, openLink));
+// Line numbers as the setting says, none in read mode; in text mode always, as in code
+const numbersKind = () => (viewMode.value === 'read' ? 'none' : raw.value ? 'code' : 'page');
 
 onMounted(() => {
   ed = codeEditor({
@@ -143,7 +145,7 @@ onMounted(() => {
     onChange: (doc) => { setText(file, doc, ORIGIN); pageText.value = doc; },
     extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), attachments(file), langAttr.of(langExt())],
   });
-  setLineNumbersHidden(ed.view, viewMode.value === 'read');
+  setLineNumbers(ed.view, numbersKind());
   pageText.value = ed.view.state.doc.toString();
   ed.view.scrollDOM.addEventListener('scroll', markSection, { passive: true });
   unsub = subscribe(file, (text, origin) => {
@@ -178,10 +180,10 @@ function setMode(m: ViewMode) {
   if (m !== 'read') ed?.view.focus();
 }
 // Reconfigure on every change, also when it comes from the settings dialog
-watch(viewMode, (m) => {
+watch(viewMode, () => {
   if (!ed) return;
   ed.view.dispatch({ effects: [mode.reconfigure(lp()), readonly.reconfigure(readExt())] });
-  setLineNumbersHidden(ed.view, m === 'read');
+  setLineNumbers(ed.view, numbersKind());
 });
 function toggleRaw() { setMode(raw.value ? 'edit' : 'raw'); }
 function toggleToolbar() {

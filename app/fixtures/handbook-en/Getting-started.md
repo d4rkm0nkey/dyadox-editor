@@ -19,7 +19,7 @@ In the editor you choose how you see the page (also via the command palette, key
 |---|---|
 | **Edit** | Default. Markdown characters like `**` or `#` only show in the line with the cursor. Visuals appear fully drawn. |
 | **Read** | The page without editing aids and without a cursor, at the readable width, e.g. for reading aloud or sharing your screen. If the window has room, an outline of the sections stands on the right; a click jumps there. |
-| **Text** | The raw Markdown text, exactly as it is in the file. |
+| **Text** | The raw Markdown text, exactly as it is in the file, with line numbers. |
 
 The view applies only to the window in which you switch it and stays when you reload. Other windows and projects keep their view. Which view new windows start with is set in the settings under “Default view”.
 

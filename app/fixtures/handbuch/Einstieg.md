@@ -19,7 +19,7 @@ Im Editor wählst du, wie du die Seite siehst (auch über die Befehlspalette, St
 |---|---|
 | **Bearbeiten** | Standard. Markdown-Zeichen wie `**` oder `#` siehst du nur in der Zeile mit dem Cursor. Darstellungen erscheinen fertig gezeichnet. |
 | **Lesen** | Die Seite ohne Bearbeitungshilfen und ohne Cursor, in lesbarer Breite, z. B. zum Vorlesen oder Teilen des Bildschirms. Hat das Fenster Platz, steht rechts eine Gliederung der Abschnitte; ein Klick springt hin. |
-| **Text** | Der reine Markdown-Text, so wie er in der Datei steht. |
+| **Text** | Der reine Markdown-Text, so wie er in der Datei steht, mit Zeilennummern. |
 
 Die Ansicht gilt nur für das Fenster, in dem du sie wechselst, und bleibt beim Neuladen erhalten. Andere Fenster und Projekte behalten ihre Ansicht. Mit welcher Ansicht neue Fenster starten, legst du in den Einstellungen unter „Standard-Ansicht“ fest.
 

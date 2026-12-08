@@ -609,23 +609,17 @@ export const livePreviewTheme = EditorView.theme({
   // How far tables and wide renderings may stick out of the text column on each side: up to --sd-wide-width,
   // as far as the pane has room (100cqw: the editor's .host). --sd-bleed is registered as a length (app.css),
   // so it is resolved here and not again inside .cm-lp-body, which is a container of its own.
-  // --sd-gutter is the one content edge: text starts on it, and so does the surface of a block that has one (code, card,
+  // --sd-gutter (cm.ts) is the one content edge: text starts on it, and so does the surface of a block that has one (code, card,
   // table, diagram), with its text indented inside. The frame of a rendering that shows on hover sticks out by --sd-outdent,
   // wide renderings and tables by --sd-bleed.
   '&': { '--sd-bleed': 'clamp(0px, calc((100cqw - var(--sd-page-width)) / 2 - 24px), calc((var(--sd-wide-width, var(--sd-page-width)) - var(--sd-page-width)) / 2))',
-    '--sd-gutter': '40px', '--sd-outdent': '15px' },
-  // Phones: a narrower edge (as in app.css; inside an @-block only descendants can be addressed)
-  '@media (max-width: 760px)': { '.cm-content': { '--sd-gutter': '20px' } },
-  '.cm-content': { fontFamily: 'var(--doc-font)', fontSize: 'var(--doc-font-size)', lineHeight: '1.7', padding: '40px 0 40vh', maxWidth: 'var(--sd-page-width, 760px)', margin: '0 auto' },
-  // With line numbers (lineNumbers.ts) numbers and text are centered together, the numbers right next to the text
-  '&.sd-numbers .cm-gutters': { marginLeft: 'auto', paddingRight: '14px' },
-  '&.sd-numbers .cm-content': { margin: '0 auto 0 0' },
+    '--sd-outdent': '15px' },
+  '.cm-content': { fontFamily: 'var(--doc-font)', fontSize: 'var(--doc-font-size)', lineHeight: '1.7' },
   // Headings have space above them: the number sits at the bottom, next to the text (lineNumbers.ts)
   '.cm-lineNumbers .cm-gutterElement.cm-gutH': { display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end' },
   '.cm-lineNumbers .cm-gutterElement.cm-gutH1': { paddingBottom: '.55em' },
   '.cm-lineNumbers .cm-gutterElement.cm-gutH2': { paddingBottom: '.2em' },
   '.cm-lineNumbers .cm-gutterElement.cm-gutH3': { paddingBottom: '.1em' },
-  '.cm-line': { padding: '0 var(--sd-gutter)' },
   // No active line highlight in the live preview: the page should look like a document, not like code
   '.cm-activeLine': { backgroundColor: 'transparent !important' },
   '.cm-lp-h': { fontWeight: '650', lineHeight: '1.25' },
