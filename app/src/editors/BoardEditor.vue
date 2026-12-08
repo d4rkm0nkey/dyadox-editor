@@ -352,7 +352,7 @@ onMounted(() => {
 });
 
 const EDIT_CSS = `
-:host { display: block; padding: 12px; }
+:host { display: block; padding: 12px; container-type: normal; }
 .board { min-width: 900px; }
 .board-item { outline: 1px dashed transparent; border-radius: 10px; }
 .board-item:hover, .board-item.sel { outline-color: var(--doc-primary); }

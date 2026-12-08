@@ -23,6 +23,8 @@ const docs: Record<string, string> = {
   'Prozesse/bild.png': '',
   'Lose/Notiz.md': '---\nwidth: breit\n---\n# Notiz\n',
   'components/flow.plugin.yaml': fs.readFileSync('fixtures/handbuch/components/prozesse/flow.plugin.yaml', 'utf8'),
+  'components/board.plugin.yaml': fs.readFileSync('fixtures/handbuch/components/layout/board.plugin.yaml', 'utf8'),
+  'components/card.plugin.yaml': fs.readFileSync('fixtures/handbuch/components/layout/card.plugin.yaml', 'utf8'),
 };
 const paths = [...new Set(Object.keys(docs).flatMap((p) => p.split('/').map((_, i, a) => a.slice(0, i + 1).join('/'))))];
 const read = (p: string) => docs[p] ?? '';
@@ -96,6 +98,9 @@ const exe = findRenderBrowser();
 if (exe && fs.existsSync('dist/index.html')) {
   const out = path.join(tmp, 'public');
   // A flow too wide even when shrunk (a shortcut over the whole length keeps it in one row)
+  // A board with six tiles on a readable and on a wide page
+  const board = `\n<board>\n${Array.from({ length: 6 }, (_, i) => `  <card title="K${i}">Text</card>`).join('\n')}\n</board>\n`;
+  for (const p of ['Betrieb.md', 'Lose/Notiz.md']) fs.appendFileSync(path.join(root, p), board);
   fs.appendFileSync(path.join(root, 'Prozesse.md'), `\n<flow>\n${Array.from({ length: 23 }, (_, i) => `  S${i + 1} -> S${i + 2}`).join('\n')}\n  S1 -> S24\n</flow>\n`);
   const r = await runBuild(root, path.resolve('dist'), { out, renderer: () => openRenderer(path.resolve('dist')) });
   assert.deepEqual(r.problems, []);
@@ -129,6 +134,13 @@ if (exe && fs.existsSync('dist/index.html')) {
   await page.evaluate(() => { const e = document.querySelector('.sd-doc sd-flow')!; e.scrollLeft = e.scrollWidth; });
   await page.waitForTimeout(100);
   assert.equal((await flows())[1].fade, false, 'no fade at the right end');
+  // Without scripts the board takes as many columns as its width allows (as in the editor), not those of the render window
+  const columns = async (file: string, width: number) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('file://' + path.join(out, file));
+    return page.evaluate(() => new Set([...document.querySelector('sd-board')!.shadowRoot!.querySelectorAll('.board-item')].map((e) => e.getBoundingClientRect().left)).size);
+  };
+  assert.deepEqual([await columns('Betrieb.html', 1440), await columns('Lose/Notiz.html', 1440), await columns('Lose/Notiz.html', 390)], [2, 3, 1]);
   await browser.close();
 } else console.log('build: HTML skipped (no Chromium or frontend not built)');
 fs.rmSync(tmp, { recursive: true, force: true });

@@ -182,6 +182,7 @@ main { padding: 24px 32px 64px; min-width: 0; }
 .sd-doc > div > [data-sd-wide] { width: fit-content; min-width: min(100%, 660px); max-width: 100%; }
 /* width: wide or full in the front matter: as in the editor, the text takes the whole column */
 .sd-doc[data-width] > div > :not(table, [data-sd-wide]) { max-width: none; }
+.sd-doc[data-width] > div > [data-sd-wide] { min-width: 100%; }
 .sd-doc[data-width="wide"] { max-width: 1040px; }
 .sd-doc[data-width="full"] { max-width: none; }
 /* Still too wide after shrinking: the diagram scrolls on its own and fades at the right edge until scrolled to the end,
