@@ -262,12 +262,12 @@ function useExample(q: string) { input.value = q; send(); }
 .head { display: flex; align-items: center; gap: 4px; padding: 8px 10px 8px 12px; border-bottom: 1px solid var(--ui-border); min-height: 40px; }
 .title { font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
 .spacer { flex: 1; }
-.icon { border: 0; background: none; cursor: pointer; color: var(--ui-muted); border-radius: 6px; width: 26px; height: 26px; display: grid; place-items: center; flex: none; }
+.icon { border: 0; background: none; cursor: pointer; color: var(--ui-muted); border-radius: var(--ui-r-s); width: 26px; height: 26px; display: grid; place-items: center; flex: none; }
 .icon:hover:not(:disabled) { background: var(--ui-hover); color: var(--ui-text); }
 .icon.active { background: var(--ui-active); color: var(--ui-accent); }
 .icon:disabled { opacity: .35; cursor: default; }
 .icon.ok:not(:disabled) { color: #2e7d32; }
-.seg { display: inline-flex; border: 1px solid var(--ui-border); border-radius: 7px; overflow: hidden; margin-right: 4px; }
+.seg { display: inline-flex; border: 1px solid var(--ui-border); border-radius: var(--ui-r-m); overflow: hidden; margin-right: 4px; }
 .seg button { border: 0; background: var(--ui-bg); padding: 2px 8px; font-size: 12px; cursor: pointer; color: var(--ui-muted); }
 .seg button + button { border-left: 1px solid var(--ui-border); }
 .seg button.on { background: var(--ui-active); color: var(--ui-text); font-weight: 600; }
@@ -289,10 +289,10 @@ function useExample(q: string) { input.value = q; send(); }
 .link { border: 0; background: none; color: var(--ui-accent); cursor: pointer; padding: 0; font-size: 12px; }
 .list { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
 .empty { color: var(--ui-muted); font-size: 13px; }
-.example { display: block; margin: 6px 0; border: 1px solid var(--ui-border); background: var(--ui-bg); border-radius: 8px; padding: 5px 9px; cursor: pointer; text-align: left; font-size: 12.5px; }
+.example { display: block; margin: 6px 0; border: 1px solid var(--ui-border); background: var(--ui-bg); border-radius: var(--ui-r-m); padding: 5px 9px; cursor: pointer; text-align: left; font-size: 12.5px; }
 .example:hover { border-color: var(--ui-accent); }
 .turn.user { align-self: flex-end; max-width: 88%; }
-.bubble { background: var(--ui-active); padding: 6px 10px; border-radius: 10px 10px 2px 10px; white-space: pre-wrap; }
+.bubble { background: var(--ui-active); padding: 6px 10px; border-radius: var(--ui-r-l) var(--ui-r-l) 2px var(--ui-r-l); white-space: pre-wrap; }
 .steps { list-style: none; margin: 0 0 6px; padding: 0; font-size: 11.5px; color: var(--ui-muted); }
 .steps li { display: flex; gap: 5px; align-items: center; padding: 1px 0; }
 .steps li.write { color: var(--ui-text); }
@@ -300,8 +300,8 @@ function useExample(q: string) { input.value = q; send(); }
 .answer { font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
 .answer :deep(p) { margin: 0 0 6px; }
 .answer :deep(ul), .answer :deep(ol) { margin: 0 0 6px; padding-left: 20px; }
-.answer :deep(code) { font-family: var(--doc-font-mono); font-size: 12px; background: var(--ui-hover); padding: 0 3px; border-radius: 4px; }
-.answer :deep(pre) { background: var(--ui-hover); padding: 6px 8px; border-radius: 6px; overflow-x: auto; }
+.answer :deep(code) { font-family: var(--doc-font-mono); font-size: 12px; background: var(--ui-hover); padding: 0 3px; border-radius: var(--ui-r-s); }
+.answer :deep(pre) { background: var(--ui-hover); padding: 6px 8px; border-radius: var(--ui-r-s); overflow-x: auto; }
 .answer :deep(a.doc-link) { color: var(--ui-accent); text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent); }
 .answer :deep(a.doc-link:hover) { border-bottom-color: var(--ui-accent); }
 .answer :deep(a.broken) { color: var(--ui-warn); text-decoration: line-through; border: 0; }
@@ -309,16 +309,16 @@ function useExample(q: string) { input.value = q; send(); }
 .applied { font-size: 12px; color: #2e7d32; display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
 .applied kbd { font-size: 11px; }
 .sources { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
-.chip { border: 1px solid var(--ui-border); background: var(--ui-bg); border-radius: 12px; padding: 1px 8px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.chip { border: 1px solid var(--ui-border); background: var(--ui-bg); border-radius: var(--ui-r-l); padding: 1px 8px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
 .chip:hover, .chip.on { border-color: var(--ui-accent); }
 .chip .sub { color: var(--ui-muted); }
-.review { min-width: 0; border: 1px solid var(--ui-accent); border-radius: 8px; background: var(--ui-bg); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.review { min-width: 0; border: 1px solid var(--ui-accent); border-radius: var(--ui-r-m); background: var(--ui-bg); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .review-head { display: flex; align-items: center; gap: 6px; font-size: 13px; flex-wrap: wrap; }
 .prop { display: flex; flex-direction: column; gap: 4px; }
 .prop-head { display: flex; align-items: center; gap: 2px; font-size: 12.5px; }
-.ppath { flex: 1; min-width: 0; border: 0; background: none; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 4px; border-radius: 4px; }
+.ppath { flex: 1; min-width: 0; border: 0; background: none; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 4px; border-radius: var(--ui-r-s); }
 .ppath:hover { background: var(--ui-hover); }
-.new { font-size: 10.5px; background: var(--ui-active); color: var(--ui-accent); border-radius: 4px; padding: 0 4px; margin-right: 5px; }
+.new { font-size: 10.5px; background: var(--ui-active); color: var(--ui-accent); border-radius: var(--ui-r-s); padding: 0 4px; margin-right: 5px; }
 .st { font-family: var(--doc-font-mono); font-size: 11px; margin: 0 4px; white-space: nowrap; }
 .plus { color: #2e7d32; }
 .minus { color: #c62828; }

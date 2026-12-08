@@ -277,7 +277,7 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
   white-space: nowrap; font-weight: 500; }
 .warn { color: var(--ui-warn); display: grid; place-items: center; }
 .tag.upd { color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 12%, transparent); border: 0; font: inherit; font-size: 10.5px; font-weight: 500; cursor: pointer; }
-.more { border: 0; background: none; opacity: 0; cursor: pointer; padding: 0; width: 22px; height: 22px; border-radius: 5px; display: grid; place-items: center;
+.more { border: 0; background: none; opacity: 0; cursor: pointer; padding: 0; width: 22px; height: 22px; border-radius: var(--ui-r-s); display: grid; place-items: center;
   color: var(--ui-muted); transition: opacity var(--ui-fast), background var(--ui-fast); }
 .row:hover .more, .row:focus-visible .more { opacity: 1; }
 .row:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }

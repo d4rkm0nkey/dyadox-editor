@@ -49,6 +49,7 @@
   --doc-font-size: 17px;
 
   --doc-radius: 12px;
+  --doc-radius-s: 6px;  /* small parts: inline code, keys, buttons */
   --doc-node-radius: 10px;
   --doc-line-width: 1.4px;
 

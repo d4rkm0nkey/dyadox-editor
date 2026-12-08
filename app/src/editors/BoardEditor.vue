@@ -354,15 +354,15 @@ onMounted(() => {
 const EDIT_CSS = `
 :host { display: block; padding: 12px; container-type: normal; }
 .board { min-width: 900px; }
-.board-item { outline: 1px dashed transparent; border-radius: 10px; }
+.board-item { outline: 1px dashed transparent; border-radius: var(--doc-radius); }
 .board-item:hover, .board-item.sel { outline-color: var(--doc-primary); }
 .board-item.dragging { opacity: .85; z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
 .bi-bar { position: absolute; left: 0; right: 0; top: -26px; height: 24px; display: none; align-items: center; gap: 4px;
-  background: var(--doc-primary-fill); color: var(--doc-primary-ink); border-radius: 6px; padding: 0 4px 0 6px; font: 12px var(--doc-font); cursor: grab; z-index: 30; }
+  background: var(--doc-primary-fill); color: var(--doc-primary-ink); border-radius: var(--doc-radius-s); padding: 0 4px 0 6px; font: 12px var(--doc-font); cursor: grab; z-index: 30; }
 .board-item:hover .bi-bar, .board-item.sel .bi-bar { display: flex; }
 .bi-name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.bi-bar button { border: 0; background: color-mix(in srgb, var(--doc-primary-ink) 20%, transparent); color: inherit; border-radius: 4px; cursor: pointer; font-size: 12px; padding: 0 6px; height: 18px; }
-.bi-resize { position: absolute; right: -6px; bottom: -6px; width: 14px; height: 14px; border-radius: 4px; background: var(--doc-primary); cursor: nwse-resize; display: none; z-index: 30; }
+.bi-bar button { border: 0; background: color-mix(in srgb, var(--doc-primary-ink) 20%, transparent); color: inherit; border-radius: var(--doc-radius-s); cursor: pointer; font-size: 12px; padding: 0 6px; height: 18px; }
+.bi-resize { position: absolute; right: -6px; bottom: -6px; width: 14px; height: 14px; border-radius: var(--doc-radius-s); background: var(--doc-primary); cursor: nwse-resize; display: none; z-index: 30; }
 .board-item:hover .bi-resize, .board-item.sel .bi-resize { display: block; }
 .block { background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: var(--doc-radius); padding: 12px 16px; height: 100%; box-sizing: border-box; }
 .block > :first-child { margin-top: 0; }

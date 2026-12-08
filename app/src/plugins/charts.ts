@@ -101,7 +101,7 @@ function tooltip(root: ShadowRoot | HTMLElement, host: HTMLElement) {
 
 const TIP_CSS = `
 .sd-tip { position: absolute; z-index: 30; pointer-events: none; background: var(--doc-text); color: var(--doc-bg);
-  font: 12px/1.45 var(--doc-font); padding: 6px 9px; border-radius: 6px; max-width: 280px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  font: 12px/1.45 var(--doc-font); padding: 6px 9px; border-radius: var(--doc-radius-s); max-width: 280px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 .sd-tip b { font-weight: 650; }
 .sd-tip .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
 `;

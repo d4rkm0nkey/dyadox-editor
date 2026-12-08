@@ -47,7 +47,7 @@ const STORY_CSS = BASE_CSS + `
 .rl { font-size: 11.5px; font-weight: 650; color: var(--doc-muted); padding: 10px 4px 0 0; text-transform: uppercase; letter-spacing: .03em; }
 .rl.cut, .cell.cut { border-top: 2px dashed var(--doc-border); }
 .cell { display: flex; flex-direction: column; gap: 5px; padding: 8px 0 4px; }
-.st { background: var(--doc-warning-bg, #fff7e0); border: 1px solid color-mix(in srgb, var(--doc-warning) 35%, var(--doc-border)); border-radius: 6px;
+.st { background: var(--doc-warning-bg, #fff7e0); border: 1px solid color-mix(in srgb, var(--doc-warning) 35%, var(--doc-border)); border-radius: var(--doc-radius-s);
   padding: 6px 8px; font-size: 12.5px; box-shadow: 0 1px 2px rgba(16,18,24,.06); }
 .st small { display: block; color: color-mix(in srgb, var(--doc-muted) 75%, var(--doc-text)); font-size: 11.5px; margin-top: 2px; }
 .st .ic { float: right; margin-left: 4px; font-size: 12px; }
@@ -308,7 +308,7 @@ td.any { color: var(--doc-muted); }
 td.num { font-variant-numeric: tabular-nums; }
 tr.hit td { background: color-mix(in srgb, var(--doc-warning) 12%, var(--doc-bg)); }
 .fx { margin-top: 10px; font: 12.5px/1.45 var(--doc-font); display: grid; gap: 4px; }
-.fx div { padding: 6px 10px; border-radius: 6px; background: var(--doc-warning-bg, #fff7e0); border-left: 3px solid var(--doc-warning); }
+.fx div { padding: 6px 10px; border-radius: var(--doc-radius-s); background: var(--doc-warning-bg, #fff7e0); border-left: 3px solid var(--doc-warning); }
 .fx .conflict { background: color-mix(in srgb, var(--doc-danger) 9%, var(--doc-bg)); border-left-color: var(--doc-danger); }
 .fx .ok { background: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); border-left-color: var(--doc-success); color: color-mix(in srgb, var(--doc-muted) 60%, var(--doc-text)); }
 .pol { font-size: 11.5px; color: var(--doc-muted); margin-top: 6px; }

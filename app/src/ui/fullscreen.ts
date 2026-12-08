@@ -11,7 +11,7 @@ const CSS = `
 .sd-fs { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; background: var(--doc-bg, #fff); color: var(--doc-text, #1d2330); font-family: var(--doc-font, system-ui); }
 .sd-fs-bar { position: relative; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--doc-border, #d5dae3); background: var(--doc-surface, #f4f6fa); }
 .sd-fs-title { font-weight: 650; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sd-fs-bar button { font: 13px var(--doc-font, system-ui); border: 1px solid var(--doc-border, #d5dae3); background: var(--doc-bg, #fff); color: inherit; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.sd-fs-bar button { font: 13px var(--doc-font, system-ui); border: 1px solid var(--doc-border, #d5dae3); background: var(--doc-bg, #fff); color: inherit; border-radius: var(--doc-radius-s); padding: 4px 10px; cursor: pointer; }
 .sd-fs-bar button:hover { border-color: var(--doc-primary, #2f6fdb); }
 .sd-fs-zoom { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; font-size: 13px; }
 .sd-fs-hint { font-size: 12px; color: var(--doc-muted, #667085); margin-left: 8px; }
@@ -21,7 +21,7 @@ const CSS = `
 .sd-fs-inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; width: max-content; }
 .sd-fs-export { position: relative; }
 .sd-fs-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 2; display: flex; flex-direction: column; min-width: 330px; padding: 4px;
-  background: var(--doc-bg, #fff); border: 1px solid var(--doc-border, #d5dae3); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
+  background: var(--doc-bg, #fff); border: 1px solid var(--doc-border, #d5dae3); border-radius: var(--doc-radius-s); box-shadow: 0 6px 20px rgba(0,0,0,.15); }
 .sd-fs-menu[hidden] { display: none; }
 .sd-fs-bar .sd-fs-menu button { display: flex; gap: 8px; align-items: baseline; text-align: left; border: 0; padding: 6px 8px; }
 .sd-fs-bar .sd-fs-menu button:hover, .sd-fs-bar .sd-fs-menu button:focus { background: var(--doc-surface, #f4f6fa); outline: none; }

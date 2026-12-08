@@ -111,7 +111,7 @@ onMounted(() => {
 
 <style scoped>
 .sd-overlay { position: fixed; inset: 0; z-index: 900; background: var(--ui-scrim, rgba(15, 20, 30, .25)); display: flex; justify-content: center; align-items: flex-start; padding: 6vh 16px; }
-.st { width: min(720px, 100%); max-height: 88vh; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow-3, 0 20px 60px rgba(0,0,0,.3)); display: flex; flex-direction: column; overflow: hidden; animation: sd-pop var(--ui-med); }
+.st { width: min(720px, 100%); max-height: 88vh; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: var(--ui-r-l); box-shadow: var(--ui-shadow-3, 0 20px 60px rgba(0,0,0,.3)); display: flex; flex-direction: column; overflow: hidden; animation: sd-pop var(--ui-med); }
 header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--ui-border); }
 h2 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
 .body { overflow: auto; padding: 4px 20px 16px; }

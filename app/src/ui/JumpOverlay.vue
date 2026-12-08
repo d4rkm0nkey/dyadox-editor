@@ -120,10 +120,10 @@ function onKey(e: KeyboardEvent) {
 <style scoped>
 .sd-jump { position: fixed; inset: 0; z-index: 2000; }
 .sink { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
-.lbl { position: fixed; transform: translate(-4px, -6px); background: #ffd84d; color: #1d2330; border: 1px solid #b8960b; border-radius: 4px;
+.lbl { position: fixed; transform: translate(-4px, -6px); background: #ffd84d; color: #1d2330; border: 1px solid #b8960b; border-radius: var(--ui-r-s);
   font: 700 11px/1.2 var(--doc-font-mono); padding: 1px 4px; text-transform: uppercase; box-shadow: 0 1px 3px rgba(0,0,0,.3); pointer-events: none; }
 .lbl b { color: #b45309; }
 .info { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: var(--ui-text); color: var(--ui-bg); padding: 4px 12px;
-  border-radius: 8px; font-size: 12px; }
+  border-radius: var(--ui-r-m); font-size: 12px; }
 .info kbd { color: var(--ui-text); background: var(--ui-bg); }
 </style>

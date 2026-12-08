@@ -27,7 +27,7 @@ const CSS = `
 .cf-path { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .cf-tools { margin-left: auto; display: inline-flex; gap: 2px; }
 .cf-tools button { display: inline-flex; align-items: center; gap: 5px; height: 24px; border: 0; background: transparent; color: var(--doc-muted);
-  border-radius: 6px; padding: 0 8px; cursor: pointer; font: 500 12px var(--doc-font); }
+  border-radius: var(--doc-radius-s); padding: 0 8px; cursor: pointer; font: 500 12px var(--doc-font); }
 .cf-tools button:hover { background: color-mix(in srgb, var(--doc-text) 7%, transparent); color: var(--doc-text); }
 .cf pre.sd-code { margin: 0; border-radius: 0; max-height: 34em; }
 .cf-error { margin: 0; border-radius: 0; }

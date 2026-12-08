@@ -269,7 +269,7 @@ export const TIMELINE_CSS = `
 .today { position: absolute; top: -40px; bottom: 0; border-left: 2px solid color-mix(in srgb, var(--doc-danger) 80%, transparent); z-index: 0; }
 .today span { position: absolute; top: 0; left: 3px; white-space: nowrap; font-size: 10.5px; font-weight: 700; color: var(--doc-danger); background: var(--doc-bg); padding: 0 3px; border-radius: 3px; }
 
-.bar { position: absolute; height: ${BAR_H}px; box-sizing: border-box; border-radius: 6px; padding: 0 8px; display: flex; align-items: center;
+.bar { position: absolute; height: ${BAR_H}px; box-sizing: border-box; border-radius: var(--doc-radius-s); padding: 0 8px; display: flex; align-items: center;
   background: var(--lane); color: var(--bar-text, #fff); border: 1.5px solid color-mix(in srgb, var(--lane) 70%, #000); overflow: hidden; }
 .bar .lbl, .lbl.out { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; line-height: ${BAR_H}px; }
 .lbl.out { position: absolute; height: ${BAR_H}px; color: var(--doc-text); }
@@ -295,7 +295,7 @@ export const TIMELINE_CSS = `
 .editable .track { cursor: copy; }
 .sel.bar, .sel .dia { outline: 2.5px solid var(--doc-text); outline-offset: 2px; }
 .dragging, .dragging * { cursor: grabbing !important; }
-.drag-info { position: absolute; z-index: 40; pointer-events: none; background: var(--doc-text); color: var(--doc-bg); border-radius: 6px;
+.drag-info { position: absolute; z-index: 40; pointer-events: none; background: var(--doc-text); color: var(--doc-bg); border-radius: var(--doc-radius-s);
   padding: 5px 9px; font-size: 12px; line-height: 1.35; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 .drag-info b { display: block; font-weight: 650; } .drag-info span { opacity: .75; font-size: 11px; }
 .dragging .sd-tip { display: none; }
@@ -304,7 +304,7 @@ export const TIMELINE_CSS = `
 .empty, .sd-err { padding: 10px 2px; color: var(--doc-muted); }
 .sd-err { color: var(--doc-danger); font: 12px var(--doc-font-mono); }
 .sd-tip { position: absolute; z-index: 30; pointer-events: none; background: var(--doc-text); color: var(--doc-bg);
-  font: 12px/1.45 var(--doc-font); padding: 7px 10px; border-radius: 6px; max-width: 320px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  font: 12px/1.45 var(--doc-font); padding: 7px 10px; border-radius: var(--doc-radius-s); max-width: 320px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 .sd-tip b { font-weight: 650; }
 .sd-tip .tt-when { opacity: .8; }
 .sd-tip .tt-tags span { display: inline-block; margin: 3px 4px 0 0; padding: 0 6px; border-radius: 999px; border: 1px solid currentColor; font-size: 11px; opacity: .85; }

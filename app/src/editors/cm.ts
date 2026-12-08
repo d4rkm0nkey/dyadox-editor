@@ -59,10 +59,10 @@ export const baseTheme = EditorView.theme({
   // Autocompletion in app colors (otherwise light text on light background in dark mode)
   '.cm-tooltip.cm-tooltip-autocomplete, .cm-tooltip.cm-completionInfo': {
     backgroundColor: 'var(--ui-raised)', color: 'var(--ui-text)', border: 'none',
-    borderRadius: '10px', boxShadow: 'var(--ui-shadow-2)', overflow: 'hidden', padding: '4px',
+    borderRadius: 'var(--ui-r-l)', boxShadow: 'var(--ui-shadow-2)', overflow: 'hidden', padding: '4px',
   },
   '.cm-tooltip-autocomplete > ul': { fontFamily: 'var(--ui-font)', fontSize: '13px', maxHeight: '18em' },
-  '.cm-tooltip-autocomplete > ul > li': { padding: '4px 8px !important', color: 'var(--ui-text)', borderRadius: '6px' },
+  '.cm-tooltip-autocomplete > ul > li': { padding: '4px 8px !important', color: 'var(--ui-text)', borderRadius: 'var(--ui-r-s)' },
   '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--ui-active)', color: 'var(--ui-text)' },
   '.cm-completionDetail': { color: 'var(--ui-muted)', marginLeft: '8px' },
   '.cm-tooltip-autocomplete > ul > li[aria-selected] .cm-completionDetail': { color: 'var(--ui-muted)' },

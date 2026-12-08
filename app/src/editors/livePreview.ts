@@ -635,13 +635,13 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-strong': { fontWeight: '650' },
   '.cm-lp-em': { fontStyle: 'italic' },
   '.cm-lp-strike': { textDecoration: 'line-through' },
-  '.cm-lp-code': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em', background: 'var(--doc-surface)', borderRadius: '5px', padding: '1px 4px' },
+  '.cm-lp-code': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em', background: 'var(--doc-surface)', borderRadius: 'var(--doc-radius-s)', padding: '1px 4px' },
   '.cm-lp-link': { color: 'var(--doc-primary)', textDecoration: 'underline', textDecorationThickness: '1px', textUnderlineOffset: '3px',
     textDecorationColor: 'color-mix(in srgb, var(--doc-primary) 40%, transparent)', cursor: 'pointer' },
   // A bare URL is also highlighted as `url` (muted); in a link it takes the link color
   '.cm-lp-link span': { color: 'inherit' },
   '.cm-line kbd': { fontFamily: 'var(--doc-font)', fontSize: '.82em', padding: '1px 6px', margin: '0 1px', border: '1px solid var(--doc-border)',
-    borderBottomWidth: '2px', borderRadius: '5px', background: 'var(--doc-surface)', whiteSpace: 'nowrap' },
+    borderBottomWidth: '2px', borderRadius: 'var(--doc-radius-s)', background: 'var(--doc-surface)', whiteSpace: 'nowrap' },
   '.cm-lp-done': { color: 'var(--doc-muted)' },
   '.cm-lp-bullet': { color: 'var(--doc-muted)', padding: '0 4px 0 2px' },
   // The bar stands on the text edge, not on the line's left side (a pseudo-element, so the line of a details body stays)
@@ -653,7 +653,7 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-tablewrap': { whiteSpace: 'normal', margin: '0 calc(var(--sd-gutter) - var(--sd-bleed))', cursor: 'text', fontFamily: 'var(--doc-font)', overflowX: 'auto', contain: 'inline-size' },
   '.cm-lp-hr': { background: 'linear-gradient(var(--doc-border), var(--doc-border)) bottom / 100% 1px no-repeat content-box', color: 'transparent' },
   // Space above/below lies in the wrapper (blockSpace.ts), not as margin
-  '.cm-lp-block': { whiteSpace: 'normal', margin: '0 calc(var(--sd-gutter) - var(--sd-outdent))', border: '1px solid transparent', borderRadius: '14px',
+  '.cm-lp-block': { whiteSpace: 'normal', margin: '0 calc(var(--sd-gutter) - var(--sd-outdent))', border: '1px solid transparent', borderRadius: 'var(--ui-r-xl)',
     padding: '12px calc(var(--sd-outdent) - 1px)', position: 'relative', fontFamily: 'var(--doc-font)', transition: 'border-color var(--ui-fast), box-shadow var(--ui-fast)' },
   // Tables and wide renderings: the wrapper takes the bleed; the content is at least as wide as the text column and
   // centered, so a narrow one stays at the text edge and a wider one sticks out evenly on both sides
@@ -662,20 +662,20 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-block:hover': { borderColor: 'var(--ui-border-strong)' },
   '.cm-lp-bar': { position: 'absolute', top: '-17px', right: '12px', zIndex: '40', display: 'flex', gap: '2px', alignItems: 'center', fontSize: '12.5px',
     color: 'var(--ui-muted)', opacity: '0', transform: 'translateY(2px)', transition: 'opacity var(--ui-fast), transform var(--ui-fast)',
-    background: 'var(--ui-raised)', borderRadius: '10px', padding: '3px', boxShadow: 'var(--ui-shadow-2)', fontFamily: 'var(--ui-font)' },
+    background: 'var(--ui-raised)', borderRadius: 'var(--ui-r-l)', padding: '3px', boxShadow: 'var(--ui-shadow-2)', fontFamily: 'var(--ui-font)' },
   '.cm-lp-block:hover .cm-lp-bar, .cm-lp-active .cm-lp-bar': { opacity: '1', transform: 'none' },
   '.cm-lp-active': { borderColor: 'var(--ui-accent) !important', boxShadow: '0 0 0 3px var(--ui-selection)' },
   '.cm-lp-active::after': { content: 'attr(data-hint)', position: 'absolute', left: '12px', top: '-11px', zIndex: '41', fontSize: '11.5px',
-    background: 'var(--ui-accent)', color: 'var(--ui-on-accent)', borderRadius: '6px', padding: '1px 8px', fontFamily: 'var(--ui-font)' },
+    background: 'var(--ui-accent)', color: 'var(--ui-on-accent)', borderRadius: 'var(--ui-r-s)', padding: '1px 8px', fontFamily: 'var(--ui-font)' },
   // Vim normal mode (Vim sets .cm-vimMode): letters on the buttons of the selected rendering
   '.cm-vimMode .cm-lp-active::after': { content: 'attr(data-vim-hint)' },
   '.cm-lp-bar button[data-key]': { position: 'relative' },
   '.cm-vimMode .cm-lp-active .cm-lp-bar button[data-key]::after': { content: 'attr(data-key)', position: 'absolute', right: '-3px', bottom: '-5px',
-    minWidth: '14px', height: '14px', lineHeight: '14px', padding: '0 3px', borderRadius: '4px', fontSize: '10.5px', fontWeight: '700',
+    minWidth: '14px', height: '14px', lineHeight: '14px', padding: '0 3px', borderRadius: 'var(--ui-r-s)', fontSize: '10.5px', fontWeight: '700',
     fontFamily: 'var(--doc-font-mono)', background: 'var(--ui-text)', color: 'var(--ui-bg)', boxShadow: 'var(--ui-shadow-1)', pointerEvents: 'none' },
   '.cm-lp-label': { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0 8px 0 6px', whiteSpace: 'nowrap' },
   '.cm-lp-bar button': { display: 'inline-grid', placeItems: 'center', width: '28px', height: '28px', border: '0', background: 'transparent',
-    color: 'var(--ui-muted)', borderRadius: '7px', padding: '0', cursor: 'pointer', font: '500 12.5px var(--ui-font)', transition: 'background var(--ui-fast), color var(--ui-fast)' },
+    color: 'var(--ui-muted)', borderRadius: 'var(--ui-r-m)', padding: '0', cursor: 'pointer', font: '500 12.5px var(--ui-font)', transition: 'background var(--ui-fast), color var(--ui-fast)' },
   '.cm-lp-bar button:hover': { background: 'var(--ui-hover)', color: 'var(--ui-text)' },
   '.cm-lp-bar button.with-text': { display: 'inline-flex', gap: '6px', width: 'auto', padding: '0 10px' },
   '.cm-lp-bar button.primary': { background: 'var(--ui-accent)', color: 'var(--ui-on-accent)' },
@@ -689,7 +689,7 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-more button': { position: 'absolute', right: '0', top: 'calc(100% + 12px)', transform: 'translateY(-50%)',
     pointerEvents: 'auto', whiteSpace: 'nowrap', font: '500 12px var(--ui-font, var(--doc-font))', cursor: 'pointer',
     background: 'var(--ui-raised, var(--doc-bg))', color: 'var(--ui-text, var(--doc-text))', border: '1px solid var(--ui-border, var(--doc-border))',
-    borderRadius: '7px', padding: '4px 10px', boxShadow: 'var(--ui-shadow-2)' },
+    borderRadius: 'var(--ui-r-m)', padding: '4px 10px', boxShadow: 'var(--ui-shadow-2)' },
   '.cm-lp-more button:hover': { color: 'var(--ui-accent, var(--doc-primary))' },
   // Reading: no editing aids
   '&.sd-read .cm-lp-bar, &.sd-read .cm-lp-active::after': { display: 'none' },

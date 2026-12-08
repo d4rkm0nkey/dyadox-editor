@@ -172,7 +172,7 @@ onMounted(() => input.value?.focus());
 
 <style scoped>
 .sd-overlay { position: fixed; inset: 0; z-index: 900; background: rgba(15, 20, 30, .25); display: flex; justify-content: center; align-items: flex-start; padding: 6vh 16px; }
-.sc { width: min(980px, 100%); max-height: 88vh; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.3); display: flex; flex-direction: column; overflow: hidden; }
+.sc { width: min(980px, 100%); max-height: 88vh; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: var(--ui-r-l); box-shadow: 0 20px 60px rgba(0,0,0,.3); display: flex; flex-direction: column; overflow: hidden; }
 header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--ui-border); flex-wrap: wrap; }
 h2 { font-size: 16px; margin: 0 8px 0 0; }
 .q { flex: 1; min-width: 160px; width: auto; }
@@ -191,7 +191,7 @@ dt .hint { font-size: 11.5px; }
 .own { font-size: 10px; background: var(--ui-active); border-radius: 999px; padding: 0 6px; color: var(--ui-accent); font-weight: 600; }
 dd { margin: 0; display: flex; align-items: center; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
 .or, .none { font-size: 11px; color: var(--ui-muted); }
-.edit { border: 0; background: none; cursor: pointer; opacity: 0; font-size: 12px; padding: 0 3px; border-radius: 4px; color: var(--ui-muted); }
+.edit { border: 0; background: none; cursor: pointer; opacity: 0; font-size: 12px; padding: 0 3px; border-radius: var(--ui-r-s); color: var(--ui-muted); }
 dd:hover .edit, .edit:focus-visible { opacity: 1; }
 .edit:hover { background: var(--ui-hover); color: var(--ui-text); }
 .rec-sink { width: 190px; font-size: 12px; padding: 2px 6px; border-color: var(--ui-accent); outline: 2px solid var(--ui-accent); text-align: center; }

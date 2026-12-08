@@ -470,7 +470,7 @@ onBeforeUnmount(() => {
 .icon-btn.on { background: var(--ui-active); color: var(--ui-accent); }
 .side { position: relative; background: var(--ui-side); border-right: 1px solid var(--ui-border); display: flex; flex-direction: column; min-height: 0; padding: 10px 8px 8px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 10px; min-width: 0; }
-.mark { width: 26px; height: 26px; border-radius: 8px; background: var(--ui-accent); color: var(--ui-on-accent); display: grid; place-items: center; flex: none;
+.mark { width: 26px; height: 26px; border-radius: var(--ui-r-m); background: var(--ui-accent); color: var(--ui-on-accent); display: grid; place-items: center; flex: none;
   box-shadow: inset 0 -1px 0 rgba(0,0,0,.15); }
 .brand-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .brand-text b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

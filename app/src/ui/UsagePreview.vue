@@ -33,5 +33,5 @@ watch(() => [props.source, props.file, props.start], render);
 </template>
 
 <style scoped>
-.pv { border: 1px dashed var(--ui-border); border-radius: 10px; padding: 12px; background: var(--doc-bg); overflow: auto; }
+.pv { border: 1px dashed var(--ui-border); border-radius: var(--ui-r-l); padding: 12px; background: var(--doc-bg); overflow: auto; }
 </style>

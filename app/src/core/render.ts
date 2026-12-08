@@ -483,7 +483,7 @@ function showError(root: ShadowRoot, e: unknown) {
 const CHROME_CSS = `
   .sd-edit-btn { position: absolute; top: 6px; right: 6px; z-index: 20; opacity: 0; transition: opacity .12s;
     font: 500 12px var(--ui-font, var(--doc-font)); background: var(--ui-raised, var(--doc-bg)); color: var(--ui-text, var(--doc-text)); border: 0;
-    border-radius: 7px; padding: 4px 10px; cursor: pointer; box-shadow: var(--ui-shadow-2, 0 2px 8px rgba(0,0,0,.15)); }
+    border-radius: var(--ui-r-m); padding: 4px 10px; cursor: pointer; box-shadow: var(--ui-shadow-2, 0 2px 8px rgba(0,0,0,.15)); }
   .sd-edit-btn:hover { color: var(--ui-accent, var(--doc-primary)); }
   :host(:hover) > .sd-edit-btn, .sd-edit-btn:focus { opacity: 1; }
   .sd-error { color: var(--doc-danger); font: 13px var(--doc-font-mono); white-space: pre-wrap;
