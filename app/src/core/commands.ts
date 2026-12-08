@@ -16,7 +16,7 @@ import { COMMANDS, type CommandDef, type Scope } from './commandDefs';
 import { getPref, setPref } from './prefs';
 import { getSetting, onSetting, setSetting } from './settings';
 import { t } from './i18n';
-import { compactKey, parseBinding, parseSequence, isSequence, matches, needsCodeFallback, isChord, keysFor, displayKey, displayParts, findConflicts, type Layout, type Binding, type Preset } from './keys';
+import { parseBinding, parseSequence, isSequence, matches, needsCodeFallback, isChord, keysFor, displayKey, findConflicts, type Layout, type Binding, type Preset } from './keys';
 
 export type { CommandDef, Scope };
 
@@ -235,16 +235,6 @@ export function currentConflicts(): string[] {
 export function shortcut(id: string): string {
   const k = bindingsOf(id)[0];
   return k ? displayKey(k, mac) : '';
-}
-
-/** Short form of the first shortcut for badges ("⌃B") or '' */
-export function shortcutCompact(id: string): string {
-  const k = bindingsOf(id)[0];
-  return k ? compactKey(k, mac) : '';
-}
-
-export function shortcutParts(binding: string): string[] {
-  return displayParts(binding, mac);
 }
 
 export function formatBinding(binding: string): string {

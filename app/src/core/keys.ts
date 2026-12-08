@@ -113,32 +113,16 @@ const KEY_NAMES = translated({
   Insert: 'core.keyInsert', Home: 'core.keyHome', End: 'core.keyEnd', PageUp: 'core.keyPageUp', PageDown: 'core.keyPageDown',
 }) as Record<string, string>;
 
-/** Separator between the keys of a sequence in displayParts (Kbd shows it as "then"). */
-export const SEQ_SEP = '\u0000then';
-
-/** Parts for display, e.g. ['Ctrl', 'Shift', 'P'] or ['⌘', '⇧', 'P']; sequences with SEQ_SEP in between. */
-export function displayParts(s: string, mac: boolean): string[] {
-  if (isSequence(s)) return s.trim().split(/\s+/).flatMap((p, i) => (i ? [SEQ_SEP, ...displayParts(p, mac)] : displayParts(p, mac)));
+/** The one notation of a shortcut on this platform (tooltips, badges, Kbd): "Ctrl+Shift+P" or "⌘⇧P"; sequences "G then H". */
+export function displayKey(s: string, mac: boolean): string {
+  if (isSequence(s)) return s.trim().split(/\s+/).map((p) => displayKey(p, mac)).join(` ${t('core.keyThen')} `);
   const b = parseBinding(s);
   const out: string[] = [];
   if (b.mod) out.push(mac ? '⌘' : t('core.keyMod'));
   if (b.alt) out.push(mac ? '⌥' : 'Alt');
   if (b.shift) out.push(mac ? '⇧' : t('core.keyShift'));
   out.push(KEY_SYMBOLS[b.key] ?? KEY_NAMES[b.key] ?? (b.key.length === 1 ? b.key.toUpperCase() : b.key));
-  return out;
-}
-
-/** Short form for badges on buttons: ⌃⇧X instead of Ctrl+Shift+X (or ⌘⇧X on macOS). */
-export function compactKey(s: string, mac: boolean): string {
-  if (isSequence(s)) return s.trim().split(/\s+/).map((p) => compactKey(p, mac)).join(' ');
-  const b = parseBinding(s);
-  const key = displayParts(s, true).pop()!;
-  return `${b.mod ? (mac ? '⌘' : '⌃') : ''}${b.alt ? '⌥' : ''}${b.shift ? '⇧' : ''}${key}`;
-}
-
-export function displayKey(s: string, mac: boolean): string {
-  if (isSequence(s)) return s.trim().split(/\s+/).map((p) => displayKey(p, mac)).join(` ${t('core.keyThen')} `);
-  return displayParts(s, mac).join(mac ? '' : '+');
+  return out.join(mac ? '' : '+');
 }
 
 // ---------------------------------------------------------------------------------------------

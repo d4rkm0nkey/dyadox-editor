@@ -4,7 +4,7 @@ import { setTrusted } from '../core/trustPrefs';
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, getCached, subscribe, flushAll, brokenLinks, undo, redo, createFile } from '../core/store';
 import { nav, top, openFile, hashOf, pushViz, pushPlugin, popTo, pop, entryLabel, entryFile, validateStack, pageNameOf } from './nav';
-import { useCommands, runCommand, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, bindingsOf, shortcut } from '../core/commands';
+import { useCommands, runCommand, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, bindingsOf } from '../core/commands';
 import { setRevealKey } from './treeContext';
 import JumpOverlay from './JumpOverlay.vue';
 import { dirname, basename, ext, stem } from '../core/paths';
@@ -126,7 +126,6 @@ const editorKind = computed(() => {
   return e.kind;
 });
 const docName = computed(() => (state.root || '').split(/[\\/]/).filter(Boolean).pop() ?? t('ui.docNameFallback'));
-const quickKey = computed(() => shortcut('app.quickOpen'));
 // Notices disappear by themselves after a while, errors stay until clicked
 let noticeTimer = 0;
 watch(() => state.notice, (n) => {
@@ -359,7 +358,7 @@ onBeforeUnmount(() => {
       <button class="search" :title="tip('app.quickOpen')" @click="openPalette('')">
         <Icon name="search" :size="15" />
         <span class="search-label">{{ t('common.search') }}</span>
-        <span class="search-key">{{ quickKey }}</span>
+        <Kbd cmd="app.quickOpen" class="search-key" />
       </button>
       <FileTree />
       <button v-if="broken.length" class="broken" :class="{ on: linkPanel.open }" :title="broken.slice(0, 30).map((b) => `${b.from} → ${b.raw}: ${problemText(b)}`).join('\n') + '\n\n' + t('ui.brokenLinksClickHint')" @click="toggleLinkPanel()">
@@ -481,7 +480,6 @@ onBeforeUnmount(() => {
   background: var(--ui-raised); color: var(--ui-faint); cursor: pointer; text-align: left; box-shadow: var(--ui-shadow-1); transition: border-color var(--ui-fast), color var(--ui-fast); }
 .search:hover { border-color: var(--ui-border-strong); color: var(--ui-muted); }
 .search-label { flex: 1; }
-.search-key { font-size: 11.5px; font-weight: 500; white-space: nowrap; }
 .broken { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 7px 8px; font-size: 12.5px; color: var(--ui-warn); border: 0; background: none;
   border-radius: var(--ui-r-s); cursor: pointer; text-align: left; }
 .broken:hover, .broken.on { background: var(--ui-hover); }

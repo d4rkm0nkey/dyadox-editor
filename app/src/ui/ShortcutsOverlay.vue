@@ -110,7 +110,7 @@ onMounted(() => input.value?.focus());
         <label class="opt" :title="t('ui.shortcutsLayoutTitle')">
           {{ t('ui.shortcutsLayout') }}
           <select v-model="layoutSel">
-            <option value="auto">{{ t('common.languageAuto') }} ({{ LAYOUT_NAMES[kb.detected] }})</option>
+            <option value="auto">{{ t('common.languageAuto') }} · {{ kb.detected.toUpperCase() }}</option>
             <option value="de">{{ LAYOUT_NAMES.de }}</option>
             <option value="us">{{ LAYOUT_NAMES.us }}</option>
           </select>

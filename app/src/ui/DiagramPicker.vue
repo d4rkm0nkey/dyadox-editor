@@ -134,7 +134,7 @@ onMounted(() => {
           <table class="syntax">
             <tr v-for="s in current.syntax" :key="s.code"><td><code>{{ s.code }}</code></td><td>{{ s.text }}</td></tr>
           </table>
-          <p class="hint" v-if="current.def">{{ t('ui.pickerAutocompleteBefore') }}<kbd>{{ t('ui.keyCtrl') }}</kbd>+<kbd>{{ t('ui.keySpace') }}</kbd>{{ t('ui.pickerAutocompleteAfter') }}</p>
+          <p class="hint" v-if="current.def">{{ t('ui.pickerAutocompleteBefore') }}<kbd>{{ t('ui.keyCtrl') }}+{{ t('ui.keySpace') }}</kbd>{{ t('ui.pickerAutocompleteAfter') }}</p>
         </div>
       </div>
       <div class="foot">
