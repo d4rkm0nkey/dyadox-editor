@@ -146,7 +146,7 @@ export const en = {
 
   // --- commands: overlays, panel, settings ---
   cmdShortcutsClose: 'Close shortcut overview',
-  cmdSourceLeave: 'Back to the canvas',
+  cmdSourceLeave: 'Up one level',
   cmdPanelLeave: 'Back to the canvas',
   cmdSettingsLayoutAuto: 'Keyboard layout: detect automatically',
   cmdSettingsLayoutDe: 'Keyboard layout: German (QWERTZ)',
@@ -227,7 +227,7 @@ export const en = {
   cmdGraphDeselectHint: 'Without selection: up one level',
   cmdGraphDelete: 'Delete selection',
   cmdGraphEnter: 'Edit custom HTML of the element',
-  cmdGraphToSource: 'Go to line in source',
+  cmdGraphToSource: 'Switch between canvas and source',
   cmdGraphUnpinSelected: 'Release pinning of the selection',
   cmdGraphUnpinAll: 'Release all pinning',
   cmdGraphToggleDirection: 'Change direction (top→bottom / left→right)',
@@ -242,7 +242,7 @@ export const en = {
   cmdBoardDeselectHint: 'Without selection: up one level',
   cmdBoardDelete: 'Delete selected blocks',
   cmdBoardEnter: 'Edit selected block',
-  cmdBoardToSource: 'Go to position in source',
+  cmdBoardToSource: 'Switch between canvas and source',
 
   // --- commands: timeline ---
   cmdTimelineAddBar: 'New item',
@@ -261,7 +261,7 @@ export const en = {
   cmdTimelineEndLaterHint: 'One month, or one day for day-precise entries',
   cmdTimelineEndEarlier: 'End earlier (shorter)',
   cmdTimelineEndEarlierHint: 'One month, or one day for day-precise entries',
-  cmdTimelineToSource: 'Go to line in source',
+  cmdTimelineToSource: 'Switch between canvas and source',
 
   // --- commands: fullscreen ---
   cmdFullscreenClose: 'Close fullscreen',
@@ -521,7 +521,7 @@ export const de: Translation<typeof en> = {
   cmdTreeMenu: 'Aktionsmenü',
 
   cmdShortcutsClose: 'Kürzel-Übersicht schließen',
-  cmdSourceLeave: 'Zurück zur Zeichenfläche',
+  cmdSourceLeave: 'Eine Ebene zurück',
   cmdPanelLeave: 'Zurück zur Zeichenfläche',
   cmdSettingsLayoutAuto: 'Tastaturlayout: automatisch erkennen',
   cmdSettingsLayoutDe: 'Tastaturlayout: Deutsch (QWERTZ)',
@@ -600,7 +600,7 @@ export const de: Translation<typeof en> = {
   cmdGraphDeselectHint: 'Ohne Auswahl: eine Ebene zurück',
   cmdGraphDelete: 'Markierung löschen',
   cmdGraphEnter: 'Eigenes HTML des Elements bearbeiten',
-  cmdGraphToSource: 'Zur Zeile im Quelltext',
+  cmdGraphToSource: 'Zwischen Fläche und Quelltext wechseln',
   cmdGraphUnpinSelected: 'Fixierung der Markierung lösen',
   cmdGraphUnpinAll: 'Alle Fixierungen lösen',
   cmdGraphToggleDirection: 'Richtung wechseln (oben→unten / links→rechts)',
@@ -614,7 +614,7 @@ export const de: Translation<typeof en> = {
   cmdBoardDeselectHint: 'Ohne Auswahl: eine Ebene zurück',
   cmdBoardDelete: 'Markierte Blöcke löschen',
   cmdBoardEnter: 'Markierten Block bearbeiten',
-  cmdBoardToSource: 'Zur Stelle im Quelltext',
+  cmdBoardToSource: 'Zwischen Fläche und Quelltext wechseln',
 
   cmdTimelineAddBar: 'Neues Vorhaben',
   cmdTimelineAddBarHint: 'Im Bereich des markierten Vorhabens',
@@ -632,7 +632,7 @@ export const de: Translation<typeof en> = {
   cmdTimelineEndLaterHint: 'Ein Monat bzw. ein Tag bei tagesgenauen Einträgen',
   cmdTimelineEndEarlier: 'Ende früher (kürzer)',
   cmdTimelineEndEarlierHint: 'Ein Monat bzw. ein Tag bei tagesgenauen Einträgen',
-  cmdTimelineToSource: 'Zur Zeile im Quelltext',
+  cmdTimelineToSource: 'Zwischen Fläche und Quelltext wechseln',
 
   cmdFullscreenClose: 'Vollbild schließen',
   cmdFullscreenZoomIn: 'Vergrößern',

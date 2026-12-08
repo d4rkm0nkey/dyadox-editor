@@ -4,7 +4,7 @@ import { setTrusted } from '../core/trustPrefs';
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, getCached, subscribe, flushAll, brokenLinks, undo, redo, createFile } from '../core/store';
 import { nav, top, openFile, hashOf, pushViz, pushPlugin, popTo, pop, entryLabel, entryFile, validateStack, pageNameOf } from './nav';
-import { useCommands, runCommand, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, bindingsOf } from '../core/commands';
+import { useCommands, runCommand, canRun, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, bindingsOf } from '../core/commands';
 import { setRevealKey } from './treeContext';
 import JumpOverlay from './JumpOverlay.vue';
 import { dirname, basename, ext, stem } from '../core/paths';
@@ -225,7 +225,8 @@ useCommands({
   'app.nextRegion': () => cycleRegion(1),
   'app.prevRegion': () => cycleRegion(-1),
   'panel.leave': { run: () => focusRegion('editor'), enabled: () => canFocusRegion('editor') },
-  'source.leave': { run: () => focusRegion('editor'), enabled: () => canFocusRegion('editor') },
+  // Esc in the source of a rendering: straight back, like on the canvas (Mod+J switches to the canvas)
+  'source.leave': { run: () => runCommand('nav.back'), enabled: () => canRun('nav.back') },
   'nav.parent': { run: () => openFile(parentPage()!), enabled: () => !!parentPage() },
   'app.focusEditor': () => focusRegion('editor'),
   'app.jump': () => { ui.palette = null; ui.shortcuts = null; ui.jump = true; },

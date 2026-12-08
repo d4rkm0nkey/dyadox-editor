@@ -13,6 +13,7 @@ import { readOpenTag, buildOpenTag } from '../core/scan';
 import { pushPlugin, pushFragment, type Entry } from '../ui/nav';
 import type { Positions } from '../core/store';
 import SourcePane from './SourcePane.vue';
+import JumpHint from './JumpHint.vue';
 import { useCommands } from '../core/commands';
 import { nearest, type Dir } from './spatial';
 import { t, translate } from '../core/i18n';
@@ -257,7 +258,7 @@ useCommands({
     run: () => { const k = [...selected.value][0]; openItem(boardItems(p.raw.value).findIndex((it) => it.key === k)); },
     enabled: () => selected.value.size === 1,
   },
-  'board.toSource': () => source.value?.reveal(selLines.value[0] ?? 0),
+  'board.toSource': () => source.value?.toggle(selLines.value[0] ?? 0),
 });
 
 /** Pins all elements at their current place (adds missing ids). */
@@ -386,8 +387,9 @@ const EDIT_CSS = `
         <p v-if="!palette.length" class="hint">{{ t('ui.paletteNothingFound') }}</p>
       </nav>
       <div ref="canvas" class="canvas" tabindex="-1" data-focus-default />
+      <JumpHint :canvas="canvas" selector=".board-item.sel" cmd="board.toSource" />
     </div>
-    <SourcePane ref="source" :value="p.raw.value" lang="html" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
+    <SourcePane ref="source" to-source="board.toSource" :value="p.raw.value" lang="html" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
   </div>
 </template>
 

@@ -72,7 +72,7 @@ export const en = {
   graphHelpMultiTitle: 'Select several:',
   graphHelpMulti: 'Shift/Ctrl + click or drag a frame on an empty area. {selectAll} selects everything, {delete} deletes.',
   graphHelpKeysTitle: 'Keyboard:',
-  graphHelpKeys: 'Arrows select, {addNode} new element, {connect} connect, {rename} rename, {toSource} to the source. All shortcuts: {shortcuts}',
+  graphHelpKeys: 'Arrows select, {addNode} new element, {connect} connect, {rename} rename, {toSource} switches to the source and back. All shortcuts: {shortcuts}',
   graphSourceErrors: '{n} errors in the source',
 
   // TimelineEditor
@@ -235,6 +235,10 @@ export const en = {
   // SourcePane
   sourceTitle: 'Source',
   sourceHint: '– changes and selection here and above are always in sync · {keys} suggests',
+  sourceSwitchHint: '{back} to the canvas and back, {leave} up one level',
+  jumpHere: '{keys} jumps here',
+  jumpToCanvas: '{keys} to the canvas',
+  jumpToSource: '{keys} to the source',
 
   // FileView
   fileNoPreview: 'There is no preview for this file type.',
@@ -302,7 +306,7 @@ export const de: Translation<typeof en> = {
   graphHelpMultiTitle: 'Mehrere markieren:',
   graphHelpMulti: 'Umschalt/Strg + Klick oder auf freier Fläche einen Rahmen ziehen. {selectAll} markiert alles, {delete} löscht.',
   graphHelpKeysTitle: 'Tastatur:',
-  graphHelpKeys: 'Pfeile wählen aus, {addNode} neues Element, {connect} verbinden, {rename} umbenennen, {toSource} zum Quelltext. Alle Kürzel: {shortcuts}',
+  graphHelpKeys: 'Pfeile wählen aus, {addNode} neues Element, {connect} verbinden, {rename} umbenennen, {toSource} wechselt in den Quelltext und zurück. Alle Kürzel: {shortcuts}',
   graphSourceErrors: '{n} Fehler im Quelltext',
 
   timelineSnapDays: 'rastet auf Tage',
@@ -458,6 +462,10 @@ export const de: Translation<typeof en> = {
 
   sourceTitle: 'Quelltext',
   sourceHint: '– Änderungen und Auswahl hier und oben sind immer gleich · {keys} schlägt vor',
+  sourceSwitchHint: '{back} zur Fläche und zurück, {leave} eine Ebene zurück',
+  jumpHere: '{keys} springt hierher',
+  jumpToCanvas: '{keys} zur Fläche',
+  jumpToSource: '{keys} in den Quelltext',
 
   fileNoPreview: 'Für diesen Dateityp gibt es keine Vorschau.',
 };

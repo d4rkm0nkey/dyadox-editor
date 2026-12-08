@@ -96,6 +96,10 @@ try {
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('sd-open', { detail: { kind: 'plugin', file: 'Conn.viz', start: 0 } })));
   const a = page.locator(shownNode('A'));
   await a.waitFor();
+  // Opening puts the cursor in the source and selects A (first line): to the canvas and Esc clears it
+  await page.keyboard.press('Control+j');
+  await page.keyboard.press('Escape');
+  await page.locator('.ge .sd-node.sd-selected').waitFor({ state: 'detached', timeout: 3000 });
   const bottom = a.locator('.sd-connect-bottom');
   assert.equal(await bottom.isVisible(), false, 'no handle before pointing at the element');
   await a.hover();

@@ -17,7 +17,9 @@ Fahr mit der Maus über eine Darstellung:
 - **✎ Bearbeiten** öffnet den passenden Editor: Graph-Editor für Diagramme, Board-Editor, Zeitachsen-Editor oder Eigenschaften-Editor für Kennzahlen und Karten.
 - **</> Quelltext** zeigt den Text des Blocks mit einer Vorschau daneben. Auch in dieser Vorschau kannst du mit der Maus arbeiten.
 
-<kbd>Esc</kbd> oder die Brotkrumen oben führen eine Ebene zurück.
+Im Editor steht der Cursor zuerst im Quelltext unter der Fläche, du kannst also gleich schreiben. <kbd>Strg</kbd>+<kbd>J</kbd> wechselt zwischen Quelltext und Fläche, in den Quelltext an die Zeile des gewählten Elements. Ein kleines Kästchen zeigt jeweils, wohin der Sprung geht.
+
+<kbd>Esc</kbd> oder die Brotkrumen oben führen eine Ebene zurück, aus dem Quelltext genauso wie von der Fläche.
 
 ## Was geht mit der Maus?
 

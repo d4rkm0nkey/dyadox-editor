@@ -3,6 +3,8 @@
 //   highlight: lines (0-based in the raw text) that belong to the selected element → highlighted
 //   @cursor:   the user puts the cursor on a line → the editor selects the matching element
 //   reveal():  expand the source and jump with the cursor to a line (key T)
+// Opening an editor puts the focus here: keyboard users write code rather than drag boxes, and a mouse
+// user clicks wherever they want anyway. `toSource` (Mod+J) switches between canvas and source, Esc goes back.
 import { onMounted, onBeforeUnmount, ref, watch, nextTick } from 'vue';
 import { StateEffect, StateField, RangeSetBuilder } from '@codemirror/state';
 import { EditorView, Decoration, type DecorationSet } from '@codemirror/view';
@@ -11,9 +13,13 @@ import { diagramCompletion } from './diagramComplete';
 import { pluginFor } from '../core/registry';
 import { getPref, setPref } from '../core/prefs';
 import { t } from '../core/i18n';
+import { focusWanted, focusRegion } from '../ui/regions';
+import Kbd from '../ui/Kbd.vue';
 
-const props = defineProps<{ value: string; lang?: 'text' | 'html'; plugin?: string; highlight?: number[] }>();
-const emit = defineEmits<{ (e: 'change', v: string): void; (e: 'cursor', line: number): void }>();
+/** toSource: command that switches between canvas and source; set by editors with a canvas (shows the hint). */
+const props = defineProps<{ value: string; lang?: 'text' | 'html'; plugin?: string; highlight?: number[]; toSource?: string }>();
+/** cursor: `entering` is true when the focus just came in (opening, Mod+J, F6), not for a click or a cursor move. */
+const emit = defineEmits<{ (e: 'change', v: string): void; (e: 'cursor', line: number, entering?: boolean): void }>();
 const open = ref(getPref('state', 'sourcePane.open', true));
 const host = ref<HTMLElement | null>(null);
 let ed: ReturnType<typeof codeEditor> | null = null;
@@ -53,12 +59,40 @@ onMounted(() => {
         if (!u.transactions.some((t) => t.isUserEvent('select') || t.isUserEvent('input') || t.isUserEvent('delete'))) return;
         emit('cursor', u.state.doc.lineAt(u.state.selection.main.head).number - 1);
       }),
+      // Entering the source with nothing selected above (opening, Mod+J, F6): select the element at the
+      // cursor, as a click into the text does. With a selection the cursor is already on it (keeps multi-selection).
+      EditorView.domEventHandlers({
+        focus: (_e, view) => {
+          if (!props.highlight?.length) emit('cursor', view.state.doc.lineAt(view.state.selection.main.head).number - 1, true);
+          return false;
+        },
+      }),
     ],
     onChange: (v) => emit('change', v),
   });
   applyHighlight();
+  // Same rule as the page editor: only take the focus if it is nowhere else (e.g. not from the file tree)
+  const a = document.activeElement;
+  if (!focusWanted('tree') && (!a || a === document.body || !a.isConnected || a.closest('[data-region="editor"]'))) void takeFocus();
 });
 onBeforeUnmount(() => ed?.destroy());
+
+// Focus on the canvas of the same editor: a small box above the source names the key that jumps here
+const root = ref<HTMLElement | null>(null);
+const canvasFocused = ref(false);
+function trackFocus() {
+  const a = document.activeElement;
+  const editor = root.value?.parentElement?.closest('[data-scope^="editor."]');
+  canvasFocused.value = !!props.toSource && !!a && !!editor && editor.contains(a) && !!a.closest('[data-focus-default]');
+}
+onMounted(() => {
+  document.addEventListener('focusin', trackFocus);
+  document.addEventListener('focusout', trackFocus);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('focusin', trackFocus);
+  document.removeEventListener('focusout', trackFocus);
+});
 watch(() => props.value, (v) => { ed?.set(v); applyHighlight(); });
 watch(() => props.highlight, applyHighlight);
 watch(open, (v) => setPref('state', 'sourcePane.open', v));
@@ -85,15 +119,46 @@ async function reveal(line: number) {
   ed.view.dispatch({ selection: { anchor: l.from + (/^\s*/.exec(l.text)?.[0].length ?? 0) }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }) });
   ed.view.focus();
 }
-defineExpose({ reveal });
+/** On opening: expand, wait until the editor has selected e.g. a search hit, then put the cursor there. */
+async function takeFocus() {
+  open.value = true;
+  await nextTick();
+  await nextTick();
+  if (!ed || !host.value?.isConnected) return;
+  const first = props.highlight?.[0];
+  if (first !== undefined) void reveal(first);
+  else {
+    // First line with content (the source usually starts with an empty line after the tag)
+    const doc = ed.view.state.doc;
+    let l = 1;
+    while (l < doc.lines && !doc.line(l).text.trim()) l++;
+    void reveal(l - 1);
+  }
+}
+/** Command `toSource`: from the source to the canvas, otherwise into the source at `line` (the selected element). */
+function toggle(line: number) {
+  if (ed?.view.hasFocus) focusRegion('editor');
+  else if (props.highlight?.length) void reveal(line);
+  else void enter();
+}
+/** Into the source with the cursor where it was (nothing selected above). */
+async function enter() {
+  open.value = true;
+  await nextTick();
+  ed?.view.focus();
+}
+defineExpose({ reveal, toggle });
 </script>
 
 <template>
-  <div class="src" :class="{ open }" data-region="source" data-scope="source" :aria-label="t('diagramEditor.sourceTitle')">
+  <div ref="root" class="src" :class="{ open }" data-region="source" data-scope="source" :aria-label="t('diagramEditor.sourceTitle')">
     <button class="head" @click="open = !open">
-      <span class="chev">{{ open ? '▾' : '▸' }}</span> {{ t('diagramEditor.sourceTitle') }} <span class="hint"><template v-for="(s, i) in t('diagramEditor.sourceHint').split(/(\{keys\})/)" :key="i"><template v-if="s === '{keys}'"><kbd>{{ t('diagramEditor.keyCtrl') }}+{{ t('diagramEditor.keySpace') }}</kbd></template><template v-else>{{ s }}</template></template></span>
+      <span class="chev">{{ open ? '▾' : '▸' }}</span> {{ t('diagramEditor.sourceTitle') }} <span class="hint"><template v-for="(s, i) in t('diagramEditor.sourceHint').split(/(\{keys\})/)" :key="i"><template v-if="s === '{keys}'"><kbd>{{ t('diagramEditor.keyCtrl') }}+{{ t('diagramEditor.keySpace') }}</kbd></template><template v-else>{{ s }}</template></template><template v-if="toSource"> · <template v-for="(s, i) in t('diagramEditor.sourceSwitchHint').split(/(\{leave\}|\{back\})/)" :key="'w' + i"><Kbd v-if="s === '{leave}'" cmd="source.leave" /><Kbd v-else-if="s === '{back}'" :cmd="toSource" /><template v-else>{{ s }}</template></template></template></span>
     </button>
-    <div v-show="open" ref="host" class="body" />
+    <div v-show="open" class="body">
+      <div ref="host" class="cm-host" />
+      <div v-if="canvasFocused && toSource" class="jump-hint" aria-hidden="true"><template v-for="(s, i) in t('diagramEditor.jumpToSource').split(/(\{keys\})/)" :key="i"><Kbd v-if="s === '{keys}'" :cmd="toSource" /><template v-else>{{ s }}</template></template></div>
+    </div>
   </div>
 </template>
 
@@ -102,6 +167,12 @@ defineExpose({ reveal });
 .src.open { height: 34%; min-height: 140px; }
 .head { border: 0; background: var(--ui-side); text-align: left; padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: 12.5px; }
 .chev { display: inline-block; width: 12px; }
-.body { flex: 1; min-height: 0; overflow: hidden; }
-.body :deep(.cm-editor) { height: 100%; }
+.body { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+.cm-host { height: 100%; }
+.cm-host :deep(.cm-editor) { height: 100%; }
+.jump-hint {
+  position: absolute; top: 6px; right: 14px; z-index: 5; pointer-events: none; display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 7px; border-radius: 6px; font-size: 11.5px; white-space: nowrap;
+  background: var(--ui-raised); color: var(--ui-text); border: 1px solid var(--ui-accent); box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
+}
 </style>

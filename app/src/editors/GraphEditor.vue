@@ -13,6 +13,7 @@ import { getCached, writeLayout, state } from '../core/store';
 import { ensureId } from '../core/ops';
 import { pushFragment, type Entry } from '../ui/nav';
 import SourcePane from './SourcePane.vue';
+import JumpHint from './JumpHint.vue';
 import CmdButton from '../ui/CmdButton.vue';
 import Kbd from '../ui/Kbd.vue';
 import { useCommands, openPicker } from '../core/commands';
@@ -429,11 +430,14 @@ const selLines = computed(() => {
   });
 });
 
-function onSourceCursor(line: number) {
+function onSourceCursor(line: number, entering = false) {
   const m = model.value;
   const node = [...m.nodes.values()].find((n) => n.declLine === line || n.memberLines.includes(line));
   if (node) { if (nodesSel.value.join() !== node.id) selectNodes([node.id]); return; }
   const edge = m.edges.find((e) => e.line === line);
+  // Just entered the source (not a click on the line): the element the line starts with rather than the
+  // connection; its end grips would otherwise sit on the element's connect handle
+  if (edge && entering && m.nodes.has(edge.from)) { selectNodes([edge.from]); return; }
   if (edge) { if (selEdge.value?.line !== line) { nodesSel.value = []; sel.value = { kind: 'edge', line }; } return; }
   const group = [...m.groups.values()].find((g) => g.line === line);
   if (group) { nodesSel.value = []; sel.value = { kind: 'group', id: group.id }; }
@@ -441,7 +445,7 @@ function onSourceCursor(line: number) {
 
 function toSource() {
   const l = selLines.value[0] ?? 0;
-  source.value?.reveal(l);
+  source.value?.toggle(l);
 }
 
 useCommands({
@@ -537,6 +541,7 @@ const KBD: Record<string, string> = {
     <div v-if="!p.isViz.value" class="banner">{{ t('diagramEditor.graphInlineBanner') }}</div>
     <div class="body">
       <div ref="canvas" class="canvas" :class="{ panning }" tabindex="-1" data-focus-default @wheel="onWheel" @pointerdown.capture="onPanStart" />
+      <JumpHint :canvas="canvas" selector=".sd-node.sd-selected, .sd-group.sd-selected, .sd-edge.sd-selected" cmd="graph.toSource" />
       <aside class="panel" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
         <template v-if="selNode">
           <div class="panel-title">{{ t('diagramEditor.graphNode') }}</div>
@@ -601,7 +606,7 @@ const KBD: Record<string, string> = {
         </template>
       </aside>
     </div>
-    <SourcePane ref="source" :value="p.raw.value" :plugin="p.def.value.name" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
+    <SourcePane ref="source" to-source="graph.toSource" :value="p.raw.value" :plugin="p.def.value.name" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
   </div>
 </template>
 

@@ -254,7 +254,7 @@ const SPECS: CommandSpec[] = [
   ...selectArrows('graph', 'editor.graph', 'diagram'),
   ...moveArrows('graph', 'editor.graph', 'diagram', 'moveWhatElements', 'moveHintPinned'),
   { id: 'graph.enter', category: 'diagram', scope: 'editor.graph', keys: ['Mod+Enter'] },
-  { id: 'graph.toSource', category: 'diagram', scope: 'editor.graph', keys: ['T'] },
+  { id: 'graph.toSource', category: 'diagram', scope: 'editor.graph', keys: ['Mod+J'], code: true },
   { id: 'graph.unpinSelected', category: 'diagram', scope: 'editor.graph', keys: ['P'] },
   { id: 'graph.unpinAll', category: 'diagram', scope: 'editor.graph', keys: ['Shift+P'] },
   { id: 'graph.toggleDirection', category: 'diagram', scope: 'editor.graph' },
@@ -269,7 +269,7 @@ const SPECS: CommandSpec[] = [
   ...selectArrows('board', 'editor.board', 'board'),
   ...moveArrows('board', 'editor.board', 'board', 'moveWhatBlocks'),
   { id: 'board.enter', category: 'board', scope: 'editor.board', keys: ['Enter', 'Mod+Enter'] },
-  { id: 'board.toSource', category: 'board', scope: 'editor.board', keys: ['T'] },
+  { id: 'board.toSource', category: 'board', scope: 'editor.board', keys: ['Mod+J'], code: true },
 
   // --- Timeline ----------------------------------------------------------------------------
   { id: 'timeline.addBar', category: 'timeline', scope: 'editor.timeline', keys: ['N'] },
@@ -283,7 +283,7 @@ const SPECS: CommandSpec[] = [
   { id: 'timeline.moveRight', category: 'timeline', scope: 'editor.timeline', keys: ['Alt+ArrowRight', 'Alt+Shift+ArrowRight'], palette: false },
   { id: 'timeline.endLater', category: 'timeline', scope: 'editor.timeline', keys: { de: ['+'], us: ['=', '+'] }, palette: false },
   { id: 'timeline.endEarlier', category: 'timeline', scope: 'editor.timeline', keys: ['-'], palette: false },
-  { id: 'timeline.toSource', category: 'timeline', scope: 'editor.timeline', keys: ['T'] },
+  { id: 'timeline.toSource', category: 'timeline', scope: 'editor.timeline', keys: ['Mod+J'], code: true },
 
   // --- Fullscreen --------------------------------------------------------------------------
   { id: 'fullscreen.close', category: 'fullscreen', scope: 'fullscreen', keys: ['Escape'] },

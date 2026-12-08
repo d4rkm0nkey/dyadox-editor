@@ -10,6 +10,7 @@ import { docSheet, applyFileCss } from '../core/render';
 import { getCached } from '../core/store';
 import type { Entry } from '../ui/nav';
 import SourcePane from './SourcePane.vue';
+import JumpHint from './JumpHint.vue';
 import CmdButton from '../ui/CmdButton.vue';
 import { useCommands } from '../core/commands';
 import { nearest, boxesOf, type Dir } from './spatial';
@@ -390,7 +391,7 @@ useCommands({
   'timeline.moveRight': { run: (e) => shiftSel(1, e, false), enabled: hasItem },
   'timeline.endLater': { run: (e) => shiftSel(1, e, true), enabled: () => item.value?.kind === 'bar' },
   'timeline.endEarlier': { run: (e) => shiftSel(-1, e, true), enabled: () => item.value?.kind === 'bar' },
-  'timeline.toSource': () => source.value?.reveal(selLines.value[0] ?? 0),
+  'timeline.toSource': () => source.value?.toggle(selLines.value[0] ?? 0),
 });
 
 watch(() => [p.version.value, sel.value], render);
@@ -428,6 +429,7 @@ const segs = (text: string) => text.split(/(\{\w+\})/).filter(Boolean);
     </div>
     <div class="body">
       <div ref="canvas" class="canvas" tabindex="-1" data-focus-default />
+      <JumpHint :canvas="canvas" selector=".sel" cmd="timeline.toSource" />
       <aside class="panel" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
         <template v-if="item">
           <div class="panel-title">{{ item.kind === 'milestone' ? t('diagramEditor.timelineMilestone') : t('diagramEditor.timelineBar') }}</div>
@@ -499,7 +501,7 @@ const segs = (text: string) => text.split(/(\{\w+\})/).filter(Boolean);
         </template>
       </aside>
     </div>
-    <SourcePane ref="source" :value="p.raw.value" lang="text" :plugin="p.def.value.alias" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
+    <SourcePane ref="source" to-source="timeline.toSource" :value="p.raw.value" lang="text" :plugin="p.def.value.alias" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
   </div>
 </template>
 
