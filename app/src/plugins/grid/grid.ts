@@ -3,13 +3,15 @@
 //   <matrix>     2×2 matrix        <decisions> decision table with check
 //   <risk-matrix> the matrix shorthand as a 5×5 grid
 // All of them only read text (editing in the source or the properties editor) and use the theme variables. In the editor
-// (ctx.editRaw) cards of story map and Kanban and the points of the matrix can be dragged; that changes one line.
+// (ctx.editRaw) cards of story map and Kanban and the points of the matrix can be dragged; that changes one line. The
+// cells of the decision table are edited in place, rules and columns added and removed.
 // Labels inside the diagrams follow the document language, messages and type descriptions the UI language.
 import { registerPlugin, type PluginDef, type PluginCtx } from '../../core/registry';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang, formatNumber, parseNumber } from '../../core/i18n/docLang';
-import { parseStoryMap, parseKanban, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, moveStory, moveKanbanCard, setMatrixValues, NO_RELEASE, type Problem, type DecisionTable, type MatrixItem } from './model';
-import { textWidth } from '../charts';
+import { parseStoryMap, parseKanban, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, moveStory, moveKanbanCard, setMatrixValues, editDecisions, NO_RELEASE, type Problem, type DecisionTable, type MatrixItem } from './model';
+import { textWidth, editTable, removeLine, TABLE_EDIT_CSS } from '../charts';
+import { setCell, insertRow, insertColumn, deleteColumn } from '../../core/mdTable';
 import { symbolSvg } from '../../ui/diagramIcons';
 import { MIN_FIT_SCALE } from '../graph/draw';
 
@@ -583,31 +585,49 @@ tr.hit td { background: color-mix(in srgb, var(--doc-warning) 12%, var(--doc-bg)
 .fx .conflict { background: color-mix(in srgb, var(--doc-danger) 9%, var(--doc-bg)); border-left-color: var(--doc-danger); }
 .fx .ok { background: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); border-left-color: var(--doc-success); color: color-mix(in srgb, var(--doc-muted) 60%, var(--doc-text)); }
 .pol { font-size: 11.5px; color: var(--doc-muted); margin-top: 6px; }
-`;
+.scroll + button { margin-top: 6px; }
+` + TABLE_EDIT_CSS;
 
 const FINDING_ICON = { conflict: '✕', duplicate: '≡', gap: '○' } as const;
 /** Former class names of the findings, documented for own CSS in the description file (decisions.plugin.yaml). */
 const FINDING_CLASS: Record<DecisionTable['findings'][number]['kind'], string> = { conflict: 'konflikt', duplicate: 'doppelt', gap: 'luecke' }; // i18n-ok
 
-function renderDecisions(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+function renderDecisions(root: ShadowRoot, raw: string, attrs: Record<string, string>, edit?: PluginCtx['editRaw']) {
   const tbl = parseDecisions(raw, attrs);
   if (!tbl.inputs.length && !tbl.outputs.length) { root.innerHTML = errBox(tbl.errors); return; }
   const flagged = new Set(tbl.findings.flatMap((f) => f.rules));
   const ni = tbl.inputs.length;
-  const head = `<tr><th class="no">#</th>${tbl.inputs.map((h) => `<th>${esc(h)}</th>`).join('')}${tbl.outputs.map((h, i) => `<th class="out${i === 0 ? ' sep' : ''}">${esc(h)}</th>`).join('')}</tr>`;
-  const body = tbl.rules.map((r) => `<tr class="${flagged.has(r.no) ? 'hit' : ''}"><td class="no">${r.no}</td>`
+  // Editor: editable cells and header names, buttons to add a column behind one or remove it and to add or remove rules
+  const col = (i: number) => (edit ? ` data-col="${i}"` : '');
+  const btn = (act: string, label: string, title: MessageKey, i = -1) => (edit ? `<button data-act="${act}" data-c="${i}" title="${esc(t(title))}">${label}</button>` : '');
+  const th = (h: string, i: number) => (edit ? `<span${col(i)}>${esc(h)}</span> ${btn('addCol', '+', 'views.tableAddColumn', i)}${btn('removeCol', '−', 'views.tableRemoveColumn', i)}` : esc(h));
+  const head = `<tr data-line="${tbl.headLine}"><th class="no">#</th>${tbl.inputs.map((h, i) => `<th>${th(h, i)}</th>`).join('')}${tbl.outputs.map((h, i) => `<th class="out${i === 0 ? ' sep' : ''}">${th(h, ni + i)}</th>`).join('')}</tr>`;
+  const body = tbl.rules.map((r) => `<tr class="${flagged.has(r.no) ? 'hit' : ''}" data-line="${r.line}"><td class="no">${r.no}${btn('removeRow', '−', 'views.tableRemoveRow')}</td>`
     + r.cells.map((c, i) => {
       const isOut = i >= ni;
       const any = !isOut && r.conds[i].kind === 'any';
       const cls = [isOut ? 'out' : '', isOut && i === ni ? 'sep' : '', any ? 'any' : '', !isOut && tbl.numeric[i] ? 'num' : ''].filter(Boolean).join(' ');
-      return `<td class="${cls}">${any ? '–' : esc(c)}</td>`;
+      return `<td class="${cls}"${col(i)}>${any ? '–' : esc(c)}</td>`;
     }).join('') + '</tr>').join('');
   const findings = tbl.findings.length
     ? tbl.findings.map((f) => `<div class="${f.kind} ${FINDING_CLASS[f.kind]}">${FINDING_ICON[f.kind]} ${esc(f.message)}</div>`).join('')
     : (tbl.errors.length || !tbl.rules.length ? '' : `<div class="ok">✓ ${esc(t('views.decisionsOk'))}</div>`);
   root.innerHTML = `<div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`
+    + (edit ? `<button data-act="addRow">+ ${esc(t('views.tableAddRow'))}</button>` : '')
     + `<div class="pol">${esc(dt(tbl.policy === 'first' ? 'views.decisionsPolicyFirst' : 'views.decisionsPolicyUnique'))}</div>`
     + (findings ? `<div class="fx">${findings}</div>` : '') + errBox(tbl.errors);
+  if (!edit) return;
+  // the text changes as in a Markdown table (core/mdTable); a result column in the header keeps its "→"
+  const name = (col: number, text: string) => (col >= ni ? `→ ${text}` : text);
+  editTable(root, edit, (r, line, col, text) => editDecisions(r, (tb) => setCell(tb, line - tbl.headLine, col, line === tbl.headLine ? name(col, text) : text)), {
+    addCol: (r, b) => {
+      const at = +b.dataset.c! + 1;
+      return editDecisions(r, (tb) => insertColumn(tb, at), (tb) => setCell(tb, 0, at, name(at - 1, dt('views.tableNewColumn'))));
+    },
+    removeCol: (r, b) => editDecisions(r, (tb) => deleteColumn(tb, +b.dataset.c!)),
+    addRow: (r) => editDecisions(r, (tb) => insertRow(tb, tb.split('\n').length)),
+    removeRow: (r, b) => removeLine(r, +b.closest<HTMLElement>('[data-line]')!.dataset.line!),
+  });
 }
 
 textPlugin({
@@ -634,6 +654,6 @@ textPlugin({
   },
   get template() { return dt('views.decisionsTemplate'); },
   css: DECISION_CSS,
-  render(ctx) { renderDecisions(ctx.root, ctx.raw, ctx.attrs); },
+  render(ctx) { renderDecisions(ctx.root, ctx.raw, ctx.attrs, ctx.editRaw); },
   validate: (raw, attrs) => parseDecisions(raw, attrs).errors,
 });

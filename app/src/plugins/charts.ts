@@ -3,7 +3,8 @@
 //   <pipeline>  processing chains: steps in order, one measured value per step
 //   <bars>      bar, column, line and area chart from lines "Label: value, value"
 // All three only read text and use the theme variables (--doc-*). In the editor (ctx.editRaw) messages and participants of
-// the sequence can be dragged and a double-click edits a message label; only the lines concerned change.
+// the sequence can be dragged and a double-click edits a message label, the table of the bars is edited in place;
+// only the lines concerned change.
 // Keywords (note, kinds, attribute values) are accepted in every language, see core/i18n/keywords.ts.
 // Labels inside the diagrams and numbers follow the document language, messages and type descriptions the UI language.
 import { registerPlugin, type PluginDef, type PluginCtx } from '../core/registry';
@@ -78,6 +79,37 @@ const TIP_CSS = `
   font: 12px/1.45 var(--doc-font); padding: 6px 9px; border-radius: var(--doc-radius-s); max-width: 280px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 .sd-tip b { font-weight: 650; }
 .sd-tip .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+`;
+
+/**
+ * Editor only (bars and decision table): the cells `[data-col]` of a table are edited in place, the row's line is in
+ * `data-line` of the cell or a parent. Enter or leaving saves with `set`, Escape cancels; buttons `[data-act]` change
+ * the text with `actions[act]`.
+ */
+export function editTable(root: ParentNode, edit: NonNullable<PluginCtx['editRaw']>, set: (raw: string, line: number, col: number, text: string) => string,
+  actions: Record<string, (raw: string, button: HTMLElement) => string>) {
+  root.querySelectorAll<HTMLElement>('[data-col]').forEach((el) => {
+    const old = el.textContent ?? '';
+    el.contentEditable = 'plaintext-only';
+    el.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+      else if (e.key === 'Escape') { el.textContent = old; el.blur(); }
+    });
+    el.addEventListener('blur', () => {
+      const text = (el.textContent ?? '').trim();
+      // the old text until the drawing follows the changed text (stays for a value that is not taken)
+      el.textContent = old;
+      if (text !== old.trim()) edit((raw) => set(raw, +el.closest<HTMLElement>('[data-line]')!.dataset.line!, +el.dataset.col!, text));
+    });
+  });
+  root.querySelectorAll<HTMLElement>('button[data-act]').forEach((b) => b.addEventListener('click', () => edit((raw) => actions[b.dataset.act!](raw, b))));
+}
+
+export const TABLE_EDIT_CSS = `
+[data-col] { cursor: text; outline-offset: -2px; } td[data-col] { min-width: 2.5em; } [data-col]:focus { outline: 2px solid var(--doc-primary); }
+button[data-act] { font: 11px var(--doc-font); color: var(--doc-muted); background: none; border: 1px solid var(--doc-border); border-radius: var(--doc-radius-s); padding: 0 5px; margin: 0 1px; cursor: pointer; }
+button[data-act]:hover { color: var(--doc-primary); border-color: var(--doc-primary); }
 `;
 
 // ---------------------------------------------------------------------------------------------
@@ -181,6 +213,13 @@ export function moveParticipant(raw: string, from: number, to: number): string {
     else add.push(/^\s*/.exec(lines[before])![0] + p.name);
   }
   return lines.flatMap((l, i) => [...(i === before ? add : []), ...(drop.has(i) ? [] : [l])]).join('\n');
+}
+
+/** Removes line `line`. */
+export function removeLine(raw: string, line: number): string {
+  const lines = raw.split('\n');
+  lines.splice(line, 1);
+  return lines.join('\n');
 }
 
 /** Sets the label of the message in `line`; an empty label removes it with its colon. */
@@ -661,17 +700,47 @@ registerPlugin(pipelinePlugin);
 // ---------------------------------------------------------------------------------------------
 // Bar and column chart
 
+/** Value separators of a bar row ("12, 3", "12; 3", "12 | 3"); a comma without a space is a decimal comma. */
+const BAR_SEP = /[;|]|,\s+/;
+
 export function parseBars(raw: string) {
   const rows: { label: string; values: number[]; line: number }[] = [];
   const problems: LineProblem[] = [];
   for (const l of contentLines(raw)) {
     const ci = l.text.lastIndexOf(':');
     if (ci < 0) { problems.push({ line: l.line, message: t('views.barsNeedsLabel') }); continue; }
-    const vals = l.text.slice(ci + 1).split(/[;|]|,\s+/).map((v) => parseNumber(v));
+    const vals = l.text.slice(ci + 1).split(BAR_SEP).map((v) => parseNumber(v));
     if (vals.some((v) => v === null)) { problems.push({ line: l.line, message: t('views.barsNeedsNumbers') }); continue; }
     rows.push({ label: l.text.slice(0, ci).trim(), values: vals as number[], line: l.line });
   }
   return { rows, errors: problems.map(lineMessage), problems };
+}
+
+/**
+ * Sets cell `col` of the bar row in `line`: 0 the label, 1… the values, written as typed (in the notation of the
+ * document); not a number leaves the text as it is. Missing values in front become 0, the separators of the line stay.
+ */
+export function setBarsCell(raw: string, line: number, col: number, text: string): string {
+  const lines = raw.split('\n');
+  const l = lines[line], ci = l.lastIndexOf(':');
+  if (ci < 0 || (col > 0 && parseNumber(text) === null)) return raw;
+  if (col === 0) { lines[line] = l.slice(0, ci).replace(/\S(.*\S)?/, text) + l.slice(ci); return lines.join('\n'); }
+  // values at even places, separators at odd ones
+  const parts = l.slice(ci + 1).split(new RegExp(`(${BAR_SEP.source})`));
+  while (parts.length < 2 * col - 1) parts.push((parts[1] ?? ',').trimEnd(), ' 0');
+  parts[2 * col - 2] = parts[2 * col - 2].replace(/\S(.*\S)?/, text);
+  lines[line] = l.slice(0, ci + 1) + parts.join('');
+  return lines.join('\n');
+}
+
+/** Adds a row `label` with zeros behind the last row, like it in indentation, number of values and separator. */
+export function addBarsRow(raw: string, label: string): string {
+  const rows = parseBars(raw).rows, last = rows[rows.length - 1];
+  if (!last) return raw;
+  const lines = raw.split('\n'), l = lines[last.line];
+  const sep = /\s*(?:[;|]|,\s+)\s*/.exec(l.slice(l.lastIndexOf(':') + 1))?.[0] ?? ', ';
+  lines.splice(last.line + 1, 0, `${/^\s*/.exec(l)![0]}${label}: ${last.values.map(() => '0').join(sep)}`);
+  return lines.join('\n');
 }
 
 /** "Nice" axis steps: 1, 2, 2.5, 5 × 10^n */
@@ -727,14 +796,15 @@ const BARS_CSS = `
 .xl { display: flex; grid-column: 2; color: var(--doc-muted); margin-top: 4px; }
 .xl span { flex: 1; text-align: center; white-space: nowrap; overflow: visible; min-width: 0; font-size: 11px; }
 details { margin-top: 8px; color: var(--doc-muted); }
+details > button { margin-top: 6px; }
 summary { cursor: pointer; font-size: 11.5px; }
 table { border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
 th, td { padding: 2px 10px 2px 0; text-align: right; border-bottom: 1px solid var(--doc-border); }
 th:first-child, td:first-child { text-align: left; }
 .sd-err { color: var(--doc-danger); font: 12px var(--doc-font-mono); }
-` + TIP_CSS;
+` + TIP_CSS + TABLE_EDIT_CSS;
 
-function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>, edit?: PluginCtx['editRaw']) {
   const { rows, errors } = parseBars(raw);
   const series = (attrs.series ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   const nSeries = Math.max(1, ...rows.map((r) => r.values.length));
@@ -821,10 +891,12 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
       }).join('')}${tops[ri] && !lines ? label(tops[ri]!.text, 'sum') : ''}</div>`).join('')}</div><div class="guide" hidden><span></span></div></div>`
       + `<div class="xl">${rows.map((r, i) => `<span>${i % every === 0 ? esc(r.label) : ''}</span>`).join('')}</div></div>`;
   }
-  // table as an alternative to the chart (accessibility, exact values)
-  html += `<details><summary>${esc(dt('views.barsAsTable'))}</summary><table><tr><th></th>${series.map((s) => `<th>${esc(s)}</th>`).join('')}${stacked ? `<th>${esc(dt('views.barsSum'))}</th>` : ''}</tr>`
-    + rows.map((r) => `<tr><td>${esc(r.label)}</td>${series.map((_, i) => `<td>${r.values[i] !== undefined ? fmt(r.values[i], 2) : ''}</td>`).join('')}${stacked ? `<td>${fmt(total(r), 2)}</td>` : ''}</tr>`).join('')
-    + '</table></details>';
+  // table as an alternative to the chart (accessibility, exact values); in the editor open, with editable cells
+  const col = (i: number) => (edit ? ` data-col="${i}"` : '');
+  html += `<details${edit ? ' open' : ''}><summary>${esc(dt('views.barsAsTable'))}</summary><table><tr><th></th>${series.map((s) => `<th>${esc(s)}</th>`).join('')}${stacked ? `<th>${esc(dt('views.barsSum'))}</th>` : ''}</tr>`
+    + rows.map((r) => `<tr data-line="${r.line}"><td${col(0)}>${esc(r.label)}</td>${series.map((_, i) => `<td${col(i + 1)}>${r.values[i] !== undefined ? fmt(r.values[i], 2) : ''}</td>`).join('')}${stacked ? `<td>${fmt(total(r), 2)}</td>` : ''}`
+      + (edit ? `<td><button data-act="remove" title="${esc(t('views.tableRemoveRow'))}">−</button></td>` : '') + '</tr>').join('')
+    + `</table>${edit ? `<button data-act="add">+ ${esc(t('views.tableAddRow'))}</button>` : ''}</details>`;
   if (errors.length) html += `<div class="sd-err">${errors.map(esc).join('<br>')}</div>`;
   wrap.innerHTML = html;
   const tip = tooltip(root, wrap);
@@ -837,6 +909,10 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
       if (guide && el.dataset.top) { guide.style.top = `${el.dataset.top}px`; guide.firstElementChild!.textContent = el.dataset.val!; guide.hidden = false; }
     });
     el.addEventListener('mouseleave', () => { tip.hide(); if (guide) guide.hidden = true; });
+  });
+  if (edit) editTable(wrap, edit, setBarsCell, {
+    add: (r) => addBarsRow(r, dt('views.tableNewRow')),
+    remove: (r, b) => removeLine(r, +b.closest<HTMLElement>('[data-line]')!.dataset.line!),
   });
 }
 
@@ -876,6 +952,6 @@ const barsPlugin: PluginDef = {
   /** Example to insert: in the document language, because it ends up in the page. */
   get template() { return dt('views.barsTemplate'); },
   css: BARS_CSS,
-  render(ctx) { renderBars(ctx.root, ctx.raw, ctx.attrs); },
+  render(ctx) { renderBars(ctx.root, ctx.raw, ctx.attrs, ctx.editRaw); },
 };
 registerPlugin(barsPlugin);

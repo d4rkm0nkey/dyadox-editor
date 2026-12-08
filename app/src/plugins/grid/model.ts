@@ -9,6 +9,7 @@
 import { t, translate } from '../../core/i18n';
 import { docLang, formatNumber, parseNumber } from '../../core/i18n/docLang';
 import { canonicalKeyword, allKeywordForms } from '../../core/i18n/keywords';
+import type { Change } from '../../core/mdTable';
 
 export interface Line { text: string; indent: number; line: number }
 export interface Problem { line: number; message: string }
@@ -247,6 +248,8 @@ export type Cond =
 
 export interface DecisionRule { cells: string[]; conds: Cond[]; outputs: string[]; line: number; no: number }
 export interface DecisionTable {
+  /** line of the header row (-1 without a table) */
+  headLine: number;
   inputs: string[]; outputs: string[]; numeric: boolean[];
   rules: DecisionRule[];
   errors: Problem[];
@@ -349,7 +352,7 @@ export function parseDecisions(raw: string, attrs: Record<string, string> = {}):
   const rows = contentLines(raw).filter((l) => l.text.startsWith('|'));
   const cellsOf = (t: string) => t.replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map((c) => c.trim());
   const policy = attrs.policy === 'first' ? 'first' : 'unique';
-  const tbl: DecisionTable = { inputs: [], outputs: [], numeric: [], rules: [], errors: [], findings: [], policy };
+  const tbl: DecisionTable = { headLine: rows[0]?.line ?? -1, inputs: [], outputs: [], numeric: [], rules: [], errors: [], findings: [], policy };
   if (!rows.length) { tbl.errors.push({ line: 0, message: t('views.decisionsEmpty') }); return tbl; }
   const head = cellsOf(rows[0].text);
   const outAt = head.findIndex((h) => OUT_RE.test(h));
@@ -357,7 +360,8 @@ export function parseDecisions(raw: string, attrs: Record<string, string> = {}):
   if (head.slice(outAt).some((h) => !OUT_RE.test(h))) tbl.errors.push({ line: rows[0].line, message: t('views.decisionsOrder') });
   tbl.inputs = head.slice(0, outAt);
   tbl.outputs = head.slice(outAt).map((h) => h.replace(OUT_RE, ''));
-  const body = rows.slice(1).filter((r) => !/^\|[\s:|-]+\|?$/.test(r.text));   // skip the separator row |---|
+  // skip the separator row |---| under the header (a later row of only "-" and spaces is a rule)
+  const body = rows.slice(/^\|[\s:|-]+\|?$/.test(rows[1]?.text ?? '') ? 2 : 1);
   const cells = body.map((r) => cellsOf(r.text));
   body.forEach((r, i) => { if (cells[i].length !== head.length) tbl.errors.push({ line: r.line, message: t('views.decisionsColumnCount', { found: cells[i].length, expected: head.length }) }); });
   // a column is numeric if all filled cells look like numbers
@@ -377,6 +381,21 @@ export function parseDecisions(raw: string, attrs: Record<string, string> = {}):
   });
   if (!tbl.errors.length) check(tbl);
   return tbl;
+}
+
+/**
+ * Changes the table of a decision table with steps of core/mdTable. Rows are counted as lines from the header; other
+ * lines in between (comments) are left out of the steps and stay where they are, like the text around the table.
+ */
+export function editDecisions(raw: string, ...steps: ((table: string) => Change[])[]): string {
+  const rows = contentLines(raw).filter((l) => l.text.startsWith('|'));
+  if (!rows.length) return raw;
+  const lines = raw.split('\n'), first = rows[0].line, n = rows[rows.length - 1].line - first + 1;
+  const other = new Map<number, string>();
+  const table = lines.slice(first, first + n).map((l, i) => (l.trim().startsWith('|') ? l : (other.set(i, l), ''))).join('\n');
+  const out = steps.reduce((tb, step) => step(tb).sort((x, y) => y.from - x.from).reduce((acc, c) => acc.slice(0, c.from) + c.insert + acc.slice(c.to), tb), table);
+  lines.splice(first, n, ...out.split('\n').map((l, i) => other.get(i) ?? l));
+  return lines.join('\n');
 }
 
 function check(tbl: DecisionTable) {

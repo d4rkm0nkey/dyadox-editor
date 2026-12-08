@@ -356,6 +356,12 @@ export const en = {
   barsSeries: 'Series {n}',
   barsSum: 'Total',
   barsAsTable: 'As table',
+  tableAddRow: 'Row',
+  tableRemoveRow: 'Remove row',
+  tableAddColumn: 'Add a column behind this one',
+  tableRemoveColumn: 'Remove column',
+  tableNewRow: 'New',
+  tableNewColumn: 'New column',
   barsTemplate: `<bars title="Orders" series="Online, Store">
   January: 1,240, 310
   February: 1,105, 290
@@ -750,6 +756,12 @@ export const de: Translation<typeof en> = {
   barsSeries: 'Reihe {n}',
   barsSum: 'Summe',
   barsAsTable: 'Als Tabelle',
+  tableAddRow: 'Zeile',
+  tableRemoveRow: 'Zeile entfernen',
+  tableAddColumn: 'Spalte dahinter einfügen',
+  tableRemoveColumn: 'Spalte entfernen',
+  tableNewRow: 'Neu',
+  tableNewColumn: 'Neue Spalte',
   barsTemplate: `<bars title="Bestellungen" series="Online, Filiale">
   Januar: 1.240, 310
   Februar: 1.105, 290

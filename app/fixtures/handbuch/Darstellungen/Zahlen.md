@@ -39,7 +39,7 @@ Als Säulen, z. B. für Tage:
   KW 8: 117, 260
 </bars>
 
-Gestapelte Werte stehen in ihrem Abschnitt, wenn er breit genug ist. Säulen haben eine Achse mit runden Werten und tragen ihre Summe oben; fährst du über eine Säule, zeigt eine Linie ihre Höhe an der Achse, der Hinweis die einzelnen Werte. Bei Linien zeigt eine senkrechte Linie den Zeitpunkt. Was nicht hineinpasst, steht dort und in der Tabelle darunter.
+Gestapelte Werte stehen in ihrem Abschnitt, wenn er breit genug ist. Säulen haben eine Achse mit runden Werten und tragen ihre Summe oben; fährst du über eine Säule, zeigt eine Linie ihre Höhe an der Achse, der Hinweis die einzelnen Werte. Bei Linien zeigt eine senkrechte Linie den Zeitpunkt. Was nicht hineinpasst, steht dort und in der Tabelle darunter. In der Vorschau der Eigenschaften ist diese Tabelle offen: Namen und Werte schreibst du direkt in die Zellen, mit `+` und `−` fügst du Zeilen hinzu oder entfernst sie.
 
 Die Farben der Reihen kommen aus dem Theme (`--doc-series-1` bis `--doc-series-4`, die Schrift in den Abschnitten aus `--doc-series-ink`).
 

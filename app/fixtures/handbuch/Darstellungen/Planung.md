@@ -100,7 +100,7 @@ Mit `max="5"` ist jede ganze Zahl von 1 bis 5 eine Stufe, Zwischenwerte werden g
 
 ## Entscheidungstabelle
 
-Eine Tabelle wie in Markdown, auch im Rohtext gut lesbar. Spalten mit `→` sind Ergebnisse, alle davor Bedingungen. Dyadox prüft die Regeln und meldet unter der Tabelle:
+Eine Tabelle wie in Markdown, auch im Rohtext gut lesbar. Spalten mit `→` sind Ergebnisse, alle davor Bedingungen. In der Vorschau der Eigenschaften schreibst du direkt in die Zellen und Spaltennamen und fügst mit `+` und `−` Regeln und Spalten hinzu oder entfernst sie, der Text ändert sich mit. Dyadox prüft die Regeln und meldet unter der Tabelle:
 
 - **Widersprüche:** zwei Regeln passen auf denselben Fall, aber mit anderem Ergebnis,
 - **Doppelte:** zwei Regeln passen auf denselben Fall mit gleichem Ergebnis,

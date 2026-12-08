@@ -99,7 +99,7 @@ With `max="5"` every whole number from 1 to 5 is a level, values in between are 
 
 ## Decision table
 
-A table as in Markdown, easy to read in the raw text as well. Columns with `→` are results, all before them are conditions. Dyadox checks the rules and reports below the table:
+A table as in Markdown, easy to read in the raw text as well. Columns with `→` are results, all before them are conditions. In the preview of the properties you type straight into the cells and column names and add or remove rules and columns with `+` and `−`, and the text changes along. Dyadox checks the rules and reports below the table:
 
 - **Contradictions:** two rules match the same case, but with a different result,
 - **Duplicates:** two rules match the same case with the same result,

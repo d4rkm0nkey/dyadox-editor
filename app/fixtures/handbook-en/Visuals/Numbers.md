@@ -39,7 +39,7 @@ As columns, e.g. for days:
   Wk 8: 117, 260
 </bars>
 
-Stacked values stand in their segment when it is wide enough. Columns have an axis with round values and carry their sum on top; when you hover over a column, a line shows its height on the axis and the tooltip the single values. With lines, a vertical line marks the point in time. What does not fit is shown there and in the table below.
+Stacked values stand in their segment when it is wide enough. Columns have an axis with round values and carry their sum on top; when you hover over a column, a line shows its height on the axis and the tooltip the single values. With lines, a vertical line marks the point in time. What does not fit is shown there and in the table below. In the preview of the properties this table is open: you type names and values straight into the cells and add or remove rows with `+` and `−`.
 
 The colors of the series come from the theme (`--doc-series-1` to `--doc-series-4`, the text in the segments from `--doc-series-ink`).
 
