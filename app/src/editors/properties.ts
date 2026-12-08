@@ -60,7 +60,7 @@ class PropsWidget extends WidgetType {
     };
     btn.addEventListener('click', (e) => {
       e.preventDefault();
-      // Only keys the bar hides (e.g. `order`) or `properties: false`: nothing to expand, show the YAML text instead
+      // Broken YAML: nothing to expand, show the YAML text instead
       if (!this.html) { editYaml(); return; }
       if (this.open) expandedFiles.delete(this.file); else expandedFiles.add(this.file);
       view.dispatch({ effects: refreshProps.of(null) });
@@ -118,14 +118,16 @@ function build(state: EditorState, file: string): DecorationSet {
   const r = frontmatterRange(text);
   const sel = state.selection.main;
   if (r) {
-    const end = text[r.to - 1] === '\n' ? r.to - 1 : r.to;
-    const touching = isEngaged(state) && (sel.empty ? sel.head > 0 && sel.head <= end : sel.from <= end);
     const opts = { titleOf, supersededBy: supersededBy(index, file), interactive: true };
     const html = propertiesHtml(file, text, opts);
+    // Only hidden keys (`width`, `order` …) or `properties: false`: no bar, and the blank lines after the header are
+    // hidden too, so the first line stands where it would without a header. Broken YAML keeps the bar to show it is there.
+    const bar = !!html || !!readFrontmatter(text).error;
+    const to = bar ? r.to : r.to + /^(?:[ \t]*\n)*/.exec(text.slice(r.to))![0].length;
+    const end = text[to - 1] === '\n' ? to - 1 : to;
+    const touching = isEngaged(state) && (sel.empty ? sel.head > 0 && sel.head <= end : sel.from <= end);
     if (!touching) {
-      // Without visible entries count all keys, so the collapsed line still says what is behind it
-      const count = html ? propertyItems(file, text, opts).length : Object.keys(readFrontmatter(text).data).length;
-      const widget = new PropsWidget(html, file, expandedFiles.has(file), count);
+      const widget = bar ? new PropsWidget(html, file, expandedFiles.has(file), html ? propertyItems(file, text, opts).length : 0) : undefined;
       b.add(0, end, Decoration.replace({ widget, block: true }));
     }
   }
