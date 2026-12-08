@@ -60,3 +60,24 @@ export const DIAGRAM_ICONS: Record<string, string> = {
   // Key figure with trend
   kpi: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 15l4-4 3 2 5-5M15 8h3v3"/>',
 };
+
+// Lucide icons for symbols inside diagrams that are built as HTML strings (no Vue there, also loaded by `dyadox check`)
+const FACE = '<circle cx="12" cy="12" r="10"/><path d="M9 9h.01M15 9h.01"/>';
+const SYMBOLS = {
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  'triangle-alert': '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+  contrast: `<circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z" ${DOT}/>`,
+  'arrow-up-right': '<path d="M7 7h10v10M7 17 17 7"/>',
+  sparkles: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
+  star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
+  hourglass: '<path d="M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>',
+  angry: '<circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2M7.5 8 10 9M14 9l2.5-1M9 10h.01M15 10h.01"/>',
+  frown: `${FACE}<path d="M16 16s-1.5-2-4-2-4 2-4 2"/>`,
+  meh: `${FACE}<path d="M8 15h8"/>`,
+  smile: `${FACE}<path d="M8 14s1.5 2 4 2 4-2 4-2"/>`,
+  laugh: `${FACE}<path d="M18 13a6 6 0 0 1-6 5 6 6 0 0 1-6-5h12Z"/>`,
+};
+
+/** Inline SVG of a symbol, drawn like Icon.vue (1.75 stroke), sized by the font (1em). */
+export const symbolSvg = (name: keyof typeof SYMBOLS) => '<svg class="sym" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+  + ` stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SYMBOLS[name]}</svg>`;

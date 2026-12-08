@@ -12,6 +12,7 @@ import { canonicalKeyword, spellKeyword, allKeywordForms, type KeywordGroupName 
 import { labelSize, LABEL_FONT } from './graph/route';
 import { stepLead, STEP_CSS } from './graph/steps';
 import { fitToColumn } from './graph/draw';
+import { symbolSvg } from '../ui/diagramIcons';
 
 // ---------------------------------------------------------------------------------------------
 // Shared helpers
@@ -397,11 +398,11 @@ export function parsePipeline(raw: string): Pipe[] {
 
 /** Step kinds with an icon (canonical forms, see `pipelineTag` in core/i18n/keywords.ts); labels in the document language. */
 const PIPE_TAGS: Record<string, { icon: string; label: MessageKey }> = {
-  external: { icon: '↗', label: 'views.pipelineTagExternal' },
-  ai: { icon: '✦', label: 'views.pipelineTagAi' },
-  check: { icon: '✓', label: 'views.pipelineTagCheck' },
-  new: { icon: '★', label: 'views.pipelineTagNew' },
-  legacy: { icon: '⌛', label: 'views.pipelineTagLegacy' },
+  external: { icon: symbolSvg('arrow-up-right'), label: 'views.pipelineTagExternal' },
+  ai: { icon: symbolSvg('sparkles'), label: 'views.pipelineTagAi' },
+  check: { icon: symbolSvg('check'), label: 'views.pipelineTagCheck' },
+  new: { icon: symbolSvg('star'), label: 'views.pipelineTagNew' },
+  legacy: { icon: symbolSvg('hourglass'), label: 'views.pipelineTagLegacy' },
 };
 /** Known kind of a step tag (`ki` → `ai`), or undefined. */
 const pipeTag = (tag: string) => { const c = canonicalKeyword('pipelineTag', tag); return c && PIPE_TAGS[c] ? c : undefined; };
@@ -424,7 +425,8 @@ const PIPE_CSS = `
 .sv { font-size: 11px; color: color-mix(in srgb, var(--doc-muted) 55%, var(--doc-text)); font-variant-numeric: tabular-nums; margin-top: 2px; }
 .sv b { color: var(--doc-text); font-weight: 650; }
 .bar { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--doc-series-1, var(--doc-primary)); border-radius: 0 2px 2px 0; }
-.ic { font-size: 10.5px; margin-left: 3px; color: color-mix(in srgb, var(--doc-primary) 80%, var(--doc-text)); }
+.ic { font-size: 12px; margin-left: 3px; color: color-mix(in srgb, var(--doc-primary) 80%, var(--doc-text)); }
+.sym { vertical-align: -.15em; }
 .t-ai { background: color-mix(in srgb, var(--doc-series-3, #00b894) 18%, var(--doc-surface-2)); }
 .t-external .sn::after { content: ''; }
 .lg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11.5px; color: var(--doc-muted); padding-top: 6px; border-top: 1px solid var(--doc-border); }

@@ -217,7 +217,7 @@
     },
     "eventstorming": {
       "since": 1,
-      "version": 4,
+      "version": 5,
       "files": {
         "en": "processes/eventstorming.plugin.yaml",
         "de": "prozesse/eventstorming.plugin.yaml"
@@ -238,6 +238,10 @@
         "4": {
           "en": "02f5cae2022b8b",
           "de": "0dde1ed34f68c7"
+        },
+        "5": {
+          "en": "1224fadc9c503b",
+          "de": "087ecbe84a8538"
         }
       }
     },

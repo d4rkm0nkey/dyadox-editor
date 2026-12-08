@@ -9,6 +9,7 @@ import { t, translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang, formatNumber } from '../../core/i18n/docLang';
 import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, NO_RELEASE, type Problem, type DecisionTable, type MatrixItem } from './model';
 import { parseNumber, textWidth } from '../charts';
+import { symbolSvg } from '../../ui/diagramIcons';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const fmt = (n: number) => formatNumber(n, { maximumFractionDigits: 1 });
@@ -34,9 +35,9 @@ function textPlugin(def: Omit<PluginDef, 'editor' | 'textContent'>): void {
 
 /** Look of the story status (canonical forms, see `storyStatus` in core/i18n/keywords.ts). */
 const STATUS: Record<string, { icon: string; label: MessageKey }> = {
-  done: { icon: '✓', label: 'views.storyMapStatusDone' },
-  'in-progress': { icon: '◐', label: 'views.storyMapStatusInProgress' },
-  risk: { icon: '⚠', label: 'views.storyMapStatusRisk' },
+  done: { icon: symbolSvg('check'), label: 'views.storyMapStatusDone' },
+  'in-progress': { icon: symbolSvg('contrast'), label: 'views.storyMapStatusInProgress' },
+  risk: { icon: symbolSvg('triangle-alert'), label: 'views.storyMapStatusRisk' },
 };
 
 const STORY_CSS = BASE_CSS + `
@@ -51,7 +52,7 @@ const STORY_CSS = BASE_CSS + `
 .st { background: var(--doc-warning-bg, #fff7e0); border: 1px solid color-mix(in srgb, var(--doc-warning) 35%, var(--doc-border)); border-radius: var(--doc-radius-s);
   padding: 6px 8px; font-size: 12.5px; box-shadow: 0 1px 2px rgba(16,18,24,.06); }
 .st small { display: block; color: color-mix(in srgb, var(--doc-muted) 75%, var(--doc-text)); font-size: 11.5px; margin-top: 2px; }
-.st .ic { float: right; margin-left: 4px; font-size: 12px; }
+.st .ic { float: right; margin-left: 4px; font-size: 14px; line-height: 1; }
 .st.t-done { color: var(--doc-muted); background: color-mix(in srgb, var(--doc-warning-bg) 50%, var(--doc-bg)); border-color: var(--doc-border); box-shadow: none; }
 .st.t-done .ic { color: var(--doc-success); }
 .st.t-risk { border-color: var(--doc-danger); } .st.t-risk .ic { color: var(--doc-danger); }
@@ -136,19 +137,21 @@ const JOURNEY_CSS = BASE_CSS + `
 .c.bad { background: color-mix(in srgb, var(--doc-danger) 8%, var(--doc-bg)); }
 .c.good { background: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); }
 .curve { padding: 0 !important; position: relative; }
-.curve svg { display: block; width: 100%; height: 96px; overflow: visible; }
-.curve path { fill: none; stroke: var(--doc-primary); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.curve > svg { display: block; width: 100%; height: 96px; overflow: visible; }
+.curve > svg path { fill: none; stroke: var(--doc-primary); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
 .curve .area { fill: color-mix(in srgb, var(--doc-primary) 10%, transparent); stroke: none; }
 .curve .mid { stroke: var(--doc-border); stroke-dasharray: 4 4; stroke-width: 1; }
 .dots { position: absolute; inset: 0; pointer-events: none; }
 .dot { pointer-events: auto; }
-.dot { position: absolute; transform: translate(-50%, -50%); font-size: 18px; line-height: 1; background: var(--doc-bg); border-radius: 50%; }
+.dot { position: absolute; transform: translate(-50%, -50%); font-size: 20px; line-height: 0; background: var(--doc-bg); border-radius: 50%; }
+/* mood faces in the signal colors, from bad to good */
+.f0 { color: var(--doc-danger); } .f1 { color: var(--doc-warning); } .f2 { color: var(--doc-muted); } .f3, .f4 { color: var(--doc-success); }
 `;
 
 /** Former class names of the row tones, documented for own CSS in the description file (journey.plugin.yaml). */
 const TONE_CLASS = { neutral: '', good: 'gut', bad: 'schlecht' } as const; // i18n-ok
 
-const FACES = ['😠', '🙁', '😐', '🙂', '😀'];
+const FACES = (['angry', 'frown', 'meh', 'smile', 'laugh'] as const).map(symbolSvg);
 
 function renderJourney(root: ShadowRoot, raw: string) {
   const j = parseJourney(raw);
@@ -170,11 +173,11 @@ function renderJourney(root: ShadowRoot, raw: string) {
     const pts = vals.map((v, i) => (v === null ? null : { x: ((i + 0.5) / n) * 100, y: yOf(v), v })).filter((p): p is { x: number; y: number; v: number } => !!p);
     const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' ');
     const area = pts.length ? `${d} L${pts[pts.length - 1].x},100 L${pts[0].x},100 Z` : '';
-    const face = (v: number) => FACES[Math.round(hi === lo ? 2 : ((v - lo) / (hi - lo)) * 4)];
+    const level = (v: number) => Math.round(hi === lo ? 2 : ((v - lo) / (hi - lo)) * 4);
     return `<div class="rh">${esc(r.name)}</div><div class="curve" style="grid-column: 2 / span ${n}">`
       + `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="${esc(r.name)}"><line class="mid" x1="0" x2="100" y1="${yOf((lo + hi) / 2)}" y2="${yOf((lo + hi) / 2)}"/>`
       + `<path class="area" d="${area}"/><path d="${d}"/></svg>`
-      + `<div class="dots">${pts.map((p) => `<span class="dot" style="left:${p.x}%; top:${p.y}%" title="${fmt(p.v)}">${face(p.v)}</span>`).join('')}</div></div>`;
+      + `<div class="dots">${pts.map((p) => `<span class="dot f${level(p.v)}" style="left:${p.x}%; top:${p.y}%" title="${fmt(p.v)}">${FACES[level(p.v)]}</span>`).join('')}</div></div>`;
   }).join('');
   root.innerHTML = `<div class="scroll"><div class="jr" style="grid-template-columns: 110px repeat(${n}, minmax(140px, 1fr))">${head}${rows}</div></div>${errBox(j.errors)}`;
 }
