@@ -196,7 +196,7 @@ Bounded contexts from Domain-Driven Design. The arrow points from upstream to do
 
 ## State machine
 
-A transition has the form `From -> To: event [condition] / action`, every part is optional. `[start]` and `[end]` draw the start and end point, substates are written as a group.
+A transition has the form `From -> To: event [condition] / action`, every part is optional. In the drawing the event is set in medium weight, the condition muted in monospace and the action in italics. `[start]` and `[end]` draw the start and end point, substates are written as a group.
 
 <states>
   Start [start] -> New

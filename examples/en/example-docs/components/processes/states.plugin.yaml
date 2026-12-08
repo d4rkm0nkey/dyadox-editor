@@ -1,4 +1,4 @@
-origin: states@3
+origin: states@4
 name: states
 title: { en: State machine, de: Zustandsautomat }
 icon: states
@@ -9,6 +9,7 @@ useWhen:
   en: Record status models precisely, e.g. of an order or return – which transition is allowed, under which condition, and what happens along the way?
   de: Statusmodelle genau festhalten, z. B. einer Bestellung oder Retoure – welcher Übergang ist erlaubt, unter welcher Bedingung, und was passiert dabei?
 direction: tb
+transitions: true
 
 # Transition: "From -> To: event [condition] / action" – all three parts are optional.
 # Substates: a state as a group ("In progress:" + indented lines).

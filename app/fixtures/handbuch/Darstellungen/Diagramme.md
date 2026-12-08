@@ -196,7 +196,7 @@ Bounded Contexts aus Domain-Driven Design. Der Pfeil zeigt von Upstream zu Downs
 
 ## Zustandsautomat
 
-Ein Übergang hat die Form `Von -> Nach: Ereignis [Bedingung] / Aktion`, jeder Teil ist freiwillig.
+Ein Übergang hat die Form `Von -> Nach: Ereignis [Bedingung] / Aktion`, jeder Teil ist freiwillig. Im Bild steht das Ereignis in mittlerer Stärke, die Bedingung gedämpft in Monospace und die Aktion kursiv.
 `[start]` und `[ende]` zeichnen Start- und Endpunkt, Unterzustände schreibst du als Gruppe.
 
 <states>

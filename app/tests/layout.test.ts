@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import ELK from 'elkjs';
 import { parseGraph } from '../src/plugins/graph/model';
-import { GROUP, PER_GRAPH, groupMinWidth, elkLayout, elkLayoutOptions, layerConstraint, WRAP_WIDTH } from '../src/plugins/graph/draw';
+import { GROUP, PER_GRAPH, DOWN_LAYERS, groupMinWidth, elkLayout, elkLayoutOptions, layerConstraint, WRAP_WIDTH } from '../src/plugins/graph/draw';
 
 const elk = new ELK();
 
@@ -81,7 +81,7 @@ for (const dir of ['RIGHT', 'DOWN'] as const) {
   const flat = await elk.layout({ id: 'root', layoutOptions: elkLayoutOptions(undefined, dir), children: ['A', 'B', 'C'].map(box), edges });
   const grouped = await elk.layout({
     id: 'root', layoutOptions: elkLayoutOptions(undefined, dir),
-    children: [{ id: 'g', layoutOptions: { ...PER_GRAPH }, children: ['A', 'B', 'C'].map(box) }], edges,
+    children: [{ id: 'g', layoutOptions: { ...PER_GRAPH, ...dir === 'DOWN' ? DOWN_LAYERS : {} }, children: ['A', 'B', 'C'].map(box) }], edges,
   });
   assert.deepEqual(gaps(grouped.children![0].children!), gaps(flat.children!), dir);
 }

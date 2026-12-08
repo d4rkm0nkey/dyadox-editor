@@ -531,7 +531,7 @@
     },
     "states": {
       "since": 1,
-      "version": 3,
+      "version": 4,
       "files": {
         "en": "processes/states.plugin.yaml",
         "de": "prozesse/states.plugin.yaml"
@@ -548,6 +548,10 @@
         "3": {
           "en": "1fdfe6067f0329",
           "de": "074749616a4f1f"
+        },
+        "4": {
+          "en": "0c302cd1fb62e0",
+          "de": "055f9f29839d9d"
         }
       }
     },

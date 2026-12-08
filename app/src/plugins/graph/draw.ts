@@ -4,7 +4,7 @@ import type { ELK as ElkApi, ElkNode as ElkGraph, ElkExtendedEdge } from 'elkjs'
 import type { GraphModel, GNode, GEdge } from './model';
 import { nodePart } from './model';
 import type { Positions } from '../../core/store';
-import { orthoRoute, segmentHits, placeLabels, labelSize, selfLoop, loopArea, isBackEdge, separateRoutes, layerRoutes, LABEL_FONT, FONT, type Crossing, type Measure } from './route';
+import { orthoRoute, segmentHits, placeLabels, labelSize, transitionSize, selfLoop, loopArea, isBackEdge, separateRoutes, layerRoutes, LABEL_FONT, FONT, type Crossing, type Measure, type Run, type TransitionPart } from './route';
 import { layoutLanes, laneAt } from './lanes';
 import { buildTree, layoutTree, treeLink } from './tree';
 import { splitStep, stepLead, STEP_CSS } from './steps';
@@ -31,6 +31,8 @@ export interface GraphStyle {
   lanes?: boolean;
   /** A number at the start of a connection label is a step and drawn as a circle (steps.ts) */
   numbered?: boolean;
+  /** Connection labels are transitions "event [guard] / action", each part drawn in its own style */
+  transitions?: boolean;
   /** `rank` of the element's kind: first or last layer, or beside its parent in a tree (spec.ts) */
   rank?(n: GNode): 'first' | 'last' | 'side' | undefined;
   /** `shape` of the element; one of NODE_SHAPES is drawn as SVG behind the text */
@@ -76,6 +78,7 @@ export function elkLayoutOptions(layout: GraphLayout | undefined, direction: 'DO
     'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
     'elk.layered.considerModelOrder.components': 'MODEL_ORDER',
     ...PER_GRAPH,
+    ...direction === 'DOWN' ? DOWN_LAYERS : {},
     'elk.edgeRouting': 'ORTHOGONAL',
   };
 }
@@ -93,6 +96,12 @@ export const PER_GRAPH = {
   'elk.layered.interactiveReferencePoint': 'TOP_LEFT',
   'elk.layered.feedbackEdges': 'true',
 };
+
+/**
+ * Top to bottom: layers closer than from left to right, a label (a layer of its own, see the edges in drawGraph) stands
+ * right of its line instead of on it, so the layer is only as high as the label.
+ */
+export const DOWN_LAYERS = { 'elk.layered.spacing.nodeNodeBetweenLayers': '32', 'elk.layered.edgeLabels.sideSelection': 'ALWAYS_UP' };
 
 /** Options of a group (compound node). Its boxes keep the order of the text in each layer: the hard form of considerModelOrder, which fails there. */
 export const GROUP = {
@@ -257,7 +266,7 @@ function measureIn(font: string): Measure | undefined {
   } : undefined;
 }
 
-type LabelLayout = ReturnType<typeof labelSize>;
+type LabelLayout = ReturnType<typeof labelSize> & { runs?: Run[][] };
 
 function childrenWith(container: ParentNode, cls: string): Element[] {
   return Array.from(container.children).filter((c) => c.classList.contains(cls));
@@ -268,6 +277,8 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   seqs.set(container, seq);
   childrenWith(container, 'sd-error').forEach((x) => x.remove());
   const lanesOn = !!style.lanes && (!style.layout || style.layout === 'layered');
+  /** Top to bottom labels stand beside their line (lanes keep theirs on it: the lane sets the room) */
+  const beside = style.direction === 'DOWN' && !lanesOn;
   const laneDir: 'lr' | 'tb' = style.direction === 'RIGHT' ? 'lr' : 'tb';
   /** Lane of an element: topmost group above it ('' = none) */
   const laneOf = (n: GNode) => {
@@ -358,14 +369,19 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   // measure sizes (wait for images in parts and for the font of the labels: measured on a canvas, which does not load it)
   const labelText = (e: GEdge) => [e.label, ...e.tags.map((t) => `[${t}]`)].filter(Boolean).join(' ');
   const family = getComputedStyle(wrap).fontFamily, textFont = `${FONT.label.weight} ${LABEL_FONT}px ${family}`, stepFont = `600 ${LABEL_FONT}px ${family}`;
+  const partFonts: Record<TransitionPart, string> = { event: textFont, guard: `${FONT.guard.weight} ${FONT.guard.size}px ${getComputedStyle(wrap).getPropertyValue('--doc-font-mono')}`, action: `italic ${textFont}` };
   await Promise.all([...Array.from(nodeLayer.querySelectorAll('img')).map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; }))),
-    ...[textFont, stepFont].map((f) => document.fonts?.load(f, model.edges.map(labelText).join('')).catch(() => null))]);
+    ...[textFont, stepFont, ...style.transitions ? [partFonts.guard, partFonts.action] : []].map((f) => document.fonts?.load(f, model.edges.map(labelText).join('')).catch(() => null))]);
   const measure = measureIn(textFont), measureStep = measureIn(stepFont);
   const layouts = new Map<string, LabelLayout>();
   /** Lines and size of an edge's label (with the step mark of steps.ts before the text). */
   const labelOf = (e: GEdge): LabelLayout => {
     const t = labelText(e);
     let l = layouts.get(t);
+    if (!l && style.transitions && measure) {
+      const m = (part: TransitionPart) => measureIn(partFonts[part])!;
+      layouts.set(t, l = transitionSize(t, { event: m('event'), guard: m('guard'), action: m('action') }));
+    }
     if (!l) {
       const s = style.numbered ? splitStep(t) : { text: t };
       const lead = s.step ? stepLead(s.step, s.text, measureStep) : 0;
@@ -413,7 +429,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   const gid = (id: string) => `g:${id}`;
   const nid = (id: string) => `n:${id}`;
   // Swimlanes: ELK arranges everything flat (without groups) along the flow, layoutLanes sets the lanes
-  if (!lanesOn) for (const g of model.groups.values()) elkNodes.set(gid(g.id), { id: gid(g.id), children: [], layoutOptions: { ...GROUP, ...groupMinWidth(titleW.get(g.id)!, style.direction) } });
+  if (!lanesOn) for (const g of model.groups.values()) elkNodes.set(gid(g.id), { id: gid(g.id), children: [], layoutOptions: { ...GROUP, ...style.direction === 'DOWN' ? DOWN_LAYERS : {}, ...groupMinWidth(titleW.get(g.id)!, style.direction) } });
   // ELK follows the order of the children (model order): a group takes the place of its first element,
   // so the order matches the text
   const placed = new Set<string>();
@@ -462,12 +478,13 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     if (!node.children!.length) { node.width = 160; node.height = 60; delete node.children; }
   }
   // Self-loops are drawn by selfLoop (ELK's own are tiny, and the radial layout fails on them). An inline label
-  // (an option of the label itself) gets room on its line: the edge runs straight through the label's layer.
+  // (an option of the label itself) gets room on its line: the edge runs straight through the label's layer. Top to
+  // bottom the label gets room beside its line (DOWN_LAYERS).
   const elkEdges = model.edges
     .filter((e) => e.from !== e.to && model.nodes.has(e.from) && model.nodes.has(e.to))
     .map((e) => {
       const t = labelText(e), { w, h } = labelOf(e);
-      return { id: `e${e.line}`, sources: [endAt(e, 'from')], targets: [endAt(e, 'to')], labels: t ? [{ text: t, width: w, height: h, layoutOptions: { 'elk.edgeLabels.inline': 'true' } }] : [] };
+      return { id: `e${e.line}`, sources: [endAt(e, 'from')], targets: [endAt(e, 'to')], labels: t ? [{ text: t, width: w, height: h, layoutOptions: beside ? {} : { 'elk.edgeLabels.inline': 'true' } }] : [] };
     });
   // Wrapping into rows: only left-to-right flows. Top to bottom it would put columns side by side (wider), and
   // lanes keep the flow in one line.
@@ -676,7 +693,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const spots = placeLabels(onLine.map((it) => {
       const { w, h } = labelOf(it.e);
       return { pts: it.rt.pts, w, h, line: items.indexOf(it) };
-    }), [...rects.values(), ...titles, ...labelled.filter((it) => it.e.from === it.e.to).map(labelBox)], [...items.map((it) => it.rt.pts), ...outlines]);
+    }), [...rects.values(), ...titles, ...labelled.filter((it) => it.e.from === it.e.to).map(labelBox)], [...items.map((it) => it.rt.pts), ...outlines], beside);
     onLine.forEach((it, i) => { it.rt.label = spots[i]; });
     // Shorter lines on top; where one crosses a line below it, a halo in the background colour cuts a gap into that line
     // (the corners of a curve are its control points, not where it runs)
@@ -1071,6 +1088,14 @@ function drawEdge(svg: SVGSVGElement, e: GEdge, a: Rect, b: Rect, k: number, sty
       num.textContent = step.step;
       span.append(num);
       if (step.text) span.append(document.createTextNode(lab.lines.join('\n')));
+    } else if (lab.runs) {
+      span.classList.add('sd-edge-label-parts');
+      lab.runs.forEach((line, i) => line.forEach((r, j) => {
+        const part = document.createElement('span');
+        part.className = `sd-label-${r.part}`;
+        part.textContent = r.text;
+        span.append(i && !j ? '\n' : j ? ' ' : '', part);
+      }));
     } else span.textContent = lab.lines.join('\n');
     div.appendChild(span);
     fo.appendChild(div);
@@ -1214,6 +1239,10 @@ ${fitToColumn('.sd-graph')}
   padding: 2px 4px; border-radius: 5px; text-align: center; white-space: pre; }
 .sd-edge-end { fill: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-text)); font: ${FONT.label.weight} ${LABEL_FONT}px var(--doc-font);
   paint-order: stroke; stroke: var(--doc-bg); stroke-width: 3px; stroke-linejoin: round; }
+.sd-edge-label-parts { text-align: left; }
+.sd-label-event { color: var(--doc-text); }
+.sd-label-guard { font-family: var(--doc-font-mono); font-size: ${FONT.guard.size}px; font-weight: ${FONT.guard.weight}; color: var(--doc-muted); }
+.sd-label-action { font-style: italic; }
 .sd-edge-label-step { display: inline-flex; align-items: center; gap: 5px; color: var(--doc-text); }
 ${STEP_CSS}
 .sd-graph-edit .sd-node { cursor: grab; user-select: none; }

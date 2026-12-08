@@ -140,6 +140,7 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
     layout: (GRAPH_LAYOUTS as string[]).includes(attrs.layout ?? '') ? attrs.layout as GraphLayout : spec.layout ?? 'layered',
     lanes: !!spec.lanes,
     numbered: !!spec.numbered,
+    transitions: !!spec.transitions,
     rank: (n: GNode) => n.tags.map((tag) => tags[tag]?.rank).find(Boolean),
     groupKind: (gt) => [...gt].reverse().map((tag) => tags[tag]?.kind).find(Boolean),
     row: members === true ? keyRow : undefined,

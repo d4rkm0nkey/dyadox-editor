@@ -247,6 +247,8 @@ export const FONT = {
   kind: { size: 10.5, weight: 600 },
   desc: { size: 12, weight: 400 },
   label: { size: 11.5, weight: 500 },
+  // the guard of a transition label, in monospace: a size smaller looks as large as the text around it
+  guard: { size: 10.5, weight: 400 },
 } as const;
 /** Font size of edge labels in px (line height 1.3, padding 2px 4px: see .sd-edge-label). */
 export const LABEL_FONT = FONT.label.size;
@@ -308,6 +310,32 @@ export function labelSize(text: string, measure: Measure = estimate, lead = 0): 
   return { w: Math.ceil(lead + Math.max(0, ...lines.map(measure))) + 8, h: Math.ceil(h) + 4, lines };
 }
 
+/** Part of a transition label, drawn in its own style (class sd-label-<part>, fonts in draw.ts). */
+export type TransitionPart = 'event' | 'guard' | 'action';
+export interface Run { text: string; part: TransitionPart }
+
+/** Parts of a transition label "event [guard] / action", each optional; the brackets and the slash stay in the text. */
+export function transitionRuns(text: string): Run[] {
+  const m = /^([^[/]*?)\s*(\[[^\]]*\])?\s*(\/.*)?$/s.exec(text.trim());
+  const parts: [TransitionPart, string | undefined][] = m ? [['event', m[1]], ['guard', m[2]], ['action', m[3]]] : [['event', text]];
+  return parts.filter(([, t]) => t).map(([part, t]) => ({ part, text: t! }));
+}
+
+/**
+ * Size and lines of a transition label as drawn, each part measured in its own font (`measure`, spaces in the event's):
+ * a part wraps on its own, its first line goes on in the line before where it fits.
+ */
+export function transitionSize(text: string, measure: Record<TransitionPart, Measure>): { w: number; h: number; lines: string[]; runs: Run[][] } {
+  const runs: Run[][] = [];
+  const width = (l: Run[]) => l.reduce((s, r) => s + measure[r.part](r.text), 0) + (l.length - 1) * measure.event(' ');
+  for (const r of transitionRuns(text)) wrapLabel(r.text, measure[r.part], LABEL_MAX - 8).forEach((line, i) => {
+    const run = { text: line, part: r.part }, last = runs[runs.length - 1];
+    if (i === 0 && last && width([...last, run]) <= LABEL_MAX - 8) last.push(run);
+    else runs.push([run]);
+  });
+  return { w: Math.ceil(Math.max(0, ...runs.map(width))) + 8, h: Math.ceil(runs.length * LABEL_FONT * 1.3) + 4, lines: runs.map((l) => l.map((r) => r.text).join(' ')), runs };
+}
+
 export interface LabelItem {
   pts: P[]; w: number; h: number;
   /** Index of the label's own route in `lines` of placeLabels: not an obstacle for it */
@@ -324,15 +352,18 @@ const LABEL_GAP = 2;
 const LINE_HALF = 1;
 /** Distance its line keeps from the side of a label moved off center. */
 const LABEL_SIDE = 12;
+/** Distance between a label beside its line and the line. */
+const LABEL_BESIDE = 3;
 
 /**
  * Places all labels of a diagram together, each centered on its own line: on the longest segment that holds it
  * (its extent along the segment, clear of the route's ends), else in the middle of the longest segment. A label
  * that would cover an obstacle (box, group title), a label placed already or one of the `lines` (other routes, group
  * borders) moves along its line: another spot on the segment, then another segment, then off center with the line
- * still running through it. If no free spot is found, the one with the smallest overlap wins.
+ * still running through it. If no free spot is found, the one with the smallest overlap wins. `beside`: a label on a
+ * vertical segment stands beside it first, right of a downward line, so the line stays whole and needs only the label's height.
  */
-export function placeLabels(items: LabelItem[], obstacles: Rect[], lines: P[][] = []): P[] {
+export function placeLabels(items: LabelItem[], obstacles: Rect[], lines: P[][] = [], beside = false): P[] {
   const strokes = lines.map((pts) => pts.slice(0, -1).map((p, j): Rect => {
     const q = pts[j + 1];
     return { x: Math.min(p.x, q.x) - LINE_HALF, y: Math.min(p.y, q.y) - LINE_HALF, w: Math.abs(q.x - p.x) + 2 * LINE_HALF, h: Math.abs(q.y - p.y) + 2 * LINE_HALF };
@@ -354,14 +385,16 @@ export function placeLabels(items: LabelItem[], obstacles: Rect[], lines: P[][] 
       // `off` moves the center across the segment
       const at = (d: number, off = 0): P => ({ x: p.x + ((q.x - p.x) * d - (q.y - p.y) * off) / len, y: p.y + ((q.y - p.y) * d + (q.x - p.x) * off) / len });
       const side = len && Math.max(0, (dx * h + dy * w) / (2 * len) - LABEL_SIDE);
-      return { len, at, side, lo: Math.max(half, LABEL_END + half - s0), hi: Math.min(len - half, total - s0 - LABEL_END - half) };
+      const clear = beside && dy > dx ? w / 2 + LABEL_BESIDE : 0;
+      return { len, at, side, clear, lo: Math.max(half, LABEL_END + half - s0), hi: Math.min(len - half, total - s0 - LABEL_END - half) };
     }).filter((s) => s.len > 0).sort((s, t) => t.len - s.len);
-    const along = segs.filter((s) => s.lo <= s.hi).flatMap((s) => [0.5, 0.35, 0.65, 0.2, 0.8, 0, 1].map((f) => (off: number) => s.at(s.lo + (s.hi - s.lo) * f, off * s.side)));
+    const along = segs.filter((s) => s.lo <= s.hi).flatMap((s) => [0.5, 0.35, 0.65, 0.2, 0.8, 0, 1].map((f) => ({ s, d: s.lo + (s.hi - s.lo) * f })));
     const cands = [
-      ...along.map((c) => c(0)),
+      ...along.filter(({ s }) => s.clear).flatMap(({ s, d }) => [s.at(d, -s.clear), s.at(d, s.clear)]),
+      ...along.map(({ s, d }) => s.at(d)),
       ...segs.map((s) => s.at(s.len / 2)),
       // Last resort: off center, its line still runs through it (a narrow lane, a group border close beside the line)
-      ...along.flatMap((c) => [1, -1, 0.5, -0.5].map(c)),
+      ...along.flatMap(({ s, d }) => [1, -1, 0.5, -0.5].map((k) => s.at(d, k * s.side))),
     ];
     let best = cands[0] ?? pts[0], bestCost = Infinity;
     for (const c of cands) {

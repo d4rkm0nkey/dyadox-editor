@@ -191,6 +191,7 @@ const GRAPH_FIELDS: [string, string][] = [
   ['direction', t('diagramEditor.wsFieldDirection')],
   ['layout', t('diagramEditor.wsFieldLayout')],
   ['lanes', t('diagramEditor.wsFieldLanes')],
+  ['transitions', t('diagramEditor.wsFieldTransitions')],
   ['members', t('diagramEditor.wsFieldMembers')],
   ['node', t('diagramEditor.wsFieldNode')],
   ['tags', t('diagramEditor.wsFieldTags')],

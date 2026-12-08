@@ -74,6 +74,8 @@ export interface GraphSpec {
   /** Steps: a number at the start of a connection label is drawn as a circle (Domain Storytelling).
    *  `continue`: kinds from which a new connection keeps the sentence going instead of getting a new number. */
   numbered?: boolean | { continue?: string[] };
+  /** Connection labels are transitions "event [guard] / action": event, guard and action each drawn in their own style. */
+  transitions?: boolean;
   members?: boolean | 'uml';
   node?: LookSpec;                       // look without a particular kind
   tags?: Record<string, LookSpec>;
