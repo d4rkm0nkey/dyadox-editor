@@ -120,9 +120,12 @@ export function layoutTree(tree: Tree, size: Map<string, { w: number; h: number 
 
 const T = (r: Rect): Rect => ({ x: r.y, y: r.x, w: r.h, h: r.w });
 
+/** Width of a mind map's lines in px: the curves and the line under a twig's text, which continue each other. */
+export const MIND_LINE = 2;
+
 /**
  * Line from the parent box `a` to the child box `b`. In a mind map a curve from side to side; `text` says whether an
- * end is text on a line (no box), which the curve meets at that line. Otherwise right angles: a stem out of the
+ * end is text on a line (no box), which the curve meets in the middle of that line. Otherwise right angles: a stem out of the
  * parent, a cross line shared with the siblings and a short drop into the child, or for a box `beside` the stem a
  * branch off it. undefined where the child does not lie below the parent (moved by hand): then it is routed around.
  */
@@ -136,8 +139,8 @@ export function treeLink(a: Rect, b: Rect, mode: TreeMode, beside: boolean, text
     return Math.abs(bx - x) < 1 ? [{ x, y }, { x, y: b.y }] : [{ x, y }, { x, y: bus }, { x: bx, y: bus }, { x: bx, y: b.y }];
   }
   const right = b.x + b.w / 2 > a.x + a.w / 2;
-  const s = { x: right ? a.x + a.w : a.x, y: text[0] ? a.y + a.h : a.y + a.h / 2 };
-  const e = { x: right ? b.x : b.x + b.w, y: text[1] ? b.y + b.h : b.y + b.h / 2 };
+  const s = { x: right ? a.x + a.w : a.x, y: text[0] ? a.y + a.h - MIND_LINE / 2 : a.y + a.h / 2 };
+  const e = { x: right ? b.x : b.x + b.w, y: text[1] ? b.y + b.h - MIND_LINE / 2 : b.y + b.h / 2 };
   const mid = (s.x + e.x) / 2;
   return [s, { x: mid, y: s.y }, { x: mid, y: e.y }, e];
 }

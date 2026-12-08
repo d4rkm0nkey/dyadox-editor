@@ -6,7 +6,7 @@ import { nodePart } from './model';
 import type { Positions } from '../../core/store';
 import { orthoRoute, segmentHits, placeLabels, labelSize, transitionSize, selfLoop, loopArea, isBackEdge, separateRoutes, layerRoutes, LABEL_FONT, FONT, type Crossing, type Measure, type Run, type TransitionPart } from './route';
 import { layoutLanes, laneAt } from './lanes';
-import { buildTree, layoutTree, treeLink } from './tree';
+import { buildTree, layoutTree, treeLink, MIND_LINE } from './tree';
 import { splitStep, stepLead, STEP_CSS } from './steps';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang } from '../../core/i18n/docLang';
@@ -1348,8 +1348,8 @@ ${STEP_CSS}
 .sd-look-sketch :is(.sd-node, .sd-group)::before { content: ''; position: absolute; inset: calc(-1 * var(--doc-node-line-width)); border: inherit; border-image: none; border-radius: inherit;
   filter: url(#sd-sketch); pointer-events: none; }
 /* Mind map: main branches tinted in their colour, below them text on a line that continues the branch */
-.sd-mind :where(.sd-edge[style]) .sd-edge-line { stroke: var(--sd-branch); stroke-width: 2px; }
+.sd-mind :where(.sd-edge[style]) .sd-edge-line { stroke: var(--sd-branch); stroke-width: ${MIND_LINE}px; }
 .sd-mind .sd-node[data-depth="1"] { --n-line: var(--sd-branch); --n-fill: color-mix(in srgb, var(--sd-branch) 10%, var(--doc-bg)); border-color: var(--n-line); background: var(--n-fill); }
-.sd-mind .sd-node[data-depth="2"] { background: none; border-width: 0 0 2px; border-color: var(--sd-branch); border-radius: 0; box-shadow: none; padding: 2px 4px; justify-content: flex-end; }
+.sd-mind .sd-node[data-depth="2"] { background: none; border-width: 0 0 ${MIND_LINE}px; border-color: var(--sd-branch); border-radius: 0; box-shadow: none; padding: 2px 4px; justify-content: flex-end; }
 .sd-mind .sd-node[data-depth="2"] .sd-title { font-weight: 500; }
 `;
