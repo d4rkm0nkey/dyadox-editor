@@ -103,12 +103,17 @@ export function runCheck(root: string, select?: string[] | ((texts: Map<string, 
     }
   }
   // Mermaid blocks: Dyadox has its own type for them (docs/27-mermaid.md). Agents write Mermaid out of habit;
-  // the warning in the hook or MCP result makes them switch. Mermaid types without a counterpart stay silent.
+  // the warning in the hook or MCP result makes them switch. Mermaid types without a counterpart (gitGraph,
+  // journey …) are named as info: they stay code blocks, and the reader should know why.
   for (const file of (only ?? [...texts.keys()]).filter((p) => /\.(md|viz)$/.test(p))) {
     const text = texts.get(file);
     if (text === undefined) continue;
     for (const b of findMermaidBlocks(text)) {
       const r = convertMermaid(b.code);
+      if (!r.ok && r.reason === 'unknown') {
+        issues.push({ file, line: b.line, column: 1, severity: 'info', code: 'mermaid-unsupported', message: t('cli.checkMermaidNoType', { type: r.type }) });
+        continue;
+      }
       const target = r.ok ? r.tag : r.target;
       if (!target || !table.types.has(target)) continue;
       const message = r.ok

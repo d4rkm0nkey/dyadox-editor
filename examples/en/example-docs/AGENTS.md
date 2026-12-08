@@ -39,7 +39,7 @@ Attributes: `title`, `form` (bars | columns), `series`, `scale` (absolute | shar
 - `Monday: 1234, 56` several values = stacked
 - `series="Automatic, Manual"` names of the values (legend)
 - `form="columns"` vertical columns, e.g. for days
-- `scale="share"` each row to 100 %; on the right the share of the last series
+- `scale="share"` one value per row: each bar is its share of the total (instead of a pie chart); several values: each row to 100 %, on the right the share of the last series
 
 ```html
 <bars title="Orders" series="Online, Store">

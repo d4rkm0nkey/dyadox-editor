@@ -25,7 +25,7 @@ Als Säulen, z. B. für Tage:
 |---|---|
 | `series="A, B"` | Namen der Werte (Legende) |
 | `form="säulen"` | senkrechte Säulen |
-| `scale="anteil"` | jede Zeile auf 100 %; rechts steht der Anteil der letzten Reihe |
+| `scale="anteil"` | Anteile in Prozent. Mit einem Wert je Zeile ist jeder Balken sein Anteil an der Summe, also das, wofür man sonst ein Tortendiagramm nimmt. Mit mehreren Werten geht jede Zeile auf 100 %, rechts steht der Anteil der letzten Reihe |
 
 Die Farben der Reihen kommen aus dem Theme (`--doc-series-1` bis `--doc-series-4`).
 

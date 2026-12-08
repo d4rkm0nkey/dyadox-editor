@@ -75,7 +75,7 @@ const EXTRA: Tool[] = [
   },
   {
     name: 'convert_mermaid',
-    description: 'Converts the Mermaid blocks of a page into Dyadox diagrams (flowchart → flow) and writes the page. Use it when check_docs reports a Mermaid block. Mermaid types without a converter are listed with the Dyadox type to write instead.',
+    description: 'Converts the Mermaid blocks of a page into Dyadox diagrams (flowchart → flow, pie and xychart → bars) and writes the page. Use it when check_docs reports a Mermaid block. Mermaid types without a converter are listed with the Dyadox type to write instead.',
     inputSchema: { type: 'object', properties: { path: str('Page or .viz file, relative to the docs') }, required: ['path'] },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   },

@@ -132,7 +132,42 @@ const lines = (r: Converted) => r.body.split('\n');
 
 assert.deepEqual(convertMermaid('sequenceDiagram\n  A->>B: hi'), { ok: false, type: 'sequenceDiagram', target: 'sequence', reason: 'unsupported' });
 assert.deepEqual(convertMermaid('stateDiagram-v2\n  [*] --> A'), { ok: false, type: 'stateDiagram-v2', target: 'states', reason: 'unsupported' });
-assert.deepEqual(convertMermaid('pie\n  "a": 1'), { ok: false, type: 'pie', reason: 'unknown' });
+assert.deepEqual(convertMermaid('gitGraph\n  commit'), { ok: false, type: 'gitGraph', reason: 'unknown' });
+
+// --- pie → bars -------------------------------------------------------------------------------------
+
+{
+  const r = ok('pie showData title Returns by reason\n  "Too small" : 42.5\n  "Damaged": 30\n  "Other: misc" : 1.234\n  accTitle: x');
+  assert.equal(r.tag, 'bars');
+  assert.deepEqual(r.attrs, { title: 'Returns by reason', scale: 'share' });
+  // 1.234 would be read as 1234 in bars: written so that it stays 1.234
+  assert.deepEqual(lines(r), ['Too small: 42.5', 'Damaged: 30', 'Other: misc: 1.2340']);
+  assert.deepEqual(r.dropped, []);
+}
+{
+  const r = ok('pie\n  title "Say "hi""\n  "#1" : 5\n  "b" : lots');
+  assert.equal(r.attrs.title, "Say 'hi'");
+  assert.deepEqual(lines(r), ['1: 5']);
+  assert.deepEqual(r.dropped, [{ kind: 'unparsed', line: 4 }]);
+}
+
+// --- xychart → bars ---------------------------------------------------------------------------------
+
+{
+  const r = ok('xychart-beta\n  title "Sales"\n  x-axis "Month" [jan, "feb, early", mar]\n  y-axis "Revenue" 0 --> 100\n  bar [50, 60.5, 70]\n  line [50, 60, 70]\n  bar [1, 2, 3]');
+  assert.deepEqual(r.attrs, { title: 'Sales', form: 'columns' });
+  assert.deepEqual(lines(r), ['jan: 50', 'feb, early: 60.5', 'mar: 70']);
+  assert.deepEqual(r.dropped, [{ kind: 'axis', line: 3 }, { kind: 'axis', line: 4 }, { kind: 'series', line: 6 }, { kind: 'series', line: 7 }]);
+}
+{
+  // Horizontal, numeric x range, only a line
+  const r = ok('xychart-beta horizontal\n  x-axis 0 --> 10\n  line [1, 2, 3]');
+  assert.deepEqual(r.attrs, {});
+  assert.deepEqual(lines(r), ['0: 1', '5: 2', '10: 3']);
+  assert.deepEqual(r.dropped, [{ kind: 'line', line: 3 }]);
+  // Without x-axis: numbered
+  assert.deepEqual(lines(ok('xychart\n  bar [3, 4]')), ['1: 3', '2: 4']);
+}
 assert.deepEqual(convertMermaid('  \n%% only a comment\n'), { ok: false, type: '', reason: 'empty' });
 
 // --- blocks in a page ------------------------------------------------------------------------------
@@ -188,7 +223,7 @@ function dir(files: Record<string, string>) {
   return root;
 }
 const ex = (p: string) => fs.readFileSync(path.join('src/plugins/examples', p), 'utf8');
-const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\n  B -->|yes| C[Ship]\n  classDef x fill:red\n```\n\n```mermaid\nsequenceDiagram\n  A->>B: hi\n```\n\n```mermaid\npie\n  "a": 1\n```\n';
+const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\n  B -->|yes| C[Ship]\n  classDef x fill:red\n```\n\n```mermaid\nsequenceDiagram\n  A->>B: hi\n```\n\n```mermaid\ngitGraph\n  commit\n```\n';
 
 {
   const root = dir({ 'components/flow.plugin.yaml': ex('processes/flow.plugin.yaml'), 'components/sequence.plugin.yaml': ex('processes/sequence.plugin.yaml'), 'Orders.md': flowPage });
@@ -196,11 +231,15 @@ const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\
   assert.deepEqual(issues.map((i) => `${i.file}:${i.line} ${i.severity}`), ['Orders.md:3 warning', 'Orders.md:10 warning']);
   assert.match(issues[0].message, /<flow>.*dyadox convert Orders\.md --write/);
   assert.match(issues[1].message, /sequenceDiagram.*<sequence>/);
+  // Without a counterpart: info, not a warning
+  const info = runCheck(root).issues.filter((i) => i.code === 'mermaid-unsupported');
+  assert.deepEqual(info.map((i) => `${i.line} ${i.severity}`), ['15 info']);
+  assert.match(info[0].message, /gitGraph.*code block/);
 
   // Dry run changes nothing
   const dry = runConvert(root);
   assert.equal(fs.readFileSync(path.join(root, 'Orders.md'), 'utf8'), flowPage);
-  assert.deepEqual(dry.items.map((i) => `${i.line} ${i.type} ${i.converted} ${i.reason ?? ''}`), ['3 flowchart true ', '10 sequenceDiagram false unsupported', '15 pie false unknown']);
+  assert.deepEqual(dry.items.map((i) => `${i.line} ${i.type} ${i.converted} ${i.reason ?? ''}`), ['3 flowchart true ', '10 sequenceDiagram false unsupported', '15 gitGraph false unknown']);
   const text = formatConvert(dry);
   assert.match(text, /Orders\.md:3 {2}flowchart → <flow> – styling left out \(line 7\)/);
   assert.match(text, /1 block can be converted/);
@@ -210,7 +249,7 @@ const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\
   const after = fs.readFileSync(path.join(root, 'Orders.md'), 'utf8');
   assert.ok(after.includes('<flow direction="lr">\n  Paid? [decision]\n\n  Order -> Paid?\n  Paid? -> Ship: yes\n</flow>'), after);
   const left = runCheck(root).issues;
-  assert.deepEqual(left.map((i) => i.code), ['mermaid'], JSON.stringify(left));
+  assert.deepEqual(left.map((i) => i.code), ['mermaid', 'mermaid-unsupported'], JSON.stringify(left));
   assert.match(left[0].message, /sequenceDiagram/);
 }
 {
@@ -232,6 +271,21 @@ const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\
   assert.match(out, /line 10: sequenceDiagram no converter yet: rewrite it yourself as <sequence>/);
   assert.match(out, /Orders\.md changed/);
   assert.ok(fs.readFileSync(path.join(root, 'Orders.md'), 'utf8').includes('<flow direction="lr">'));
+}
+{
+  // Pie and xychart with the bars type in the docs: warning, convert, then the page passes the check
+  const page = '# Returns\n\n```mermaid\npie title Reasons\n  "Too small" : 42\n  "Damaged" : 30\n```\n\n```mermaid\nxychart-beta\n  x-axis [Mo, Tu]\n  y-axis 0 --> 50\n  bar [12, 30]\n```\n';
+  const root = dir({ 'components/bars.plugin.yaml': ex('numbers/bars.plugin.yaml'), 'Returns.md': page });
+  const issues = runCheck(root).issues.filter((i) => i.code === 'mermaid');
+  assert.deepEqual(issues.map((i) => i.line), [3, 9]);
+  assert.match(issues[0].message, /<bars>/);
+  const dry = formatConvert(runConvert(root));
+  assert.match(dry, /Returns\.md:9 {2}xychart-beta → <bars> – axis title and range left out \(line 12\)/);
+  runConvert(root, { write: true });
+  const after = fs.readFileSync(path.join(root, 'Returns.md'), 'utf8');
+  assert.ok(after.includes('<bars title="Reasons" scale="share">\n  Too small: 42\n  Damaged: 30\n</bars>'), after);
+  assert.ok(after.includes('<bars form="columns">\n  Mo: 12\n  Tu: 30\n</bars>'), after);
+  assert.deepEqual(runCheck(root).issues, []);
 }
 
 console.log('mermaid: ok');
