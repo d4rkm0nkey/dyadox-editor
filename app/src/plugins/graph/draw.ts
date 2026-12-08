@@ -8,7 +8,7 @@ import { orthoRoute, segmentHits, placeLabels, labelSize, transitionSize, selfLo
 import { layoutLanes, laneAt } from './lanes';
 import { buildTree, layoutTree, treeLink, MIND_LINE } from './tree';
 import { splitStep, stepLead, STEP_CSS } from './steps';
-import { snapToNeighbours } from '../../editors/snap';
+import { snapToNeighbours } from '../../core/snap';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang } from '../../core/i18n/docLang';
 

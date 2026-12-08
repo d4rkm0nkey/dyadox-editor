@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { arrange } from '../src/editors/snap';
+import { arrange } from '../src/core/snap';
 import { shownNode, skipReason, startHarness } from './a11y/harness';
 
 const boxes = [{ id: 'a', x: 10, y: 0, w: 40, h: 20 }, { id: 'b', x: 30, y: 50, w: 80, h: 20 }, { id: 'c', x: 0, y: 200, w: 60, h: 40 }];

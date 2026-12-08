@@ -15,8 +15,8 @@ import type { Positions } from '../core/store';
 import SourcePane from './SourcePane.vue';
 import JumpHint from './JumpHint.vue';
 import { useCommands } from '../core/commands';
-import { nearest, type Dir } from './spatial';
-import { snapToNeighbours } from './snap';
+import { nearest, type Dir } from '../core/spatial';
+import { snapToNeighbours } from '../core/snap';
 import { t, translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
 

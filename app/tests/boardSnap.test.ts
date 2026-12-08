@@ -2,7 +2,7 @@
 // dragging does not select text. The pure snap function first, then the editor in a headless Chromium.
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { snapToNeighbours } from '../src/editors/snap';
+import { snapToNeighbours } from '../src/core/snap';
 import { skipReason, startHarness } from './a11y/harness';
 
 const other = { x: 100, y: 100, w: 200, h: 100 };

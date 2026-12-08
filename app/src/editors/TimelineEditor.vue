@@ -13,7 +13,7 @@ import SourcePane from './SourcePane.vue';
 import JumpHint from './JumpHint.vue';
 import CmdButton from '../ui/CmdButton.vue';
 import { useCommands } from '../core/commands';
-import { nearest, boxesOf, type Dir } from './spatial';
+import { nearest, boxesOf, type Dir } from '../core/spatial';
 import { t, translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
 
