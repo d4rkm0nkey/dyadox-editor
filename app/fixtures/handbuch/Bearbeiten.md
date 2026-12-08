@@ -30,9 +30,10 @@ Im Editor steht der Cursor zuerst im Quelltext unter der Fläche, du kannst also
 | verbinden | Zeiger auf ein Element, dann einen der **blauen Punkte** am Rand auf ein anderes ziehen. Auf einer freien Stelle losgelassen, entsteht dort ein neues, verbundenes Element. Danach fragt ein Dialog nach der Beschriftung. Per Tastatur: <kbd>C</kbd> |
 | Verbindung umhängen | Verbindung anklicken und einen der runden Griffe an ihren Enden auf ein anderes Element ziehen. Die Art des Pfeils wählst du im Seitenbereich. |
 | Verbindung beschriften | Linie oder Beschriftung doppelt anklicken |
-| verschieben | ziehen. Die Position wird gemerkt (📌), Linien weichen anderen Kästen aus. |
-| Position freigeben | **Position lösen** im Dialog oder <kbd>P</kbd>; <kbd>Umschalt</kbd>+<kbd>P</kbd> löst alle |
-| mehrere markieren | <kbd>Umschalt</kbd>/<kbd>Strg</kbd> + Klick, Rahmen auf freier Fläche ziehen oder <kbd>Strg</kbd>+<kbd>A</kbd> |
+| verschieben | ziehen. Die Position wird gemerkt, eine kleine Nadel oben rechts am Kasten zeigt das. Linien weichen anderen Kästen aus. |
+| Position freigeben | **Position lösen** im Seitenbereich oder <kbd>P</kbd> für die Markierung; <kbd>Umschalt</kbd>+<kbd>P</kbd> löst alle |
+| mehrere markieren | <kbd>Umschalt</kbd>/<kbd>Strg</kbd> + Klick, Rahmen auf freier Fläche ziehen (auch unter dem Diagramm) oder <kbd>Strg</kbd>+<kbd>A</kbd> |
+| kopieren, einfügen, duplizieren | <kbd>Strg</kbd>+<kbd>C</kbd>, <kbd>Strg</kbd>+<kbd>V</kbd>, <kbd>Strg</kbd>+<kbd>D</kbd>. Kopiert wird die Kurzschreibweise der markierten Elemente und der Verbindungen zwischen ihnen, sie passt also auch in ein anderes Diagramm oder einen Text. Kopien bekommen einen eigenen Schlüssel und stehen versetzt neben dem Original. |
 | löschen | <kbd>Entf</kbd> |
 | fein verschieben | Pfeiltasten, mit <kbd>Umschalt</kbd> größere Schritte |
 | eigenes HTML in ein Element | **＋ HTML-Inhalt** im Graph-Editor, siehe [Eigenes HTML](Darstellungen/Eigenes-HTML.md) |

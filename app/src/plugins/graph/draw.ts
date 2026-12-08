@@ -1424,7 +1424,8 @@ ${fitToColumn('.sd-graph')}
 ${STEP_CSS}
 .sd-graph-edit .sd-node { cursor: grab; user-select: none; }
 .sd-graph-edit .sd-node.sd-dragging { cursor: grabbing; opacity: .95; box-shadow: 0 12px 28px -8px rgba(16,18,24,.3); z-index: 5; }
-.sd-graph-edit .sd-node.sd-fixed::after { content: ''; position: absolute; right: 5px; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--doc-primary); opacity: .6; }
+.sd-graph-edit .sd-node.sd-fixed::after { content: ''; position: absolute; right: 3px; top: 3px; width: 11px; height: 11px; background: var(--doc-primary); opacity: .7;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E") center / contain no-repeat; }
 .sd-graph-edit .sd-edge { cursor: pointer; }
 .sd-graph-edit .sd-edge:hover .sd-edge-line { stroke: var(--doc-primary); }
 .sd-selected.sd-node, .sd-selected.sd-group { outline: 2px solid var(--doc-primary); outline-offset: 3px; }

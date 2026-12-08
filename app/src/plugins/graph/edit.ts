@@ -163,7 +163,7 @@ export function setLabel(raw: string, d: Dialect, id: string, label: string): st
 }
 
 /** Free key from a name, e.g. "Customer" → $customer, $customer2 … */
-export function uniqueRef(m: GraphModel, label: string): string {
+export function uniqueRef(m: Pick<GraphModel, 'nodes'>, label: string): string {
   const base = label.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u00df/g, 'ss')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/^(?=\d)/, 'n') || 'element';
   for (let i = 1; ; i++) {
@@ -172,16 +172,41 @@ export function uniqueRef(m: GraphModel, label: string): string {
   }
 }
 
-/**
- * Creates an independent copy of an element with the same name (without connections).
- * Returns the new text and the key of the copy.
- */
-export function duplicateNode(raw: string, d: Dialect, id: string): { raw: string; id: string } {
+/** Declaration of `n` under the key `id`, with its entries. */
+function declLines(m: GraphModel, d: Dialect, n: GNode, id: string): string[] {
+  const head = declHead({ ...n, id }), tags = spell(m, d, n, n.tags);
+  if (!n.members.length) return [declText('', head, tags, n.desc)];
+  return [`${head}${tagsText(tags)}:`, ...n.members.map((x) => `  ${x}`)];
+}
+
+/** Shorthand of the elements `ids` and the connections between them (for the clipboard). */
+export function copyLines(raw: string, d: Dialect, ids: string[]): string {
   const m = parseGraph(raw, d);
-  const n = m.nodes.get(id);
-  if (!n) return { raw, id };
-  const copy: Pick<GNode, 'id' | 'label' | 'link'> = { id: uniqueRef(m, n.label), label: n.label, link: n.link };
-  return { raw: addDeclLine(raw, m, copy.id, n.group, declText('', declHead(copy), spell(m, d, n, n.tags), n.desc)), id: copy.id };
+  const sel = new Set(ids.filter((id) => m.nodes.has(id)));
+  return [...[...sel].flatMap((id) => declLines(m, d, m.nodes.get(id)!, id)),
+    ...m.edges.filter((e) => sel.has(e.from) && sel.has(e.to)).map((e) => edgeText('', e.from, withEnds(e, e.arrow), e.to, e.label, e.tags))].join('\n');
+}
+
+/**
+ * Adds shorthand lines (e.g. from copyLines) at the end or into `group`. An element whose name is taken becomes a copy
+ * with the same name and a free key, its connections follow. `ids`: key in `text` → key in the diagram.
+ */
+export function pasteLines(raw: string, d: Dialect, text: string, group?: string): { raw: string; ids: Map<string, string> } {
+  const m = parseGraph(raw, d), src = parseGraph(text, d);
+  const ids = new Map<string, string>();
+  const nodes = new Map(m.nodes);
+  const lines: string[] = [];
+  for (const n of src.nodes.values()) {
+    const id = nodes.has(n.id) || m.groups.has(n.id) ? uniqueRef({ nodes }, n.label) : n.id;
+    ids.set(n.id, id);
+    nodes.set(id, n);
+    lines.push(...declLines(m, d, n, id));
+  }
+  if (!ids.size) return { raw, ids };
+  for (const e of src.edges) lines.push(edgeText('', ids.get(e.from)!, withEnds(e, e.arrow), ids.get(e.to)!, e.label, e.tags));
+  const g = group ? m.groups.get(group) : undefined;
+  const ind = g ? ' '.repeat(g.indent + 2) : baseIndent(m);
+  return { raw: insertLineAfter(raw, g ? lastLineOfGroup(m, g.id) : lastContentLine(m, raw), lines.map((l) => ind + l).join('\n')), ids };
 }
 
 export function renameNode(raw: string, d: Dialect, oldId: string, newId: string): string {

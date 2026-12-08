@@ -30,9 +30,10 @@ In the editor the cursor starts in the source below the canvas, so you can start
 | connect | point at an element, then drag one of the **blue dots** at its edge onto another one. Released on an empty spot, it adds a new connected element there. A dialog then asks for the label. By keyboard: <kbd>C</kbd> |
 | move a connection's end | click the connection and drag one of the round grips at its ends onto another element. Choose the kind of arrow in the side panel. |
 | label a connection | double-click the line or its label |
-| move | drag. The position is remembered (📌), lines route around other boxes. |
-| release a position | **Unpin position** in the dialog or <kbd>P</kbd>; <kbd>Shift</kbd>+<kbd>P</kbd> releases all |
-| select several | <kbd>Shift</kbd>/<kbd>Ctrl</kbd> + click, drag a frame on an empty area or <kbd>Ctrl</kbd>+<kbd>A</kbd> |
+| move | drag. The position is remembered, a small pin at the top right of the box shows it. Lines route around other boxes. |
+| release a position | **Unpin position** in the side panel or <kbd>P</kbd> for the selection; <kbd>Shift</kbd>+<kbd>P</kbd> releases all |
+| select several | <kbd>Shift</kbd>/<kbd>Ctrl</kbd> + click, drag a frame on an empty area (also below the diagram) or <kbd>Ctrl</kbd>+<kbd>A</kbd> |
+| copy, paste, duplicate | <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>D</kbd>. The shorthand of the selected elements and the connections between them is copied, so it also fits into another diagram or a text. Copies get a key of their own and stand offset next to the original. |
 | delete | <kbd>Del</kbd> |
 | move precisely | arrow keys, with <kbd>Shift</kbd> for bigger steps |
 | put custom HTML into an element | **＋ HTML content** in the graph editor, see [Custom HTML](Visuals/Custom-HTML.md) |

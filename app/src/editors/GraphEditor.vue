@@ -16,7 +16,7 @@ import SourcePane from './SourcePane.vue';
 import JumpHint from './JumpHint.vue';
 import CmdButton from '../ui/CmdButton.vue';
 import Kbd from '../ui/Kbd.vue';
-import { useCommands, openPicker } from '../core/commands';
+import { useCommands, openPicker, showNotice } from '../core/commands';
 import { nearest, boxesOf, type Dir } from './spatial';
 import { takePendingNode } from './searchMarks';
 import { t, translate } from '../core/i18n';
@@ -203,6 +203,17 @@ function onPanStart(e: PointerEvent) {
   c.addEventListener('pointerup', up);
 }
 
+/**
+ * The canvas around the drawing (below a short diagram, beside a narrow one) is empty area of the drawing too: a press
+ * there starts the selection rectangle, a double-click adds an element. The event is handed on to the drawing.
+ */
+function onFreeCanvas(e: MouseEvent) {
+  // the first entry of the path: events from inside the drawing arrive with the host as target
+  const t = e.composedPath()[0];
+  if (!e.isTrusted || e.defaultPrevented || (t !== canvas.value && t !== zoomHost)) return;
+  sr?.querySelector('.sd-graph')?.dispatchEvent(new (e.constructor as typeof MouseEvent)(e.type, e));
+}
+
 // ---------------------------------------------------------------------------------------------
 // Actions
 
@@ -228,11 +239,21 @@ function addNode(at?: { pos: { x: number; y: number }; group: string | undefined
   nextTick(() => { selectNodes([id]); editName(); });
 }
 
-function duplicateSel() {
-  if (!selNode.value) return;
-  const r = G.duplicateNode(p.raw.value, dialect.value, selNode.value.id);
+const copySel = () => G.copyLines(p.raw.value, dialect.value, nodesSel.value);
+
+/**
+ * Pastes shorthand into the selected group or the one of the selection and selects what was added. An element pasted as a
+ * copy of one shown here stands offset next to it, if the diagram has its own file (like addNode).
+ */
+function paste(text: string) {
+  const gs = new Set(nodesSel.value.map((id) => model.value.nodes.get(id)?.group));
+  const r = G.pasteLines(p.raw.value, dialect.value, text, selGroup.value?.id ?? (gs.size === 1 ? [...gs][0] : undefined));
+  if (!r.ids.size) return;
+  const pos: Record<string, { x: number; y: number }> = {};
+  for (const [from, id] of r.ids) { const at = shownPos(from); if (at) pos[id] = { x: at.x + 24, y: at.y + 24 }; }
   p.setRaw(r.raw);
-  nextTick(() => selectNodes([r.id]));
+  if (p.isViz.value && Object.keys(pos).length) p.savePositions({ ...(p.positions.value ?? {}), ...pos });
+  nextTick(() => selectNodes([...r.ids.values()]));
 }
 
 function renameSel() {
@@ -302,19 +323,21 @@ function deleteSel() {
   sel.value = null;
 }
 
+/** Position of a drawn element as it is saved: shown shifted by the margin (topmost element at the top), saved without. */
+function shownPos(id: string) {
+  const el = sr?.querySelector<HTMLElement>(`.sd-node[data-id="${CSS.escape(id)}"]`);
+  const g = el?.closest<HTMLElement>('.sd-graph');
+  return el ? { x: el.offsetLeft - Number(g?.dataset.normX ?? 0), y: el.offsetTop - Number(g?.dataset.normY ?? 0) } : undefined;
+}
+
 /** Moves the selected nodes by keyboard (pins them). */
 function nudge(dx: number, dy: number) {
-  if (!nodesSel.value.length || !sr) return;
   const moves: Record<string, { x: number; y: number }> = {};
   for (const id of nodesSel.value) {
-    const el = sr.querySelector<HTMLElement>(`.sd-node[data-id="${CSS.escape(id)}"]`);
-    if (!el) continue;
-    // Shown shifted by the margin (topmost element at the top); saved without this shift
-    const g = el.closest<HTMLElement>('.sd-graph');
-    const nx = Number(g?.dataset.normX ?? 0), ny = Number(g?.dataset.normY ?? 0);
-    moves[id] = { x: el.offsetLeft + dx - nx, y: el.offsetTop + dy - ny };
+    const at = shownPos(id);
+    if (at) moves[id] = { x: at.x + dx, y: at.y + dy };
   }
-  onMove(moves);
+  if (Object.keys(moves).length) onMove(moves);
 }
 
 function unpinSelected() {
@@ -468,6 +491,9 @@ useCommands({
   'graph.toggleArrow': { run: toggleArrow, enabled: () => !!selEdge.value },
   'graph.rename': { run: editName, enabled: () => !!selNode.value || !!selEdge.value || !!selGroup.value },
   'graph.selectAll': () => selectNodes([...model.value.nodes.keys()]),
+  'graph.copy': { run: () => { navigator.clipboard?.writeText(copySel()).catch(() => showNotice(t('editor.copyNoPermission'))); }, enabled: hasSel },
+  'graph.paste': () => { navigator.clipboard?.readText().then(paste, () => showNotice(t('diagramEditor.graphPasteNoPermission'))); },
+  'graph.duplicate': { run: () => paste(copySel()), enabled: hasSel },
   'graph.deselect': { run: clearSel, enabled: anySel },
   'graph.delete': { run: () => deleteSel(), enabled: () => hasSel() || !!selEdge.value },
   'graph.selectLeft': (e) => selectDir('left', e),
@@ -481,7 +507,7 @@ useCommands({
   'graph.toSource': toSource,
   'graph.unpinSelected': { run: () => unpinSelected(), enabled: () => nodesSel.value.some((id) => !!p.positions.value?.[id]) },
   'graph.enter': { run: () => editPart(nodesSel.value[0]), enabled: () => nodesSel.value.length === 1 },
-  'graph.unpinAll': { run: () => unpin(), enabled: () => pinnedCount.value > 0 },
+  'graph.unpinAll': { run: () => p.savePositions(null), enabled: () => pinnedCount.value > 0 },
   'graph.toggleDirection': () => p.setAttr('direction', direction.value === 'tb' ? 'lr' : 'tb'),
   'graph.zoomFit': zoomFit,
   'graph.zoomActual': () => setZoom(1),
@@ -495,12 +521,6 @@ function saveLabel() {
 function setArrow(a: string) {
   if (!selEdge.value) return;
   p.setRaw(G.setEdge(p.raw.value, dialect.value, selEdge.value.line, { arrow: a }));
-}
-
-function unpin(id?: string) {
-  const pos = { ...(p.positions.value ?? {}) };
-  if (id) delete pos[id];
-  p.savePositions(id ? pos : null);
 }
 
 async function editPart(id: string) {
@@ -553,7 +573,7 @@ const KBD: Record<string, string> = {
     </div>
     <div v-if="!p.isViz.value" class="banner">{{ t('diagramEditor.graphInlineBanner') }}</div>
     <div class="body">
-      <div ref="canvas" class="canvas" :class="{ panning }" tabindex="-1" data-focus-default @wheel="onWheel" @pointerdown.capture="onPanStart" />
+      <div ref="canvas" class="canvas" :class="{ panning }" tabindex="-1" data-focus-default @wheel="onWheel" @pointerdown.capture="onPanStart" @pointerdown="onFreeCanvas" @dblclick="onFreeCanvas" />
       <JumpHint :canvas="canvas" selector=".sd-node.sd-selected, .sd-group.sd-selected, .sd-edge.sd-selected" cmd="graph.toSource" />
       <aside class="panel" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
         <template v-if="selNode">
@@ -578,8 +598,8 @@ const KBD: Record<string, string> = {
           </div>
           <div v-if="isRef(selNode.id)" class="hint"><template v-for="(s, i) in segs(t('diagramEditor.graphRefHint'))" :key="i"><code v-if="s === '{id}'">{{ selNode.id }}</code><template v-else>{{ s }}</template></template></div>
           <div class="row end">
-            <button class="btn" :title="t('diagramEditor.graphDuplicateTitle')" @click="duplicateSel">{{ t('diagramEditor.graphDuplicate') }}</button>
-            <button v-if="p.positions.value?.[selNode.id]" class="btn" @click="unpin(selNode.id)"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpin') }}</button>
+            <CmdButton cmd="graph.duplicate" class="btn">{{ t('diagramEditor.graphDuplicate') }}</CmdButton>
+            <CmdButton v-if="p.positions.value?.[selNode.id]" cmd="graph.unpinSelected" class="btn"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpin') }}</CmdButton>
             <button class="btn danger" @click="deleteSel">{{ t('common.delete') }}</button>
           </div>
         </template>
@@ -588,7 +608,8 @@ const KBD: Record<string, string> = {
           <p class="hint">{{ nodesSel.map((id) => model.nodes.get(id)?.label ?? id).join(', ') }}</p>
           <p class="hint"><template v-for="(s, i) in segs(t('diagramEditor.graphMultiHint'))" :key="i"><Kbd v-if="KBD[s]" :cmd="KBD[s]" /><template v-else>{{ s }}</template></template></p>
           <div class="row end">
-            <button class="btn" @click="unpinSelected"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpinSelected') }}</button>
+            <CmdButton cmd="graph.duplicate" class="btn">{{ t('diagramEditor.graphDuplicate') }}</CmdButton>
+            <CmdButton cmd="graph.unpinSelected" class="btn"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpinSelected') }}</CmdButton>
             <button class="btn danger" @click="deleteSel">{{ t('diagramEditor.graphDeleteAll') }}</button>
           </div>
         </template>
@@ -628,7 +649,7 @@ const KBD: Record<string, string> = {
 .dir { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ui-muted); }
 .dir select { width: auto; }
 .body { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; }
-.canvas { overflow: auto; background: var(--doc-bg); background-image: radial-gradient(var(--ui-border) 1px, transparent 1px); background-size: 16px 16px; }
+.canvas { overflow: auto; user-select: none; background: var(--doc-bg); background-image: radial-gradient(var(--ui-border) 1px, transparent 1px); background-size: 16px 16px; }
 .canvas.panning { cursor: grabbing; }
 .zoom { min-width: 60px; justify-content: center; font-variant-numeric: tabular-nums; }
 .panel { border-left: 1px solid var(--ui-border); padding: 12px 14px; overflow: auto; background: var(--ui-side); }
