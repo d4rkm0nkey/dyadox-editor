@@ -350,7 +350,14 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   wrap.style.visibility = 'hidden';
   wrap.style.position = old.length ? 'absolute' : 'relative';
   wrap.style.width = '4000px'; // enough room so nodes do not wrap while measuring
-  container.appendChild(wrap);
+  // While the old drawing is shown, measure inside a clipping box without size: the 4000 px wide absolute wrap
+  // would otherwise widen the page for the time of the layout, and scrollbars would flash on every redraw
+  const holder = old.length ? document.createElement('div') : null;
+  if (holder) {
+    holder.style.cssText = 'position: relative; width: 0; height: 0; overflow: hidden;';
+    holder.appendChild(wrap);
+    container.appendChild(holder);
+  } else container.appendChild(wrap);
 
   if (model.errors.length) {
     const e = document.createElement('div');
@@ -542,7 +549,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     edges: elkEdges,
   } as never, wrapRows);
 
-  if (seqs.get(container) !== seq) { wrap.remove(); return; }
+  if (seqs.get(container) !== seq) { (holder ?? wrap).remove(); return; }
   const rects = new Map<string, Rect>();
   /** ELK's rectangle of each group (it makes room for labels and routes inside), relative to a box in the group, so it moves along with the drawing. */
   const elkGroups = new Map<string, Rect & { anchor: string }>();
@@ -760,6 +767,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   wrap.dataset.normX = String(normX);
   wrap.dataset.normY = String(normY);
   describeGraph(wrap, [groupLayer, svg, nodeLayer], model, nodeEls, opts.label);
+  holder?.replaceWith(wrap);
   wrap.style.visibility = '';
   wrap.style.position = 'relative';
   childrenWith(container, 'sd-legend').forEach((o) => o.remove());
