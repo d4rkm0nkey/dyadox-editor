@@ -1,13 +1,14 @@
 // Page header and backlinks in the live preview (docs/23-entscheidungen.md, sections 3 and 4):
 //   - The YAML header appears as a properties bar (core/properties.ts), collapsed by default so it does not
 //     compete with the heading; the status stays visible and a superseded or rejected page gets a band above it.
-//     Expanded, a click on it shows the YAML text, a click on the status opens a menu that only changes the line `status:`.
+//     Expanded, a click on it shows the YAML text, a click on the status opens a menu and a click on another value an
+//     input field (date field for dates, lists comma separated); both change only the line of that key.
 //   - At the end of the page "Linked from (n)" is shown collapsed.
 // Both are redrawn when another page changes (e.g. a new decision that supersedes this one).
 import { EditorView, Decoration, ViewPlugin, WidgetType, type DecorationSet } from '@codemirror/view';
 import { StateField, StateEffect, RangeSetBuilder, type EditorState, type Extension } from '@codemirror/state';
-import { frontmatterRange, frontmatterEdit, readFrontmatter, asText } from '../core/frontmatter';
-import { propertiesHtml, propertyItems, statusBandHtml, backlinksMarkdown } from '../core/properties';
+import { frontmatterRange, frontmatterEdit, frontmatterRemoveEdit, readFrontmatter, asText } from '../core/frontmatter';
+import { propertiesHtml, propertyItems, statusBandHtml, backlinksMarkdown, keyLabel, DATE_RE } from '../core/properties';
 import { statusChoices, supersededWord } from '../core/status';
 import { supersededBy } from '../core/backlinkIndex';
 import { backlinkIndex } from '../core/backlinks';
@@ -75,14 +76,46 @@ class PropsWidget extends WidgetType {
       if (this.open) expandedFiles.delete(this.file); else expandedFiles.add(this.file);
       view.dispatch({ effects: refreshProps.of(null) });
     });
-    // Click on the status: menu that changes only `status:`; elsewhere in the bar: show the YAML text
+    // Another value: edited in place; Enter or leaving the field writes its line (empty removes it), Escape keeps it
+    const editValue = (prop: HTMLElement, key: string, raw: unknown) => {
+      const value = asText(raw);
+      const input = document.createElement('input');
+      input.className = 'sd-prop-input';
+      input.type = DATE_RE.test(value) ? 'date' : 'text';
+      input.value = value;
+      input.setAttribute('aria-label', keyLabel(key));
+      const shown = [...prop.childNodes];
+      prop.replaceChildren(prop.querySelector('.sd-prop-k')!, ' ', input);
+      let done = false;
+      const finish = (save: boolean) => {
+        if (done) return;
+        done = true;
+        prop.replaceChildren(...shown);
+        const v = input.value.trim();
+        if (!save || v === value) return;
+        const doc = view.state.doc.toString();
+        const next = Array.isArray(raw) ? v.split(',').map((s) => s.trim()).filter(Boolean) : v;
+        view.dispatch({ changes: v ? frontmatterEdit(doc, key, next) : frontmatterRemoveEdit(doc, key)!, userEvent: 'input' });
+      };
+      // Field keys like in the search panel (editors/find.ts), not app commands
+      input.onkeydown = (e) => {
+        if (e.key !== 'Enter' && e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        finish(e.key === 'Enter');
+        view.focus();
+      };
+      input.addEventListener('blur', () => finish(true));
+      input.focus();
+    };
+    // Click on the status: menu that changes only `status:`; on another value: input field; elsewhere: show the YAML text
     const onMouseDown = (e: MouseEvent) => {
       const path = e.composedPath();
-      if (path.some((x) => x instanceof HTMLAnchorElement)) return;
+      if (path.some((x) => x instanceof HTMLAnchorElement || x instanceof HTMLInputElement)) return;
       e.preventDefault();
       const el = path.find((x): x is HTMLElement => x instanceof HTMLElement && (x.classList.contains('sd-status') || x.classList.contains('sd-prop-fix')));
-      const text = view.state.doc.toString();
-      const status = asText(readFrontmatter(text).data.status);
+      const data = readFrontmatter(view.state.doc.toString()).data;
+      const status = asText(data.status);
       const set = (value: string) => view.dispatch({ changes: frontmatterEdit(view.state.doc.toString(), 'status', value), userEvent: 'input' });
       if (el?.classList.contains('sd-prop-fix')) { set(supersededWord(status)); return; }
       if (el?.classList.contains('sd-status')) {
@@ -93,6 +126,10 @@ class PropsWidget extends WidgetType {
           : { key: c, label: c, status: c, run: () => set(c) })));
         return;
       }
+      const prop = path.find((x): x is HTMLElement => x instanceof HTMLElement && x.classList.contains('sd-prop'));
+      const key = prop?.dataset.key;
+      // (not "superseded by", which comes from the other pages)
+      if (prop && key && key !== 'status' && key in data) { editValue(prop, key, data[key]); return; }
       editYaml();
     };
     const row = document.createElement('div');

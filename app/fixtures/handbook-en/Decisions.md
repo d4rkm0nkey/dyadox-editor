@@ -107,6 +107,7 @@ At the top of every page with front matter there is a slim bar: the status as a 
 - Decision 2 shows “Superseded by: 4. Pulsar instead of Kafka”, also as a band above the page. That is not in its file; Dyadox finds it through the backlink. A rejected page gets a band as well.
 - In the tree, the breadcrumbs and the search, a page with a number in its file name and a status shows as “2 · Kafka for all events”, with a dot in the look of its status.
 - When the bar is collapsed, the status stays visible. A click on the badge opens a menu to change the status. A click next to it shows the front matter as text.
+- Expanded, a click on any other value turns it into an input field, a date into a date field. Lists such as the deciders are comma separated in it. Enter or a click elsewhere saves, Escape discards, an empty field removes the entry. Only that one line of the front matter changes.
 
 **Statuses** are free words. These have a built-in look:
 

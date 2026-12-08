@@ -63,6 +63,14 @@ Siehe [Kafka](0001-kafka.md).
   assert.equal(setFrontmatterValue('---\na: 1\n---\n', 'b', 'true'), '---\na: 1\nb: "true"\n---\n', 'ambiguous values in quotes');
   const e = frontmatterEdit(page, 'status', 'x');
   assert.equal(page.slice(e.from, e.to), 'status: angenommen # gilt seit November');
+  // Editing a value in the properties bar: only that key's lines change, the rest stays byte for byte
+  const only = (text: string, key: string, line: string) => {
+    const k = keyLines(page).find((l) => l.key === key)!;
+    assert.equal(text, page.slice(0, k.from) + line + page.slice(k.to));
+  };
+  only(setFrontmatterValue(page, 'date', '2026-12-08'), 'date', 'date: 2026-12-08');
+  only(setFrontmatterValue(page, 'also', ['../Y.md', 'Team A']), 'also', 'also: [../Y.md, Team A]');
+  assert.equal(removeFrontmatterKey(page, 'date'), page.replace('date: 2026-11-20\n', ''), 'an emptied value removes its line');
   assert.ok(!removeFrontmatterKey(page, 'also').includes('kein-link'));
   assert.equal(removeFrontmatterKey('---\ntemplate:\n  title: X\n---\n# A\n', 'template'), '# A\n');
 

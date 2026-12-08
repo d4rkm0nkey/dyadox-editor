@@ -151,6 +151,8 @@ a.sd-embed:focus-visible { outline: 3px solid var(--doc-primary); outline-offset
 .sd-prop-k { font-weight: 600; margin-right: .15em; }
 .sd-prop-k::after { content: ":"; }
 .sd-prop code { font-size: .95em; }
+.sd-prop-input { font: inherit; color: var(--doc-text); background: var(--doc-bg); border: 1px solid var(--doc-primary); border-radius: var(--doc-radius-s); padding: 0 .35em; min-width: 12em;
+  outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--doc-primary) 25%, transparent); }
 .sd-prop-status .sd-status { font-size: 12px; }
 .sd-prop-fix { font: 600 .95em var(--doc-font); color: var(--doc-warning); background: transparent; border: 1px dashed var(--doc-warning); border-radius: 99px; padding: 0 .7em; cursor: pointer; }
 /* Backlinks at the end of the page (static build) */

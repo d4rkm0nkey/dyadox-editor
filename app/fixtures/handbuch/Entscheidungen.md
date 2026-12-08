@@ -107,6 +107,7 @@ Oben auf jeder Seite mit Seitenkopf steht eine schmale Leiste: Status als farbig
 - Entscheidung 2 zeigt „Abgelöst durch: 4. Pulsar statt Kafka“, auch als Band über der Seite. Das steht nicht in ihrer Datei, Dyadox findet es über den Rückverweis. Eine abgelehnte Seite bekommt ebenso ein Band.
 - Im Baum, in den Brotkrumen und in der Suche steht eine Seite mit Nummer im Dateinamen und Status als „2 · Kafka für alle Ereignisse“, davor ein Punkt im Aussehen ihres Status.
 - Ist die Leiste eingeklappt, bleibt der Status sichtbar. Ein Klick auf das Abzeichen öffnet ein Menü zum Ändern des Status. Ein Klick daneben zeigt den Seitenkopf als Text.
+- Aufgeklappt wird ein Klick auf einen anderen Wert zum Eingabefeld, beim Datum zum Datumsfeld. Listen wie die Entscheider stehen darin mit Komma getrennt. Enter oder ein Klick daneben speichert, Escape verwirft, ein leeres Feld entfernt den Eintrag. Geändert wird nur diese eine Zeile im Seitenkopf.
 
 **Status** sind freie Wörter. Diese haben ein eingebautes Aussehen:
 

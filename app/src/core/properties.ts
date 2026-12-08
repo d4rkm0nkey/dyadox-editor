@@ -35,7 +35,7 @@ export function keyLabel(key: string): string {
 }
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+export const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export interface PropertiesOpts {
   /** Title of a page (for links), undefined = page unknown */
