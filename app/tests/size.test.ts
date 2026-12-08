@@ -18,6 +18,8 @@ const MANIFEST = path.join(DIST, '.vite/manifest.json');
  * must be loaded dynamically.
  * 2026-12-08 app 731, render 451 after the second wave (table editing, node shapes, symbols, tooltips, empty states):
  * limits raised by 20 kB; the next growth should be answered with dynamic loading, not with a higher limit.
+ * 2026-12-08 app 754, render 473 after the third wave; back to 736 and 454 because the CLI messages
+ * (src/core/i18n/messages/cli.ts) no longer go into the browser build (package.json "imports").
  */
 const LIMITS: Record<string, number> = { app: 750, render: 470 };
 

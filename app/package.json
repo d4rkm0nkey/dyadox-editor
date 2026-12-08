@@ -22,6 +22,12 @@
     "src/plugins/examples/",
     "src/plugins/catalog/"
   ],
+  "imports": {
+    "#cli-messages": {
+      "browser": "./src/core/i18n/messages/cliBrowser.ts",
+      "default": "./src/core/i18n/messages/cli.ts"
+    }
+  },
   "engines": {
     "node": ">=20"
   },
