@@ -423,13 +423,25 @@ Schreib den Namen eines Elements oder einer Gruppe als Markdown-Link, dann führ
 
 <c4-container>
   Kundin [person]
-  [Bestell-API](Sequenz.md): .NET · nimmt Bestellungen an
+  [Bestell-API](Sequenz.md): .NET · Bestellungen
   Bestell-DB [db]: PostgreSQL
   Kundin -> Bestell-API: bestellt
   Bestell-API -> Bestell-DB: SQL
 </c4-container>
 
 Der Link zählt wie jeder andere: `dyadox check` meldet ihn, wenn das Ziel fehlt, und verschiebst du die Zielseite, wird er angepasst.
+
+## Ein Element in mehreren Diagrammen
+
+Gleicher Name heißt gleiches Element, auch über Diagramme und Seiten hinweg. Beschreib ein Element einmal, etwa im Container-Diagramm, und nenne es in den anderen Diagrammen nur beim Namen. Die Art wie `[db]` schreibst du mit, sie bestimmt das Aussehen.
+
+`dyadox check` warnt, wenn
+
+- ein Name anderswo fast gleich geschrieben ist, etwa `Bestell API` oder `bestell-api` statt `Bestell-API`,
+- ein Element im selben Diagrammtyp eine andere Art hat,
+- ein Element im selben Diagrammtyp anders beschrieben ist.
+
+Maßgeblich ist das erste Vorkommen, nach Pfad und Zeile. Verschiedene Diagrammtypen dürfen ein Element verschieden beschreiben: der Kontext den Zweck, das Deployment die Instanzen. Zum Umbenennen in allen Diagrammen nimm Suchen und Ersetzen in allen Seiten (<kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>F</kbd>). Schreibweisen, die die Suche nicht erwischt, meldet danach `dyadox check`.
 
 ## Gleicher Name, zwei Elemente
 

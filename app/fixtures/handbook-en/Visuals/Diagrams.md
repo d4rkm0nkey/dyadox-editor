@@ -288,11 +288,11 @@ The center is the first element without an incoming connection, `A -- B` attache
 
 <mindmap>
   Customer portal [center]
-  Customer portal -- Orders [branch]
+  Customer portal -- My orders [branch]
   Customer portal -- Returns [branch]
   Customer portal -- Account [branch]
-  Orders -- Track status
-  Orders -- Download invoice
+  My orders -- Track status
+  My orders -- Download invoice
   Returns -- Print label
   Returns -- Upload photo
   Returns -- Pickup? [open]
@@ -422,13 +422,25 @@ Write the name of an element or group as a Markdown link, and a click on the nam
 
 <c4-container>
   Customer [person]
-  [Order API](Sequence.md): .NET · accepts orders
+  [Order API](Sequence.md): .NET · orders
   Order DB [db]: PostgreSQL
   Customer -> Order API: orders
   Order API -> Order DB: SQL
 </c4-container>
 
 The link counts like any other: `dyadox check` reports it if the target is missing, and when you move the target page, it is updated.
+
+## One element in several diagrams
+
+The same name means the same element, also across diagrams and pages. Describe an element once, say in the container diagram, and name it in the other diagrams by its name only. Write the kind such as `[db]` along with it, it decides how the element looks.
+
+`dyadox check` warns if
+
+- a name is written almost the same elsewhere, such as `Order-API` or `order api` instead of `Order API`,
+- an element has another kind in the same diagram type,
+- an element is described differently in the same diagram type.
+
+The first occurrence counts, by path and line. Different diagram types may describe an element differently: the context its purpose, the deployment its instances. To rename an element in all diagrams, use search and replace in all pages (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>). Spellings the search misses are reported by `dyadox check` afterwards.
 
 ## Same name, two elements
 

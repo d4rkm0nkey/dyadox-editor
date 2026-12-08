@@ -8,16 +8,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { readTypes } from './check';
-import { maskCode, type TypeTable } from './checkComponents';
-import { findElements } from '../src/core/scan';
-import { lineCol } from '../src/core/linkCheck';
+import { diagramsIn, type Diagram, type TypeTable } from './checkComponents';
 import { gitRoot } from './changed';
 import type { GraphModel } from '../src/plugins/graph/model';
 import type { Mark, Renderer } from './render';
 import { t } from '../src/core/i18n/index';
-
-/** A diagram in a file: component tag with shorthand. */
-export interface Diagram { type: string; key: string; at: number; line: number; raw: string; attrs: Record<string, string> }
 
 export interface DiagramChange {
   file: string;                         // relative to the docs folder
@@ -36,34 +31,6 @@ export interface DiagramChange {
 }
 
 export interface DiffResult { base: string; commit: string; changes: DiagramChange[]; files: number; skipped: string[] }
-
-const norm = (t: string) => t.replace(/\r\n/g, '\n');
-
-/** All diagrams of a .md or .viz file; containers (columns, card …) are searched, not counted themselves. */
-export function diagramsIn(text: string, table: TypeTable): Diagram[] {
-  text = norm(text);
-  const masked = maskCode(text);
-  const typeOf = (name: string) => { const n = name.toLowerCase(); return table.types.get(n) ?? table.types.get(n.replace(/^sd-/, '')); };
-  const out: Diagram[] = [];
-  const count = new Map<string, number>();
-  const visit = (from: number, to: number) => {
-    for (const el of findElements(masked, (n) => !!typeOf(n), from, to)) {
-      const def = typeOf(el.name)!;
-      // Order as layoutKeyFor in src/core/render.ts: all occurrences of the tag before
-      const n = count.get(def.alias) ?? 0;
-      count.set(def.alias, n + 1);
-      if (def.htmlContent) { visit(el.innerStart, el.innerEnd); continue; }
-      if (def.alias === 'code-file') continue;
-      const attrs = Object.fromEntries(el.attrs.map((a) => [a.name, a.value]));
-      out.push({
-        type: def.alias, key: attrs.id || `${def.alias}#${n}`, at: el.outerStart, line: lineCol(text, el.outerStart).line,
-        raw: el.selfClosing ? '' : text.slice(el.innerStart, el.innerEnd), attrs,
-      });
-    }
-  };
-  visit(0, masked.length);
-  return out;
-}
 
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 

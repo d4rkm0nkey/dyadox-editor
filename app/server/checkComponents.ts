@@ -5,7 +5,7 @@
 import '../src/plugins/behaviors';
 import { allPlugins, type PluginDef } from '../src/core/registry';
 import { parseSpec, graphDialect, graphAttributes, graphSyntax, graphTemplate, SpecError, type GraphSpec } from '../src/plugins/graph/spec';
-import { parseGraph, type GraphModel } from '../src/plugins/graph/model';
+import { parseGraph, isRef, type GraphModel } from '../src/plugins/graph/model';
 import { parseBlockSpec, parseExtendSpec, buildBlockPlugin, extendPlugin, specKind } from '../src/plugins/block/block';
 import { findElements, findClose } from '../src/core/scan';
 import { findFences } from '../src/core/codeInfo';
@@ -230,5 +230,88 @@ export function checkComponents(file: string, text: string, table: TypeTable): C
     }
   };
   visit(0, text.length);
+  return issues;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Diagrams of a file (also for dyadox diff) and elements shared by several diagrams (docs/32-gemeinsame-elemente.md)
+
+/** A diagram in a file: component tag with shorthand. */
+export interface Diagram { type: string; key: string; at: number; line: number; raw: string; attrs: Record<string, string> }
+
+/** All diagrams of a .md or .viz file; containers (columns, card …) are searched, not counted themselves. */
+export function diagramsIn(text: string, table: TypeTable): Diagram[] {
+  text = text.replace(/\r\n/g, '\n');
+  const masked = maskCode(text);
+  const typeOf = (name: string) => { const n = name.toLowerCase(); return table.types.get(n) ?? table.types.get(n.replace(/^sd-/, '')); };
+  const out: Diagram[] = [];
+  const count = new Map<string, number>();
+  const visit = (from: number, to: number) => {
+    for (const el of findElements(masked, (n) => !!typeOf(n), from, to)) {
+      const def = typeOf(el.name)!;
+      // Order as layoutKeyFor in src/core/render.ts: all occurrences of the tag before
+      const n = count.get(def.alias) ?? 0;
+      count.set(def.alias, n + 1);
+      if (def.htmlContent) { visit(el.innerStart, el.innerEnd); continue; }
+      if (def.alias === 'code-file') continue;
+      const attrs = Object.fromEntries(el.attrs.map((a) => [a.name, a.value]));
+      out.push({
+        type: def.alias, key: attrs.id || `${def.alias}#${n}`, at: el.outerStart, line: lineCol(text, el.outerStart).line,
+        raw: el.selfClosing ? '' : text.slice(el.innerStart, el.innerEnd), attrs,
+      });
+    }
+  };
+  visit(0, masked.length);
+  return out;
+}
+
+/** Name without case, spaces and punctuation: "Order API" and "order-api" are spellings of one name. */
+const spelling = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || name;
+
+/**
+ * Compares the elements of all graph diagrams by name; keyed elements (`key = Name`) stay in their diagram.
+ * The first occurrence (path, then line) sets the spelling; per diagram type it sets the kind, and the first
+ * one with a description sets the description. Reports what differs, only in `only` if given.
+ */
+export function checkSharedElements(texts: Map<string, string>, table: TypeTable, only?: string[]): CheckIssue[] {
+  interface Seen { file: string; line: number; type: string; name: string; desc: string; kind: string; shown: string }
+  const all: Seen[] = [];
+  for (const [file, text] of texts) {
+    if (!/\.(md|viz)$/.test(file)) continue;
+    for (const d of diagramsIn(text, table)) {
+      const g = table.types.get(d.type)?.graph?.(d.raw);
+      for (const n of g?.nodes.values() ?? []) {
+        if (isRef(n.id)) continue;
+        const at = n.declLine ?? g!.edges.find((e) => e.from === n.id || e.to === n.id)?.line ?? 0;
+        all.push({
+          file, line: d.line + at, type: d.type, name: n.id, desc: n.desc,
+          kind: [...n.tags].sort().join(), shown: n.tags.length ? `[${n.tags.map((k) => n.tagForms?.[k] ?? k).join(', ')}]` : t('cli.elementNoKind'),
+        });
+      }
+    }
+  }
+  all.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+  const issues: CheckIssue[] = [];
+  const report = (s: Seen, code: string, message: string, suggestion?: string) => {
+    if (!only || only.includes(s.file)) issues.push({ file: s.file, line: s.line, column: 1, severity: 'warning', code, message, suggestion });
+  };
+  const where = (s: Seen) => `${s.file}:${s.line}`;
+  const names = new Map<string, Seen>(), kinds = new Map<string, Seen>(), descs = new Map<string, Seen>();
+  for (const s of all) {
+    const named = names.get(spelling(s.name));
+    if (!named) names.set(spelling(s.name), s);
+    else if (named.name !== s.name) {
+      report(s, 'element-name', t('cli.elementName', { name: s.name, other: named.name, at: where(named) }), named.name);
+      continue;
+    }
+    const key = `${s.type}\n${s.name}`;
+    const kind = kinds.get(key);
+    if (!kind) kinds.set(key, s);
+    else if (kind.kind !== s.kind) report(s, 'element-kind', t('cli.elementKind', { name: s.name, kind: s.shown, other: kind.shown, at: where(kind) }));
+    if (!s.desc) continue;
+    const desc = descs.get(key);
+    if (!desc) descs.set(key, s);
+    else if (desc.desc !== s.desc) report(s, 'element-description', t('cli.elementDescription', { name: s.name, other: desc.desc, at: where(desc) }));
+  }
   return issues;
 }

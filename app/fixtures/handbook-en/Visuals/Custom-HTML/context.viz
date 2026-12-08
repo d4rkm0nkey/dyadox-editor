@@ -1,5 +1,5 @@
 <c4-context id="context" direction="lr">
-  Customer [person]: buys in the shop
+  Customer [person]: orders in the shop
   Shop: Catalog, cart, checkout
   Customer -> Shop: orders
   Shop -> Payment provider [external]: authorize payment

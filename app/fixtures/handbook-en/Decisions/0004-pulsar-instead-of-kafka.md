@@ -21,9 +21,9 @@ Our own Kafka cluster ([decision 2](0002-kafka-for-all-events.md)) had three out
 Chosen: option 2, because operations then lie with the platform team and topics can be separated by tenant.
 
 <messaging>
-  Order service -> order-created: publishes
-  order-created -> Shipping service: subscribes
-  order-created -> Payment service: subscribes
+  Order service -> order.created [topic]: publishes
+  order.created -> Shipping service: subscribes
+  order.created -> Payment service: subscribes
 </messaging>
 
 ## Consequences

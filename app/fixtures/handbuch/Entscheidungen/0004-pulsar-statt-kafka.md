@@ -21,7 +21,7 @@ Der eigene Kafka-Cluster ([Entscheidung 2](0002-kafka-fuer-alle-ereignisse.md)) 
 Gewählt: Option 2, weil der Betrieb dann beim Plattform-Team liegt und Topics mit Mandanten getrennt werden können.
 
 <messaging>
-  Bestellservice -> bestellung-angelegt: veröffentlicht
+  Bestellservice -> bestellung-angelegt [topic]: veröffentlicht
   bestellung-angelegt -> Versandservice: abonniert
   bestellung-angelegt -> Zahlungsservice: abonniert
 </messaging>
