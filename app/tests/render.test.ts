@@ -43,8 +43,8 @@ if (!exe || !fs.existsSync(path.join(dist, 'index.html'))) {
   put('A.md', '# A\n\n![Ablauf](A/d.viz)\n\n![Fehlt](fehlt.png)\n');
   put('A/d.viz', '<flow id="f">\n  Erster Schritt -> Zweiter Schritt\n</flow>\n');
   put('A/d/layout.json', JSON.stringify({ f: { 'Erster Schritt': { x: 40, y: 40 }, 'Zweiter Schritt': { x: 60, y: 50 } } }));
-  // Very wide diagram (in a group: long flows without groups wrap into rows)
-  put('B.viz', `<flow direction="lr">\n  Ablauf:\n${Array.from({ length: 11 }, (_, i) => `    Schritt Nummer ${i + 1} -> Schritt Nummer ${i + 2}`).join('\n')}\n</flow>\n`);
+  // Very wide diagram (with a shortcut over the whole length: other long flows wrap into rows)
+  put('B.viz', `<flow direction="lr">\n${Array.from({ length: 11 }, (_, i) => `  Schritt Nummer ${i + 1} -> Schritt Nummer ${i + 2}`).join('\n')}\n  Schritt Nummer 1 -> Schritt Nummer 12\n</flow>\n`);
   put('C.md', '# C\n\n<flow>\n  Start -> Ende\n</flow>\n');
 
   const a = await renderPage(root, dist, { file: 'A.md' });

@@ -109,17 +109,30 @@ Anfang [start] -> B`);
   assert.ok(x.S < x.A && x.A < x.E, JSON.stringify(x));
 }
 
-/** Rows of a flow laid out by elkLayout (wrapping on): element ids per row, top to bottom, left to right. */
+/** Rows of a flow laid out by elkLayout (wrapping on): element ids per row, top to bottom, left to right. Groups as in draw.ts. */
 async function rowsOf(src: string): Promise<{ width: number; rows: string[][] }> {
   const m = parseGraph(src, { arrows: ['->'] });
+  type Box = { id: string; width?: number; height?: number; x?: number; y?: number; children?: Box[]; layoutOptions?: Record<string, string> };
+  const children: Box[] = [], groups = new Map<string, Box>();
+  for (const n of m.nodes.values()) {
+    const g = n.group && (groups.get(n.group) ?? groups.set(n.group, { id: `g:${n.group}`, children: [], layoutOptions: { 'elk.padding': '[top=34,left=16,bottom=16,right=16]', ...CYCLE_BREAKING } }).get(n.group)!);
+    if (g && !children.includes(g)) children.push(g);
+    (g ? g.children! : children).push({ id: n.id, width: 100, height: 40 });
+  }
   const laid = await elkLayout(elk as never, {
     id: 'root',
     layoutOptions: elkLayoutOptions(undefined, 'RIGHT'),
-    children: [...m.nodes.keys()].map((id) => ({ id, width: 100, height: 40 })),
+    children,
     edges: m.edges.map((e, i) => ({ id: `e${i}`, sources: [e.from], targets: [e.to] })),
-  }, true);
+  } as never, true);
   const rows = new Map<number, { id: string; x: number }[]>();
-  for (const c of laid.children ?? []) rows.set(c.y!, [...rows.get(c.y!) ?? [], { id: c.id, x: c.x! }]);
+  const walk = (b: Box, x: number, y: number) => {
+    for (const c of b.children ?? []) {
+      if (c.children) walk(c, x + c.x!, y + c.y!);
+      else rows.set(y + c.y!, [...rows.get(y + c.y!) ?? [], { id: c.id, x: x + c.x! }]);
+    }
+  };
+  walk(laid as Box, 0, 0);
   return { width: laid.width!, rows: [...rows].sort((a, b) => a[0] - b[0]).map(([, r]) => r.sort((a, b) => a.x - b.x).map((n) => n.id)) };
 }
 const chain = (n: number) => Array.from({ length: n - 1 }, (_, i) => `S${i + 1} -> S${i + 2}`).join('\n');
@@ -142,6 +155,22 @@ const chain = (n: number) => Array.from({ length: n - 1 }, (_, i) => `S${i + 1} 
 {
   const { width, rows } = await rowsOf(`${chain(16)}\nS1 -> S16: shortcut`);
   assert.ok(width > WRAP_WIDTH && rows.some((r) => r.includes('S2') && r.includes('S15')), `${width}: ${JSON.stringify(rows)}`);
+}
+
+// A long flow in one group wraps inside the group
+{
+  const { width, rows } = await rowsOf(`Ablauf:\n${chain(30).replace(/^/gm, '  ')}`);
+  assert.ok(width <= WRAP_WIDTH && rows.length > 2, `${width}: ${JSON.stringify(rows)}`);
+  assert.deepEqual(rows.flat(), Array.from({ length: 30 }, (_, i) => `S${i + 1}`), JSON.stringify(rows));
+}
+
+// A flow through several groups (phases) puts the groups whole into rows, in order
+{
+  const phase = (p: number) => `Phase ${p + 1}:\n${Array.from({ length: 6 }, (_, i) => `  S${p * 7 + i + 1} -> S${p * 7 + i + 2}`).join('\n')}`;
+  const { width, rows } = await rowsOf(`${[0, 1, 2, 3].map(phase).join('\n')}\n${[1, 2, 3].map((p) => `S${p * 7} -> S${p * 7 + 1}`).join('\n')}`);
+  assert.ok(width <= WRAP_WIDTH && rows.length > 1, `${width}: ${JSON.stringify(rows)}`);
+  assert.deepEqual(rows.flat(), Array.from({ length: 28 }, (_, i) => `S${i + 1}`), JSON.stringify(rows));
+  for (let p = 0; p < 4; p++) assert.equal(rows.filter((r) => r.some((id) => +id.slice(1) > p * 7 && +id.slice(1) <= p * 7 + 7)).length, 1, `phase ${p + 1} in one row: ${JSON.stringify(rows)}`);
 }
 
 console.log('layout tests passed');

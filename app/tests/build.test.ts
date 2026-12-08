@@ -95,8 +95,8 @@ for (const [p, t] of Object.entries(docs)) { fs.mkdirSync(path.dirname(path.join
 const exe = findRenderBrowser();
 if (exe && fs.existsSync('dist/index.html')) {
   const out = path.join(tmp, 'public');
-  // A flow too wide even when shrunk (one group keeps it in one row)
-  fs.appendFileSync(path.join(root, 'Prozesse.md'), `\n<flow>\n  Kette:\n${Array.from({ length: 23 }, (_, i) => `    S${i + 1} -> S${i + 2}`).join('\n')}\n</flow>\n`);
+  // A flow too wide even when shrunk (a shortcut over the whole length keeps it in one row)
+  fs.appendFileSync(path.join(root, 'Prozesse.md'), `\n<flow>\n${Array.from({ length: 23 }, (_, i) => `  S${i + 1} -> S${i + 2}`).join('\n')}\n  S1 -> S24\n</flow>\n`);
   const r = await runBuild(root, path.resolve('dist'), { out, renderer: () => openRenderer(path.resolve('dist')) });
   assert.deepEqual(r.problems, []);
   assert.deepEqual(r.pages.sort(), ['Betrieb.html', 'Lose/Notiz.html', 'Prozesse.html', 'Prozesse/Retoure.html', 'Prozesse/ablauf.html', 'index.html']);

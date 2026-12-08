@@ -86,8 +86,17 @@ export const CYCLE_BREAKING = {
  */
 export const WRAP_WIDTH = 1200;
 
+/** Leaf boxes of a laid out graph by id, at absolute positions */
+const boxes = (g: ElkGraph, at = new Map<string, ElkGraph>(), x = 0, y = 0): Map<string, ElkGraph> => {
+  for (const c of g.children ?? []) {
+    if (!c.children?.length) at.set(c.id, { ...c, x: x + c.x!, y: y + c.y! });
+    boxes(c, at, x + c.x!, y + c.y!);
+  }
+  return at;
+};
+
 /**
- * Lays out with ELK. A flat layered flow (`wrap`) wider than WRAP_WIDTH is wrapped into rows. ELK picks the
+ * Lays out with ELK. A layered flow (`wrap`) wider than WRAP_WIDTH is wrapped into rows. ELK picks the
  * number of rows from the aspect ratio: floor(sqrt(width / (ratio · height))) of the unwrapped layout. The rows
  * share their layers, so a row gets as wide as its widest boxes: with varied box widths more rows are needed than
  * width / WRAP_WIDTH, found in up to four tries.
@@ -99,14 +108,25 @@ export async function elkLayout(api: ElkApi, graph: ElkGraph, wrap: boolean): Pr
   // elkjs without worker (Node) writes the result into its input
   const input = wrap ? structuredClone(graph) : graph;
   const laid = await api.layout(graph);
-  const one = new Map((laid.children ?? []).map((c) => [c.id, c]));
+  const one = boxes(laid);
+  // Wrapped is the innermost graph wider than WRAP_WIDTH: the root with its groups whole in the rows, or a single
+  // group that leaves at least half the width to the boxes beside it. Several such groups are left alone: wrapped
+  // each on its own, they would still stand side by side.
+  const wide: ElkGraph[] = [];
+  const pick = (n: ElkGraph): boolean => {
+    const inner = (n.children ?? []).filter(pick).length > 0, w = !!n.children?.length && n.width! > WRAP_WIDTH;
+    if (w && !inner) wide.push(n);
+    return w || inner;
+  };
+  if (wrap) pick(laid);
+  const target = wide.length === 1 ? wide[0] : undefined, room = WRAP_WIDTH - laid.width! + (target?.width ?? 0);
   /** Gap a forward edge spans in the unwrapped layout */
   const gap = (e: ElkExtendedEdge) => {
     const a = one.get(e.sources[0]), b = one.get(e.targets[0]);
     return a && b && b.x! > a.x! ? [a.x! + a.width!, b.x!] : undefined;
   };
   const singleBreaks = (g: ElkGraph) => {
-    const at = new Map((g.children ?? []).map((c) => [c.id, c]));
+    const at = boxes(g);
     return (g.edges ?? []).every((e) => {
       const s = gap(e), a = at.get(e.sources[0]), b = at.get(e.targets[0]);
       if (!s || !a || !b || b.x! > a.x!) return true;
@@ -116,10 +136,15 @@ export async function elkLayout(api: ElkApi, graph: ElkGraph, wrap: boolean): Pr
         && laid.edges!.every((f) => { const t = f.id !== e.id && gap(f); return !t || t[1] <= s[0] || t[0] >= s[1]; });
     });
   };
-  let best = laid, rows = Math.ceil(laid.width! / WRAP_WIDTH);
-  for (let i = 0; wrap && i < 4 && best.width! > WRAP_WIDTH; i++) {
-    const next = await api.layout({ ...structuredClone(input), layoutOptions: { ...input.layoutOptions,
-      'elk.layered.wrapping.strategy': 'MULTI_EDGE', 'elk.aspectRatio': String(laid.width! / ((rows + 0.5) ** 2 * laid.height!)) } });
+  let best = laid, rows = target ? Math.ceil(target.width! / room) : 0;
+  for (let i = 0; target && room >= WRAP_WIDTH / 2 && i < 4 && best.width! > WRAP_WIDTH; i++) {
+    const set = (n: ElkGraph) => {
+      if (n.id === target.id) n.layoutOptions = { ...n.layoutOptions, 'elk.layered.wrapping.strategy': 'MULTI_EDGE', 'elk.aspectRatio': String(target.width! / ((rows + 0.5) ** 2 * target.height!)) };
+      n.children?.forEach(set);
+    };
+    const tried = structuredClone(input);
+    set(tried);
+    const next = await api.layout(tried);
     if (singleBreaks(next)) { best = next; rows = Math.max(rows + 1, Math.ceil(rows * next.width! / WRAP_WIDTH)); } else rows++;
   }
   return best;
@@ -360,9 +385,9 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       const t = labelText(e), { w, h } = labelOf(e);
       return { id: `e${e.line}`, sources: [nid(e.from)], targets: [nid(e.to)], labels: t ? [{ text: t, width: w, height: h, layoutOptions: { 'elk.edgeLabels.inline': 'true' } }] : [] };
     });
-  // Wrapping into rows: only flat left-to-right flows. Top to bottom it would put columns side by side (wider),
-  // a row break would cut through groups, and lanes keep the flow in one line.
-  const wrapRows = !lanesOn && !model.groups.size && (!style.layout || style.layout === 'layered') && style.direction === 'RIGHT';
+  // Wrapping into rows: only left-to-right flows. Top to bottom it would put columns side by side (wider), and
+  // lanes keep the flow in one line.
+  const wrapRows = !lanesOn && (!style.layout || style.layout === 'layered') && style.direction === 'RIGHT';
   const laid = await elkLayout(await elk(), {
     id: 'root',
     layoutOptions: lanesOn
@@ -435,6 +460,8 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       if (lane && !g.parent) { groupRects.set(g.id, { ...lane }); continue; }
       const inner: Rect[] = [];
       for (const n of model.nodes.values()) if (n.group === g.id && rects.has(n.id)) inner.push(rects.get(n.id)!, ...loopsOf(n.id));
+      // ELK's routes inside the group: a wrapped row leads back around the outside of the boxes
+      for (const e of model.edges) if (model.nodes.get(e.from)?.group === g.id && model.nodes.get(e.to)?.group === g.id && !manual.has(e.from) && !manual.has(e.to)) inner.push(...(routes.get(e.line) ?? []).map((p) => ({ ...p, w: 0, h: 0 })));
       for (const sub of model.groups.values()) if (sub.parent === g.id && groupRects.has(sub.id)) inner.push(groupRects.get(sub.id)!);
       if (!inner.length) { groupRects.set(g.id, { x: PAD, y: PAD, w: 160, h: 60 }); continue; }
       const x1 = Math.min(...inner.map((r) => r.x)) - 16, y1 = Math.min(...inner.map((r) => r.y)) - 34;

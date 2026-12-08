@@ -14,8 +14,8 @@ if (skip) {
   process.exit(0);
 }
 
-// Inside a group, as flows with groups are not wrapped into rows (elkLayout): a long chain stays one wide row
-const chain = (n: number) => `<flow>\n  Chain:\n${Array.from({ length: n - 1 }, (_, i) => `    Step ${i + 1} -> Step ${i + 2}`).join('\n')}\n</flow>`;
+// With a shortcut over the whole length, as such flows are not wrapped into rows (elkLayout): a long chain stays one wide row
+const chain = (n: number) => `<flow>\n${Array.from({ length: n - 1 }, (_, i) => `  Step ${i + 1} -> Step ${i + 2}`).join('\n')}\n  Step 1 -> Step ${n}\n</flow>`;
 
 const h = await startHarness(dist, path.resolve('fixtures/handbuch'));
 try {
