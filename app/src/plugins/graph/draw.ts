@@ -270,6 +270,11 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   const treeMode = style.layout === 'radial' ? 'both' : style.layout === 'tree' ? (style.direction === 'RIGHT' ? 'right' : 'down') : undefined;
   const tree = treeMode && buildTree([...model.nodes.keys()], model.edges.filter((e) => !style.edge(e.arrow).dashed));
   const mind = treeMode === 'both' ? tree : undefined;
+  /** Does element `id` lie in `group`, directly or in a group inside it? */
+  const inGroup = (id: string, group: string) => {
+    for (let g = model.nodes.get(id)?.group; g; g = model.groups.get(g)?.parent) if (g === group) return true;
+    return false;
+  };
   const wrap = document.createElement('div');
   wrap.className = 'sd-graph' + (mind ? ' sd-mind' : '') + (lanesOn ? ` sd-lanes sd-lanes-${laneDir}` : '') + (opts.interaction ? ' sd-graph-edit' : '') + (opts.interaction?.moveOnly ? ' sd-graph-move' : '');
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -438,10 +443,14 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
 
   if (seqs.get(container) !== seq) { wrap.remove(); return; }
   const rects = new Map<string, Rect>();
+  /** ELK's rectangle of each group (it makes room for labels and routes inside), relative to a box in the group, so it moves along with the drawing. */
+  const elkGroups = new Map<string, Rect & { anchor: string }>();
   const walk = (n: ElkNode, ox: number, oy: number) => {
     const x = ox + (n.x ?? 0), y = oy + (n.y ?? 0);
     if (n.id.startsWith('n:')) rects.set(n.id.slice(2), { x: x + PAD, y: y + PAD, w: n.width!, h: n.height! });
     for (const c of n.children ?? []) walk(c, x, y);
+    const id = n.id.slice(2), anchor = n.id.startsWith('g:') ? [...model.nodes.keys()].find((m) => rects.has(m) && inGroup(m, id)) : undefined;
+    if (anchor) { const a = rects.get(anchor)!; elkGroups.set(id, { x: x + PAD - a.x, y: y + PAD - a.y, w: n.width!, h: n.height!, anchor }); }
   };
   for (const c of (laid as ElkNode).children ?? []) walk(c, 0, 0);
 
@@ -497,6 +506,9 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     for (const g of ordered) {
       const lane = laneRects.get(g.id);
       if (lane && !g.parent) { groupRects.set(g.id, { ...lane }); continue; }
+      // ELK's rectangle as long as nothing in the group was moved by hand
+      const e = elkGroups.get(g.id);
+      if (e && ![...manual].some((id) => inGroup(id, g.id))) { const a = rects.get(e.anchor)!; groupRects.set(g.id, { x: a.x + e.x, y: a.y + e.y, w: e.w, h: e.h }); continue; }
       const inner: Rect[] = [];
       for (const n of model.nodes.values()) if (n.group === g.id && rects.has(n.id)) inner.push(rects.get(n.id)!, ...loopsOf(n.id));
       // ELK's routes inside the group: a wrapped row leads back around the outside of the boxes
@@ -591,7 +603,9 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       let pts = manual.has(e.from) || manual.has(e.to) ? undefined : routes.get(e.line);
       if (!pts || crossesLoop(pts)) {
         const obstacles = [...[...rects].filter(([id]) => id !== e.from && id !== e.to).map(([, r]) => r), ...loops];
-        pts = orthoRoute(a, b, obstacles, style.direction) ?? pts;
+        // Groups around neither end are kept out of too (lanes are not: every route crosses them), unless that leaves no route
+        const foreign = [...groupRects].filter(([id]) => !laneRects.has(id) && !inGroup(e.from, id) && !inGroup(e.to, id)).map(([, r]) => r);
+        pts = orthoRoute(a, b, [...obstacles, ...foreign], style.direction) ?? orthoRoute(a, b, obstacles, style.direction) ?? pts;
       }
       items.push({ e, a, b, k, back, rt: { pts: pts ? pts.map((p) => ({ ...p })) : straight(a, b, k) } });
     }

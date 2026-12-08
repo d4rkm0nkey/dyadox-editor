@@ -3,7 +3,8 @@
 // stay within the drawing area (state diagram of the address service example, loops left and right).
 // Every edge keeps ELK's route, which keeps lines apart: in the class diagram of the example docs Bestellung → Rechnung
 // and Bestellung → Bestellstatus share no stretch (our own router laid them on one line). Once an end is pinned
-// (layout.json) the edge takes our own route to the box at its new place. Where lines cross, the shorter one gets a halo
+// (layout.json) the edge takes our own route to the box at its new place, outside the groups around neither end. Groups
+// keep ELK's rectangle with the labels inside while nothing in them is pinned. Where lines cross, the shorter one gets a halo
 // in the background colour that cuts a gap into the line below; forks get none. In all graphs of the checked-in docs
 // (mind maps aside) every stretch of a route runs horizontally or vertically. Lines at a drawn shape (the hexagon of a
 // decision) end on its outline.
@@ -95,6 +96,47 @@ try {
   const pinned = await measureModel('Bestellstatus');
   assert.notDeepEqual(pinned.box, model.box, 'Rechnung pinned elsewhere');
   assert.ok(pinned.endOnBox, 'route to the pinned box ends at its new place');
+
+  // Groups: as long as nothing in them is pinned they keep ELK's rectangle, which holds the labels inside them; our own
+  // route (Kundin pinned below everything) keeps out of the groups around neither end and off their border
+  fs.writeFileSync(path.join(h.root, 'verteilung.viz'), `<deployment id="verteilung">
+  Kundin [person]
+  Produktion:
+    Cluster prod-1:
+      shop:
+        Ingress [lb]: nginx · :443
+        Web-Shop: 2× · Vue.js
+        Bestell-API: 3× · .NET 8
+        Ingress -> Web-Shop
+        Ingress -> Bestell-API: /api
+    Datenbank-Server:
+      Bestell-DB [db]
+      Replik [db]
+      Bestell-DB --> Replik: Streaming-Replikation (WAL-Archiv)
+  Kundin -> Ingress: HTTPS
+  Bestell-API -> Bestell-DB: :5432
+</deployment>
+`);
+  fs.mkdirSync(path.join(h.root, 'verteilung'));
+  fs.writeFileSync(path.join(h.root, 'verteilung/layout.json'), JSON.stringify({ verteilung: { Kundin: { x: 330, y: 1250 } } }));
+  fs.writeFileSync(path.join(h.root, 'Verteilung.md'), '# Verteilung\n\n![Verteilung](verteilung.viz)\n');
+  const p7 = await h.open('#/Verteilung.md');
+  await p7.locator('.sd-edge-label').nth(3).waitFor();
+  const groups = await p7.locator('.sd-graph').first().evaluate((g) => {
+    const svg = g.querySelector('svg')!, s = svg.getBoundingClientRect(), z = s.width / svg.width.baseVal.value;
+    // Groups and boxes in px of the drawing, from their style
+    const [gs, ns] = ['.sd-group', '.sd-node'].map((sel) => new Map([...g.querySelectorAll<HTMLElement>(sel)]
+      .map((el) => [el.dataset.id!, ['left', 'top', 'width', 'height'].map((k) => parseFloat(el.style.getPropertyValue(k)))])));
+    const out: string[] = [];
+    for (const [id, [x, y, w, h]] of gs) for (const e of svg.querySelectorAll<SVGGElement>('.sd-edge')) {
+      const ends = [e.dataset.from!, e.dataset.to!].filter((n) => { const [nx, ny, nw, nh] = ns.get(n)!; return nx >= x && ny >= y && nx + nw <= x + w && ny + nh <= y + h; }).length;
+      const p = e.querySelector<SVGPathElement>('.sd-edge-line')!, l = svg.querySelector(`foreignObject[data-line="${e.dataset.line}"] .sd-edge-label`)?.getBoundingClientRect();
+      if (ends === 2 && l && ((l.left - s.left) / z < x || (l.top - s.top) / z < y || (l.right - s.left) / z > x + w || (l.bottom - s.top) / z > y + h)) out.push(`label of ${e.dataset.from} → ${e.dataset.to} outside ${id}`);
+      if (!ends && Array.from({ length: 201 }, (_, i) => p.getPointAtLength(p.getTotalLength() * i / 200)).some((q) => q.x > x - 4 && q.x < x + w + 4 && q.y > y - 4 && q.y < y + h + 4)) out.push(`${e.dataset.from} → ${e.dataset.to} through ${id}`);
+    }
+    return out;
+  });
+  assert.deepEqual(groups, [], 'labels inside their group, own routes outside other groups');
 
   // Crossing lines: the shorter one lies on top with a halo that cuts a gap into the line below; a fork has none
   fs.writeFileSync(path.join(h.root, 'Kreuzung.md'), '# Kreuzung\n\n<flow>\n' + ['A', 'B', 'C'].flatMap((s) => ['X', 'Y', 'Z'].map((t) => `  ${s} -> ${t}\n`)).join('')
