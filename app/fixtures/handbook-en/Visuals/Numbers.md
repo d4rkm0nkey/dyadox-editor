@@ -27,7 +27,9 @@ As columns, e.g. for days:
 | `form="columns"` | vertical columns |
 | `scale="share"` | Shares in percent. With one value per line, each bar is its share of the total, which is what you would otherwise use a pie chart for. With several values, every line goes to 100 %, and on the right is the share of the last series |
 
-The colors of the series come from the theme (`--doc-series-1` to `--doc-series-4`).
+Stacked values stand in their segment when it is wide enough. Columns have an axis with round values and carry their sum on top; when you hover over a column, a line shows its height on the axis and the tooltip the single values. What does not fit is shown there and in the table below.
+
+The colors of the series come from the theme (`--doc-series-1` to `--doc-series-4`, the text in the segments from `--doc-series-ink`).
 
 ## Pipeline
 

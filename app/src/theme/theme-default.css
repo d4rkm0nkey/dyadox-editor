@@ -43,6 +43,8 @@
   --doc-danger-ink: var(--doc-on-primary);
   --doc-dark-fill: var(--doc-text);
   --doc-dark-ink: var(--doc-bg);
+  /* Values inside bar segments: the series colors are mid-light, only black keeps 4.5 : 1 on all of them */
+  --doc-series-ink: #000;
 
   --doc-font: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
   --doc-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;

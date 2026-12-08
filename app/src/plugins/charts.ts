@@ -507,6 +507,11 @@ const BARS_CSS = `
 .legend .sw, .sd-tip .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .s0 { background: var(--doc-series-1); } .s1 { background: var(--doc-series-2); } .s2 { background: var(--doc-series-3); } .s3 { background: var(--doc-series-4); }
 .s4 { background: var(--doc-muted); }
+/* Values in segments and above columns: font size 0 when the segment or column is narrower than the text (--need),
+   so it also holds in the built page without script */
+.seg { container-type: size; color: var(--doc-series-ink); display: flex; align-items: center; justify-content: center; }
+.seg.s4 { color: var(--doc-bg); } /* black is too weak on the light muted gray */
+.seg span, .sum { font-size: clamp(0px, (100cqw - var(--need)) * 999, 11px); line-height: 1; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* bars (horizontal) */
 .hb { display: grid; grid-template-columns: minmax(60px, max-content) 1fr minmax(52px, max-content); gap: 5px 10px; align-items: center; }
 .hb .lab { text-align: right; color: var(--doc-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
@@ -516,17 +521,21 @@ const BARS_CSS = `
 .hb .val { color: var(--doc-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hb .r:hover .seg, .hb .grp:hover .seg { filter: brightness(1.08); }
 /* columns (vertical) */
-.vb { position: relative; display: grid; grid-template-columns: max-content 1fr; gap: 0 8px; }
+.vb { position: relative; display: grid; padding-top: 16px; grid-template-columns: max-content 1fr; gap: 0 8px; }
 .ax { position: relative; color: var(--doc-muted); font-variant-numeric: tabular-nums; text-align: right; }
 .ax span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
 .plot { position: relative; border-bottom: 1px solid var(--doc-border); }
 .grid { position: absolute; left: 0; right: 0; border-top: 1px solid color-mix(in srgb, var(--doc-border) 60%, transparent); }
-.cols { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; }
-.col { flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; height: 100%; justify-content: flex-start; min-width: 0; }
-.col .seg { width: 100%; flex: none; }
+.cols { position: absolute; inset: 0; display: flex; align-items: flex-end; }
+.col { flex: 1; display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; height: 100%; justify-content: flex-start; min-width: 0; container-type: size; }
+.col .seg { width: 76%; flex: none; }
+.col .sum { color: var(--doc-text); margin-bottom: 2px; }
+.guide { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--doc-text); pointer-events: none; }
+.guide span { position: absolute; right: 100%; margin-right: 2px; transform: translateY(-50%); padding: 0 4px; border-radius: 3px;
+  background: var(--doc-text); color: var(--doc-bg); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .col .seg:last-child { border-radius: 4px 4px 0 0; }
 .col:hover .seg { filter: brightness(1.08); }
-.xl { display: flex; gap: 2px; grid-column: 2; color: var(--doc-muted); margin-top: 4px; }
+.xl { display: flex; grid-column: 2; color: var(--doc-muted); margin-top: 4px; }
 .xl span { flex: 1; text-align: center; white-space: nowrap; overflow: visible; min-width: 0; font-size: 11px; }
 details { margin-top: 8px; color: var(--doc-muted); }
 summary { cursor: pointer; font-size: 11.5px; }
@@ -561,6 +570,9 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
   const tipFor = (r: { label: string; values: number[] }) => `<b>${esc(r.label)}</b><br>` + r.values.map((v, i) =>
     `<span class="sw ${sc(i)}"></span>${esc(series[i])}: ${fmt(v, 2)}${unit}${nSeries > 1 ? ` (${fmt(pctOf(r, i), 1)} %)` : ofAll ? ` (${fmt(pctAll(r), 1)} %)` : ''}`).join('<br>')
     + (nSeries > 1 ? `<br>${esc(dt('views.barsSum'))}: ${fmt(total(r), 2)}${unit}` : '');
+  /** Value printed in a segment or above a column; shown only where it fits (BARS_CSS). */
+  const label = (text: string, cls = '') => `<span${cls ? ` class="${cls}"` : ''} style="--need:${Math.ceil(textWidth(text, 11, 600)) + 6}px">${esc(text)}</span>`;
+  const segText = (r: { values: number[] }, i: number) => (share ? `${fmt(pctOf(r, i))} %` : fmt(r.values[i], 2));
 
   let html = attrs.title ? `<div class="title">${esc(attrs.title)}</div>` : '';
   if (nSeries > 1) html += `<div class="legend">${series.map((s, i) => `<span><span class="sw ${sc(i)}"></span>${esc(s)}</span>`).join('')}</div>`;
@@ -570,7 +582,7 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
     html += '<div class="hb">' + rows.map((r, ri) => {
       const segs = r.values.map((v, i) => {
         const w = ofAll ? (pctAll(r) / maxAll) * 100 : share ? pctOf(r, i) : (v / max) * 100;
-        return w > 0 ? `<div class="seg ${sc(i)}" style="width:${w}%"></div>` : '';
+        return w > 0 ? `<div class="seg ${sc(i)}" style="width:${w}%">${nSeries > 1 ? label(segText(r, i)) : ''}</div>` : '';
       }).join('');
       const val = ofAll ? `${fmt(pctAll(r), 1)} %` : share ? `${fmt(pctOf(r, nSeries - 1), 1)} % ${esc(series[nSeries - 1])}` : `${fmt(total(r), 2)}${unit}`;
       return `<div class="lab" title="${esc(r.label)}">${esc(r.label)}</div><div class="track grp" data-i="${ri}">${segs}</div><div class="val">${val}</div>`;
@@ -583,12 +595,18 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
     const ticks: number[] = [];
     for (let v = 0; v <= axisMax + 1e-9; v += step) ticks.push(v);
     const every = Math.ceil(rows.length / 14);
-    html += `<div class="vb"><div class="ax" style="height:${h}px">${ticks.map((v) => `<span style="top:${h - (v / axisMax) * h}px">${fmt(v)}${share ? ' %' : ''}</span>`).join('')}</div>`
+    // Height and value of each column's top, for the sum above it and the guide line; none when every column is 100 %
+    const tops = rows.map((r) => ofAll ? { px: (pctAll(r) / axisMax) * h, text: `${fmt(pctAll(r), 1)} %` }
+      : share ? null : { px: (total(r) / axisMax) * h, text: fmt(total(r), 2) });
+    const tickText = (v: number) => `${fmt(v)}${share ? ' %' : ''}`;
+    const axW = Math.ceil(Math.max(...ticks.map((v) => textWidth(tickText(v), 12))));
+    html += `<div class="vb"><div class="ax" style="height:${h}px;width:${axW}px">${ticks.map((v) => `<span style="top:${h - (v / axisMax) * h}px">${tickText(v)}</span>`).join('')}</div>`
       + `<div class="plot" style="height:${h}px">${ticks.slice(1).map((v) => `<div class="grid" style="top:${h - (v / axisMax) * h}px"></div>`).join('')}`
-      + `<div class="cols">${rows.map((r, ri) => `<div class="col grp" data-i="${ri}">${r.values.map((v, i) => {
+      + `<div class="cols">${rows.map((r, ri) => `<div class="col grp" data-i="${ri}"${tops[ri] ? ` data-top="${h - tops[ri]!.px}"` : ''}>${r.values.map((v, i) => {
         const px = ofAll ? (pctAll(r) / axisMax) * h : share ? (pctOf(r, i) / 100) * h : (v / axisMax) * h;
-        return px > 0 ? `<div class="seg ${sc(i)}" style="height:${Math.max(1, px - 2)}px"></div>` : '';
-      }).join('')}</div>`).join('')}</div></div>`
+        // 15 px: room for the 11 px value
+        return px > 0 ? `<div class="seg ${sc(i)}" style="height:${Math.max(2, px - 2)}px">${nSeries > 1 && px >= 15 ? label(segText(r, i)) : ''}</div>` : '';
+      }).join('')}${tops[ri] ? label(tops[ri]!.text, 'sum') : ''}</div>`).join('')}</div><div class="guide" hidden><span></span></div></div>`
       + `<div class="xl">${rows.map((r, i) => `<span>${i % every === 0 ? esc(r.label) : ''}</span>`).join('')}</div></div>`;
   }
   // table as an alternative to the chart (accessibility, exact values)
@@ -598,10 +616,15 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
   if (errors.length) html += `<div class="sd-err">${errors.map(esc).join('<br>')}</div>`;
   wrap.innerHTML = html;
   const tip = tooltip(root, wrap);
+  // Columns: a guide line at the top of the hovered column, with its value on the axis
+  const guide = wrap.querySelector<HTMLElement>('.guide');
   wrap.querySelectorAll<HTMLElement>('.grp').forEach((el) => {
     const r = rows[Number(el.dataset.i)];
-    el.addEventListener('mousemove', (ev) => tip.show(tipFor(r), ev));
-    el.addEventListener('mouseleave', () => tip.hide());
+    el.addEventListener('mousemove', (ev) => {
+      tip.show(tipFor(r), ev);
+      if (guide && el.dataset.top) { guide.style.top = `${el.dataset.top}px`; guide.firstElementChild!.textContent = el.querySelector('.sum')!.textContent; guide.hidden = false; }
+    });
+    el.addEventListener('mouseleave', () => { tip.hide(); if (guide) guide.hidden = true; });
   });
 }
 
