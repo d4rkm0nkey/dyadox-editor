@@ -5,7 +5,7 @@ import { iconEl } from '../ui/iconDom';
 import { EditorView, Decoration, ViewPlugin, WidgetType, keymap, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { StateField, StateEffect, RangeSetBuilder, Prec, EditorSelection, type EditorState, type Extension } from '@codemirror/state';
 import { shortcut, openPicker, showNotice } from '../core/commands';
-import { vimIdleNormal } from './vim';
+import { vimIdleNormal, vimBlockCursor } from './vim';
 import { BLOCK_KEYS, blockAction, verticalKey } from './vimPolicy';
 import { syntaxTree } from '@codemirror/language';
 import { segment, findElements, readOpenTag, INLINE_TAGS } from '../core/scan';
@@ -76,7 +76,9 @@ function activeLines(state: EditorState): Set<number> {
 
 function inlineDecorations(view: EditorView): DecorationSet {
   const { state } = view;
-  const active = view.hasFocus && isEngaged(state) ? activeLines(state) : new Set<number>();
+  // Untouched (engaged.ts), the cursor line stays formatted, unless Vim's block cursor sits on it: it would draw the
+  // hidden "#" over the first letter of the heading
+  const active = view.hasFocus && (isEngaged(state) || vimBlockCursor(view)) ? activeLines(state) : new Set<number>();
   const deco: { from: number; to: number; d: Decoration }[] = [];
   const onActive = (pos: number) => active.has(state.doc.lineAt(pos).number);
 
