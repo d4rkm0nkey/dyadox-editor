@@ -55,7 +55,7 @@ export function elkLayoutOptions(layout: GraphLayout | undefined, direction: 'DO
     'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
     'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF',
     // Order in the code counts: what comes first goes to the top or left. ELK reads it per graph, but in a group
-    // (with an edge across its border) elkjs 0.9.3 fails on it, so groups go without.
+    // elkjs fails on it (0.9 and 0.10 with an edge across the group's border, 0.11 to 0.13 always), so groups keep it with GROUP.
     // Do not pack unconnected parts separately by size, keep them in one layout.
     'elk.separateConnectedComponents': 'false',
     'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
@@ -77,6 +77,13 @@ export const PER_GRAPH = {
   'elk.layered.cycleBreaking.strategy': 'INTERACTIVE',
   'elk.layered.interactiveReferencePoint': 'TOP_LEFT',
   'elk.layered.feedbackEdges': 'true',
+};
+
+/** Options of a group (compound node). Its boxes keep the order of the text in each layer: the hard form of considerModelOrder, which fails there. */
+export const GROUP = {
+  'elk.padding': '[top=34,left=16,bottom=16,right=16]',
+  ...PER_GRAPH,
+  'elk.layered.crossingMinimization.forceNodeModelOrder': 'true',
 };
 
 
@@ -353,7 +360,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   const gid = (id: string) => `g:${id}`;
   const nid = (id: string) => `n:${id}`;
   // Swimlanes: ELK arranges everything flat (without groups) along the flow, layoutLanes sets the lanes
-  if (!lanesOn) for (const g of model.groups.values()) elkNodes.set(gid(g.id), { id: gid(g.id), children: [], layoutOptions: { 'elk.padding': '[top=34,left=16,bottom=16,right=16]', ...PER_GRAPH } });
+  if (!lanesOn) for (const g of model.groups.values()) elkNodes.set(gid(g.id), { id: gid(g.id), children: [], layoutOptions: { ...GROUP } });
   // ELK follows the order of the children (model order): a group takes the place of its first element,
   // so the order matches the text
   const placed = new Set<string>();

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import ELK from 'elkjs';
 import { parseGraph } from '../src/plugins/graph/model';
-import { PER_GRAPH, elkLayout, elkLayoutOptions, layerConstraint, WRAP_WIDTH } from '../src/plugins/graph/draw';
+import { GROUP, PER_GRAPH, elkLayout, elkLayoutOptions, layerConstraint, WRAP_WIDTH } from '../src/plugins/graph/draw';
 
 const elk = new ELK();
 
@@ -86,6 +86,23 @@ for (const dir of ['RIGHT', 'DOWN'] as const) {
   assert.deepEqual(gaps(grouped.children![0].children!), gaps(flat.children!), dir);
 }
 
+// In a group the boxes keep the order of the text, also with edges across the group's border: a fan and boxes without edges
+for (const dir of ['RIGHT', 'DOWN'] as const) {
+  const box = (id: string) => ({ id, width: 100, height: 40 });
+  const across = dir === 'RIGHT' ? 'y' : 'x';
+  const order = async (ids: string[], edges: string[][], ...expected: string[]) => {
+    const laid = await elk.layout({
+      id: 'root', layoutOptions: elkLayoutOptions(undefined, dir),
+      children: [box('Out'), { id: 'g', layoutOptions: { ...GROUP }, children: ids.map(box) }],
+      edges: edges.map(([a, b], i) => ({ id: `e${i}`, sources: [a], targets: [b] })),
+    });
+    const at = Object.fromEntries(laid.children![1].children!.map((c) => [c.id, c[across]!]));
+    assert.deepEqual([...expected].sort((a, b) => at[a] - at[b]), expected, `${dir}: ${JSON.stringify(at)}`);
+  };
+  await order(['A', 'Z', 'Y', 'X'], [['Out', 'A'], ['A', 'Z'], ['A', 'Y'], ['A', 'X']], 'Z', 'Y', 'X');
+  await order(['U1', 'U2', 'U3', 'U4'], [['Out', 'U3']], 'U1', 'U2', 'U3', 'U4');
+}
+
 // Boxes of different widths do not count as positions: a wide box before a narrow one stays in front
 {
   const laid = await elk.layout({
@@ -134,7 +151,7 @@ async function rowsOf(src: string, boxWidth = 100): Promise<{ width: number; row
   type Box = { id: string; width?: number; height?: number; x?: number; y?: number; children?: Box[]; layoutOptions?: Record<string, string> };
   const children: Box[] = [], groups = new Map<string, Box>();
   for (const n of m.nodes.values()) {
-    const g = n.group && (groups.get(n.group) ?? groups.set(n.group, { id: `g:${n.group}`, children: [], layoutOptions: { 'elk.padding': '[top=34,left=16,bottom=16,right=16]', ...PER_GRAPH } }).get(n.group)!);
+    const g = n.group && (groups.get(n.group) ?? groups.set(n.group, { id: `g:${n.group}`, children: [], layoutOptions: { ...GROUP } }).get(n.group)!);
     if (g && !children.includes(g)) children.push(g);
     (g ? g.children! : children).push({ id: n.id, width: boxWidth, height: 40 });
   }
