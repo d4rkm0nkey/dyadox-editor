@@ -1,6 +1,6 @@
 # Planung und Regeln
 
-Darstellungen in Zeilen und Spalten statt Kästen und Pfeilen. Wie bei allen Darstellungen steht nur der Inhalt im Text. Bearbeiten geht im Quelltext oder über **Eigenschaften**.
+Darstellungen in Zeilen und Spalten statt Kästen und Pfeilen. Wie bei allen Darstellungen steht nur der Inhalt im Text. Bearbeiten geht im Quelltext oder über **Eigenschaften**. In der Vorschau der Eigenschaften ziehst du Karten der Story Map und des Kanban in eine andere Zelle oder Spalte und Punkte der 2×2-Matrix an eine neue Stelle, dabei ändert sich nur die Zeile des Eintrags.
 
 ## User Story Map
 

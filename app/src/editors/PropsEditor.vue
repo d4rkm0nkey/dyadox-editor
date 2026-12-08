@@ -19,9 +19,11 @@ function render() {
   if (!sr || !e) return;
   const text = (getCached(p.ref.file) ?? '').slice(e.outerStart, e.outerEnd);
   const box = document.createElement('div');
+  // editable: the plugin may change its text (dragging cards and points of the grid views), without a button leading back here
+  box.dataset.sdOwnEditor = '';
   sr.replaceChildren(box);
   applyFileCss(sr, getCached(p.ref.file) ?? '');
-  mount(box, text, { file: p.ref.file, base: e.outerStart, depth: 1, editable: false });
+  mount(box, text, { file: p.ref.file, base: e.outerStart, depth: 1, editable: true });
 }
 
 function editContent() {

@@ -499,7 +499,7 @@ function ensureElement(name: string) {
           const css = fileText && fileCss(fileText);
           if (css) applyFileCss(root, fileText);
         }
-        if (editable && outerStart >= 0) addEditButton(root, def.title, () => openEditor({ kind: 'plugin', file, start: outerStart }));
+        if (editable && outerStart >= 0 && !this.closest('[data-sd-own-editor]')) addEditButton(root, def.title, () => openEditor({ kind: 'plugin', file, start: outerStart }));
       }
     });
   }

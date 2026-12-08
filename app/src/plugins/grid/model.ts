@@ -26,6 +26,21 @@ export function splitTags(s: string): { text: string; tags: string[] } {
   return { text: s.slice(0, m.index).trim(), tags: m[1].split(',').map((t) => t.trim()).filter(Boolean) };
 }
 
+/**
+ * Swaps the tag `from` for `to` in the last tag list `[…]` before the colon of a line ('' as `from` adds `to` in
+ * front, '' as `to` removes `from`); without a list one is added. The rest of the line stays as written.
+ */
+function retag(line: string, from: string, to: string): string {
+  const ci = line.indexOf(':');
+  const head = ci >= 0 ? line.slice(0, ci) : line;
+  const m = [...head.matchAll(/\s*\[([^\]]*)\]/g)].pop();
+  const tags = m ? m[1].split(',').map((x) => x.trim()).filter(Boolean) : [];
+  const i = from ? tags.indexOf(from) : -1;
+  if (i >= 0) { if (to) tags[i] = to; else tags.splice(i, 1); } else if (to) tags.unshift(to);
+  const list = tags.length ? ` [${tags.join(', ')}]` : '';
+  return (m ? head.slice(0, m.index) + list + head.slice(m.index! + m[0].length) : head.trimEnd() + list) + (ci >= 0 ? line.slice(ci) : '');
+}
+
 /** "Name [tags]: description" */
 export function splitEntry(t: string): { name: string; tags: string[]; desc: string } {
   const ci = t.indexOf(':');
@@ -90,6 +105,24 @@ export function parseStoryMap(raw: string, attrs: Record<string, string> = {}): 
   return map;
 }
 
+/**
+ * Moves the story in `line` to the step in `stepLine` and into `release`: its release tag changes and, for another
+ * step, the line moves behind the last story of that step.
+ */
+export function moveStory(raw: string, attrs: Record<string, string>, line: number, stepLine: number, release: string): string {
+  const steps = parseStoryMap(raw, attrs).activities.flatMap((a) => a.steps);
+  const story = steps.flatMap((s) => s.stories).find((s) => s.line === line);
+  const step = steps.find((s) => s.line === stepLine);
+  if (!story || !step) return raw;
+  const lines = raw.split('\n');
+  const text = retag(lines[line], story.release, release);
+  if (step.stories.includes(story)) { lines[line] = text; return lines.join('\n'); }
+  const after = (step.stories[step.stories.length - 1] ?? step).line;
+  lines.splice(after + 1, 0, text);
+  lines.splice(line > after ? line + 1 : line, 1);
+  return lines.join('\n');
+}
+
 // ---------------------------------------------------------------------------------------------
 // Kanban
 
@@ -120,6 +153,15 @@ export function parseKanban(raw: string, attrs: Record<string, string> = {}): Ka
   if (!columns.length) columns.push({ key: '', label: '', cards: [] });
   for (const c of cards) (columns.find((x) => x.key === c.column) ?? columns[0]).cards.push(c);
   return columns;
+}
+
+/** Moves the card in `line` to the column `column`: only its status tag changes. */
+export function moveKanbanCard(raw: string, attrs: Record<string, string>, line: number, column: string): string {
+  const card = parseKanban(raw, attrs).flatMap((c) => c.cards).find((c) => c.line === line);
+  if (!card) return raw;
+  const lines = raw.split('\n');
+  lines[line] = retag(lines[line], card.column, column);
+  return lines.join('\n');
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -183,6 +225,15 @@ export function parseMatrix(raw: string, attrs: Record<string, string> = {}): Ma
     m.items.push({ name: head.text, x: Math.max(0, Math.min(max, x)), y: Math.max(0, Math.min(max, y)), tags, note: mm?.[3]?.trim() ?? '', line: l.line });
   }
   return m;
+}
+
+/** Writes new values into the line of an entry: only the two numbers change, separator, note and kinds stay. */
+export function setMatrixValues(raw: string, line: number, x: number, y: number): string {
+  const lines = raw.split('\n');
+  const l = lines[line], ci = l.lastIndexOf(':');
+  const f = (v: number) => formatNumber(v, { maximumFractionDigits: 3, useGrouping: false });
+  lines[line] = l.slice(0, ci + 1) + l.slice(ci + 1).replace(/^(\s*)[-+−]?[\d.,]*\d(\s*(?:[;/]|,\s)\s*)[-+−]?\d(?:[\d.,]*\d)?/, (_, a, sep) => a + f(x) + sep + f(y));
+  return lines.join('\n');
 }
 
 // ---------------------------------------------------------------------------------------------

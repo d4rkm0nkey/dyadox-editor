@@ -1,6 +1,6 @@
 # Planning and rules
 
-Visuals in rows and columns instead of boxes and arrows. As with all visuals, only the content is in the text. You edit in the source or via **Properties**.
+Visuals in rows and columns instead of boxes and arrows. As with all visuals, only the content is in the text. You edit in the source or via **Properties**. In the preview of the properties you drag cards of the story map and the Kanban board into another cell or column and points of the 2×2 matrix to a new place, which changes only the line of that entry.
 
 ## User story map
 
