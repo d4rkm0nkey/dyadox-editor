@@ -116,7 +116,7 @@ function sheetText(s: CSSStyleSheet): string {
   return t;
 }
 
-/** @font-face rules of the app (Inter, JetBrains Mono) with absolute addresses, so the iframe can load them. */
+/** @font-face rules of the app (Inter, Barlow, JetBrains Mono) with absolute addresses, so the iframe can load them. */
 function fontFaces(): string {
   const out: string[] = [];
   for (const s of Array.from(document.styleSheets)) {
@@ -145,7 +145,7 @@ pre, .cf pre.sd-code { max-height: none !important; overflow: visible !important
 
 /** Type area of the print document (also applies to the measuring in the iframe, hence not only @media print). */
 function documentCss(sections: { page: string; title: string; path: string }[], header: { title: string; path: string }, date: string): string {
-  const box = (s: string) => `font: 400 8pt "Inter Variable", "Inter", system-ui, sans-serif; color: #6b7080; ${s}`;
+  const box = (s: string) => `font: 400 8pt "Barlow", system-ui, sans-serif; color: #6b7080; ${s}`;
   const margins = (title: string, path: string) => `
   @top-left { content: ${cssStr(title)}; ${box('text-align: left; vertical-align: bottom; padding-bottom: 3mm;')} }
   @top-right { content: ${cssStr(path)}; ${box('text-align: right; vertical-align: bottom; padding-bottom: 3mm;')} }`;

@@ -39,9 +39,9 @@
   --doc-dark-fill: var(--doc-text);
   --doc-dark-ink: var(--doc-bg);
 
-  --doc-font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --doc-font: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
   --doc-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --doc-font-size: 16px;
+  --doc-font-size: 17px;
 
   --doc-radius: 12px;
   --doc-node-radius: 10px;

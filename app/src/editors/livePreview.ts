@@ -628,8 +628,8 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-line': { padding: '0 var(--sd-gutter)' },
   // No active line highlight in the live preview: the page should look like a document, not like code
   '.cm-activeLine': { backgroundColor: 'transparent !important' },
-  '.cm-lp-h': { fontWeight: '650', lineHeight: '1.25', letterSpacing: '-.015em' },
-  '.cm-lp-h1': { fontSize: '2.1em', fontWeight: '700', letterSpacing: '-.025em', paddingTop: '.2em !important', paddingBottom: '.15em !important' },
+  '.cm-lp-h': { fontWeight: '650', lineHeight: '1.25' },
+  '.cm-lp-h1': { fontSize: '2.1em', fontWeight: '700', paddingTop: '.2em !important', paddingBottom: '.15em !important' },
   '.cm-lp-h2': { fontSize: '1.45em', paddingTop: '1.1em !important', paddingBottom: '.1em !important' },
   '.cm-lp-h3': { fontSize: '1.15em', paddingTop: '.8em !important' },
   '.cm-lp-strong': { fontWeight: '650' },

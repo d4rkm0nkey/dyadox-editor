@@ -238,7 +238,7 @@ Start page of the docs. Every page \`X.md\` may have a folder \`X/\` of the same
   /* --doc-primary: #3346d3;      main color: links, highlights, own system */
   /* --doc-system: #0e7c86;       systems in architecture diagrams */
   /* --doc-person: #3346d3;       people */
-  /* --doc-font: "Inter", system-ui, sans-serif; */
+  /* --doc-font: "Barlow", system-ui, sans-serif; */
   /* --doc-radius: 12px; */
 }
 
@@ -731,7 +731,7 @@ Startseite der Doku. Jede Seite \`X.md\` darf einen gleichnamigen Ordner \`X/\` 
   /* --doc-primary: #3346d3;      Hauptfarbe: Links, Hervorhebungen, eigenes System */
   /* --doc-system: #0e7c86;       Systeme in Architekturdiagrammen */
   /* --doc-person: #3346d3;       Personen */
-  /* --doc-font: "Inter", system-ui, sans-serif; */
+  /* --doc-font: "Barlow", system-ui, sans-serif; */
   /* --doc-radius: 12px; */
 }
 
