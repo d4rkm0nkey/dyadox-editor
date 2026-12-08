@@ -1,6 +1,7 @@
 // dyadox build (server/build.ts): navigation, llms files, output folder; HTML only if a Chromium is available.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { navTree, flatPages, summaryOf, inlineViz, llmsTxt, relHref, htmlName, runBuild } from '../server/build';
@@ -131,6 +132,9 @@ if (exe && fs.existsSync('dist/index.html')) {
   // Page width from the front matter (German form too)
   assert.match(fs.readFileSync(path.join(out, 'Lose/Notiz.html'), 'utf8'), /<div class="sd-doc" data-width="wide">/);
   assert.match(p, /<div class="sd-doc">/);
+  // Markdown of the page: link and copy button in the document language, no script tag of their own; not on .viz pages
+  assert.match(fs.readFileSync(path.join(out, 'Prozesse/Retoure.html'), 'utf8'), /<div class="sd-md"><a href="Retoure\.md" type="text\/markdown">Markdown<\/a><button [^>]*>Als Markdown kopieren<\/button>/);
+  assert.ok(!fs.readFileSync(path.join(out, 'Prozesse/ablauf.html'), 'utf8').includes('sd-md'));
   // Without scripts: the too wide flow scrolls on its own with a fade at the right edge until scrolled to the end
   const browser = await chromium.launch({ executablePath: exe });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
@@ -164,6 +168,16 @@ if (exe && fs.existsSync('dist/index.html')) {
   await columns('Lose/Notiz.html', 1440);
   const stretched = await timeline();
   assert.ok(stretched.host > 900 && stretched.drawn === stretched.host, `stretches on a wide page (${JSON.stringify(stretched)})`);
+  // The button copies the page's Markdown (fetch needs http, not file://)
+  const server = http.createServer((q, res) => res.end(fs.readFileSync(path.join(out, decodeURIComponent(q.url!.split('?')[0])))));
+  await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+  const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+  const copyPage = await ctx.newPage();
+  await copyPage.goto(`http://127.0.0.1:${(server.address() as { port: number }).port}/Prozesse/Retoure.html`);
+  await copyPage.click('.sd-md button');
+  await copyPage.waitForSelector('.sd-md button:text("Kopiert")');
+  assert.equal(await copyPage.evaluate(() => navigator.clipboard.readText()), fs.readFileSync(path.join(root, 'Prozesse/Retoure.md'), 'utf8'));
+  server.close();
   await browser.close();
 } else console.log('build: HTML skipped (no Chromium or frontend not built)');
 fs.rmSync(tmp, { recursive: true, force: true });

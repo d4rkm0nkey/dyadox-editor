@@ -27,6 +27,10 @@ Every folder is a documentation. Create one, put a `README.md` into it and run `
 
 For an existing repo, `dyadox init` sets everything up: start page, diagram types, the template for decisions, `theme.css` and `AGENTS.md`.
 
+## Publishing as a website
+
+`dyadox build --out public` turns the docs into a static website with navigation. Next to every page lies its Markdown under the same address with `.md`; at the top of the page “Markdown” and “Copy as Markdown” lead to it, so readers can hand a page to an assistant. `llms.txt` lists all pages for AI tools, `llms-full.txt` holds them in one file. With `--no-html` only the Markdown and the llms files are made, without a browser.
+
 ## Pages from templates
 
 ```bash

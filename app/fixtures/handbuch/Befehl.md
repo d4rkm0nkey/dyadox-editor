@@ -27,6 +27,10 @@ Jeder Ordner ist eine Doku. Leg einen an, schreib eine `README.md` hinein und ru
 
 Für ein bestehendes Repo richtet `dyadox init` alles ein: Startseite, Diagrammtypen, die Vorlage für Entscheidungen, `theme.css` und `AGENTS.md`.
 
+## Als Website veröffentlichen
+
+`dyadox build --out public` baut aus der Doku eine statische Website mit Navigation. Neben jeder Seite liegt ihr Markdown unter derselben Adresse mit `.md`; oben auf der Seite verlinken „Markdown“ und „Als Markdown kopieren“ darauf, damit Leser eine Seite an einen Assistenten geben können. `llms.txt` listet alle Seiten für KI-Werkzeuge, `llms-full.txt` enthält sie in einer Datei. Mit `--no-html` entstehen nur Markdown und llms-Dateien, ohne Browser.
+
 ## Seiten aus Vorlagen
 
 ```bash
