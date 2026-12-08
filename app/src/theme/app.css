@@ -87,7 +87,9 @@ button { font: inherit; color: inherit; }
 .btn.danger { color: var(--ui-danger); }
 .btn.primary.danger { background: var(--ui-danger); color: #fff; }
 .btn.small { padding: 3px 9px; font-size: 12.5px; }
-.btn:disabled { opacity: .45; cursor: default; }
+/* Disabled: flat neutral gray for every kind, so a main action that is not possible yet does not look like a pale accent button */
+.btn:disabled, .btn.primary:disabled, .btn:disabled:hover { background: var(--ui-hover); color: var(--ui-faint); border-color: transparent; box-shadow: none; filter: none; cursor: default; }
+.btn.ghost:disabled { background: none; }
 .icon-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 0; background: none; border-radius: var(--ui-r-s);
   color: var(--ui-muted); cursor: pointer; padding: 0; transition: background var(--ui-fast), color var(--ui-fast); }
 .icon-btn:hover:not(:disabled) { background: var(--ui-hover); color: var(--ui-text); }

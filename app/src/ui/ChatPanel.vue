@@ -11,8 +11,9 @@ import { changes, setMode, accept, reject, acceptAll, rejectAll, beforeText, aft
 import { diffLines, diffStats } from '../ai/doc';
 import { renderAnswer } from '../ai/links';
 import { allFiles } from '../ai/tools';
-import { state, hasFile } from '../core/store';
-import { openFile, pageFile } from './nav';
+import { state, hasFile, getCached } from '../core/store';
+import { headingsOf } from '../core/linkCheck';
+import { openFile, pageFile, pageNameOf } from './nav';
 import { registerFocuser } from './regions';
 import { t } from '../core/i18n';
 
@@ -158,7 +159,18 @@ onMounted(async () => {
   scrollDown();
 });
 
-const examples = [t('ui.chatExampleProcess'), t('ui.chatExampleSummarize'), t('ui.chatExampleAddSection')];
+/** Example questions about the open page (title, first section); without a page or on an empty one questions that fit any docs */
+const examples = computed(() => {
+  const file = pageFile();
+  const text = file ? getCached(file) ?? '' : '';
+  if (!file || !text.replace(/^#[ \t].*$/m, '').trim()) return [t('ui.chatExampleOverview'), t('ui.chatExampleStart')];
+  const heading = headingsOf(text).find((h) => h.level > 1)?.text;
+  return [
+    t('ui.chatExampleSummarize', { title: pageNameOf(file).label }),
+    ...heading ? [t('ui.chatExampleSection', { heading })] : [],
+    t('ui.chatExampleAddSection'),
+  ];
+});
 function useExample(q: string) { input.value = q; send(); }
 </script>
 
