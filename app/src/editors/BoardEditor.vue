@@ -16,6 +16,7 @@ import SourcePane from './SourcePane.vue';
 import JumpHint from './JumpHint.vue';
 import { useCommands } from '../core/commands';
 import { nearest, type Dir } from './spatial';
+import { snapToNeighbours } from './snap';
 import { t, translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
 
@@ -142,6 +143,12 @@ function drag(handle: HTMLElement, el: HTMLElement, mode: 'move' | 'resize', _re
     const group = mode === 'move' && selected.value.has(key) ? itemEls.filter((x) => selected.value.has(x.key)).map((x) => x.el) : [el];
     const starts = group.map((g) => ({ g, x: g.offsetLeft, y: g.offsetTop }));
     const ow = el.offsetWidth, oh = el.offsetHeight;
+    // Bounding box of the moved elements and the boxes of the others, for the alignment guides
+    const x0 = Math.min(...starts.map((s) => s.x)), y0 = Math.min(...starts.map((s) => s.y));
+    const gw = Math.max(...group.map((g) => g.offsetLeft + g.offsetWidth)) - x0, gh = Math.max(...group.map((g) => g.offsetTop + g.offsetHeight)) - y0;
+    const others = itemEls.filter((x) => !group.includes(x.el)).map(({ el: o }) => ({ x: o.offsetLeft, y: o.offsetTop, w: o.offsetWidth, h: o.offsetHeight }));
+    const guides = [document.createElement('div'), document.createElement('div')];
+    guides[0].className = 'guide gx'; guides[1].className = 'guide gy';
     let moved = false;
     const snap = (v: number) => Math.round(v / 8) * 8;
     const move = (e: PointerEvent) => {
@@ -149,8 +156,12 @@ function drag(handle: HTMLElement, el: HTMLElement, mode: 'move' | 'resize', _re
       if (!moved && Math.hypot(dx, dy) < 3) return;
       moved = true;
       if (mode === 'move') {
-        const ddx = Math.max(-Math.min(...starts.map((s) => s.x)), snap(dx)), ddy = Math.max(-Math.min(...starts.map((s) => s.y)), snap(dy));
+        // An edge or centre near a neighbour's snaps to it and shows a guide; otherwise the 8 px grid applies
+        const n = snapToNeighbours({ x: x0 + dx, y: y0 + dy, w: gw, h: gh }, others);
+        const ddx = Math.max(-x0, n.x === undefined ? snap(dx) : dx + n.dx), ddy = Math.max(-y0, n.y === undefined ? snap(dy) : dy + n.dy);
         for (const st of starts) { st.g.classList.add('dragging'); st.g.style.left = `${st.x + ddx}px`; st.g.style.top = `${st.y + ddy}px`; }
+        if (n.x === undefined) guides[0].remove(); else { guides[0].style.left = `${n.x}px`; boardEl?.append(guides[0]); }
+        if (n.y === undefined) guides[1].remove(); else { guides[1].style.top = `${n.y}px`; boardEl?.append(guides[1]); }
       } else {
         el.classList.add('dragging');
         el.style.width = `${Math.max(80, snap(ow + dx))}px`; el.style.height = `${Math.max(40, snap(oh + dy))}px`;
@@ -161,6 +172,7 @@ function drag(handle: HTMLElement, el: HTMLElement, mode: 'move' | 'resize', _re
       handle.removeEventListener('pointerup', up);
       group.forEach((g) => g.classList.remove('dragging'));
       el.classList.remove('dragging');
+      guides.forEach((g) => g.remove());
       if (moved) saveAll(mode === 'resize' ? el : null);
     };
     handle.addEventListener('pointermove', move);
@@ -354,7 +366,7 @@ onMounted(() => {
 
 const EDIT_CSS = `
 :host { display: block; padding: 12px; container-type: normal; }
-.board { min-width: 900px; background-image: radial-gradient(var(--doc-border) 1px, transparent 1px); background-size: 16px 16px; }
+.board { min-width: 900px; user-select: none; background-image: radial-gradient(var(--doc-border) 1px, transparent 1px); background-size: 16px 16px; }
 .board-item { outline: 1px dashed transparent; border-radius: var(--doc-radius); }
 .board-item:hover, .board-item.sel { outline-color: var(--doc-primary); }
 .board-item.dragging { opacity: .85; z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
@@ -367,6 +379,9 @@ const EDIT_CSS = `
 .board-item:hover .bi-resize, .board-item.sel .bi-resize { display: block; }
 .block { background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: var(--doc-radius); padding: 12px 16px; height: 100%; box-sizing: border-box; }
 .block > :first-child { margin-top: 0; }
+.guide { position: absolute; z-index: 40; pointer-events: none; background: var(--doc-primary); }
+.guide.gx { top: 0; bottom: 0; width: 1px; }
+.guide.gy { left: 0; right: 0; height: 1px; }
 .rubber { position: absolute; border: 1.5px solid var(--doc-primary); background: color-mix(in srgb, var(--doc-primary) 10%, transparent); border-radius: 3px; z-index: 40; pointer-events: none; }
 `;
 </script>

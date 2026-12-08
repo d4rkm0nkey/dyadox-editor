@@ -95,5 +95,5 @@ This board is a file of its own in `Visuals/Blocks/overview.viz`:
 ![Status overview](Blocks/overview.viz)
 
 <card title="Try it" tone="success">
-Hover over the status overview, click <b>✎ Edit</b> and drag the tiles around. <kbd>Esc</kbd> brings you back. The new arrangement is then stored in <code>layout.json</code>.
+Hover over the status overview, click <b>✎ Edit</b> and drag the tiles around. When an edge or centre comes close to that of another tile, it snaps there and a guide line shows the alignment. <kbd>Esc</kbd> brings you back. The new arrangement is then stored in <code>layout.json</code>.
 </card>
