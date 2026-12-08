@@ -334,6 +334,8 @@ export const en = {
   propSupersededBy: 'Superseded by',
   propFixSupersededTitle: 'This page is superseded by another one. Set the status accordingly?',
   propFixSuperseded: 'Set status to “superseded”',
+  bandSuperseded: 'This page is superseded.',
+  bandRejected: 'This page was rejected.',
   backlinksSummary: 'Linked from ({n})',
 
   // --- ready.ts ---
@@ -682,6 +684,8 @@ export const de: Translation<typeof en> = {
   propSupersededBy: 'Abgelöst durch',
   propFixSupersededTitle: 'Diese Seite wird von einer anderen abgelöst. Status entsprechend setzen?',
   propFixSuperseded: 'Status auf „abgelöst“ setzen',
+  bandSuperseded: 'Diese Seite ist abgelöst.',
+  bandRejected: 'Diese Seite wurde abgelehnt.',
   backlinksSummary: 'Verlinkt von ({n})',
 
   renderImage: 'Bild {name}',

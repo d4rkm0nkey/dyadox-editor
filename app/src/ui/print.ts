@@ -18,7 +18,7 @@
 // date, page numbers, cover, table of contents) follows the document language (docLang()).
 import { t, translate } from '../core/i18n';
 import { docLang, formatDate } from '../core/i18n/docLang';
-import { propertiesHtml } from '../core/properties';
+import { propertiesHtml, statusBandHtml } from '../core/properties';
 import { supersededBy } from '../core/backlinkIndex';
 import { backlinkIndex } from '../core/backlinks';
 import { state, getText, getCached, hasFile } from '../core/store';
@@ -462,7 +462,8 @@ export async function preparePrint(target: PrintTarget, withChildren: boolean): 
   const titleOf = (p: string) => { const t = getCached(p); return t === undefined ? undefined : pageTitle(p, t); };
   await Promise.all(pagesOnly.map(async (e) => {
     const full = await getText(e.file!);
-    const props = propertiesHtml(e.file!, full, { titleOf, supersededBy: supersededBy(index, e.file!) });
+    const opts = { titleOf, supersededBy: supersededBy(index, e.file!) };
+    const props = statusBandHtml(e.file!, full, opts) + propertiesHtml(e.file!, full, opts);
     texts.set(e.file!, (props ? props + '\n\n' : '') + stripFrontmatter(full));
   }));
   await preloadLanguages([...texts.values()]);

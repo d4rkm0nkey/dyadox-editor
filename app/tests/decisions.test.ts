@@ -8,9 +8,9 @@ import { execFileSync } from 'node:child_process';
 import { frontmatterRange, readFrontmatter, setFrontmatterValue, frontmatterEdit, removeFrontmatterKey, frontmatterRemoveEdit, frontmatterLinks, keyLines } from '../src/core/frontmatter';
 import { linksIn, relinkText, mover, checkLinks } from '../src/core/linkCheck';
 import { parseTemplate, instantiate, nextNumber, leadingNumber, fillPlaceholders, leftoverPlaceholders, readTemplates } from '../src/core/templates';
-import { statusLook, isClosedStatus, supersededWord, statusClass, statusChoices, canonicalStatus } from '../src/core/status';
+import { statusLook, isClosedStatus, supersededWord, statusClass, statusChoices, canonicalStatus, statusColor } from '../src/core/status';
 import { buildPageList, pageListHtml, bodyFallback, fromDirs, parseWhere } from '../src/plugins/pageList/model';
-import { propertiesHtml, pageLabel, pageName, backlinksMarkdown, keyLabel, pageWidth } from '../src/core/properties';
+import { propertiesHtml, statusBandHtml, pageLabel, pageName, backlinksMarkdown, keyLabel, pageWidth } from '../src/core/properties';
 import { initDocs } from '../server/init';
 import { buildBacklinks, supersededBy, countPages } from '../src/core/backlinkIndex';
 import { runCheck } from '../server/check';
@@ -177,6 +177,7 @@ assert.equal(supersededWord(undefined, 'en'), 'superseded');
 assert.equal(statusClass('Angenommen'), 'sd-status s-active s-angenommen s-accepted');
 assert.equal(statusClass('accepted'), 'sd-status s-active s-accepted');
 assert.equal(statusClass('wartet'), 'sd-status s-other s-wartet');
+assert.equal(statusColor('Abgelöst'), 'var(--doc-warning)');
 // English canonical forms and German aliases
 assert.equal(statusLook('proposed'), 'open');
 assert.equal(statusLook('Akzeptiert'), 'active');
@@ -247,7 +248,7 @@ const list = (attrs: Record<string, string>, file = 'Architektur/Entscheidungen.
   const html = pageListHtml(list({ columns: 'nummer, titel, status' }));
   assert.ok(!/\n\s*\n/.test(html), 'no blank lines, otherwise the HTML block falls apart');
   assert.ok(html.includes('<a href="Entscheidungen/0004-pulsar.md">Pulsar statt Kafka</a>'));
-  assert.ok(html.includes('<span class="sd-status s-closed s-abgelöst s-superseded">abgelöst</span>'));
+  assert.ok(html.includes('<span class="sd-status s-closed s-abgelöst s-superseded" style="--sd-st: var(--doc-warning)">abgelöst</span>'));
   assert.ok(pageListHtml(list({ view: 'cards', columns: 'titel, status, date' })).includes('class="pl-card"'));
   assert.ok(pageListHtml(list({ where: 'status=nix', empty: 'Noch nichts.' })).includes('Noch nichts.'));
   // Templates never belong in a list
@@ -270,7 +271,7 @@ const list = (attrs: Record<string, string>, file = 'Architektur/Entscheidungen.
   const titleOf = (p: string) => (texts.has(p) ? (texts.get(p)!.match(/^# (.+)$/m)?.[1]) : undefined);
   const pulsar = texts.get('Architektur/Entscheidungen/0004-pulsar.md')!;
   const bar = propertiesHtml('Architektur/Entscheidungen/0004-pulsar.md', pulsar, { titleOf });
-  assert.ok(bar.startsWith('<div class="sd-props"><span class="sd-prop sd-prop-status" data-key="status"><span class="sd-status s-active s-angenommen s-accepted">angenommen</span>'), bar);
+  assert.ok(bar.startsWith('<div class="sd-props"><span class="sd-prop sd-prop-status" data-key="status"><span class="sd-status s-active s-angenommen s-accepted" style="--sd-st: var(--doc-success)">angenommen</span>'), bar);
   assert.ok(bar.includes('<span class="sd-prop-k">Datum</span> 20.11.2026'));
   assert.ok(bar.includes('<span class="sd-prop-k">Löst ab</span> <a href="0002-kafka.md">2. Kafka</a>'));
   const old = propertiesHtml(kafka, texts.get(kafka)!.replace('abgelöst', 'angenommen'), { titleOf, supersededBy: supersededBy(index, kafka), interactive: true });
@@ -278,6 +279,12 @@ const list = (attrs: Record<string, string>, file = 'Architektur/Entscheidungen.
   assert.ok(old.includes('data-act="superseded"'), 'button, because the status does not fit yet');
   assert.ok(!propertiesHtml(kafka, texts.get(kafka)!, { titleOf, supersededBy: supersededBy(index, kafka), interactive: true }).includes('data-act'));
   assert.equal(propertiesHtml('x.md', '---\nstatus: a\nproperties: false\n---\n', { titleOf }), '');
+  // Band above superseded and rejected pages, with the successor even while the status still says accepted
+  assert.equal(statusBandHtml(kafka, texts.get(kafka)!.replace('abgelöst', 'angenommen'), { titleOf, supersededBy: supersededBy(index, kafka) }),
+    '<div class="sd-band" role="note" style="--sd-st: var(--doc-warning)">Abgelöst durch <a href="0004-pulsar.md">4. Pulsar statt Kafka</a></div>');
+  assert.ok(statusBandHtml('x.md', '---\nstatus: superseded\n---\n', { titleOf }).includes('>Diese Seite ist abgelöst.</div>'));
+  assert.ok(statusBandHtml('x.md', '---\nstatus: Abgelehnt\n---\n', { titleOf }).includes('style="--sd-st: var(--doc-danger)">Diese Seite wurde abgelehnt.</div>'));
+  assert.equal(statusBandHtml('Architektur/Entscheidungen/0004-pulsar.md', pulsar, { titleOf }), '', 'accepted: no band');
   assert.equal(propertiesHtml('x.md', '---\norder: [a]\n---\n', { titleOf }), '', 'only internal keys: no bar');
   assert.equal(pageLabel('E/0007-x.md', 'Pulsar'), '7. Pulsar');
   assert.equal(pageLabel('E/0007-x.md', '7. Pulsar'), '7. Pulsar');

@@ -137,19 +137,21 @@ a.sd-embed:focus-visible { outline: 3px solid var(--doc-primary); outline-offset
   .sd-embed-meta { display: none; }
   .sd-embed-url { display: block; font-size: 12px; color: var(--doc-muted); word-break: break-all; }
 }
-/* Status (core/status.ts): badge in the properties bar and <page-list>. Custom status: .s-<word> in theme.css */
-.sd-status { display: inline-block; font: 600 .78em/1.6 var(--doc-font); padding: 0 .6em; border-radius: 99px; white-space: nowrap;
-  border: 1px solid var(--doc-border); background: var(--doc-surface); color: var(--doc-text); vertical-align: .08em; }
+/* Status (core/status.ts): badge in the properties bar and <page-list>, band above a closed page; the color comes as --sd-st
+   (statusColor). Custom status: .s-<word> in theme.css */
+.sd-status, .sd-band { background: color-mix(in srgb, var(--sd-st) 12%, var(--doc-bg)); border: 1px solid color-mix(in srgb, var(--sd-st) 40%, var(--doc-border));
+  color: color-mix(in srgb, var(--sd-st) 70%, var(--doc-text)); }
+.sd-status { display: inline-block; font: 600 .78em/1.6 var(--doc-font); padding: 0 .6em; border-radius: 99px; white-space: nowrap; vertical-align: .08em; }
 .sd-status.s-open { border-style: dashed; color: var(--doc-muted); background: transparent; }
-.sd-status.s-active { background: color-mix(in srgb, var(--doc-success) 16%, var(--doc-bg)); border-color: color-mix(in srgb, var(--doc-success) 45%, var(--doc-border)); color: color-mix(in srgb, var(--doc-success) 70%, var(--doc-text)); }
-.sd-status.s-rejected { background: color-mix(in srgb, var(--doc-danger) 10%, var(--doc-bg)); border-color: color-mix(in srgb, var(--doc-danger) 35%, var(--doc-border)); color: color-mix(in srgb, var(--doc-danger) 70%, var(--doc-text)); opacity: .85; }
-.sd-status.s-closed { color: var(--doc-muted); text-decoration: line-through; background: transparent; }
+.sd-band { font: 500 .9em/1.5 var(--doc-font); padding: .3em .8em; margin: 0 0 .6em; border-radius: var(--doc-radius-s); }
+.sd-band a { color: inherit; font-weight: 600; }
 /* Properties bar (core/properties.ts): the page header as a line above the content */
 .sd-props { display: flex; flex-wrap: wrap; align-items: center; gap: .35em 1.1em; font: .86em/1.5 var(--doc-font); color: var(--doc-muted);
   padding: .45em 0 .55em; margin: 0 0 .6em; border-bottom: 1px solid var(--doc-border); }
 .sd-prop-k { font-weight: 600; margin-right: .15em; }
 .sd-prop-k::after { content: ":"; }
 .sd-prop code { font-size: .95em; }
+.sd-prop-status .sd-status { font-size: 12px; }
 .sd-prop-fix { font: 600 .95em var(--doc-font); color: var(--doc-warning); background: transparent; border: 1px dashed var(--doc-warning); border-radius: 99px; padding: 0 .7em; cursor: pointer; }
 /* Backlinks at the end of the page (static build) */
 .sd-backlinks { margin-top: 2.5em; font-size: .92em; color: var(--doc-muted); }

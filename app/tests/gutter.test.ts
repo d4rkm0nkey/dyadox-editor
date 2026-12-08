@@ -82,7 +82,7 @@ try {
   // Only hidden keys (`width:`, blank line after the header as the width menu writes it): no properties line, the heading
   // stands where it does without a header. A visible key next to it: the line counts only that one.
   const heads: Record<string, string> = { 'Plain.md': '', 'Width.md': '---\nwidth: wide\n---\n\n', 'Mixed.md': '---\nstatus: offen\nwidth: wide\n---\n' };
-  const top: Record<string, { y: number; props: string | null }> = {};
+  const top: Record<string, { y: number; props: string | null; status: string | null }> = {};
   for (const [f, head] of Object.entries(heads)) {
     fs.writeFileSync(path.join(h.root, f), `${head}# Heading\n\nA paragraph.\n`);
     const page = await h.open(`#/${f}`);
@@ -91,12 +91,14 @@ try {
     top[f] = await page.evaluate(() => ({
       y: [...document.querySelectorAll('main .cm-line')].find((l) => l.textContent === 'Heading')!.getBoundingClientRect().top,
       props: document.querySelector('main .cm-lp-props')?.textContent ?? null,
+      status: document.querySelector('main .cm-lp-props-status')?.shadowRoot?.textContent ?? null,
     }));
     await page.context().close();
   }
   assert.equal(top['Width.md'].props, null, 'no properties line with only hidden keys');
   assert.ok(Math.abs(top['Width.md'].y - top['Plain.md'].y) <= 1, `heading as without a header (${top['Width.md'].y} vs ${top['Plain.md'].y})`);
   assert.equal(top['Mixed.md'].props, 'Metadaten1 Eintrag');
+  assert.equal(top['Mixed.md'].status, 'offen', 'collapsed, the status stays visible');
   console.log('gutter: ok');
 } finally {
   await h.close();

@@ -556,7 +556,7 @@ export function recentFiles(): string[] {
 // Overlays of the app (palette, shortcut overview)
 
 /** Entry of a picker (openPicker), e.g. target for "Move to …" */
-export interface PickItem { key: string; label: string; detail?: string; icon?: string; run: () => unknown }
+export interface PickItem { key: string; label: string; detail?: string; icon?: string; /** Status: a dot in its color instead of an icon */ status?: string; run: () => unknown }
 
 export const ui = reactive({
   /** Open palette with initial content ('' = pages, '>' = commands, '@' = headings) or a custom picker */

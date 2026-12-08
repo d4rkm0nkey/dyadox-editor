@@ -232,7 +232,8 @@ onMounted(() => { input.value?.focus(); });
             @mousemove="active = i" @click="choose(it)">
             <div class="row">
               <span v-if="it.icon" class="ic"><Icon :name="it.icon" /></span>
-              <StatusDot v-if="it.status" :status="it.status" />
+              <span v-else-if="it.status" class="ic"><StatusDot :status="it.status" /></span>
+              <StatusDot v-if="it.icon && it.status" :status="it.status" />
               <span class="lbl">{{ it.label }}</span>
               <span v-if="it.detail" class="det">{{ it.detail }}</span>
               <span class="sp" />
