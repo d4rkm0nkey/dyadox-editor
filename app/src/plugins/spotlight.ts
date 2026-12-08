@@ -1,26 +1,30 @@
-// Spotlight: one part of a diagram stands out, the rest is dimmed (host class plus a mark on the lit parts). Two uses:
+// Spotlight: one part of a diagram stands out, the rest is dimmed (host class plus a mark on the lit parts). Two uses, plus a bar of the same make:
 // - Step player: plays a diagram with numbered steps (sequence, domain story) step by step. The diagram marks its parts:
 //   data-step="3" is step 3 itself (click jumps there), data-steps="1 3" something that takes part in steps 1 and 3 (an
 //   actor), data-steps="" something in no step. Under the diagram a bar with start, back, next and end; ← → (also ↑ ↓)
 //   step while the bar has the focus (commands steps.*).
 // - Tag filter: chips above a graph diagram, one per free tag; a chip lights the elements with that tag
 //   (data-tags="a,b") and the connections between two of them.
-// Both also work in the built site (dyadox build): there the bars arrive as HTML and a small script wires them up again.
+// - Variant switch: buttons above a graph diagram with variants (graph/model.ts); every variant is drawn in its own box
+//   (data-variant, '' for the base), the switch shows one of them.
+// All three also work in the built site (dyadox build): there the bars arrive as HTML and a small script wires them up again.
 import { translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
 import type { bindCommand, focusedElement } from '../core/commands';
 
 export const SPOTLIGHT_CSS = `
 .sd-play { display: flex; align-items: center; gap: 4px; margin-top: 6px; font: 12px var(--doc-font); color: var(--doc-muted); }
-:is(.sd-play, .sd-tags) button { font: inherit; color: inherit; background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: 7px; padding: 2px 9px; cursor: pointer; }
-:is(.sd-play, .sd-tags) button:hover, .sd-tags [aria-pressed="true"] { color: var(--doc-primary); border-color: var(--doc-primary); }
+:is(.sd-play, .sd-tags, .sd-variants) button { font: inherit; color: inherit; background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: 7px; padding: 2px 9px; cursor: pointer; }
+:is(.sd-play, .sd-tags, .sd-variants) button:hover, :is(.sd-tags, .sd-variants) [aria-pressed="true"] { color: var(--doc-primary); border-color: var(--doc-primary); }
 .sd-play-at { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
 :host(:not(.sd-playing)) .sd-play > :not([data-a="start"]), :host(.sd-playing) .sd-play [data-a="start"] { display: none; }
 :host(.sd-playing) :is([data-step], [data-steps]):not(.sd-on) { opacity: .18; transition: opacity .15s; }
 :host(.sd-playing) [data-step] { pointer-events: auto; cursor: pointer; }
-.sd-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; font: 12px var(--doc-font); color: var(--doc-muted); }
+:is(.sd-tags, .sd-variants) { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; font: 12px var(--doc-font); color: var(--doc-muted); }
 :host(.sd-filtering) :is(.sd-node, .sd-graph-edges > [data-from]):not(.sd-tag-on) { opacity: .18; transition: opacity .15s; }
-@media print { .sd-play, .sd-tags { display: none; } }
+/* hidden, but still laid out (a variant is measured while it is drawn) and visible (the arrowheads of every variant are those of the first) */
+.sd-variant:not(.sd-variant-on) { height: 0; overflow: hidden; }
+@media print { .sd-play, .sd-tags, .sd-variants { display: none; } }
 `;
 
 /** Adds the bar under the diagram in `root` if it has two or more steps (again on every drawing). */
@@ -120,6 +124,44 @@ export function wireTagFilter(root: ShadowRoot) {
     root.querySelectorAll('.sd-graph-edges > [data-from]').forEach((g) => g.classList.toggle('sd-tag-on', lit.has(g.getAttribute('data-from')!) && lit.has(g.getAttribute('data-to')!)));
     root.host.classList.toggle('sd-filtering', on);
   });
+}
+
+/** Adds the variant buttons above the diagram in `root` if `names` has a variant besides the base ''; keeps the shown variant (again on every drawing). */
+export function addVariantSwitch(root: ShadowRoot, names: string[]) {
+  const old = root.querySelector('.sd-variants');
+  const shown = old?.querySelector<HTMLElement>('[aria-pressed="true"]')?.dataset.variant;
+  old?.remove();
+  if (names.length < 2) return;
+  const bar = document.createElement('div');
+  bar.className = 'sd-variants';
+  bar.setAttribute('role', 'toolbar');
+  bar.setAttribute('aria-label', translate(docLang(), 'views.variantLabel'));
+  for (const name of names) {
+    const b = bar.appendChild(document.createElement('button'));
+    b.type = 'button';
+    b.dataset.variant = name;
+    b.textContent = name || translate(docLang(), 'views.variantBase');
+    b.setAttribute('aria-pressed', String(name === (names.includes(shown!) ? shown : names[0])));
+  }
+  root.prepend(bar);
+  wireVariantSwitch(root);
+}
+
+/** Makes the variant buttons in `root` work: shows the variant of the pressed button. Self-contained like wireStepPlayer. */
+export function wireVariantSwitch(root: ShadowRoot) {
+  const bar = root.querySelector<HTMLElement>('.sd-variants')!;
+  const show = (b: HTMLElement) => {
+    bar.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    root.querySelectorAll<HTMLElement>('.sd-variant').forEach((v) => {
+      v.classList.toggle('sd-variant-on', v.dataset.variant === b.dataset.variant);
+      v.inert = v.dataset.variant !== b.dataset.variant;
+    });
+  };
+  bar.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest('button');
+    if (b) show(b);
+  });
+  show(bar.querySelector<HTMLElement>('[aria-pressed="true"]')!);
 }
 
 /** Step function of every bar, for the arrow keys (commands steps.* and fullscreen.step*). */

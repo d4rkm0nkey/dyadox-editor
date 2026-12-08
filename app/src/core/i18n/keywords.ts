@@ -59,6 +59,10 @@ export const KEYWORDS = {
     mono: { de: ['einfarbig'] },
     sketch: { de: ['skizze'] },
   },
+  /** Graph diagrams: a line `variant: To-be` starts a variant of the diagram (model.ts, variantSections). */
+  graphVariant: {
+    variant: { de: ['variante'] },
+  },
   /** Vertical alignment of columns of different height, `<columns align="center">` */
   columnsAlign: {
     top: { de: ['oben'] },

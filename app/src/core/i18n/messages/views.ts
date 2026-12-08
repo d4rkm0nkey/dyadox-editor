@@ -277,6 +277,9 @@ export const en = {
   playEnd: 'Show all steps',
   // tag filter above graph diagrams
   tagFilter: 'Filter by tag',
+  // variant switch above graph diagrams with variants; the base without a name of its own
+  variantLabel: 'Variants',
+  variantBase: 'Base',
   sequenceTemplate: `<sequence numbered="yes">
   Shop [person]
   Shop -> API: POST /orders
@@ -669,6 +672,8 @@ export const de: Translation<typeof en> = {
   playNext: 'Nächster Schritt (→)',
   playEnd: 'Alle Schritte zeigen',
   tagFilter: 'Nach Tag filtern',
+  variantLabel: 'Varianten',
+  variantBase: 'Basis',
   sequenceTemplate: `<sequence numbered="ja">
   Shop [person]
   Shop -> API: POST /orders

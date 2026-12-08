@@ -25,7 +25,7 @@ import { pageWidth, type PageWidth } from '../src/core/properties';
 import { t, translate } from '../src/core/i18n/index';
 import { PROJECT_CONFIG_FILE, compareText, detectLang, docLang, parseProjectConfig, resolveDocLang, setDocLang } from '../src/core/i18n/docLang';
 import { projectDocLang } from './agentDocs';
-import { wireStepPlayer, wireTagFilter } from '../src/plugins/spotlight';
+import { wireStepPlayer, wireTagFilter, wireVariantSwitch } from '../src/plugins/spotlight';
 
 export interface NavNode { title: string; file?: string; children: NavNode[] }
 export interface BuildOptions {
@@ -205,19 +205,21 @@ main { padding: 24px 32px 64px; min-width: 0; }
 `;
 
 /**
- * Script of a page with a step player or tag chips: wires every bar, also in diagrams inside diagrams. The app steps with the arrow
+ * Script of a page with a step player, tag chips or a variant switch: wires every bar, also in diagrams inside diagrams. The app steps with the arrow
  * keys through its commands (steps.*); the site has none, so here the bar listens itself.
  */
 const SPOTLIGHT_SCRIPT = `{
 const __name = (f) => f; // added by some TypeScript runners to the source of named functions
 const wire = ${wireStepPlayer};
 const wireTags = ${wireTagFilter};
+const wireVariants = ${wireVariantSwitch};
 const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 const walk = (r) => r.querySelectorAll('*').forEach((e) => {
   if (!e.shadowRoot) return;
   const bar = e.shadowRoot.querySelector('.sd-play');
   if (bar) { const move = wire(e.shadowRoot); bar.addEventListener('keydown', (k) => { if (keys[k.key] && move(keys[k.key])) k.preventDefault(); }); }
   if (e.shadowRoot.querySelector('.sd-tags')) wireTags(e.shadowRoot);
+  if (e.shadowRoot.querySelector('.sd-variants')) wireVariants(e.shadowRoot);
   walk(e.shadowRoot);
 });
 walk(document);
@@ -247,7 +249,7 @@ ${links}
 <body>
 <nav class="sd-nav" aria-label="${esc(translate(lang, 'cli.buildPages'))}">${navHtml(o.nav, o.page)}</nav>
 <main>${o.page.endsWith('.md') ? mdBar(lang, relHref(own, o.page)) : ''}<div class="sd-doc"${o.width && o.width !== 'readable' ? ` data-width="${o.width}"` : ''}>${o.body}</div></main>
-${/class="sd-(play|tags)"/.test(o.body) ? `<script>${SPOTLIGHT_SCRIPT}</script>\n` : ''}</body>
+${/class="sd-(play|tags|variants)"/.test(o.body) ? `<script>${SPOTLIGHT_SCRIPT}</script>\n` : ''}</body>
 </html>
 `;
 }

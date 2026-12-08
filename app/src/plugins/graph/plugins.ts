@@ -2,14 +2,14 @@
 // A description only defines what makes a diagram type special: kinds (tags) with their look,
 // arrows, example. Parser, layout, drawing and editor come from the graph base.
 import { registerPlugin, type PluginCtx, type PluginDef } from '../../core/registry';
-import { parseGraph, isRef, splitColumn, keyRow, type Dialect, type GNode, type GraphModel } from './model';
+import { parseGraph, isRef, splitColumn, keyRow, variantSections, variantText, type Dialect, type GNode, type GraphModel } from './model';
 import { drawGraph, GRAPH_CSS, type GraphLayout, type GraphStyle, type Interaction } from './draw';
 import { GRAPH_LAYOUTS, graphDialect, graphAttributes, graphSyntax, graphTemplate, fillHtml, textIn, type GraphLook, type GraphSpec, type LookSpec } from './spec';
 // Reading and checking descriptions lives in spec.ts (no DOM, also for the command line)
 export * from './spec';
 import * as G from './edit';
 import { nextStepLabel, edgeSteps } from './steps';
-import { addStepPlayer, addTagFilter, SPOTLIGHT_CSS } from '../spotlight';
+import { addStepPlayer, addTagFilter, addVariantSwitch, SPOTLIGHT_CSS } from '../spotlight';
 import type { bindCommand } from '../../core/commands';
 import { openNodeDialog } from '../../ui/nodeDialog';
 import { setHtml } from '../../core/trust';
@@ -242,39 +242,60 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
       : '',
     spec,
     render: (ctx: PluginCtx) => renderGraphPlugin(def, ctx),
-    validate: (raw: string) => parseGraph(raw, graphDialect(spec)).errors,
+    validate: (raw: string) => {
+      // the base and every variant; an error in the base would come once per variant
+      const d = graphDialect(spec);
+      const texts = [raw, ...variantSections(raw.split('\n')).slice(1).map((v) => variantText(raw, d, v.name))];
+      const errors = new Map(texts.flatMap((text) => parseGraph(text, d).errors).map((e) => [`${e.line} ${e.message}`, e]));
+      return [...errors.values()];
+    },
   };
   return def;
 }
 
 async function renderGraphPlugin(def: GraphPluginDef, ctx: PluginCtx) {
-  const model = parseGraph(ctx.raw, def.dialect);
-  const interaction = previewInteraction(def, ctx, model);
-  await drawGraph(ctx.root, model, def.style(ctx.attrs), {
-    positions: ctx.positions,
-    renderPart: (c, html, off) => ctx.renderFragment(c, html, off),
-    interaction,
-    label: def.title,
-    link: ctx.linkAttrs,
-  });
-  const inOrder = PLAYED_IN_ORDER.includes(def.spec.name);
-  if ((def.spec.numbered || inOrder) && !interaction) markSteps(ctx.root, model, inOrder);
-  if (!interaction) markTags(ctx.root, model, def.spec.tags ?? {});
+  const root = ctx.root;
+  // with variants each one is drawn in its own box, the switch shows one (plugins/spotlight.ts); the preview edits the base
+  const names = variantSections(ctx.raw.split('\n')).map((v) => v.name);
+  const old = [...root.children] as HTMLElement[];
+  const boxes: (HTMLElement | ShadowRoot)[] = names.length ? names.map((name) => {
+    let box = old.find((b) => b.classList.contains('sd-variant') && b.dataset.variant === name);
+    if (!box) { box = root.appendChild(document.createElement('div')); box.className = 'sd-variant'; box.dataset.variant = name; }
+    return box;
+  }) : [root];
+  // boxes of variants that are gone, and a drawing without variants once there are some
+  old.forEach((e) => { if (e.matches('.sd-variant') ? !boxes.includes(e) : names.length && e.matches('.sd-graph, .sd-legend, .sd-error')) e.remove(); });
+  const free = new Set<string>(), inOrder = PLAYED_IN_ORDER.includes(def.spec.name);
+  let interaction: Interaction | undefined;
+  for (const [i, box] of boxes.entries()) {
+    const model = parseGraph(i ? variantText(ctx.raw, def.dialect, names[i]) : ctx.raw, def.dialect);
+    if (!i) interaction = previewInteraction(def, ctx, model);
+    await drawGraph(box, model, def.style(ctx.attrs), {
+      positions: ctx.positions,
+      renderPart: (c, html, off) => ctx.renderFragment(c, html, off),
+      interaction: i ? undefined : interaction,
+      label: def.title,
+      link: ctx.linkAttrs,
+    });
+    if ((def.spec.numbered || inOrder) && !interaction) markSteps(box, model, inOrder);
+    if (!interaction) markTags(box, model, def.spec.tags ?? {}, free);
+  }
+  if ((def.spec.numbered || inOrder) && !interaction) addStepPlayer(root);
+  if (!interaction) addTagFilter(root, [...free]);
+  addVariantSwitch(root, names);
 }
 
-/** Marks elements with their free tags (not kinds of the type) and adds a filter chip per tag (plugins/spotlight.ts). */
-function markTags(root: ShadowRoot, model: GraphModel, kinds: Record<string, unknown>) {
-  const free = new Set<string>();
+/** Marks elements with their free tags (not kinds of the type) and collects them in `free`, for the filter chips (plugins/spotlight.ts). */
+function markTags(root: ParentNode, model: GraphModel, kinds: Record<string, unknown>, free: Set<string>) {
   root.querySelectorAll<HTMLElement>('.sd-node[data-id]').forEach((el) => {
     const tags = model.nodes.get(el.dataset.id!)?.tags.filter((tag) => !(tag in kinds)) ?? [];
     el.dataset.tags = tags.join(',');
     tags.forEach((tag) => free.add(tag));
   });
-  addTagFilter(root, [...free]);
 }
 
-/** Marks connections and elements with their steps and adds the step player (plugins/spotlight.ts). */
-function markSteps(root: ShadowRoot, model: GraphModel, inOrder: boolean) {
+/** Marks connections and elements with their steps, for the step player (plugins/spotlight.ts). */
+function markSteps(root: ParentNode, model: GraphModel, inOrder: boolean) {
   const byEdge = new Map<string, number>(), byNode = new Map<string, Set<number>>();
   for (const [e, n] of edgeSteps(model, inOrder)) {
     byEdge.set(`${e.line} ${e.from} ${e.to}`, n);
@@ -287,7 +308,6 @@ function markSteps(root: ShadowRoot, model: GraphModel, inOrder: boolean) {
     else g.dataset.step = String(n);
   });
   root.querySelectorAll<HTMLElement>('.sd-node[data-id]').forEach((el) => { el.dataset.steps = [...byNode.get(el.dataset.id!) ?? []].join(' '); });
-  addStepPlayer(root);
 }
 
 // ---------------------------------------------------------------------------------------------

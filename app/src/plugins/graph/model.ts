@@ -11,6 +11,10 @@
 //     +total(): decimal
 //   key = Name [tags]: description        → element with a key; reference with $key.
 //                                            This way the same name can appear several times as separate elements.
+//   variant: To-be                        → (not indented) what follows is a variant of the diagram: it inherits
+//   - A -> B                                 everything before the first variant line (the base) and only names the differences;
+//                                            "- " removes an element or connection of the base. A variant line before any
+//                                            content only names the base. parseGraph reads the base, variantText one variant.
 //   [Name](Page.md) [tags]: description   → element (or group) that links to a page or diagram; the name stays "Name",
 //                                            connections name it without the link. The link checker finds the target
 //                                            like any Markdown link (core/linkCheck.ts).
@@ -21,6 +25,7 @@
 import { findParts, blankParts, type PartMatch } from '../../core/scan';
 import { t as tr } from '../../core/i18n';
 import { closest } from '../../core/linkCheck';
+import { canonicalKeyword } from '../../core/i18n/keywords';
 
 export interface GNode {
   id: string;                 // name, or "$key" for elements with a key
@@ -131,6 +136,8 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
   const parts = findParts(raw);
   const text = blankParts(raw, parts);
   const lines = text.split('\n');
+  const variants = variantSections(lines);
+  const baseEnd = variants[0]?.end ?? lines.length;
   const nodes = new Map<string, GNode>();
   const groups = new Map<string, GGroup>();
   const edges: GEdge[] = [];
@@ -173,10 +180,10 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
     return -1;
   };
 
-  for (let i = 0; i < lines.length; i++) {
+  for (let i = 0; i < baseEnd; i++) {
     const line = lines[i];
     const t = line.trim();
-    if (!t || t.startsWith('#') || t.startsWith('//')) continue;
+    if (!t || t.startsWith('#') || t.startsWith('//') || (i === variants[0]?.start && variants[0].name)) continue;
     const ind = indentOf(line);
     while (stack.length && stack[stack.length - 1].indent >= ind) stack.pop();
     const top = stack[stack.length - 1];
@@ -277,6 +284,51 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
   for (const g of groups.keys()) if (nodes.has(g) && nodes.get(g)!.declLine === undefined) nodes.delete(g);
 
   return { nodes, edges, groups, lines: raw.split('\n'), parts, errors, tagForms };
+}
+
+/** Indentation of the least indented line: variant lines and "- " lines stand there (the content of a tag is often indented). */
+const outerIndent = (lines: string[]) => Math.min(...lines.filter((l) => l.trim()).map((l) => /^\s*/.exec(l)![0].length));
+
+/** Base and variants with their lines [start, end); the base comes first (name '' unless a variant line before any content names it). Empty without variants. */
+export function variantSections(lines: string[]): { name: string; start: number; end: number }[] {
+  const ind = outerIndent(lines);
+  const heads = lines.flatMap((l, i) => {
+    const m = /^(\s*)(\p{L}+):\s*(\S.*?)\s*$/u.exec(l);
+    return m && m[1].length === ind && canonicalKeyword('graphVariant', m[2]) ? [{ name: m[3], start: i }] : [];
+  });
+  if (!heads.length) return [];
+  const secs = heads.map((h, i) => ({ ...h, end: heads[i + 1]?.start ?? lines.length }));
+  const named = lines.slice(0, heads[0].start).every((l) => !l.trim() || /^\s*(#|\/\/)/.test(l));
+  return named ? secs : [{ name: '', start: 0, end: heads[0].start }, ...secs];
+}
+
+/**
+ * Text of variant `name`: the base plus the lines of the variant, without the elements and connections its "- " lines remove.
+ * Every other line is blank, so line numbers stay those of `raw` (errors, editor). Unknown name: `raw`, which parseGraph reads as the base.
+ */
+export function variantText(raw: string, dialect: Dialect, name: string): string {
+  const lines = raw.split('\n');
+  const secs = variantSections(lines);
+  const own = secs.slice(1).find((s) => s.name === name);
+  if (!own) return raw;
+  const heads = new Set(secs.filter((s) => s.name).map((s) => s.start)), ind = outerIndent(lines);
+  const out = lines.map((l, i) => (i < secs[0].end || (i > own.start && i < own.end)) && !heads.has(i) ? l : '');
+  const removed: string[] = [];
+  for (let i = own.start + 1; i < own.end; i++) {
+    const m = /^-\s+(\S.*)$/.exec(lines[i].slice(ind));
+    if (m) { removed.push(m[1]); out[i] = ''; }
+  }
+  if (!removed.length) return out.join('\n');
+  const gone = parseGraph(removed.join('\n'), dialect);
+  const goneNodes = new Set([...gone.nodes.values()].filter((n) => n.declLine !== undefined).map((n) => n.id));
+  const goneEdges = new Set(gone.edges.map((e) => `${e.from}\n${e.to}`));
+  const base = parseGraph(raw, dialect);
+  for (const e of base.edges) if (goneEdges.has(`${e.from}\n${e.to}`) || goneNodes.has(e.from) || goneNodes.has(e.to)) out[e.line] = '';
+  for (const id of goneNodes) {
+    const n = base.nodes.get(id);
+    for (const i of [n?.declLine, ...n?.memberLines ?? []]) if (i !== undefined) out[i] = '';
+  }
+  return out.join('\n');
 }
 
 /** A table column (members: true), "customer_id: uuid FK": name, type and the keys PK and FK written at the end. */

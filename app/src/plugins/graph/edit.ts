@@ -1,7 +1,7 @@
 // Serializer of the graph base: changes to the model as minimal text changes.
 // Every function gets the current raw text and returns the new raw text.
 // Kinds keep the form the diagram already uses ([extern] stays [extern]); see spell().
-import { parseGraph, declHead, isRef, type Dialect, type GraphModel, type GNode, type GEdge } from './model';
+import { parseGraph, declHead, isRef, variantSections, type Dialect, type GraphModel, type GNode, type GEdge } from './model';
 import { findParts } from '../../core/scan';
 
 function lineStarts(raw: string): number[] {
@@ -54,7 +54,9 @@ function spell(m: GraphModel, d: Dialect, n: Pick<GNode, 'tagForms'>, tags: stri
 function lastContentLine(model: GraphModel, raw: string): number {
   const firstPart = model.parts[0]?.tag.outerStart ?? raw.length;
   const before = raw.slice(0, firstPart).split('\n');
-  for (let i = before.length - 1; i >= 0; i--) if (before[i].trim()) return i;
+  // new lines belong to the base, before the first variant
+  const end = Math.min(before.length, variantSections(model.lines)[0]?.end ?? Infinity);
+  for (let i = end - 1; i >= 0; i--) if (before[i].trim()) return i;
   return -1;
 }
 

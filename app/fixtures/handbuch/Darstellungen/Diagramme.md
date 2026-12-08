@@ -449,6 +449,21 @@ Nutzt ein Diagramm zwei oder mehr Pfeilarten oder drei oder mehr Arten von Eleme
 
 Tags, die keine Art des Diagrammtyps sind, kannst du frei vergeben, etwa `Shop [personenbezogen]`. Kommt mindestens ein solcher Tag vor, stehen über dem Diagramm beim Lesen Chips mit diesen Tags. Ein Klick auf einen Chip hebt die Elemente mit dem Tag und die Verbindungen zwischen ihnen hervor und dämpft den Rest, ein zweiter Klick zeigt wieder alles. So liest du ein großes Diagramm auf eine Frage hin, zum Beispiel „Was berührt personenbezogene Daten?“.
 
+## Varianten: Ist und Soll
+
+Zeigen zwei Diagramme fast dasselbe, etwa den Ist- und den Soll-Zustand oder den Normal- und den Fehlerfall, schreibst du sie als Varianten eines Diagramms. Alles vor der ersten Zeile `variante: Name` ist die Basis, jede Variante nennt nur ihre Unterschiede: neue Zeilen kommen hinzu, `- Name` nimmt ein Element mit seinen Verbindungen weg, `- A -> B` eine Verbindung. Steht `variante: Ist` ganz oben, heißt die Basis „Ist“. Über dem Diagramm wechselst du mit Knöpfen zwischen den Varianten, auch im Vollbild und in der gebauten Seite.
+
+<flow>
+  variante: Ist
+  Kunde [start] -> Shop: bestellt
+  Shop -> Lager: Mail
+  Lager -> Versand
+  variante: Soll
+  - Shop -> Lager
+  Shop -> Hub: Ereignis
+  Hub -> Lager
+</flow>
+
 ## Aussehen
 
 Das Attribut `look` gibt dem ganzen Diagramm eins von drei festen Aussehen: `klar` ist der Standard. `einfarbig` macht alle Flächen neutral und Linien und Schrift so dunkel wie den Text, gut für den Druck. Arten bleiben an Fläche, Linienart und Form unterscheidbar. `skizze` lässt Linien und Ränder zittern wie von Hand gezeichnet: Das Diagramm ist ein Entwurf, Rückmeldung ist erwünscht.

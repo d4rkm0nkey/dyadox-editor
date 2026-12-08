@@ -448,6 +448,21 @@ When a diagram uses two or more arrow kinds or three or more kinds of elements, 
 
 You can add tags of your own that are not kinds of the diagram type, for example `Shop [personal data]`. When at least one such tag is used, chips with these tags appear above the diagram while reading. A click on a chip highlights the elements with the tag and the connections between them and dims the rest; a second click shows everything again. This way you read a large diagram with one question in mind, such as "What touches personal data?".
 
+## Variants: as-is and to-be
+
+When two diagrams show almost the same, such as the current and the target state or the normal and the error case, write them as variants of one diagram. Everything before the first line `variant: Name` is the base; each variant only names its differences: new lines are added, `- Name` takes away an element with its connections, `- A -> B` a connection. With `variant: As-is` at the very top, the base is called "As-is". Buttons above the diagram switch between the variants, also in full screen and in the built site.
+
+<flow>
+  variant: As-is
+  Customer [start] -> Shop: orders
+  Shop -> Warehouse: email
+  Warehouse -> Shipping
+  variant: To-be
+  - Shop -> Warehouse
+  Shop -> Hub: event
+  Hub -> Warehouse
+</flow>
+
 ## Look
 
 The attribute `look` gives the whole diagram one of three fixed looks: `clear` is the default. `mono` makes all areas neutral and lines and text as dark as the text, good for print. Kinds stay apart by area, line style and shape. `sketch` makes lines and borders tremble as if drawn by hand: the diagram is a draft, feedback is welcome.
