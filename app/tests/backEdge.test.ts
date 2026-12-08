@@ -5,7 +5,8 @@
 // and Bestellung → Bestellstatus share no stretch (our own router laid them on one line). Once an end is pinned
 // (layout.json) the edge takes our own route to the box at its new place. Where lines cross, the shorter one gets a halo
 // in the background colour that cuts a gap into the line below; forks get none. In all graphs of the checked-in docs
-// (mind maps aside) every stretch of a route runs horizontally or vertically.
+// (mind maps aside) every stretch of a route runs horizontally or vertically. Lines at a drawn shape (the hexagon of a
+// decision) end on its outline.
 // Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -37,6 +38,17 @@ try {
     return a.filter((p) => b.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 2)).length;
   });
   assert.ok(shared <= 2, `way there and way back share ${shared} sample points`);
+  // Lines at a drawn shape end on its outline, not at the edge of its box: the decision Prüfung is a hexagon
+  const off = await there.evaluate((g) => {
+    const node = (g.getRootNode() as ShadowRoot).querySelector<HTMLElement>('.sd-node[data-id="Prüfung"]')!;
+    const shape = node.querySelector<SVGPathElement>('.sd-shape path')!, nb = node.getBoundingClientRect(), z = nb.width / node.offsetWidth;
+    return Array.from(g.closest('svg')!.querySelectorAll<SVGPathElement>('.sd-edge[data-from="Prüfung"] .sd-edge-line, .sd-edge[data-to="Prüfung"] .sd-edge-line'), (p) => {
+      const e = p.getPointAtLength(p.closest('.sd-edge')!.getAttribute('data-from') === 'Prüfung' ? 0 : p.getTotalLength()).matrixTransform(p.getScreenCTM()!);
+      const x = (e.x - nb.left) / z, y = (e.y - nb.top) / z;
+      return [-1.5, 0, 1.5].some((dx) => [-1.5, 0, 1.5].some((dy) => shape.isPointInFill({ x: x + dx, y: y + dy } as DOMPoint))) ? '' : `${Math.round(x)},${Math.round(y)}`;
+    }).filter(Boolean);
+  });
+  assert.deepEqual(off, [], 'line ends beside the hexagon');
 
   fs.copyFileSync(path.resolve('fixtures/beispiel-doku-lokal/Architektur/LoanService/lebenszyklus.viz'), path.join(h.root, 'lebenszyklus.viz'));
   fs.writeFileSync(path.join(h.root, 'Lebenszyklus.md'), '# Lebenszyklus\n\n![Zustände](lebenszyklus.viz)\n');

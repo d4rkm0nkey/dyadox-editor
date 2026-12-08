@@ -1,0 +1,53 @@
+name: impact-map
+title: Impact Map
+icon: impact-map
+description: Vom Ziel über Akteure und gewünschte Wirkung zu den Lieferungen
+useWhen: Begründen, warum etwas gebaut wird – welches Ziel, wessen Verhalten soll sich ändern, und welche Lieferung soll das bewirken? Gut für Roadmaps und Priorisierung.
+direction: lr
+
+# Vier Ebenen von links nach rechts: Ziel → Akteur → Wirkung → Lieferung.
+# Gestrichelt: Annahme, die noch zu prüfen ist.
+
+node:
+  color: surface
+  style: "min-width: 120px; max-width: 220px"
+
+tags:
+  ziel:
+    label: Ziel (Warum?)
+    kind: Ziel
+    color: primary
+    style: "font-size: 14px"
+  akteur:
+    label: Akteur (Wer?)
+    kind: Akteur
+    color: person
+    shape: person
+  wirkung:
+    label: Wirkung (Wie?)
+    kind: Wirkung
+    color: success
+  lieferung:
+    label: Lieferung (Was?)
+    kind: Lieferung
+    color: surface
+
+arrows:
+  "->":  { label: führt zu }
+  "-->": { label: Annahme, dashed: true }
+
+template: |
+  Retourenquote -20 % [ziel]
+  Retourenquote -20 % -> Kundin [akteur]
+  Retourenquote -20 % -> Service-Team [akteur]
+  Kundin -> wählt die richtige Größe [wirkung]
+  Kundin -> meldet Mängel vor dem Rückversand [wirkung]
+  Service-Team -> klärt Fälle ohne Rücksendung [wirkung]
+  wählt die richtige Größe -> Größenberater [lieferung]
+  wählt die richtige Größe --> mehr Produktfotos [lieferung]
+  meldet Mängel vor dem Rückversand -> Foto-Upload im Retourenportal [lieferung]
+  klärt Fälle ohne Rücksendung -> Teilerstattung per Klick [lieferung]
+
+syntax:
+  - code: "Ziel [ziel] -> Akteur [akteur]"
+    text: jede Ebene bekommt ihre Art; Pfeile zeigen nach rechts zur nächsten Ebene

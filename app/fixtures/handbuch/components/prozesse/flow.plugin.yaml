@@ -11,7 +11,7 @@ node:
 tags:
   start: { label: Start, color: success, shape: pill, rank: first }
   ende: { label: Ende, color: dark, shape: pill, rank: last }
-  frage: { label: Entscheidung, color: warning, shape: box }
+  frage: { label: Entscheidung, color: warning, shape: hexagon }
   fehler: { label: Fehler, style: "background: color-mix(in srgb, var(--doc-danger) 14%, var(--doc-bg)); border-color: var(--doc-danger)" }
 
 arrows:
@@ -25,5 +25,4 @@ template: |
   Versand -> Fertig [ende]
 
 css: |
-  .t-frage .sd-title::before { content: '? '; color: var(--doc-warning); }
   .t-start, .t-ende { border-color: transparent; }

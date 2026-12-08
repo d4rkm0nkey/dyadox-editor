@@ -1,4 +1,4 @@
-origin: swimlane@3
+origin: swimlane@4
 name: swimlane
 title: Swimlane
 icon: swimlane
@@ -17,7 +17,7 @@ node:
 tags:
   start: { label: Start, color: success, shape: pill, rank: first }
   end: { aliases: { de: ende }, label: { en: End, de: Ende }, color: dark, shape: pill, rank: last }
-  decision: { aliases: { de: frage }, label: { en: Decision, de: Entscheidung }, color: warning, shape: box }
+  decision: { aliases: { de: frage }, label: { en: Decision, de: Entscheidung }, color: warning, shape: hexagon }
   system: { label: { en: Automatic, de: Automatisch }, color: system, kind: { en: automatic, de: automatisch } }
 
 arrows:
@@ -76,5 +76,4 @@ template:
     Freigeben --> Urlaub eingetragen
 
 css: |
-  .t-decision .sd-title::before { content: '? '; color: var(--doc-warning); }
   .t-start, .t-end { border-color: transparent; }

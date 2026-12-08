@@ -18,6 +18,7 @@ tags:
     label: Person
     kind: Person
     color: person
+    shape: person
   web:
     label: Web-App
     kind: Web-App

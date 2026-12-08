@@ -48,7 +48,7 @@ export interface LookSpec {
   kind?: string;           // subtitle in the element, e.g. "Person" → [Person]
   badge?: string;          // line above the name, e.g. «interface»
   color?: string;          // theme color (primary, system, person, external, success, warning, danger, surface, plain) or CSS color
-  shape?: 'box' | 'rounded' | 'pill' | 'cylinder' | 'circle';
+  shape?: 'box' | 'rounded' | 'pill' | 'circle' | 'hexagon' | 'cylinder' | 'queue' | 'person' | 'document';
   style?: string;          // additional CSS for the element
   html?: string;           // custom structure of the element with {{name}}, {{desc}}, {{kind}}, {{badge}}, {{tags}}
   aliases?: KindAliases;   // other spellings of the kind, e.g. { de: ['extern'] } (see top of file)
@@ -178,7 +178,7 @@ export function readYaml<T>(text: string): { data: T; fail: (msg: string, path: 
   return { data, fail: (msg, path) => { throw new SpecError(msg, lineOf(path)); } };
 }
 
-const SHAPES = ['box', 'rounded', 'pill', 'cylinder', 'circle'];
+const SHAPES = ['box', 'rounded', 'pill', 'circle', 'hexagon', 'cylinder', 'queue', 'person', 'document'];
 const RANKS = ['first', 'last'];
 
 export class SpecError extends Error {

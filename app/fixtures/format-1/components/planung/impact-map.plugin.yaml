@@ -22,6 +22,7 @@ tags:
     label: Akteur (Wer?)
     kind: Akteur
     color: person
+    shape: person
   wirkung:
     label: Wirkung (Wie?)
     kind: Wirkung

@@ -12,7 +12,7 @@ node:
 tags:
   start: { label: Start, color: success, shape: pill, rank: first }
   ende: { label: Ende, color: dark, shape: pill, rank: last }
-  frage: { label: Entscheidung, color: warning, shape: box }
+  frage: { label: Entscheidung, color: warning, shape: hexagon }
   system: { label: Automatisch, color: system, kind: automatisch }
 
 arrows:
@@ -40,5 +40,4 @@ template: |
   Freigeben --> Urlaub eingetragen
 
 css: |
-  .t-frage .sd-title::before { content: '? '; color: var(--doc-warning); }
   .t-start, .t-ende { border-color: transparent; }

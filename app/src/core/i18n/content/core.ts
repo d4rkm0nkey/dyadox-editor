@@ -36,7 +36,7 @@ direction: tb               # tb = top → bottom, lr = left → right
 
 node:                       # look without a specific kind
   color: surface            # primary, system, person, external, success, warning, danger, surface, plain, dark
-  shape: box                # box, pill, cylinder, circle
+  shape: box                # box, pill, circle, hexagon, cylinder, queue, person, document
 
 tags:                       # kinds you set with [name]
   important:
@@ -137,7 +137,7 @@ direction: tb               # tb = oben → unten, lr = links → rechts
 
 node:                       # Aussehen ohne besondere Art
   color: surface            # primary, system, person, external, success, warning, danger, surface, plain, dark
-  shape: box                # box, pill, cylinder, circle
+  shape: box                # box, pill, circle, hexagon, cylinder, queue, person, document
 
 tags:                       # Arten, die man mit [name] setzt
   wichtig:

@@ -63,26 +63,27 @@ function lookCss(l: LookSpec | undefined): string {
   if (!l) return '';
   let css = '';
   const c = l.color;
-  if (c === 'dark') css += 'background:var(--doc-dark-fill);color:var(--doc-dark-ink);border-color:var(--doc-dark-fill);box-shadow:none;--n-accent:var(--doc-dark-ink);';
+  if (c === 'dark') css += '--n-fill:var(--doc-dark-fill);color:var(--doc-dark-ink);--n-line:var(--doc-dark-fill);box-shadow:none;--n-accent:var(--doc-dark-ink);';
   // external systems: dashed border
-  else if (c === 'external') css += 'background:var(--doc-bg);color:var(--doc-text);border-style:dashed;border-color:var(--doc-external);box-shadow:none;--n-accent:var(--doc-muted);';
+  else if (c === 'external') css += '--n-fill:var(--doc-bg);color:var(--doc-text);border-style:dashed;--n-line:var(--doc-external);box-shadow:none;--n-accent:var(--doc-muted);';
   // theme colors: light node, color for the border and the kind; this fits every company theme
-  else if (c && STRONG[c]) css += `--n-accent:${STRONG[c]};background:color-mix(in srgb, ${STRONG[c]} 5%, var(--doc-bg));color:var(--doc-text);`
-    + `border-color:${STRONG[c]};box-shadow:0 1px 2px rgba(16,18,24,.05);`;
-  else if (c === 'warning') css += 'background:var(--doc-warning-bg);border-color:var(--doc-warning);color:var(--doc-text);';
-  else if (c === 'surface') css += 'background:var(--doc-surface);border-color:var(--doc-border);color:var(--doc-text);';
-  else if (c === 'plain') css += 'background:var(--doc-bg);color:var(--doc-text);';
+  else if (c && STRONG[c]) css += `--n-accent:${STRONG[c]};--n-fill:color-mix(in srgb, ${STRONG[c]} 5%, var(--doc-bg));color:var(--doc-text);`
+    + `--n-line:${STRONG[c]};box-shadow:0 1px 2px rgba(16,18,24,.05);`;
+  else if (c === 'warning') css += '--n-fill:var(--doc-warning-bg);--n-line:var(--doc-warning);color:var(--doc-text);';
+  else if (c === 'surface') css += '--n-fill:var(--doc-surface);--n-line:var(--doc-border);color:var(--doc-text);';
+  else if (c === 'plain') css += '--n-fill:var(--doc-bg);color:var(--doc-text);';
   else if (c) {
     // custom color: dark or white text depending on luminance, so it stays readable in light and dark mode
     const lum = luminance(c);
-    css += `background:${c};border-color:color-mix(in srgb, ${c} 70%, #000);`;
+    css += `--n-fill:${c};--n-line:color-mix(in srgb, ${c} 70%, #000);`;
     // threshold 0.18: from there on dark text has more contrast than white
     if (lum !== null) css += `color:${lum > 0.18 ? '#1d2330' : '#fff'};`;
   }
+  // as variables, so a shape drawn as SVG (NODE_SHAPES in draw.ts) gets them too
+  if (c) css += 'background:var(--n-fill);border-color:var(--n-line, var(--doc-border));';
   switch (l.shape) {
     // round shapes: a border in the accent color, no shadow
     case 'pill': css += 'border-radius:999px;padding:8px 18px;box-shadow:none;border-color:var(--n-accent, var(--doc-border));'; break;
-    case 'cylinder': css += 'border-radius:50% / 16%;padding-top:16px;box-shadow:none;border-color:var(--n-accent, var(--doc-border));'; break;
     case 'circle': css += 'border-radius:50%;aspect-ratio:1;min-width:64px;box-shadow:none;border-color:var(--n-accent, var(--doc-border));'; break;
     // rounded is kept for existing types; there are only three roundings, so it draws a box
     case 'rounded':
@@ -134,6 +135,8 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
     lanes: !!spec.lanes,
     numbered: !!spec.numbered,
     rank: (n: GNode) => n.tags.map((tag) => tags[tag]?.rank).find(Boolean),
+    // as in the CSS: the last kind in the description wins over earlier ones and over node
+    shape: (n: GNode) => [spec.node, ...Object.keys(tags).filter((tag) => n.tags.includes(tag)).map((tag) => tags[tag])].reverse().find((l) => l?.shape)?.shape,
     nodeClass: (n: GNode) => ['n', ...n.tags.map((tag) => `t-${slug(tag)}`), members && n.members.length ? 'n-members' : ''].join(' '),
     renderNode(n, e, body) {
       const looks = n.tags.map((tag) => tags[tag]).filter(Boolean) as LookSpec[];

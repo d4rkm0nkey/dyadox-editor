@@ -51,7 +51,7 @@ Typical changes to the flow `<flow>`:
 ```yaml
 tags:
   start: { label: Start, color: success, shape: pill }
-  decision: { label: Decision, color: system, shape: box }     # different color
+  decision: { label: Decision, color: system, shape: hexagon } # different color
   external: { label: Third-party system, color: external }     # new kind [external]
 arrows:
   "->": { label: Transition }
@@ -105,6 +105,8 @@ template: |
 ```
 
 For `icon`, use the name of an app icon such as `network`, `chart` or `workflow`, or one of the diagram icons such as `flow`, `erd` or `swimlane`. The **Field help** lists them all. Emojis work too, but do not match the other icons visually.
+
+`shape` chooses the shape of a kind: `box` (default), `pill` and `circle`, plus `hexagon` for decisions, `cylinder` for databases and storage, `queue` for queues, `person` and `document`. The color from `color` fills these shapes too.
 
 Two fields change the arrangement: `layout` chooses between `layered` (layers, default), `tree` (compact tree) and `radial` (around the center, like the [mindmap](Visuals/Diagrams.md#mindmap)). With `lanes: true` the top-level groups become lanes, as in the [swimlane](Visuals/Diagrams.md#swimlane). With `numbered:` a number at the start of an arrow label becomes a step in a circle, and the editor suggests the next number when connecting, as in the [domain story](Visuals/Domain.md#domain-storytelling). A kind with `rank: first` always stands at the start of the flow, one with `rank: last` at the end, like start and end in the [flow](Visuals/Diagrams.md#flow).
 

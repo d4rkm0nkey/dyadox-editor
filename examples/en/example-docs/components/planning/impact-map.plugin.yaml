@@ -28,6 +28,7 @@ tags:
     label: { en: Actor (Who?), de: Akteur (Wer?) }
     kind: { en: Actor, de: Akteur }
     color: person
+    shape: person
   impact:
     aliases: { de: wirkung }
     label: { en: Impact (How?), de: Wirkung (Wie?) }

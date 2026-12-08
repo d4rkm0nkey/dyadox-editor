@@ -24,6 +24,7 @@ tags:
     label: Person
     kind: Person
     color: person
+    shape: person
   web:
     label: { en: Web app, de: Web-App }
     kind: { en: Web app, de: Web-App }

@@ -31,7 +31,7 @@ tags:
     label: Broker
     kind: Message Broker
     color: surface
-    style: "border-style: dashed"
+    shape: queue
   job:
     label: Job
     kind: Cronjob
@@ -46,6 +46,7 @@ tags:
     label: { en: User, de: Nutzer }
     kind: { en: User, de: Nutzer }
     color: person
+    shape: person
   external:
     aliases: { de: extern }
     label: { en: External, de: Extern }

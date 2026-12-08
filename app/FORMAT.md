@@ -227,7 +227,7 @@ Das Aussehen hat die Felder:
 
 - `label`, `kind`, `badge`, `style`
 - `color`: Theme-Farbe `primary`, `system`, `person`, `external`, `success`, `warning`, `danger`, `surface`, `plain`, oder eine CSS-Farbe
-- `shape`: `box` (Ecken `--doc-node-radius`), `pill` (ganz rund, nur für Start, Ende und Topics), `cylinder` oder `circle`. `rounded` zeichnet wie `box`.
+- `shape`: `box` (Ecken `--doc-node-radius`), `pill` (ganz rund, nur für Start, Ende und Topics), `circle`, `hexagon` (Entscheidung), `cylinder` (Datenbank, Speicher), `queue` (Warteschlange), `person` oder `document`. `rounded` zeichnet wie `box`. Die Formen ab `hexagon` sind als SVG hinter den Text gezeichnet; Fläche und Linie kommen aus `color`, nicht aus `background` oder `border` in `style`.
 - `html`: Vorlage mit `{{name}}`, `{{desc}}`, `{{kind}}`, `{{badge}}` und `{{tags}}`
 
 Spitzen der Pfeile: `arrow`, `triangle-open`, `diamond`, `diamond-open`, `crowfoot`, `none`. `arrow` ist ein kleines gefülltes Dreieck, an einem gestrichelten Pfeil ein offener Winkel (asynchron, optional), wie im Sequenzdiagramm.

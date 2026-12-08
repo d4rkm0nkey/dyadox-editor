@@ -49,7 +49,7 @@
     },
     "c4-container": {
       "since": 1,
-      "version": 4,
+      "version": 5,
       "files": {
         "en": "architecture/c4-container.plugin.yaml",
         "de": "architektur/c4-container.plugin.yaml"
@@ -70,12 +70,16 @@
         "4": {
           "en": "1e46096bd73948",
           "de": "1a50d9dc955352"
+        },
+        "5": {
+          "en": "02d04fe6d09dde",
+          "de": "087bab2c76d87e"
         }
       }
     },
     "c4-context": {
       "since": 1,
-      "version": 2,
+      "version": 3,
       "files": {
         "en": "architecture/c4-context.plugin.yaml",
         "de": "architektur/c4-context.plugin.yaml"
@@ -88,6 +92,10 @@
         "2": {
           "en": "03096a7137f8bb",
           "de": "0128969dc1bb65"
+        },
+        "3": {
+          "en": "003d4e21ce5e72",
+          "de": "04e1b847f54380"
         }
       }
     },
@@ -167,7 +175,7 @@
     },
     "deployment": {
       "since": 1,
-      "version": 3,
+      "version": 4,
       "files": {
         "en": "architecture/deployment.plugin.yaml",
         "de": "architektur/deployment.plugin.yaml"
@@ -184,6 +192,10 @@
         "3": {
           "en": "16daaa872111d6",
           "de": "16fa6d3ebd2682"
+        },
+        "4": {
+          "en": "082ae46ed71182",
+          "de": "0a5c0be7b112d8"
         }
       }
     },
@@ -247,7 +259,7 @@
     },
     "flow": {
       "since": 1,
-      "version": 3,
+      "version": 4,
       "files": {
         "en": "processes/flow.plugin.yaml",
         "de": "prozesse/flow.plugin.yaml"
@@ -264,12 +276,16 @@
         "3": {
           "en": "0b80177cb2169a",
           "de": "1cbd8db067617f"
+        },
+        "4": {
+          "en": "01892237917533",
+          "de": "02f70f39e6a16b"
         }
       }
     },
     "impact-map": {
       "since": 1,
-      "version": 3,
+      "version": 4,
       "files": {
         "en": "planning/impact-map.plugin.yaml",
         "de": "planung/impact-map.plugin.yaml"
@@ -286,6 +302,10 @@
         "3": {
           "en": "13bbdf57cb96af",
           "de": "079719e7d03966"
+        },
+        "4": {
+          "en": "06936d174d62e3",
+          "de": "16d571f38c55b9"
         }
       }
     },
@@ -507,7 +527,7 @@
     },
     "swimlane": {
       "since": 1,
-      "version": 3,
+      "version": 4,
       "files": {
         "en": "processes/swimlane.plugin.yaml",
         "de": "prozesse/swimlane.plugin.yaml"
@@ -524,6 +544,10 @@
         "3": {
           "en": "17f1334ee92537",
           "de": "053a8a90e360b3"
+        },
+        "4": {
+          "en": "098d8e8a1de6ad",
+          "de": "12a3738a3c8370"
         }
       }
     },

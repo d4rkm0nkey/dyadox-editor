@@ -32,7 +32,27 @@ export interface GraphStyle {
   numbered?: boolean;
   /** `rank` of the element's kind: first or last layer (spec.ts) */
   rank?(n: GNode): 'first' | 'last' | undefined;
+  /** `shape` of the element; one of NODE_SHAPES is drawn as SVG behind the text */
+  shape?(n: GNode): string | undefined;
 }
+
+/**
+ * Outlines drawn behind the text: path for the node's size in px (so ends and waves keep their size on any box),
+ * padding that keeps the text inside. Fill and line come from --n-fill and --n-line like the border of a box.
+ */
+const NODE_SHAPES: Record<string, { pad: string; path(w: number, h: number): string }> = {
+  // pointed ends instead of a diamond: the text needs only 2 × 10 px more width, a diamond doubles the box
+  hexagon: { pad: '10px 24px', path: (w, h) => { const t = Math.min(14, h / 2); return `M${t},.5H${w - t}L${w - .5},${h / 2}L${w - t},${h - .5}H${t}L.5,${h / 2}Z`; } },
+  // the second part is the lower edge of the lid
+  cylinder: { pad: '23px 15px 12px', path: (w, h) => { const a = `A${w / 2 - .5},7.5 0 0`; return `M.5,8${a} 1 ${w - .5},8V${h - 8}${a} 1 .5,${h - 8}ZM.5,8${a} 0 ${w - .5},8`; } },
+  // lying cylinder, seen from the side: the right end shows its cap
+  queue: { pad: '10px 30px 10px 22px', path: (w, h) => { const a = `A7.5,${h / 2 - .5} 0 0`; return `M8,.5H${w - 8}${a} 1 ${w - 8},${h - .5}H8${a} 1 8,.5ZM${w - 8},.5${a} 0 ${w - 8},${h - .5}`; } },
+  // head above a body with round shoulders
+  person: { pad: '33px 15px 10px', path: (w, h) => `M${w / 2 - 10},10.5a10,10 0 1 0 20,0a10,10 0 1 0 -20,0ZM12.5,22H${w - 12.5}A12,12 0 0 1 ${w - .5},34V${h - 6.5}`
+    + `A6,6 0 0 1 ${w - 6.5},${h - .5}H6.5A6,6 0 0 1 .5,${h - 6.5}V34A12,12 0 0 1 12.5,22Z` },
+  // a sheet with a wavy lower edge
+  document: { pad: '10px 15px 17px', path: (w, h) => `M.5,.5H${w - .5}V${h - 6}C${w * 2 / 3},${h - 20} ${w / 3},${h + 8} .5,${h - 6}Z` },
+};
 
 import { GRAPH_LAYOUTS, type GraphLayout, type Marker } from './spec';
 export { GRAPH_LAYOUTS, type GraphLayout, type Marker };
@@ -292,6 +312,15 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       opts.renderPart(body, raw.slice(part.tag.innerStart, part.tag.innerEnd), part.tag.innerStart);
     }
     style.renderNode(n, el, body);
+    const shape = style.shape?.(n);
+    if (shape && NODE_SHAPES[shape]) {
+      el.dataset.shape = shape;
+      el.style.padding = NODE_SHAPES[shape].pad;
+      const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      s.classList.add('sd-shape');
+      s.append(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+      el.prepend(s);
+    }
     nodeLayer.appendChild(el);
     nodeEls.set(n.id, el);
   }
@@ -514,6 +543,8 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
       Object.assign(el.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
       el.classList.toggle('sd-fixed', !!pos[id]);
     }
+    // the size as drawn: max-width of the type may cut off the reserve pixel of the measured width
+    for (const el of nodeEls.values()) if (el.dataset.shape) el.querySelector('.sd-shape path')!.setAttribute('d', NODE_SHAPES[el.dataset.shape].path(el.offsetWidth, el.offsetHeight));
     for (const [id, el] of groupEls) {
       const r = groupRects.get(id)!;
       Object.assign(el.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
@@ -568,6 +599,16 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     const sep = items.map((it) => ({ from: it.e.from, to: it.e.to, pts: it.rt.pts }));
     separateRoutes(sep, rects);
     sep.forEach((s, n) => { items[n].rt.pts = s.pts; });
+    // A line that meets the box of a drawn shape goes on to its outline (tip of a hexagon, head of a person, wave of a document)
+    const toOutline = (id: string, p: P, from: P) => {
+      const path = nodeEls.get(id)!.querySelector<SVGPathElement>('.sd-shape path'), r = rects.get(id)!, d = Math.hypot(p.x - from.x, p.y - from.y);
+      if (!path || !d) return;
+      for (let s = 0; s < 40; s++) {
+        const x = p.x + (p.x - from.x) / d * s, y = p.y + (p.y - from.y) / d * s;
+        if (path.isPointInFill({ x: x - r.x, y: y - r.y } as DOMPoint)) { p.x = x; p.y = y; return; }
+      }
+    };
+    for (const { e, rt: { pts } } of items) if (e.from !== e.to) { toOutline(e.from, pts[0], pts[1]); toOutline(e.to, pts[pts.length - 1], pts[pts.length - 2]); }
     // Place labels together: on their own line, not on boxes, not on top of each other. A self-loop's label stays beside its arc.
     const labelled = items.filter((it) => labelText(it.e));
     const onLine = labelled.filter((it) => it.e.from !== it.e.to);
@@ -1062,6 +1103,9 @@ ${fitToColumn('.sd-graph')}
   border: 1px solid var(--doc-border); background: var(--doc-bg); padding: 9px 14px;
   font-size: 13px; line-height: 1.35; text-align: center; overflow: hidden; z-index: 2;
   display: flex; flex-direction: column; justify-content: center; }
+.sd-graph .sd-node[data-shape] { background: none; border: 0; border-radius: 0; box-shadow: none; }
+.sd-shape { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; }
+.sd-shape path { fill: var(--n-fill, var(--doc-bg)); stroke: var(--n-line, var(--doc-border)); }
 .sd-graph:not(.sd-graph-edit) .sd-node { position: absolute; }
 .sd-node .sd-title { font-weight: 600; letter-spacing: -.005em; }
 .sd-node .sd-kind { font-size: 10.5px; font-weight: 600; color: color-mix(in srgb, var(--n-accent, var(--doc-muted)) 70%, var(--doc-text)); letter-spacing: .01em; }
