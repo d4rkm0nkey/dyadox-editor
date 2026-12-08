@@ -100,7 +100,7 @@ tags:
     aliases: { de: notiz }
     label: Notiz
     kind: Notiz
-    style: "background: color-mix(in srgb, var(--doc-warning) 14%, var(--doc-bg)); border: 1px dashed var(--doc-warning); font-style: italic; text-align: left"
+    style: "background: color-mix(in srgb, var(--doc-warning) 14%, var(--doc-bg)); border-style: dashed; border-color: var(--doc-warning); font-style: italic; text-align: left"
 
 arrows:
   "->":

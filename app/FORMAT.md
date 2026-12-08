@@ -297,7 +297,7 @@ In den mitgelieferten Diagrammtypen haben Arten englische Namen mit deutschem Al
 | Farben | `--doc-primary`, `--doc-on-primary`, `--doc-system`, `--doc-person`, `--doc-external`, `--doc-success`, `--doc-warning`, `--doc-warning-bg`, `--doc-danger` |
 | Flächen mit Schrift | je Rolle ein Paar `--doc-<rolle>-fill` (Fläche) und `--doc-<rolle>-ink` (Schrift darauf, mindestens 4,5 : 1) für `primary`, `person`, `system`, `external`, `success`, `warning`, `danger`, `dark` |
 | Datenreihen | `--doc-series-1` bis `--doc-series-4`, `--doc-series-ink` (Schrift der Werte in Balken) |
-| Schrift | `--doc-font`, `--doc-font-mono`, `--doc-font-size`, `--doc-line-width` |
+| Schrift und Linien | `--doc-font`, `--doc-font-mono`, `--doc-font-size`, `--doc-line-width` (Kanten in Diagrammen), `--doc-node-line-width` (Rand der Knoten) |
 | Abstände und Ecken | `--doc-space-s`, `--doc-space-m`, `--doc-space-l`, `--doc-radius` (Blöcke und Gruppen in Diagrammen), `--doc-radius-s` (kleine Teile wie Inline-Code und Tasten), `--doc-node-radius` (Knoten in Diagrammen) |
 
 Eigenes CSS in Seiten und Diagrammtypen soll diese Variablen nutzen statt fester Farben. `dyadox check` warnt bei festen Farben in Beschreibungsdateien.

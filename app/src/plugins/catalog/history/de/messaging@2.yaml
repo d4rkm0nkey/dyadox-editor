@@ -1,0 +1,55 @@
+name: messaging
+title: Messaging
+icon: messaging
+description: Wer veröffentlicht welches Event in welches Topic, und wer hört zu
+useWhen: Ereignisgetriebene Abläufe zeigen – Producer, Topics, Subscriptions und Consumer, etwa mit Pulsar oder Kafka.
+direction: tb
+
+# Pfeil in ein Topic = veröffentlichen, Pfeil aus einem Topic = abonnieren.
+# Die Beschriftung am Pfeil nennt das Event oder die Subscription.
+
+node:
+  kind: Dienst
+  color: system
+  style: "min-width: 130px"
+
+tags:
+  topic:
+    label: Topic
+    kind: Topic
+    color: surface
+    shape: pill
+    style: "border-style: dashed; border-color: var(--doc-system)"
+  dlq:
+    label: Dead Letter
+    kind: Dead-Letter-Topic
+    shape: pill
+    style: "background: color-mix(in srgb, var(--doc-danger) 12%, var(--doc-bg)); border-style: dashed; border-color: var(--doc-danger)"
+  db:
+    label: Datenbank
+    kind: Datenbank
+    color: system
+    shape: cylinder
+  extern:
+    label: Extern
+    kind: Externes System
+    color: external
+
+arrows:
+  "->":  { label: veröffentlicht / abonniert }
+  "..>": { label: bei Fehler, dashed: true }
+
+css: |
+  .t-topic .sd-title, .t-dlq .sd-title { font-family: var(--doc-font-mono); font-weight: 600; font-size: 12px; }
+
+template: |
+  Bestell-API -> order.created [topic]: OrderCreated
+  order.created -> Versand-Dienst: sub versand
+  order.created -> Rechnungs-Dienst: sub rechnung
+  Rechnungs-Dienst ..> order.created.dlq [dlq]: nach 3 Versuchen
+
+syntax:
+  - code: "Dienst -> topic.name [topic]: EventName"
+    text: Dienst veröffentlicht ein Event
+  - code: "topic.name -> Dienst: sub name"
+    text: Dienst abonniert das Topic

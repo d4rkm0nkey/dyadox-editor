@@ -164,7 +164,7 @@ const SEQ_CSS = `
 .seq { position: relative; width: fit-content; font-family: var(--doc-font); color: var(--doc-text); }
 ${fitToColumn('.seq')}
 svg { display: block; }
-.p-box { fill: var(--doc-system-fill); stroke: color-mix(in srgb, var(--doc-system-fill) 70%, #000); stroke-width: 1; }
+.p-box { fill: var(--doc-system-fill); stroke: color-mix(in srgb, var(--doc-system-fill) 70%, #000); stroke-width: var(--doc-node-line-width); }
 .p-name { fill: var(--doc-system-ink); font-size: 13px; font-weight: 650; }
 .p-desc { fill: var(--doc-system-ink); font-size: 11px; }
 .t-person .p-box { fill: var(--doc-person-fill); stroke: color-mix(in srgb, var(--doc-person-fill) 70%, #000); }
@@ -175,8 +175,8 @@ svg { display: block; }
 .t-queue .p-name, .t-db .p-name { fill: var(--doc-text); }
 .t-queue .p-desc, .t-db .p-desc { fill: var(--doc-muted); }
 .life { stroke: var(--doc-border); stroke-width: 1.5; stroke-dasharray: 4 4; }
-.act { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: 1; }
-.m-line { stroke: var(--doc-text); stroke-width: 1.5; fill: none; }
+.act { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: var(--doc-node-line-width); }
+.m-line { stroke: var(--doc-text); stroke-width: var(--doc-line-width); fill: none; }
 .m-async .m-line { stroke-dasharray: 6 4; stroke: var(--doc-muted); }
 foreignObject { overflow: visible; }
 .m-label { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px; font: ${LABEL_FONT}px/1.3 var(--doc-font); white-space: pre; }
@@ -187,9 +187,9 @@ ${STEP_CSS}
 .sd-mk-head { fill: var(--doc-text); }
 .sd-mk-line { fill: none; stroke: var(--doc-muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .div-line { stroke: var(--doc-muted); stroke-width: 1; stroke-dasharray: 2 3; }
-.div-box { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: 1; }
+.div-box { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: var(--doc-node-line-width); }
 .div-t { fill: var(--doc-muted); font-size: 11.5px; font-weight: 650; }
-.note-box { fill: var(--doc-warning-bg); stroke: var(--doc-warning); stroke-width: 1; }
+.note-box { fill: var(--doc-warning-bg); stroke: var(--doc-warning); stroke-width: var(--doc-node-line-width); }
 .note-t { fill: var(--doc-text); font-size: 12px; }
 .sd-err { color: var(--doc-danger); font: 12px var(--doc-font-mono); }
 ` + TIP_CSS;

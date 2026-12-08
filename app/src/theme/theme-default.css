@@ -53,7 +53,8 @@
   --doc-radius: 12px;
   --doc-radius-s: 6px;  /* small parts: inline code, keys, buttons */
   --doc-node-radius: 6px;  /* diagram nodes; groups use --doc-radius */
-  --doc-line-width: 1.4px;
+  --doc-line-width: 1.5px;  /* diagram edges */
+  --doc-node-line-width: 1.25px;  /* border of diagram nodes */
 
   --doc-space-s: 4px;
   --doc-space-m: 12px;

@@ -201,7 +201,7 @@
     },
     "domain-story": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "processes/domain-story.plugin.yaml",
         "de": "prozesse/domain-story.plugin.yaml"
@@ -210,6 +210,10 @@
         "1": {
           "en": "19776e5985a721",
           "de": "016ce5019f9822"
+        },
+        "2": {
+          "en": "1ed4a5be204ba9",
+          "de": "03fbb8842a3b2a"
         }
       }
     },
@@ -229,7 +233,7 @@
     },
     "eventstorming": {
       "since": 1,
-      "version": 5,
+      "version": 6,
       "files": {
         "en": "processes/eventstorming.plugin.yaml",
         "de": "prozesse/eventstorming.plugin.yaml"
@@ -254,6 +258,10 @@
         "5": {
           "en": "1224fadc9c503b",
           "de": "087ecbe84a8538"
+        },
+        "6": {
+          "en": "04ca9ef024cff2",
+          "de": "15633cb899aa70"
         }
       }
     },
@@ -361,7 +369,7 @@
     },
     "messaging": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "architecture/messaging.plugin.yaml",
         "de": "architektur/messaging.plugin.yaml"
@@ -370,6 +378,10 @@
         "1": {
           "en": "17ca6bc0df3a43",
           "de": "1f423c19e7b845"
+        },
+        "2": {
+          "en": "18031af7e48dad",
+          "de": "01901df019fc87"
         }
       }
     },

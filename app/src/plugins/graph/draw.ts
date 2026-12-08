@@ -1100,12 +1100,12 @@ ${fitToColumn('.sd-graph')}
   font: 500 12px var(--doc-font); padding: 3px 9px; border-radius: 7px; cursor: pointer; opacity: .75; }
 .sd-add:hover { opacity: 1; color: var(--doc-primary); border-color: var(--doc-primary); }
 .sd-node { position: absolute; box-sizing: border-box; border-radius: var(--doc-node-radius);
-  border: 1px solid var(--doc-border); background: var(--doc-bg); padding: 9px 14px;
+  border: var(--doc-node-line-width) solid var(--doc-border); background: var(--doc-bg); padding: 9px 14px;
   font-size: 13px; line-height: 1.35; text-align: center; overflow: hidden; z-index: 2;
   display: flex; flex-direction: column; justify-content: center; }
 .sd-graph .sd-node[data-shape] { background: none; border: 0; border-radius: 0; box-shadow: none; }
 .sd-shape { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; }
-.sd-shape path { fill: var(--n-fill, var(--doc-bg)); stroke: var(--n-line, var(--doc-border)); }
+.sd-shape path { fill: var(--n-fill, var(--doc-bg)); stroke: var(--n-line, var(--doc-border)); stroke-width: var(--doc-node-line-width); }
 .sd-graph:not(.sd-graph-edit) .sd-node { position: absolute; }
 .sd-node .sd-title { font-weight: 600; letter-spacing: -.005em; }
 .sd-node .sd-kind { font-size: 10.5px; font-weight: 600; color: color-mix(in srgb, var(--n-accent, var(--doc-muted)) 70%, var(--doc-text)); letter-spacing: .01em; }
@@ -1115,14 +1115,14 @@ ${fitToColumn('.sd-graph')}
 .sd-group { position: absolute; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--doc-primary) 14%, var(--doc-border));
   background: color-mix(in srgb, var(--doc-primary) 4%, transparent); border-radius: var(--doc-radius); z-index: 1; }
 .sd-group-label { position: absolute; left: 12px; top: 7px; font-size: 11.5px; font-weight: 600; color: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-text)); }
-.sd-edge-line { fill: none; stroke: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-bg)); stroke-width: var(--doc-line-width); }
+.sd-edge-line { fill: none; stroke: var(--doc-muted); stroke-width: var(--doc-line-width); }
 .sd-edge-line.sd-dashed { stroke-dasharray: 5 4; }
 .sd-edge-halo { fill: none; stroke: var(--doc-bg); stroke-width: calc(var(--doc-line-width) + 6px); }
 .sd-edge-hit { fill: none; stroke: transparent; stroke-width: 12; }
 .sd-mk-fill { fill: var(--doc-muted); }
 .sd-mk-open { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: 1.2; }
-.sd-mk-head { fill: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-bg)); }
-.sd-mk-line { fill: none; stroke: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-bg)); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sd-mk-head { fill: var(--doc-muted); }
+.sd-mk-line { fill: none; stroke: var(--doc-muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sd-edge-label-wrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .sd-edge-label { background: var(--doc-bg); color: color-mix(in srgb, var(--doc-muted) 80%, var(--doc-text)); font: ${LABEL_FONT}px/1.3 var(--doc-font);
   padding: 2px 4px; border-radius: 5px; text-align: center; white-space: pre; }
