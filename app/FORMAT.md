@@ -158,6 +158,8 @@ Gleicher Name heißt gleiches Element. Soll derselbe Name mehrmals als eigenes E
 
 **Legende:** Nutzt ein Graph zwei oder mehr Pfeilarten oder drei oder mehr Arten von Elementen, steht darunter eine Legende mit dem `label` aus der Beschreibung des Typs, in der Doku-Sprache. Es zählen nur Pfeile und Arten, die im Diagramm vorkommen. Arten mit `kind` oder `badge` zählen nicht, ihr Name steht schon im Kasten. Die Mindmap hat keine Legende. `legend="no"` (`nein`) schaltet sie ab.
 
+**Aussehen:** `look` wählt eins von drei festen Aussehen für den ganzen Graphen: `clear` (`klar`, Standard), `mono` (`einfarbig`: Flächen neutral, Linien und Schrift in der Textfarbe, für den Druck) und `sketch` (`skizze`: zittrige Linien und Ränder, für einen Entwurf, zu dem Rückmeldung erwünscht ist). Ein Aussehen je Element gibt es nicht.
+
 ### Code aus dem Repo
 
 ```html
@@ -283,6 +285,7 @@ Die Sprache der Oberfläche ist davon unabhängig und eine Einstellung der Perso
 | Balken | `form="bars"`/`"columns"`, `scale="absolute"`/`"share"` | `balken`/`säulen`, `absolut`/`anteil` |
 | Seitenliste: Spalten | `number`, `title`, `path`, `links` | `nummer`, `titel`, `pfad` |
 | Schalter in Attributen | `yes`/`on`/`true`, `no`/`off`/`false` | `ja`, `nein`/`aus` |
+| Graph: Aussehen (`look`) | `clear`, `mono`, `sketch` | `klar`, `einfarbig`, `skizze` |
 | Status im Seitenkopf | `proposed`, `draft`, `open`, `idea`, `accepted`, `active`, `rejected`, `deprecated`, `superseded`, `obsolete`, `closed` | `vorgeschlagen`, `entwurf`, `offen`, `idee`, `angenommen`/`akzeptiert`, `aktiv`/`gilt`, `abgelehnt`, `veraltet`, `abgelöst`, –, `abgeschlossen` |
 | Seitenkopf: Schlüssel | `date`, `participants`, `author` | `datum`, `teilnehmende`, `autor` |
 | Werte in `kpi`, `card`, `board` | `good`, `warning`, `bad`, `danger`, `success` | `gut`, `warnung`, `schlecht`, `gefahr`, `erfolg` |

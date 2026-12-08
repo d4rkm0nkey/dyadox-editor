@@ -29,6 +29,8 @@ export interface GraphStyle {
   layout?: GraphLayout;
   /** Top-level groups as continuous lanes (swimlanes) */
   lanes?: boolean;
+  /** Fixed look (attribute look): mono for print, sketch for a draft; clear or none is the default */
+  look?: GraphLook;
   /** A number at the start of a connection label is a step and drawn as a circle (steps.ts) */
   numbered?: boolean;
   /** Connection labels are transitions "event [guard] / action", each part drawn in its own style */
@@ -63,7 +65,7 @@ const NODE_SHAPES: Record<string, { pad: string; path(w: number, h: number): str
   document: { pad: '10px 15px 17px', path: (w, h) => `M.5,.5H${w - .5}V${h - 6}C${w * 2 / 3},${h - 20} ${w / 3},${h + 8} .5,${h - 6}Z` },
 };
 
-import { GRAPH_LAYOUTS, type GraphLayout, type Marker } from './spec';
+import { GRAPH_LAYOUTS, type GraphLayout, type GraphLook, type Marker } from './spec';
 export { GRAPH_LAYOUTS, type GraphLayout, type Marker };
 
 /** ELK options per arrangement (without the shared ones). */
@@ -300,7 +302,8 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   /** Nesting depth of a group: 0 at the top */
   const depth = (id: string): number => { const g = model.groups.get(id); return g?.parent ? 1 + depth(g.parent) : 0; };
   const wrap = document.createElement('div');
-  wrap.className = 'sd-graph' + (mind ? ' sd-mind' : '') + (lanesOn ? ` sd-lanes sd-lanes-${laneDir}` : '') + (opts.interaction ? ' sd-graph-edit' : '') + (opts.interaction?.moveOnly ? ' sd-graph-move' : '');
+  const look = style.look && style.look !== 'clear' ? ` sd-look-${style.look}` : '';
+  wrap.className = 'sd-graph' + look + (mind ? ' sd-mind' : '') + (lanesOn ? ` sd-lanes sd-lanes-${laneDir}` : '') + (opts.interaction ? ' sd-graph-edit' : '') + (opts.interaction?.moveOnly ? ' sd-graph-move' : '');
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.classList.add('sd-graph-edges');
   const groupLayer = document.createElement('div');
@@ -724,7 +727,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   childrenWith(container, 'sd-legend').forEach((o) => o.remove());
   // A mind map shows depth and branch by place and colour, its kinds and lines would not match the samples
   const legend = mind ? undefined : drawLegend(model, style);
-  if (legend) wrap.after(legend);
+  if (legend) { legend.className += look; wrap.after(legend); }
   // Preview: take over the focus if the old area had it or it is nowhere (e.g. after the dialog),
   // so Delete/Enter keep acting on the selected element
   const focused = container instanceof ShadowRoot ? container.activeElement : document.activeElement;
@@ -992,6 +995,7 @@ const MARKER_DEFS = `<defs>
   <marker id="m-one" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M1,7 L13,7 M6,1 L6,13" class="sd-mk-open" fill="none"/></marker>
   <marker id="m-crowfoot" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M1,7 L13,7 M13,1 L1,7 L13,13" class="sd-mk-open" fill="none"/></marker>
   <marker id="m-diamond-open" viewBox="0 0 14 10" refX="13" refY="5" markerWidth="14" markerHeight="10" orient="auto-start-reverse"><path d="M1,5 L7,1 L13,5 L7,9 z" class="sd-mk-open"/></marker>
+  <filter id="sd-sketch" filterUnits="userSpaceOnUse" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter>
 </defs>`;
 
 function clip(r: Rect, tx: number, ty: number): [number, number] {
@@ -1334,6 +1338,15 @@ ${STEP_CSS}
 .sd-node:has(.sd-connect) { overflow: visible; }
 .sd-rubber { position: absolute; border: 1.5px solid var(--doc-primary); background: color-mix(in srgb, var(--doc-primary) 10%, transparent); border-radius: 3px; z-index: 8; pointer-events: none; }
 .sd-connect-line { stroke: var(--doc-primary); stroke-width: 2; stroke-dasharray: 4 3; }
+/* Looks. Mono: the theme colours become the text colour, so kinds stay apart by fill, line style and shape */
+:is(.sd-graph, .sd-legend).sd-look-mono { --doc-primary: var(--doc-text); --doc-person: var(--doc-text); --doc-system: var(--doc-text);
+  --doc-success: var(--doc-text); --doc-warning: var(--doc-text); --doc-danger: var(--doc-text); --doc-warning-bg: var(--doc-surface);
+  --doc-series-1: var(--doc-text); --doc-series-2: var(--doc-text); --doc-series-3: var(--doc-text); --doc-series-4: var(--doc-text); }
+/* Sketch: lines and outlines tremble (SVG filter). A border is drawn again by ::before and trembles there, so the text stays sharp. */
+.sd-look-sketch :is(.sd-edge-line, .sd-shape path) { filter: url(#sd-sketch); }
+.sd-look-sketch :is(.sd-node, .sd-group) { border-image: linear-gradient(transparent, transparent) 1; background-clip: padding-box; overflow: visible; }
+.sd-look-sketch :is(.sd-node, .sd-group)::before { content: ''; position: absolute; inset: calc(-1 * var(--doc-node-line-width)); border: inherit; border-image: none; border-radius: inherit;
+  filter: url(#sd-sketch); pointer-events: none; }
 /* Mind map: main branches tinted in their colour, below them text on a line that continues the branch */
 .sd-mind :where(.sd-edge[style]) .sd-edge-line { stroke: var(--sd-branch); stroke-width: 2px; }
 .sd-mind .sd-node[data-depth="1"] { --n-line: var(--sd-branch); --n-fill: color-mix(in srgb, var(--sd-branch) 10%, var(--doc-bg)); border-color: var(--n-line); background: var(--n-fill); }

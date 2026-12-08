@@ -31,6 +31,9 @@ import { canonicalKeyword, keywordLang, keywordForms, spellKeyword, type Keyword
 
 export type GraphLayout = 'layered' | 'tree' | 'radial';
 export const GRAPH_LAYOUTS: GraphLayout[] = ['layered', 'tree', 'radial'];
+/** Fixed looks of a graph (attribute `look`, keywords in i18n/keywords.ts): no styling per element. */
+export type GraphLook = 'clear' | 'mono' | 'sketch';
+export const GRAPH_LOOKS: GraphLook[] = ['clear', 'mono', 'sketch'];
 export type Marker = 'arrow' | 'triangle-open' | 'diamond' | 'diamond-open' | 'crowfoot' | 'one' | 'none';
 
 // ---------------------------------------------------------------------------------------------
@@ -380,6 +383,7 @@ export function graphAttributes(spec: GraphSpec): Record<string, AttrSpec> {
   return {
     direction: { label: t('graph.attrDirection'), type: 'enum', values: ['tb', 'lr'], default: spec.direction ?? 'tb', help: t('graph.attrDirectionHelp') },
     layout: { label: t('graph.attrLayout'), type: 'enum', values: GRAPH_LAYOUTS, default: spec.layout ?? 'layered', help: t('graph.attrLayoutHelp') },
+    look: { label: t('graph.attrLook'), type: 'enum', values: GRAPH_LOOKS.map((l) => spellKeyword('graphLook', l, docLang())), default: spellKeyword('graphLook', 'clear', docLang()), help: t('graph.attrLookHelp') },
     legend: { label: t('graph.attrLegend'), type: 'enum', values: [yes, spellKeyword('yesNo', 'no', docLang())], default: yes, help: t('graph.attrLegendHelp') },
   };
 }

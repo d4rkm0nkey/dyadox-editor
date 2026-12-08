@@ -379,6 +379,16 @@ Every diagram with boxes and arrows knows the attribute `layout`: `layered` (lay
 
 When a diagram uses two or more arrow kinds or three or more kinds of elements, a small legend appears below it. It shows each arrow kind and element kind as drawn in the diagram, with its name from the diagram type. Kinds that already carry their name in the box (like "Person" in the C4 context) are left out, and the mindmap has no legend. `<flow legend="no">` leaves it out.
 
+## Look
+
+The attribute `look` gives the whole diagram one of three fixed looks: `clear` is the default. `mono` makes all areas neutral and lines and text as dark as the text, good for print. Kinds stay apart by area, line style and shape. `sketch` makes lines and borders tremble as if drawn by hand: the diagram is a draft, feedback is welcome.
+
+<flow look="sketch">
+  Idea [start] -> Draft
+  Draft [decision] -> Build: fits
+  Draft --> Idea: not yet
+</flow>
+
 ## Same name, two elements
 
 Otherwise the same name means the same element. If you need a name twice, give it a key:

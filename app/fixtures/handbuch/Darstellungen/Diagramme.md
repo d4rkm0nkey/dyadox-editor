@@ -380,6 +380,16 @@ Jedes Diagramm mit Kästen und Pfeilen kennt das Attribut `layout`: `layered` (S
 
 Nutzt ein Diagramm zwei oder mehr Pfeilarten oder drei oder mehr Arten von Elementen, steht darunter eine kleine Legende. Sie zeigt jede Pfeilart und Art so, wie sie im Diagramm gezeichnet ist, mit ihrem Namen aus dem Diagrammtyp. Arten, die ihren Namen schon im Kasten tragen (wie „Person“ im C4-Kontext), erscheinen nicht, die Mindmap hat keine Legende. `<flow legend="nein">` lässt sie weg.
 
+## Aussehen
+
+Das Attribut `look` gibt dem ganzen Diagramm eins von drei festen Aussehen: `klar` ist der Standard. `einfarbig` macht alle Flächen neutral und Linien und Schrift so dunkel wie den Text, gut für den Druck. Arten bleiben an Fläche, Linienart und Form unterscheidbar. `skizze` lässt Linien und Ränder zittern wie von Hand gezeichnet: Das Diagramm ist ein Entwurf, Rückmeldung ist erwünscht.
+
+<flow look="skizze">
+  Idee [start] -> Entwurf
+  Entwurf [frage] -> Umsetzung: passt
+  Entwurf --> Idee: noch nicht
+</flow>
+
 ## Gleicher Name, zwei Elemente
 
 Gleicher Name heißt sonst gleiches Element. Brauchst du einen Namen zweimal, gib ihm eine Kennung:

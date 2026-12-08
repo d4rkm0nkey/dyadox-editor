@@ -47,6 +47,12 @@ export const KEYWORDS = {
     yes: { en: ['yes', 'on', 'true'], de: ['ja'] },
     no: { en: ['no', 'off', 'false'], de: ['nein', 'aus'] },
   },
+  /** Look of a graph diagram, `look="mono"`: clear (default), mono for print, sketch for a draft that wants feedback */
+  graphLook: {
+    clear: { de: ['klar'] },
+    mono: { de: ['einfarbig'] },
+    sketch: { de: ['skizze'] },
+  },
   /**
    * Customer journey: row names that color a row. A row matches if its name contains one of the forms
    * (`Pain points`, `Schmerzpunkte`).

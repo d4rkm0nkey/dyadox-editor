@@ -4,7 +4,7 @@
 import { registerPlugin, type PluginCtx, type PluginDef } from '../../core/registry';
 import { parseGraph, isRef, splitColumn, keyRow, type Dialect, type GNode, type GraphModel } from './model';
 import { drawGraph, GRAPH_CSS, type GraphLayout, type GraphStyle, type Interaction } from './draw';
-import { GRAPH_LAYOUTS, graphDialect, graphAttributes, graphSyntax, graphTemplate, fillHtml, textIn, type GraphSpec, type LookSpec } from './spec';
+import { GRAPH_LAYOUTS, graphDialect, graphAttributes, graphSyntax, graphTemplate, fillHtml, textIn, type GraphLook, type GraphSpec, type LookSpec } from './spec';
 // Reading and checking descriptions lives in spec.ts (no DOM, also for the command line)
 export * from './spec';
 import * as G from './edit';
@@ -141,6 +141,7 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
     direction: (attrs.direction ?? spec.direction ?? 'tb') === 'lr' ? 'RIGHT' : 'DOWN',
     layout: (GRAPH_LAYOUTS as string[]).includes(attrs.layout ?? '') ? attrs.layout as GraphLayout : spec.layout ?? 'layered',
     lanes: !!spec.lanes,
+    look: canonicalKeyword('graphLook', attrs.look ?? '') as GraphLook | undefined,
     numbered: !!spec.numbered,
     transitions: !!spec.transitions,
     rank: (n: GNode) => n.tags.map((tag) => tags[tag]?.rank).find(Boolean),
