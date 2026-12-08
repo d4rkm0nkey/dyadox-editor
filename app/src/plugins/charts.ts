@@ -91,11 +91,12 @@ export function editTable(root: ParentNode, edit: NonNullable<PluginCtx['editRaw
   root.querySelectorAll<HTMLElement>('[data-col]').forEach((el) => {
     const old = el.textContent ?? '';
     el.contentEditable = 'plaintext-only';
-    el.addEventListener('keydown', (e) => {
+    // Field keys like in the search panel (editors/find.ts), not app commands
+    el.onkeydown = (e) => {
       e.stopPropagation();
       if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
       else if (e.key === 'Escape') { el.textContent = old; el.blur(); }
-    });
+    };
     el.addEventListener('blur', () => {
       const text = (el.textContent ?? '').trim();
       // the old text until the drawing follows the changed text (stays for a value that is not taken)
@@ -513,11 +514,12 @@ function editSequence(wrap: HTMLElement, edit: NonNullable<PluginCtx['editRaw']>
         input.remove();
         if (save && input.value.trim() !== s.label) edit((raw) => setMessageLabel(raw, line, input.value.trim()));
       };
-      input.addEventListener('keydown', (e) => {
+      // Field keys like in the search panel (editors/find.ts), not app commands
+      input.onkeydown = (e) => {
         e.stopPropagation();
         if (e.key === 'Enter') finish(true);
         else if (e.key === 'Escape') finish(false);
-      });
+      };
       input.addEventListener('blur', () => finish(true));
     });
   });

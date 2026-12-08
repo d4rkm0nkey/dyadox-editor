@@ -15,6 +15,7 @@ import path from 'node:path';
 import { skipReason, startHarness } from './a11y/harness';
 import { specKind } from '../src/plugins/block/block';
 import { specName } from '../src/core/catalog';
+import { variantSections } from '../src/plugins/graph/model';
 
 const dist = path.resolve('dist');
 const skip = skipReason(dist);
@@ -178,16 +179,19 @@ try {
         .filter((s) => specKind(s) === 'graph' && !/^layout:\s*radial/m.test(s)).map(specName);
       const block = () => new RegExp(`^<(${types.join('|')})\\b(?![^>]*layout="radial")[^>]*>[\\s\\S]*?^</\\1>`, 'gm');
       const blocks = files.filter((f) => f.endsWith('.md')).flatMap((f) => read(f).match(block()) ?? []);
-      const viz = files.filter((f) => f.endsWith('.viz') && block().test(read(f))).map((f) => `![](${f.split(path.sep).join('/')})`);
-      fs.writeFileSync(path.join(hd.root, 'All.md'), ['# All', ...blocks, ...viz].join('\n\n') + '\n');
+      const viz = files.filter((f) => f.endsWith('.viz') && block().test(read(f)));
+      // a diagram with variants draws one drawing per variant (the lines between the tags)
+      const expected = [...blocks, ...viz.map((f) => read(f).match(block())![0])]
+        .reduce((n, b) => n + Math.max(1, variantSections(b.split('\n').slice(1, -1)).length), 0);
+      fs.writeFileSync(path.join(hd.root, 'All.md'), ['# All', ...blocks, ...viz.map((f) => `![](${f.split(path.sep).join('/')})`)].join('\n\n') + '\n');
       const page = await hd.open('#/All.md', { mode: 'read' });
       // Tall enough for every diagram to be in view (the editor only draws what is)
       await page.setViewportSize({ width: 1400, height: 60000 });
       const graphs = page.locator('.sd-graph-edges');
       // All drawn and none being drawn again (a diagram is redrawn hidden beside the old drawing)
       const drawn = () => graphs.evaluateAll((ss) => ss.filter((s) => s.parentElement!.style.visibility !== 'hidden').length === ss.length && ss.length);
-      for (let i = 0; i < 80 && await drawn() !== blocks.length + viz.length; i++) await page.waitForTimeout(250);
-      assert.equal(await drawn(), blocks.length + viz.length, `${docs}: all diagrams drawn`);
+      for (let i = 0; i < 80 && await drawn() !== expected; i++) await page.waitForTimeout(250);
+      assert.equal(await drawn(), expected, `${docs}: all diagrams drawn`);
       const slanted = await graphs.evaluateAll((svgs) => svgs.flatMap((s) => [...s.querySelectorAll('.sd-edge')].flatMap((g) => {
         // Bends of the route: start, the control point of each rounded corner, end
         const cmds = [...g.querySelector('.sd-edge-line')!.getAttribute('d')!.matchAll(/([MLQ])([^MLQ]*)/g)].map(([, c, a]) => ({ c, n: a.trim().split(/[ ,]+/).map(Number) }));
