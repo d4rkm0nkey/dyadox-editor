@@ -46,6 +46,7 @@ assert.equal(nextStepLabel(parseGraph('A -> B', def.dialect), 'A'), '1', 'first 
 const played = (src: string) => [...edgeSteps(parseGraph(src, def.dialect))].map(([e, n]) => `${e.from}>${e.to}:${n}`);
 assert.deepEqual(played(raw), ['Kundin>Retourenschein:1', 'Retourenschein>Shop:1', 'Kundin>Paket:2']);
 assert.deepEqual(played('A -> B: 1 x\nC -> D: y\nE -> B: 2 z\nB -> F'), ['A>B:1', 'E>B:2', 'B>F:2'], 'the latest sentence into B, nothing for C -> D');
+assert.deepEqual([...edgeSteps(parseGraph('C -> D: y\nA -> B: 1 x', def.dialect), true).values()], [1, 2], 'in order: every connection by its line');
 
 // the suggested label is written into the new connection
 const next = G.addEdge(raw, def.dialect, 'Kundin', 'Shop', '->', def.newEdgeLabel(m, 'Kundin'));

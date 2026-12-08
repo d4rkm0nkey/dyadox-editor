@@ -1,5 +1,6 @@
 // Playing sequences and domain stories step by step (plugins/stepPlayer.ts): start, next, back, arrow keys,
 // click on a step, end; only the current step and its actors stay bright. Also in the full screen and in the built site.
+// Flow plays its connections in text order; the arrow keys go through the commands steps.* (core/commandDefs.ts).
 // Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -23,7 +24,7 @@ const SEQ = '<sequence>\n  A -> B: eins\n  B --> A: zwei\n  A -> C: drei\n</sequ
 
 const h = await startHarness(dist, path.resolve('fixtures/handbuch'));
 try {
-  fs.writeFileSync(path.join(h.root, 'Play.md'), `# Play\n\n${STORY}\n\n${SEQ}\n\n<flow>\n  A -> B: 1 x\n  B -> C: 2 y\n</flow>\n`);
+  fs.writeFileSync(path.join(h.root, 'Play.md'), `# Play\n\n${STORY}\n\n${SEQ}\n\n<flow>\n  A [start] -> B: ok\n  B -> C\n  A -> D\n</flow>\n\n<states>\n  A -> B: x\n  B -> C: y\n</states>\n`);
   const page = await h.open('#/Play.md', { mode: 'read' });
   await page.waitForTimeout(1500);
   /** Steps and elements that are bright (not dimmed) in a diagram, or 'all' when it does not play. */
@@ -34,7 +35,7 @@ try {
   });
   const story = page.locator('sd-domain-story').first();
   const bar = story.getByRole('toolbar', { name: 'Steps' });
-  assert.equal(await page.locator('sd-flow').getByRole('toolbar').count(), 0, 'no player for a type without numbers');
+  assert.equal(await page.locator('sd-states').getByRole('toolbar').count(), 0, 'no player for a type without numbers');
 
   await bar.getByRole('button', { name: 'Step by step' }).click();
   assert.equal(await bright('sd-domain-story'), '1,1,1,1,Kundin,Schein,Shop', 'step 1: its sentence (also "im") and actors');
@@ -61,11 +62,20 @@ try {
   await page.keyboard.press('ArrowLeft');
   assert.equal(await bright('sd-sequence'), '1');
 
-  // full screen: the diagram brings its own player
+  // a flow plays its connections in the order of the text, with their ends
+  await page.locator('sd-flow').getByRole('button', { name: 'Step by step' }).click();
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await bright('sd-flow'), '2,B,C', 'flow: second connection');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await bright('sd-flow'), '3,A,D');
+
+  // full screen: the diagram brings its own player, the arrow keys step there too
   await page.locator('.cm-lp-block').first().locator('[data-act="full"]').evaluate((b) => (b as HTMLElement).click());
   const fs1 = page.locator('.sd-fs sd-domain-story');
   await fs1.getByRole('button', { name: 'Step by step' }).click();
   assert.equal(await fs1.locator('.sd-play-at').innerText(), '1 / 2', 'plays in the full screen');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await fs1.locator('.sd-play-at').innerText(), '2 / 2', 'arrow key in the full screen');
   await page.context().close();
 } finally {
   await h.close();

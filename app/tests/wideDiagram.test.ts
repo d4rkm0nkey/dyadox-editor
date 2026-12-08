@@ -34,7 +34,8 @@ try {
       w: parseFloat(g.style.getPropertyValue('--sd-w')),
       col: body.clientWidth,
       scale: g.getBoundingClientRect().width / g.offsetWidth,
-      bottom: body.getBoundingClientRect().bottom - g.getBoundingClientRect().bottom,
+      // below the drawing only the step player bar (plugins/stepPlayer.ts)
+      bottom: body.getBoundingClientRect().bottom - (g.parentNode!.querySelector('.sd-play') ?? g).getBoundingClientRect().bottom,
       overflow: body.scrollWidth - body.clientWidth,
       more: !b.querySelector<HTMLElement>('.cm-lp-more')!.hidden,
     };

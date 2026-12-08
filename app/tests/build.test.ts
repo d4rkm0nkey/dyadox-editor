@@ -123,7 +123,8 @@ if (exe && fs.existsSync('dist/index.html')) {
   assert.match(p, /href="Betrieb\.html"/);
   assert.match(p, /src="Prozesse\/bild\.png"/);
   assert.match(p, /aria-current="page">Prozesse</);
-  assert.ok(!/data-sd-start|<script/.test(p), 'no editor data, no scripts');
+  assert.ok(!/data-sd-start/.test(p), 'no editor data');
+  assert.equal(p.match(/<script/g)?.length, 1, 'one script: the step player of the flow');
   assert.ok(fs.existsSync(path.join(out, 'Prozesse/bild.png')));
   assert.match(fs.readFileSync(path.join(out, 'Betrieb.html'), 'utf8'), /href="Prozesse\.html#start"/);
   assert.match(fs.readFileSync(path.join(out, 'Prozesse/Retoure.html'), 'utf8'), /href="\.\.\/assets\/doc-/);

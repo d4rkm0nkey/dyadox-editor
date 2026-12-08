@@ -25,7 +25,7 @@ import { pageWidth, type PageWidth } from '../src/core/properties';
 import { t, translate } from '../src/core/i18n/index';
 import { PROJECT_CONFIG_FILE, compareText, detectLang, docLang, parseProjectConfig, resolveDocLang, setDocLang } from '../src/core/i18n/docLang';
 import { projectDocLang } from './agentDocs';
-import { STEP_PLAYER_SCRIPT } from '../src/plugins/stepPlayer';
+import { wireStepPlayer } from '../src/plugins/stepPlayer';
 
 export interface NavNode { title: string; file?: string; children: NavNode[] }
 export interface BuildOptions {
@@ -200,6 +200,23 @@ main { padding: 24px 32px 64px; min-width: 0; }
 @media (max-width: 760px) { body { display: block; } .sd-nav { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--doc-border, #8884); } main { padding: 16px; } }
 @media print { .sd-nav { display: none; } body { display: block; } }
 `;
+
+/**
+ * Script of a page with a step player: wires every bar, also in diagrams inside diagrams. The app steps with the arrow
+ * keys through its commands (steps.*); the site has none, so here the bar listens itself.
+ */
+const STEP_PLAYER_SCRIPT = `{
+const __name = (f) => f; // added by some TypeScript runners to the source of named functions
+const wire = ${wireStepPlayer};
+const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+const walk = (r) => r.querySelectorAll('*').forEach((e) => {
+  if (!e.shadowRoot) return;
+  const bar = e.shadowRoot.querySelector('.sd-play');
+  if (bar) { const move = wire(e.shadowRoot); bar.addEventListener('keydown', (k) => { if (keys[k.key] && move(keys[k.key])) k.preventDefault(); }); }
+  walk(e.shadowRoot);
+});
+walk(document);
+}`;
 
 /** HTML of a page; `lang` and the label of the navigation follow the current document language. */
 function pageHtml(o: { page: string; title: string; site: string; nav: NavNode[]; body: string; theme: string; css: string[]; width?: PageWidth }): string {

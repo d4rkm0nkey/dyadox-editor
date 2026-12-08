@@ -54,11 +54,12 @@ export function isStepOnly(label: string): boolean {
 /**
  * Step of every connection, for playing the story step by step: its own number, or for a connection without one
  * the step of the latest connection before it that ends where it starts (the sentence goes on: "Order -> Shop: at").
+ * `inOrder` (types without numbers): every connection is a step, in the order of the text.
  */
-export function edgeSteps(m: GraphModel): Map<GEdge, number> {
+export function edgeSteps(m: GraphModel, inOrder = false): Map<GEdge, number> {
   const steps = new Map<GEdge, number>(), into = new Map<string, number>();
-  for (const e of [...m.edges].sort((a, b) => a.line - b.line)) {
-    const own = splitStep(e.label).step, step = own ? Number(own) : into.get(e.from);
+  for (const [i, e] of [...m.edges].sort((a, b) => a.line - b.line).entries()) {
+    const own = inOrder ? String(i + 1) : splitStep(e.label).step, step = own ? Number(own) : into.get(e.from);
     if (step === undefined) continue;
     steps.set(e, step);
     into.set(e.to, step);

@@ -282,12 +282,20 @@ function scopesFrom(el: Element | null): string[] {
   return out;
 }
 
+/** The focused element, also inside shadow roots (diagrams): document.activeElement is only their host. */
+export function focusedElement(): Element | null {
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return el;
+}
+
 /** Active scopes, most specific first, `global` last. */
 export function activeScopes(): string[] {
   if (reg.modal.length) return [reg.modal[reg.modal.length - 1]];
   // Old dialogs (DialogHost, DiagramPicker) handle their keys themselves
   if (document.querySelector('.backdrop')) return ['dialog'];
-  let s = scopesFrom(document.activeElement && document.activeElement !== document.body ? document.activeElement : null);
+  const focused = focusedElement();
+  let s = scopesFrom(focused && focused !== document.body ? focused : null);
   if (!s.length) s = scopesFrom(document.querySelector('[data-editor-root] [data-scope]'));
   return [...s, 'global'];
 }

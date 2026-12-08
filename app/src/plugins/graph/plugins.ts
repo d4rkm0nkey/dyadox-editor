@@ -126,6 +126,9 @@ function el(tag: string, cls: string, text?: string) {
 // ---------------------------------------------------------------------------------------------
 // Description → plugin
 
+/** Types without numbers that still play step by step: each connection in the order of the text. */
+const PLAYED_IN_ORDER = ['flow', 'eventstorming'];
+
 export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
   const tags = spec.tags ?? {};
   const arrows = spec.arrows ?? { '->': {} };
@@ -134,7 +137,7 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
 
   const css = GRAPH_CSS + MEMBER_CSS
     // while playing, a click on a label jumps to its step
-    + (spec.numbered ? STEP_PLAYER_CSS + ':host(.sd-playing) [data-step] .sd-edge-label { pointer-events: auto; }\n' : '')
+    + (spec.numbered || PLAYED_IN_ORDER.includes(spec.name) ? STEP_PLAYER_CSS + ':host(.sd-playing) [data-step] .sd-edge-label { pointer-events: auto; }\n' : '')
     + `.n{${lookCss(spec.node)}}`
     + Object.entries(tags).map(([k, l]) => `.t-${slug(k)}{${lookCss(l ?? {})}}`).join('\n')
     + '\n.sd-node { max-width: 260px; }\n'
@@ -254,13 +257,14 @@ async function renderGraphPlugin(def: GraphPluginDef, ctx: PluginCtx) {
     label: def.title,
     link: ctx.linkAttrs,
   });
-  if (def.spec.numbered && !interaction) markSteps(ctx.root, model);
+  const inOrder = PLAYED_IN_ORDER.includes(def.spec.name);
+  if ((def.spec.numbered || inOrder) && !interaction) markSteps(ctx.root, model, inOrder);
 }
 
-/** Numbered types: marks connections and elements with their steps and adds the step player (plugins/stepPlayer.ts). */
-function markSteps(root: ShadowRoot, model: GraphModel) {
+/** Marks connections and elements with their steps and adds the step player (plugins/stepPlayer.ts). */
+function markSteps(root: ShadowRoot, model: GraphModel, inOrder: boolean) {
   const byEdge = new Map<string, number>(), byNode = new Map<string, Set<number>>();
-  for (const [e, n] of edgeSteps(model)) {
+  for (const [e, n] of edgeSteps(model, inOrder)) {
     byEdge.set(`${e.line} ${e.from} ${e.to}`, n);
     for (const id of [e.from, e.to]) byNode.set(id, (byNode.get(id) ?? new Set()).add(n));
   }

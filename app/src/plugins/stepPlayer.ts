@@ -1,10 +1,11 @@
 // Plays a diagram with numbered steps (sequence, domain story) step by step: only the current step stands out, the
 // rest is dimmed. The diagram marks its parts: data-step="3" is step 3 itself (click jumps there), data-steps="1 3"
 // something that takes part in steps 1 and 3 (an actor), data-steps="" something in no step. Under the diagram a bar
-// with start, back, next and end; ← → (also ↑ ↓) step while the bar has the focus.
-// Also in the built site (dyadox build): there the bar arrives as HTML and STEP_PLAYER_SCRIPT wires it up again.
+// with start, back, next and end; ← → (also ↑ ↓) step while the bar has the focus (commands steps.*).
+// Also in the built site (dyadox build): there the bar arrives as HTML and a small script wires it up again.
 import { translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
+import type { bindCommand, focusedElement } from '../core/commands';
 
 export const STEP_PLAYER_CSS = `
 .sd-play { display: flex; align-items: center; gap: 4px; margin-top: 6px; font: 12px var(--doc-font); color: var(--doc-muted); }
@@ -35,16 +36,17 @@ export function addStepPlayer(root: ShadowRoot) {
     b.setAttribute('title', dt(key));
     b.setAttribute('aria-label', dt(key));
   }
+  bar.dataset.scope = 'steps';
   root.append(bar);
-  wireStepPlayer(root);
+  players.set(bar, wireStepPlayer(root));
 }
 
 /**
- * Makes the bar in `root` work. Uses nothing from outside the function: the built site gets its source text.
+ * Makes the bar in `root` work; returns the step to the next (+1) or previous (-1) step, false when it does not play.
+ * Uses nothing from outside the function: the built site gets its source text (server/build.ts).
  */
 export function wireStepPlayer(root: ShadowRoot) {
-  const bar = root.querySelector<HTMLElement>('.sd-play');
-  if (!bar) return;
+  const bar = root.querySelector<HTMLElement>('.sd-play')!;
   const steps = [...new Set(Array.from(root.querySelectorAll('[data-step]'), (e) => Number(e.getAttribute('data-step'))))].sort((a, b) => a - b);
   let at = -1;
   const show = (i: number, focus?: string) => {
@@ -63,13 +65,6 @@ export function wireStepPlayer(root: ShadowRoot) {
     else if (a === 'next') show(at + 1);
     else if (a === 'end') show(-1, 'start');
   });
-  bar.addEventListener('keydown', (e) => {
-    const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (at < 0 || !d) return;
-    e.preventDefault();
-    e.stopPropagation();
-    show(Math.max(0, at + d));
-  });
   // the next drawing brings a new bar: this one's listener on the root goes
   const onStep = (e: Event) => {
     if (!bar.isConnected) return root.removeEventListener('click', onStep);
@@ -77,12 +72,23 @@ export function wireStepPlayer(root: ShadowRoot) {
     if (step) show(steps.indexOf(Number(step)), 'next');
   };
   root.addEventListener('click', onStep);
+  return (d: number) => {
+    if (at < 0) return false;
+    show(Math.max(0, at + d));
+    return true;
+  };
 }
 
-/** Script of the built site: wires every bar on the page, also in diagrams inside diagrams. */
-export const STEP_PLAYER_SCRIPT = `{
-const __name = (f) => f; // added by some TypeScript runners to the source of named functions
-const wire = ${wireStepPlayer};
-const walk = (r) => r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) { wire(e.shadowRoot); walk(e.shadowRoot); } });
-walk(document);
-}`;
+/** Step function of every bar, for the arrow keys (commands steps.* and fullscreen.step*). */
+const players = new WeakMap<Element, (d: number) => boolean>();
+
+/** The arrow keys step the diagram whose bar has the focus. Commands come as parameters: this file also runs in the CLI. */
+export function bindStepCommands(bind: typeof bindCommand, focus: typeof focusedElement) {
+  const focused = () => {
+    const bar = focus()?.closest('.sd-play');
+    return bar && bar.getRootNode() instanceof ShadowRoot && (bar.getRootNode() as ShadowRoot).host.classList.contains('sd-playing') ? players.get(bar) : undefined;
+  };
+  for (const [id, d] of [['steps.next', 1], ['steps.back', -1], ['fullscreen.stepNext', 1], ['fullscreen.stepBack', -1]] as const) {
+    bind(id, () => focused()?.(d), () => !!focused());
+  }
+}
