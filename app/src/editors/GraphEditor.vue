@@ -440,7 +440,20 @@ function onSourceCursor(line: number, entering = false) {
   if (edge && entering && m.nodes.has(edge.from)) { selectNodes([edge.from]); return; }
   if (edge) { if (selEdge.value?.line !== line) { nodesSel.value = []; sel.value = { kind: 'edge', line }; } return; }
   const group = [...m.groups.values()].find((g) => g.line === line);
-  if (group) { nodesSel.value = []; sel.value = { kind: 'group', id: group.id }; }
+  if (group) { nodesSel.value = []; sel.value = { kind: 'group', id: group.id }; return; }
+  // Inside <part for="X"> … </part>: the element the part belongs to
+  const forId = partAt(p.raw.value.split('\n'), line);
+  if (forId && m.nodes.has(forId) && nodesSel.value.join() !== forId) selectNodes([forId]);
+}
+
+/** Element of the `<part for="…">` block that contains `line`, if any. */
+function partAt(lines: string[], line: number): string | undefined {
+  for (let i = line; i >= 0; i--) {
+    if (i < line && /<\/part>/.test(lines[i])) return undefined;
+    const m = /<part\b[^>]*\bfor="([^"]+)"/.exec(lines[i]);
+    if (m) return m[1];
+  }
+  return undefined;
 }
 
 function toSource() {
