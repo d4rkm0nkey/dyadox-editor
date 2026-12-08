@@ -10,6 +10,7 @@ import { ui, allCommands, hasHandler, canRun, runCommand, bindingsOf, pushModal,
 import { SCOPE_NAMES } from '../core/commandDefs';
 import { fuzzyScore } from '../core/keys';
 import { state, getCached } from '../core/store';
+import { createPage } from '../core/ops';
 import { nav, openFile, popTo, pageNameOf } from './nav';
 import { ext, stem } from '../core/paths';
 import { liveIndex } from '../core/liveSearch';
@@ -19,9 +20,9 @@ import Kbd from './Kbd.vue';
 import { t, getLocale } from '../core/i18n';
 import { compareText } from '../core/i18n/docLang';
 
-/** `opens`: opens something new → do not return the focus, the new editor takes it */
+/** `opens`: opens something new → do not return the focus, the new editor takes it. `stay`: the palette stays open */
 interface Item {
-  key: string; label: string; detail?: string; icon?: string; binding?: string; opens?: boolean; run: () => void | Promise<void>;
+  key: string; label: string; detail?: string; icon?: string; binding?: string; opens?: boolean; stay?: boolean; run: () => void | Promise<void>;
   /** Heading of the group the entry belongs to */
   section?: string;
   /** Excerpt with marked matches (as parts: [text, marked?]) */
@@ -121,6 +122,16 @@ function textItems(): Item[] {
   });
 }
 
+/** Nothing found: create the page, or look among the commands */
+function offerItems(): Item[] {
+  const name = nameQuery.value;
+  const section = t('ui.paletteNothingFound');
+  return [
+    { key: 'new', label: t('ui.paletteCreatePage', { name }), icon: 'file-plus', opens: true, section, run: async () => openFile(await createPage('', name)) },
+    { key: 'cmd', label: t('ui.paletteSearchCommands'), icon: 'command', stay: true, section, run: () => { query.value = `>${q.value}`; } },
+  ];
+}
+
 // --- Commands ------------------------------------------------------------------------------
 function cmdItems(): Item[] {
   const defs = allCommands().filter((d) => d.palette !== false && hasHandler(d.id) && p.scopes.includes(d.scope ?? 'global') && canRun(d.id));
@@ -173,7 +184,7 @@ function pickItems(): Item[] {
   return rank(p.pick!.items, (it) => `${it.label} ${it.detail ?? ''}`).map((it) => ({ ...it, run: async () => { await it.run(); } }));
 }
 
-const items = computed<Item[]>(() => {
+const found = computed<Item[]>(() => {
   switch (mode.value) {
     case 'pick': return pickItems();
     case 'cmd': return cmdItems();
@@ -181,6 +192,9 @@ const items = computed<Item[]>(() => {
     default: return [...fileItems(), ...textItems()];
   }
 });
+/** Search without hits: offers instead, and the query syntax below them */
+const noHits = computed(() => mode.value === 'file' && !!q.value && !found.value.length);
+const items = computed(() => (noHits.value && nameQuery.value ? offerItems() : found.value));
 watch(query, () => { active.value = 0; });
 watch(active, async () => {
   await nextTick();
@@ -200,6 +214,7 @@ function close(restore = true) {
 
 async function choose(it: Item | undefined) {
   if (!it) return;
+  if (it.stay) return it.run();
   close(!it.opens);
   await nextTick();
   await it.run();
@@ -244,6 +259,7 @@ onMounted(() => { input.value?.focus(); });
           </li>
         </template>
         <li v-if="!items.length" class="none">{{ empty }}</li>
+        <li v-if="noHits" class="none syn" :title="t('ui.paletteSyntaxTitle')">{{ t('ui.paletteSyntax') }}</li>
       </ul>
       <div class="foot">
         <span><kbd>↑</kbd><kbd>↓</kbd> {{ t('ui.paletteKeySelect') }}</span>
@@ -251,7 +267,6 @@ onMounted(() => { input.value?.focus(); });
         <span><kbd>Esc</kbd> {{ t('ui.paletteKeyClose') }}</span>
         <span class="sp" />
         <template v-if="mode !== 'pick'">
-        <span v-if="mode === 'file' && q" class="syn" :title="t('ui.paletteSyntaxTitle')">{{ t('ui.paletteSyntax') }}</span>
         <span :class="{ on: mode === 'file' }">{{ t('ui.palettePages') }}</span>
         <span :class="{ on: mode === 'cmd' }"><kbd>&gt;</kbd> {{ t('ui.paletteCommands') }}</span>
         <span :class="{ on: mode === 'heading' }"><kbd>@</kbd> {{ t('ui.paletteHeadings') }}</span>
@@ -273,14 +288,14 @@ onMounted(() => { input.value?.focus(); });
 .list li.grp { font-size: 11.5px; font-weight: 600; color: var(--ui-faint); min-height: 0; padding: 8px 10px 4px; cursor: default; }
 .ex { margin-left: 30px; margin-top: 2px; font-size: 12.5px; color: var(--ui-muted); line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ex mark { background: var(--ui-badge); color: var(--ui-text); border-radius: 2px; padding: 0 1px; }
-.syn { color: var(--ui-faint); }
+.list li.syn { color: var(--ui-faint); font-size: 12px; min-height: 0; padding-top: 10px; }
 .ic { width: 20px; display: grid; place-items: center; font-size: 11px; color: var(--ui-faint); font-weight: 600; flex: none; }
 .list li.on .ic { color: var(--ui-accent); }
 .lbl { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 .det { color: var(--ui-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sp { flex: 1; }
 .none { color: var(--ui-muted); cursor: default !important; }
-.foot { display: flex; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--ui-border); background: var(--ui-side); font-size: 11.5px; color: var(--ui-muted); flex-wrap: wrap; }
+.foot { display: flex; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--ui-border); background: var(--ui-side); font-size: 11.5px; color: var(--ui-muted); white-space: nowrap; overflow: hidden; }
 .foot .on { color: var(--ui-text); font-weight: 600; }
 .foot kbd { margin-right: 2px; }
 </style>
