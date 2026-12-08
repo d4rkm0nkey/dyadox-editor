@@ -34,6 +34,7 @@ import PropsEditor from '../editors/PropsEditor.vue';
 import TimelineEditor from '../editors/TimelineEditor.vue';
 import FileView from '../editors/FileView.vue';
 import { pluginFor } from '../core/registry';
+import { showCodeFile } from '../plugins/codeFile';
 import { loadComponents, isSpecFile } from '../core/components';
 import PluginWorkshop from '../editors/PluginWorkshop.vue';
 import ChatPanel from './ChatPanel.vue';
@@ -41,7 +42,7 @@ import SearchReplacePanel from './SearchReplacePanel.vue';
 import { replacePanel, openReplacePanel } from './searchJump';
 import type { FindOptions } from '../core/search';
 import BrokenLinksPanel from './BrokenLinksPanel.vue';
-import { linkPanel, toggleLinkPanel, offer, acceptOffer, dismissOffer, problemText } from './linkFix';
+import { linkPanel, toggleLinkPanel, offer, acceptOffer, dismissOffer, problemText, openSection } from './linkFix';
 import { installLinkWatch } from './linkWatch';
 import { warmUp } from '../core/liveSearch';
 import { getPref, setPref } from '../core/prefs';
@@ -182,11 +183,12 @@ watch(() => nav.missing, (m) => m && whenFocusLost(() => (missingView.value?.que
 
 // Links in rendered content (also in shadow DOM)
 function onClick(e: MouseEvent) {
-  const a = e.composedPath().find((x) => x instanceof HTMLAnchorElement && x.dataset.sdLink) as HTMLAnchorElement | undefined;
+  const a = e.composedPath().find((x) => x instanceof HTMLAnchorElement && (x.dataset.sdLink || x.dataset.sdCode)) as HTMLAnchorElement | undefined;
   if (!a) return;
   e.preventDefault();
+  if (a.dataset.sdCode) { void showCodeFile(a.dataset.sdCode, a.dataset.sdLines); return; }
   const target = a.dataset.sdLink!;
-  if (hasFile(target)) openFile(target);
+  if (hasFile(target)) openSection(target, a.dataset.sdAnchor);
   else state.error = t('ui.linkTargetNotFound', { target });
 }
 

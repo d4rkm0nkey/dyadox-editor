@@ -73,6 +73,15 @@ assert.equal(checkLinks(['S.md'], code, { codeLines: () => 5 })[0].code, 'code-l
 assert.equal(checkLinks(['S.md'], code, { codeLines: () => null })[0].code, 'link-missing');
 assert.equal(checkLinks(['S.md'], code).length, 0);
 assert.equal(checkLinks(['S.md'], code, { codeLines: () => 5 })[0].message, 'Zeilen 10-12 gibt es nicht, die Datei hat 5 Zeilen'); // i18n-ok
+// Markdown links to code out of the space ("#L40-L72" like GitHub and GitLab), also as linked diagram elements
+{
+  const src = '[X](../src/X.cs#L40-L72) [Y](../src/Y.cs#L7)\n\n<c4-container>\n  [API](../src/X.cs#L9-12): eins\n  [DB](Z.md#fehlt): zwei\n  [Web](Z.md#ablauf)\n</c4-container>\n';
+  const ls = linksIn('S.md', src);
+  assert.deepEqual(ls.slice(0, 3).map((l) => [l.kind, l.target, l.lines]), [['code-file', '../src/X.cs', '40-72'], ['code-file', '../src/Y.cs', '7'], ['code-file', '../src/X.cs', '9-12']]);
+  assert.equal(relinkText('S.md', 'd/S.md', src, (p) => p).slice(0, 26), '[X](../../src/X.cs#L40-L72');
+  const found = checkLinks(['S.md', 'Z.md'], new Map([['S.md', src], ['Z.md', '# Z\n\n## Ablauf\n']]), { codeLines: (p) => (p === '../src/X.cs' ? 50 : null) });
+  assert.deepEqual(found.map((i) => [i.line, i.code]), [[1, 'code-lines'], [1, 'link-missing'], [5, 'anchor-missing']]);
+}
 // The same findings in English: codes stay the same, messages are translated
 setLocale('en');
 {

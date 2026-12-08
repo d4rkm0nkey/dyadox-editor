@@ -64,7 +64,8 @@ export function driftRefs(page: string, text: string, toTop: (p: string) => stri
   text = text.replace(/\r\n/g, '\n');
   const out: DriftRef[] = [];
   for (const l of linksIn(page, text)) {
-    if (l.kind === 'code-file') {
+    // Markdown links to code come below as 'link'
+    if (l.kind === 'code-file' && l.fullStart === undefined) {
       const r: DriftRef = { page, pos: l.start, kind: 'code-file', code: toTop(l.target) };
       if (l.lines) {
         const range = parseLineRange(l.lines);

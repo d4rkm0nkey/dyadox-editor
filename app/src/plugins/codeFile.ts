@@ -46,6 +46,13 @@ function showWholeFile(path: string, text: string, range: { from: number; to: nu
   }, { fluid: true });
 }
 
+/** Code out of the space in full screen, opened from a link "../src/X.cs#L42" (render.ts codeAttrs). */
+export async function showCodeFile(path: string, lines?: string) {
+  const res = await readCodeFile(path);
+  if (res.ok) showWholeFile(path, res.text, parseLineRange(lines));
+  else showNotice(res.missing ? t('graph.codeFileNotFound', { src: path }) : t('graph.codeFileCannotEmbed', { error: res.error }));
+}
+
 registerPlugin({
   name: 'sd-code-file',
   alias: 'code-file',

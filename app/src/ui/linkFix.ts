@@ -6,9 +6,10 @@ import {
   state, getCached, setText, replaceRange, createFile, transact, hasFile, brokenLinks, type LinkRef,
 } from '../core/store';
 import {
-  suggestTarget, suggestAnchor, rawFor, rewriteLinks, headingsOf, lineCol,
+  suggestTarget, suggestAnchor, rawFor, rewriteLinks, headingsOf, lineCol, lineAnchor,
 } from '../core/linkCheck';
-import { resolveLink, ext, stem } from '../core/paths';
+import { resolveLink, ext, stem, isOutside } from '../core/paths';
+import { showCodeFile } from '../plugins/codeFile';
 import { openFile } from './nav';
 import { openPicker, type PickItem } from '../core/commands';
 import { openAt, closeReplacePanel } from './searchJump';
@@ -197,19 +198,25 @@ export function openLinkAt(l: LinkRef) {
  */
 export function openLinkFrom(file: string, href: string) {
   const self = href.startsWith('#');
+  const i = href.indexOf('#');
+  const anchor = i < 0 ? undefined : href.slice(i + 1);
+  // Code out of the space ("../src/X.cs#L42"): the file with the lines marked
+  const up = resolveLink(file, href, true);
+  if (up && isOutside(up)) { void showCodeFile(up, lineAnchor(anchor)); return; }
   const target = self ? file : resolveLink(file, href);
   if (!target) { window.open(href, '_blank', 'noopener'); return; }
   const broken = brokenIn(file).find((l) => l.raw === href);
   if (broken) { openFixPicker(broken); return; }
   if (!hasFile(target)) { state.error = t('tools.linkTargetNotFound', { target }); return; }
-  const i = href.indexOf('#');
-  if (i < 0 || ext(target) !== '.md') { void openFile(target); return; }
-  let line = 1;
-  {
-    let a = href.slice(i + 1);
-    try { a = decodeURIComponent(a); } catch { /* leave as is */ }
-    const h = headingsOf(getCached(target) ?? '').find((x) => x.slug === a.toLowerCase() || x.text.toLowerCase() === a.toLowerCase());
-    if (h) line = h.line;
-  }
-  void openAt(target, line, null);
+  let a = anchor;
+  try { if (a) a = decodeURIComponent(a); } catch { /* leave as is */ }
+  openSection(target, a);
+}
+
+/** Opens a page at the section `anchor` (slug or heading text, decoded); also for links in diagrams (App.vue). */
+export function openSection(target: string, anchor?: string) {
+  if (!anchor || ext(target) !== '.md') { void openFile(target); return; }
+  const a = anchor.toLowerCase();
+  const h = headingsOf(getCached(target) ?? '').find((x) => x.slug === a || x.text.toLowerCase() === a);
+  void openAt(target, h?.line ?? 1, null);
 }

@@ -3,9 +3,10 @@ import { api } from './base';
 import MarkdownIt from 'markdown-it';
 import { segment, findElements, readOpenTag, readElement, escapeAttr, findParts } from './scan';
 import { pluginFor, isPluginTag, isWide, onPluginRegistered, typeRestore, type PluginCtx } from './registry';
-import { resolveLink, ext, dirname } from './paths';
+import { resolveLink, ext, dirname, isOutside } from './paths';
 import { getText, getCached, subscribe, readLayout, ensureLayoutLoaded, layoutPath, writeLayout, replaceRange, hasFile, hasDir } from './store';
-import { headingSlug } from './linkCheck';
+import { headingSlug, headingsOf, lineAnchor } from './linkCheck';
+import { pageTitle } from './printDoc';
 import { mediaFor, mediaCards } from './mediaRender';
 import { parseMediaTitle } from './media';
 import { parseVideoUrl, embedHtml, pageUrl, providerName } from './videoEmbed';
@@ -108,14 +109,31 @@ md.renderer.rules.image = (tokens, idx, _opts, env: { file: string; depth: numbe
 
 const safeDecode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
 
+/** Link to code out of the space ("../src/X.cs#L42"): the app shows the file with the lines marked (App.vue). */
+function codeAttrs(file: string, href: string): Record<string, string> | null {
+  const target = resolveLink(file, href, true);
+  if (!target || !isOutside(target)) return null;
+  const lines = lineAnchor(safeDecode(href.slice(href.indexOf('#') + 1)));
+  return { href, 'data-sd-code': target, ...(lines ? { 'data-sd-lines': lines } : {}) };
+}
+
 /** Attributes of a link from `file` outside of Markdown (graph elements): the same as link_open sets. */
 export function linkAttrs(file: string, href: string): Record<string, string> {
+  const code = codeAttrs(file, href);
+  if (code) return code;
   const target = href.startsWith('#') ? file : resolveLink(file, href);
   if (!target) return { href, target: '_blank', rel: 'noopener' };
   const a: Record<string, string> = { 'data-sd-link': target, href: `#/${encodeURI(target)}` };
   const hash = href.indexOf('#');
   if (hash >= 0 && hash < href.length - 1) a['data-sd-anchor'] = safeDecode(href.slice(hash + 1));
   if (missing(target)) Object.assign(a, { class: 'sd-broken', title: t('content.renderTargetMissing', { path: target }) });
+  // Preview on hover: title of the page and of the section
+  const text = !a.title && ext(target) === '.md' ? getCached(target) : undefined;
+  if (text !== undefined) {
+    const anchor = a['data-sd-anchor']?.toLowerCase();
+    const h = anchor ? headingsOf(text).find((x) => x.slug === anchor || x.text.toLowerCase() === anchor) : undefined;
+    a.title = h ? `${pageTitle(target, text)} › ${h.text}` : pageTitle(target, text);
+  }
   return a;
 }
 
@@ -124,7 +142,9 @@ md.renderer.rules.link_open = (tokens, idx, opts, env: { file: string }, self) =
   const tok = tokens[idx];
   const href = tok.attrGet('href') ?? '';
   const target = resolveLink(env.file, href);
-  if (target) {
+  const code = codeAttrs(env.file, href);
+  if (code) for (const [k, v] of Object.entries(code)) tok.attrSet(k, v);
+  else if (target) {
     tok.attrSet('data-sd-link', target);
     // Remember the section (print turns it into a jump within the document, ui/print.ts)
     const hash = href.indexOf('#');

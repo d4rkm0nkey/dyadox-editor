@@ -429,7 +429,7 @@ Schreib den Namen eines Elements oder einer Gruppe als Markdown-Link, dann führ
   Bestell-API -> Bestell-DB: SQL
 </c4-container>
 
-Der Link zählt wie jeder andere: `dyadox check` meldet ihn, wenn das Ziel fehlt, und verschiebst du die Zielseite, wird er angepasst.
+Der Link zählt wie jeder andere: `dyadox check` meldet ihn, wenn das Ziel fehlt, und verschiebst du die Zielseite, wird er angepasst. Er darf auf einen Abschnitt zeigen (`[Bestell-API](Bestellung.md#annahme)`) oder auf Code im Repo, mit Zeilen wie bei GitHub und GitLab (`[Bestell-API](../src/OrderApi.cs#L40-L72)`). Fährst du mit der Maus über den Namen, siehst du den Titel der Zielseite und des Abschnitts.
 
 ## Ein Element in mehreren Diagrammen
 

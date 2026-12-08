@@ -28,7 +28,7 @@ export interface LinkRef {
   kind?: 'code-file' | 'frontmatter';
   /** Key in the page header (only for kind 'frontmatter') */
   key?: string;
-  /** lines="40-72" am <code-file> */
+  /** lines="40-72" at <code-file>, or "#L40-L72" at a Markdown link to code (lineAnchor) */
   lines?: string;
   /** Only for broken links where the target exists but does not fit (e.g. line range, section). */
   problem?: string;
@@ -57,6 +57,12 @@ function anchorOf(raw: string): string | undefined {
   const a = raw.slice(i + 1);
   if (!a) return undefined;
   try { return decodeURIComponent(a); } catch { return a; }
+}
+
+/** Lines of a link to code as GitHub and GitLab write them: "#L42", "#L40-L72", "#L40-72" → "42", "40-72". */
+export function lineAnchor(anchor: string | undefined): string | undefined {
+  const m = /^L(\d+)(?:-L?(\d+))?$/.exec(anchor ?? '');
+  return m ? (m[2] ? `${m[1]}-${m[2]}` : m[1]) : undefined;
 }
 
 /** Everything from "#" or "?" (kept when rewriting). */
@@ -109,7 +115,10 @@ export function linksIn(file: string, text: string, opts: { selfAnchors?: boolea
     const md = m[3] !== undefined;
     const raw = md ? m[3] : m[4];
     const self = raw.startsWith('#') && raw.length > 1 && opts.selfAnchors;
-    const target = self ? file : resolveLink(file, raw);
+    // A Markdown link out of the space ("../src/X.cs#L42") points to code: checked like <code-file>
+    const up = md && !m[1] ? resolveLink(file, raw, true) : null;
+    const code = !!up && isOutside(up);
+    const target = self ? file : code ? up : resolveLink(file, raw);
     if (!target) continue;
     // For Markdown links only search after "](", otherwise a link text with the same wording matches
     const start = at + m[0].indexOf(raw, md ? m[0].indexOf('](') : 0);
@@ -117,6 +126,7 @@ export function linksIn(file: string, text: string, opts: { selfAnchors?: boolea
     const anchor = anchorOf(raw);
     if (anchor) l.anchor = anchor;
     if (md) Object.assign(l, { fullStart: at, fullEnd: at + m[0].length, label: m[2], image: m[1] === '!' });
+    if (code) Object.assign(l, { kind: 'code-file', lines: lineAnchor(anchor) });
     out.push(l);
   }
   return out.sort((a, b) => a.start - b.start);

@@ -286,7 +286,7 @@ const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'i
 const escText = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const escAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 /** Internal data of the editor, of no use in static HTML */
-const DROP_ATTR = /^data-sd-(start|inner|file|depth|editable|link|anchor)$|^contenteditable$/;
+const DROP_ATTR = /^data-sd-(start|inner|file|depth|editable|link|anchor|code|lines)$|^contenteditable$/;
 
 /** CSS of a stylesheet as text; rules for the other color scheme are dropped, the drawn one applies fixed. */
 function sheetRules(sheet: CSSStyleSheet): string[] {
