@@ -15,6 +15,7 @@ import { getPref, setPref } from '../core/prefs';
 import { t } from '../core/i18n';
 import { focusWanted, focusRegion } from '../ui/regions';
 import Kbd from '../ui/Kbd.vue';
+import { dedentSource, reindentSource, type SourceView } from './sourceIndent';
 
 /** toSource: command that switches between canvas and source; set by editors with a canvas (shows the hint). */
 const props = defineProps<{ value: string; lang?: 'text' | 'html'; plugin?: string; highlight?: number[]; toSource?: string }>();
@@ -46,10 +47,16 @@ const hlField = StateField.define<DecorationSet>({
 });
 const hlTheme = EditorView.theme({ '.cm-sd-hl': { backgroundColor: 'var(--ui-active)', boxShadow: 'inset 3px 0 0 var(--ui-accent)' } });
 
+// Shown relative to the tag: the indentation all lines share in the file is put back when writing (sourceIndent.ts)
+let sv: SourceView = dedentSource(props.value);
+/** Line of the raw text (what the editors count in) for a line of this editor, 0-based, and back. */
+const toRaw = (l: number) => l + sv.offset;
+const fromRaw = (l: number) => l - sv.offset;
+
 onMounted(() => {
   ed = codeEditor({
     parent: host.value!,
-    doc: props.value,
+    doc: sv.text,
     lang: props.lang ?? 'text',
     extensions: [
       diagramCompletion(() => (props.plugin ? pluginFor(props.plugin) : undefined)),
@@ -60,18 +67,18 @@ onMounted(() => {
       EditorView.updateListener.of((u) => {
         if (!u.selectionSet || !u.view.hasFocus) return;
         if (!u.transactions.some((t) => (t.selection && !t.annotation(ownJump)) || t.isUserEvent('input') || t.isUserEvent('delete'))) return;
-        emit('cursor', u.state.doc.lineAt(u.state.selection.main.head).number - 1);
+        emit('cursor', toRaw(u.state.doc.lineAt(u.state.selection.main.head).number - 1));
       }),
       // Entering the source with nothing selected above (opening, Mod+J, F6): select the element at the
       // cursor, as a click into the text does. With a selection the cursor is already on it (keeps multi-selection).
       EditorView.domEventHandlers({
         focus: (_e, view) => {
-          if (!props.highlight?.length) emit('cursor', view.state.doc.lineAt(view.state.selection.main.head).number - 1, true);
+          if (!props.highlight?.length) emit('cursor', toRaw(view.state.doc.lineAt(view.state.selection.main.head).number - 1), true);
           return false;
         },
       }),
     ],
-    onChange: (v) => emit('change', v),
+    onChange: (v) => emit('change', reindentSource(v, sv)),
   });
   applyHighlight();
   // Same rule as the page editor: only take the focus if it is nowhere else (e.g. not from the file tree)
@@ -96,13 +103,13 @@ onBeforeUnmount(() => {
   document.removeEventListener('focusin', trackFocus);
   document.removeEventListener('focusout', trackFocus);
 });
-watch(() => props.value, (v) => { ed?.set(v); applyHighlight(); });
+watch(() => props.value, (v) => { sv = dedentSource(v, sv.indent); ed?.set(sv.text); applyHighlight(); });
 watch(() => props.highlight, applyHighlight);
 watch(open, (v) => setPref('state', 'sourcePane.open', v));
 
 function applyHighlight() {
   if (!ed) return;
-  const lines = props.highlight ?? [];
+  const lines = (props.highlight ?? []).map(fromRaw).filter((l) => l >= 0);
   const effects: StateEffect<unknown>[] = [setLines.of(lines)];
   // Follows the selection on the canvas – but not while typing in the text
   if (lines.length && !ed.view.hasFocus) {
@@ -118,7 +125,7 @@ async function reveal(line: number) {
   await nextTick();
   if (!ed) return;
   const doc = ed.view.state.doc;
-  const l = doc.line(Math.max(1, Math.min(doc.lines, line + 1)));
+  const l = doc.line(Math.max(1, Math.min(doc.lines, fromRaw(line) + 1)));
   ed.view.dispatch({ selection: { anchor: l.from + (/^\s*/.exec(l.text)?.[0].length ?? 0) }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }), annotations: ownJump.of(true) });
   ed.view.focus();
 }
@@ -135,7 +142,7 @@ async function takeFocus() {
     const doc = ed.view.state.doc;
     let l = 1;
     while (l < doc.lines && !doc.line(l).text.trim()) l++;
-    void reveal(l - 1);
+    void reveal(toRaw(l - 1));
   }
 }
 /** Command `toSource`: from the source to the canvas, otherwise into the source at `line` (the selected element). */
