@@ -39,3 +39,5 @@ A sequence diagram shows messages between participants in chronological order. G
 **Activation bars** follow by themselves: a call `A -> B` opens a bar on the lifeline of B, the next message from B back to A closes it. A call without a reply gets no bar.
 
 **Step by step** below the diagram plays the messages in order: only the current one stands out. Go on and back with ‹ and ›, the arrow keys or a click on a message, ✕ shows all again.
+
+**In the preview of the properties** you drag a message to another place, also into or out of a frame, and a participant to another column; a double-click on a message changes its label. Only the lines concerned change; for the order of the columns a line with the name of a participant is added where needed.

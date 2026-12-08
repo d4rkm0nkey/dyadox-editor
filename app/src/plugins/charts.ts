@@ -2,10 +2,11 @@
 //   <sequence>  sequence diagram: who sends whom which message when
 //   <pipeline>  processing chains: steps in order, one measured value per step
 //   <bars>      bar, column, line and area chart from lines "Label: value, value"
-// All three only read text, write nothing and use the theme variables (--doc-*).
+// All three only read text and use the theme variables (--doc-*). In the editor (ctx.editRaw) messages and participants of
+// the sequence can be dragged and a double-click edits a message label; only the lines concerned change.
 // Keywords (note, kinds, attribute values) are accepted in every language, see core/i18n/keywords.ts.
 // Labels inside the diagrams and numbers follow the document language, messages and type descriptions the UI language.
-import { registerPlugin, type PluginDef } from '../core/registry';
+import { registerPlugin, type PluginDef, type PluginCtx } from '../core/registry';
 import { t, translate, type MessageKey, type Params } from '../core/i18n';
 import { docLang, formatNumber, parseNumber } from '../core/i18n/docLang';
 import { canonicalKeyword, spellKeyword, allKeywordForms, type KeywordGroupName } from '../core/i18n/keywords';
@@ -82,7 +83,8 @@ const TIP_CSS = `
 // ---------------------------------------------------------------------------------------------
 // Sequence diagram
 
-interface SeqParticipant { name: string; tags: string[]; desc: string }
+/** `line`: where the participant is mentioned first, which decides its column. */
+interface SeqParticipant { name: string; tags: string[]; desc: string; line: number }
 type SeqStep =
   | { kind: 'msg'; from: string; to: string; label: string; async: boolean; n: number; line: number }
   | { kind: 'divider'; label: string; line: number }
@@ -105,10 +107,10 @@ export function parseSequence(raw: string) {
   const parts = new Map<string, SeqParticipant>();
   const steps: SeqStep[] = [];
   const problems: LineProblem[] = [];
-  const ensure = (s: string) => {
+  const ensure = (s: string, line: number) => {
     const { text, tags } = splitTags(s);
     let p = parts.get(text);
-    if (!p) { p = { name: text, tags: [], desc: '' }; parts.set(text, p); }
+    if (!p) { p = { name: text, tags: [], desc: '', line }; parts.set(text, p); }
     for (const x of tags) if (!p.tags.includes(x)) p.tags.push(x);
     return p;
   };
@@ -118,12 +120,12 @@ export function parseSequence(raw: string) {
     let m: RegExpExecArray | null;
     if ((m = /^==+\s*(.*?)\s*=*$/.exec(tx))) { steps.push({ kind: 'divider', label: m[1], line }); continue; }
     if ((m = noteRegExp().exec(tx))) {
-      const over = m[1].split(',').map((x) => ensure(x).name);
+      const over = m[1].split(',').map((x) => ensure(x, line).name);
       steps.push({ kind: 'note', over, label: m[2], line });
       continue;
     }
     if ((m = /^(.+?)\s+(-->|->)\s+(.+?)(?:\s*:\s*(.*))?$/.exec(tx))) {
-      const a = ensure(m[1]), b = ensure(m[3]);
+      const a = ensure(m[1], line), b = ensure(m[3], line);
       steps.push({ kind: 'msg', from: a.name, to: b.name, label: m[4] ?? '', async: m[2] === '-->', n: ++n, line });
       continue;
     }
@@ -143,7 +145,7 @@ export function parseSequence(raw: string) {
       continue;
     }
     const ci = tx.indexOf(':');
-    const p = ensure(ci >= 0 ? tx.slice(0, ci) : tx);
+    const p = ensure(ci >= 0 ? tx.slice(0, ci) : tx, line);
     if (ci >= 0) p.desc = tx.slice(ci + 1).trim();
     if (!p.name) problems.push({ line, message: t('views.sequenceMissingName') });
   }
@@ -152,6 +154,40 @@ export function parseSequence(raw: string) {
     steps.push({ kind: 'end', line: b.line });
   }
   return { participants: [...parts.values()], steps, errors: problems.map(lineMessage), problems };
+}
+
+/** Moves line `from` in front of line `before` (behind the last line for `before` = number of lines). */
+export function moveLine(raw: string, from: number, before: number): string {
+  const lines = raw.split('\n');
+  const [l] = lines.splice(from, 1);
+  lines.splice(before > from ? before - 1 : before, 0, l);
+  return lines.join('\n');
+}
+
+/**
+ * Moves participant `from` to column `to`. Columns follow the first mention, so a declaration line goes in front of the
+ * first mention of the participant it now precedes: to the left the moved one's, to the right those of the participants
+ * it passes. A line that only declares that participant moves there, otherwise a line with just the name is added.
+ */
+export function moveParticipant(raw: string, from: number, to: number): string {
+  const ps = parseSequence(raw).participants;
+  if (from === to || !ps[from] || !ps[to]) return raw;
+  const lines = raw.split('\n');
+  const before = ps[Math.min(from, to)].line;
+  const add: string[] = [], drop = new Set<number>();
+  for (const p of to < from ? [ps[from]] : ps.slice(from + 1, to + 1)) {
+    const own = parseSequence(lines[p.line]);
+    if (!own.steps.length && own.participants.length === 1 && own.participants[0].name === p.name) { add.push(lines[p.line]); drop.add(p.line); }
+    else add.push(/^\s*/.exec(lines[before])![0] + p.name);
+  }
+  return lines.flatMap((l, i) => [...(i === before ? add : []), ...(drop.has(i) ? [] : [l])]).join('\n');
+}
+
+/** Sets the label of the message in `line`; an empty label removes it with its colon. */
+export function setMessageLabel(raw: string, line: number, label: string): string {
+  const lines = raw.split('\n');
+  lines[line] = lines[line].replace(/^(\s*.+?\s+--?>\s+.+?)(?:\s*:\s*.*)?$/, (_, head) => head + (label ? `: ${label}` : ''));
+  return lines.join('\n');
 }
 
 const SEQ_CSS = `
@@ -192,6 +228,8 @@ ${SPOTLIGHT_CSS}
 .blk-else { stroke: var(--doc-muted); stroke-width: 1; stroke-dasharray: 5 4; }
 .note-box { fill: var(--doc-warning-bg); stroke: var(--doc-warning); stroke-width: var(--doc-node-line-width); }
 .note-t { fill: var(--doc-text); font-size: 12px; }
+.edit :is(.msg, [data-p]) { cursor: grab; touch-action: none; }
+.m-edit { position: absolute; font: ${FONT.label.weight} ${LABEL_FONT}px var(--doc-font); padding: 2px 4px; }
 .sd-err { color: var(--doc-danger); font: 12px var(--doc-font-mono); }
 ` + TIP_CSS;
 
@@ -200,7 +238,7 @@ const SEQ_GAP_MIN = 150, SEQ_GAP_MAX = 260;
 /** From this height on the heads are repeated below the messages. */
 const SEQ_REPEAT_HEADS = 600;
 
-async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<string, string>, edit?: PluginCtx['editRaw']) {
   const { participants: ps, steps, errors } = parseSequence(raw);
   const wrap = document.createElement('div');
   wrap.className = 'seq';
@@ -265,7 +303,11 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
   const labelEl = (lab: { w: number; h: number; lines: string[] }, n: number, lx: number, ly: number) => (lab.lines.length || numbered
     ? `<foreignObject x="${lx}" y="${ly}" width="${lab.w}" height="${lab.h}"><div class="m-label">${numbered ? `<span class="sd-step">${n}</span>` : ''}${esc(lab.lines.join('\n'))}</div></foreignObject>`
     : '');
+  /** Height of every step with its line (a message's middle, a frame's line): a dragged message lands in front of the first below it. */
+  const rows: { line: number; mid: number }[] = [];
   for (const s of steps) {
+    const top = y;
+    let mid: number | undefined;
     if (s.kind === 'block') {
       frames.push({ op: s.op, label: s.label, top: y - 14, elses: [], l: Infinity, r: -Infinity, depth: 0 });
       y += 30;
@@ -310,15 +352,16 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
         // beside the loop, centred on it; nothing above the loop, so it moves up
         const x0 = cx[a];
         y += Math.max(0, lab.h / 2 - 11) - 14;
-        g = `<g class="${cls}" data-step="${s.n}"><path class="m-hit" d="M${x0} ${y} h30 v18 h-30"/><path class="m-line" d="M${x0 + 4} ${y} h30 v18 h-28" marker-end="${mk}"/>`
+        g = `<g class="${cls}" data-step="${s.n}" data-line="${s.line}"><path class="m-hit" d="M${x0} ${y} h30 v18 h-30"/><path class="m-line" d="M${x0 + 4} ${y} h30 v18 h-28" marker-end="${mk}"/>`
           + labelEl(lab, s.n, x0 + 40, y + 9 - lab.h / 2) + '</g>';
         extend(x0, x0 + 40 + lab.w);
+        mid = y + 9;
         y += lab.h / 2 + 40;
       } else {
         // above the line, starting at the sender: 6 px between text and line
         y += Math.max(0, lab.h - 20);
         const x1 = cx[a] + (b > a ? 4 : -4), x2 = cx[b] + (b > a ? -6 : 6);
-        g = `<g class="${cls}" data-step="${s.n}"><line class="m-hit" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}"/><line class="m-line" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" marker-end="${mk}"/>`
+        g = `<g class="${cls}" data-step="${s.n}" data-line="${s.line}"><line class="m-hit" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}"/><line class="m-line" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" marker-end="${mk}"/>`
           + labelEl(lab, s.n, b > a ? cx[a] + 6 : cx[a] - 6 - lab.w, y - 4 - lab.h) + '</g>';
         extend(Math.min(cx[a], cx[b]), Math.max(cx[a], cx[b]));
         // a message back to the caller closes the innermost activation it opened; a call opens one on the callee
@@ -330,11 +373,13 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
           bars.push(`<rect class="act" x="${cx[a] - 5 + 4 * k}" y="${c.y}" width="10" height="${y - c.y}" data-steps="${during}"/>`);
         }
         if (!s.async) calls[b].push({ from: a, y, n: s.n });
+        mid = y - lab.h / 2;
         y += 38;
       }
       msgs.push({ el: g, tip: `<b>${numbered ? `${s.n}. ` : ''}${esc(s.from)} → ${esc(s.to)}</b><br>${esc(s.label) || '–'}<br><span style="opacity:.75">${esc(dt(s.async ? 'views.sequenceAsync' : 'views.sequenceSync'))}</span>` });
       out.push(`<!--msg${msgs.length - 1}-->`);
     }
+    rows.push({ line: s.line, mid: mid ?? (s.kind === 'block' || s.kind === 'else' || s.kind === 'end' ? top - 16 : (top + y) / 2) });
   }
   // a long diagram shows the heads again at the end
   const foot = y > SEQ_REPEAT_HEADS ? y + 4 : 0;
@@ -347,7 +392,7 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
     // class as written (documented for own CSS) and the canonical kind for the built-in CSS
     const cls = [...new Set(p.tags.flatMap((x, k) => [`t-${x}`, kinds[k] ? `t-${kinds[k]}` : '']).filter(Boolean))].join(' ');
     const rx = kinds.includes('person') ? 18 : kinds.includes('queue') ? headH / 2 : 6;
-    return `<g class="${cls}"><title>${esc(p.name)}${p.desc ? ` – ${esc(p.desc)}` : ''}</title>`
+    return `<g class="${cls}" data-p="${i}"><title>${esc(p.name)}${p.desc ? ` – ${esc(p.desc)}` : ''}</title>`
       + (top ? '' : `<line class="life" x1="${cx[i]}" x2="${cx[i]}" y1="${headH}" y2="${foot || height}"/>`)
       + `<rect class="p-box" x="${x0}" y="${top + 2}" width="${w}" height="${headH - 4}" rx="${rx}"/>`
       + (kinds.includes('db') ? `<path class="p-box" d="M${x0} ${top + 9} q${w / 2} 10 ${w} 0" style="fill:none"/>` : '')
@@ -371,6 +416,78 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
     g.addEventListener('mouseleave', () => tip.hide());
   });
   addStepPlayer(root);
+  if (edit) editSequence(wrap, edit, width, cx, rows, steps);
+}
+
+/**
+ * Editor only: a message dragged up or down moves its line in front of the step it lands on (into or out of a frame,
+ * the "end" lines stay), a participant dragged sideways takes the nearest column, a double-click on a message edits its
+ * label in a field above it.
+ */
+function editSequence(wrap: HTMLElement, edit: NonNullable<PluginCtx['editRaw']>, width: number, cx: number[], rows: { line: number; mid: number }[], steps: SeqStep[]) {
+  const svg = wrap.querySelector('svg')!;
+  svg.classList.add('edit');
+  /** The elements follow the pointer along one axis; `drop` gets the pointer position in drawing units. */
+  const drag = (els: Element[], axis: 'x' | 'y', drop: (at: number) => void) => els.forEach((el) => el.addEventListener('pointerdown', (e) => {
+    const ev = e as PointerEvent;
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    const box = svg.getBoundingClientRect(), k = width / box.width;
+    let d = 0;
+    const move = (m: PointerEvent) => {
+      d = (axis === 'x' ? m.clientX - ev.clientX : m.clientY - ev.clientY) * k;
+      els.forEach((x) => x.setAttribute('transform', axis === 'x' ? `translate(${d} 0)` : `translate(0 ${d})`));
+    };
+    const up = (u: PointerEvent) => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      els.forEach((x) => x.removeAttribute('transform'));
+      if (Math.abs(d) >= 4) drop((axis === 'x' ? u.clientX - box.left : u.clientY - box.top) * k);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  }));
+  // frames closed only at the end of the text repeat the line of their start: no place of their own
+  const seen = new Set<number>();
+  const places = rows.filter((r) => !seen.has(r.line) && seen.add(r.line));
+  const last = Math.max(...places.map((r) => r.line)) + 1;
+  svg.querySelectorAll<SVGGElement>('g.msg').forEach((g) => {
+    const line = +g.dataset.line!;
+    drag([g], 'y', (y) => {
+      const at = places.find((r) => r.line !== line && r.mid > y)?.line ?? last;
+      edit((raw) => moveLine(raw, line, at));
+    });
+    g.addEventListener('dblclick', () => {
+      const s = steps.find((x) => x.kind === 'msg' && x.line === line) as Extract<SeqStep, { kind: 'msg' }>;
+      const r = (g.querySelector('foreignObject') ?? g).getBoundingClientRect(), w = wrap.getBoundingClientRect(), k = width / w.width;
+      const input = document.createElement('input');
+      input.className = 'm-edit';
+      input.value = s.label;
+      input.style.cssText = `left: ${(r.left - w.left) * k}px; top: ${(r.top - w.top) * k}px; width: ${Math.max(140, r.width * k)}px`;
+      wrap.append(input);
+      input.focus();
+      input.select();
+      let done = false;
+      const finish = (save: boolean) => {
+        if (done) return;
+        done = true;
+        input.remove();
+        if (save && input.value.trim() !== s.label) edit((raw) => setMessageLabel(raw, line, input.value.trim()));
+      };
+      input.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') finish(true);
+        else if (e.key === 'Escape') finish(false);
+      });
+      input.addEventListener('blur', () => finish(true));
+    });
+  });
+  for (let i = 0; i < cx.length; i++) {
+    drag([...svg.querySelectorAll(`g[data-p="${i}"]`)], 'x', (x) => {
+      const to = cx.reduce((b, c, j) => (Math.abs(c - x) < Math.abs(cx[b] - x) ? j : b), 0);
+      if (to !== i) edit((raw) => moveParticipant(raw, i, to));
+    });
+  }
 }
 
 const sequencePlugin: PluginDef = {
@@ -404,7 +521,7 @@ const sequencePlugin: PluginDef = {
   /** Example to insert: in the document language, because it ends up in the page. */
   get template() { return dt('views.sequenceTemplate'); },
   css: SEQ_CSS,
-  render: (ctx) => renderSequence(ctx.root, ctx.raw, ctx.attrs),
+  render: (ctx) => renderSequence(ctx.root, ctx.raw, ctx.attrs, ctx.editRaw),
 };
 registerPlugin(sequencePlugin);
 
