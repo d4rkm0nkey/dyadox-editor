@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { Compartment } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { codeEditor, setLineNumbersHidden } from './cm';
@@ -31,7 +31,8 @@ import DiagramPicker, { type PickMode } from '../ui/DiagramPicker.vue';
 import CmdButton from '../ui/CmdButton.vue';
 import Icon from '../ui/Icon.vue';
 import type { PluginDef } from '../core/registry';
-import { readFrontmatter, frontmatterEdit, frontmatterRemoveEdit } from '../core/frontmatter';
+import { readFrontmatter, frontmatterEdit, frontmatterRemoveEdit, frontmatterRange } from '../core/frontmatter';
+import { headingsOf } from '../core/linkCheck';
 import { pageWidth, type PageWidth } from '../core/properties';
 import { t } from '../core/i18n';
 
@@ -79,10 +80,27 @@ const headMenu = ref(false);
 // Page column (text plus --sd-gutter on each side, livePreview.ts) and, for readable, how far tables and diagrams may stick out
 const WIDTHS: Record<PageWidth, { page: string; wide?: string }> = { readable: { page: '740px', wide: '1160px' }, wide: { page: '1120px' }, full: { page: '100%' } };
 const WIDTH_LABEL: Record<PageWidth, string> = { readable: t('editor.widthReadable'), wide: t('editor.widthWide'), full: t('editor.widthFull') };
-// `width:` in the front matter of this page wins over the setting
-const ownWidth = ref<PageWidth | undefined>();
-const readOwnWidth = (text: string) => { ownWidth.value = pageWidth(readFrontmatter(text).data); };
-const width = computed<PageWidth>(() => ownWidth.value ?? getSetting('editor.pageWidth'));
+const pageText = shallowRef('');
+// `width:` in the front matter of this page wins over the setting; reading always gets the readable width unless the page says otherwise
+const ownWidth = computed(() => pageWidth(readFrontmatter(pageText.value).data));
+const width = computed<PageWidth>(() => ownWidth.value ?? (viewMode.value === 'read' ? 'readable' : getSetting('editor.pageWidth')));
+// Outline at the right margin when reading a readable page with a few sections: its H2 and H3. Outside the front matter,
+// whose closing line headingsOf would take for a Setext underline.
+const outline = computed(() => {
+  if (viewMode.value !== 'read' || width.value !== 'readable') return [];
+  const text = pageText.value, body = frontmatterRange(text)?.to ?? 0;
+  const hs = headingsOf(text).filter((h) => h.from >= body && (h.level === 2 || h.level === 3));
+  return hs.length >= 3 ? hs : [];
+});
+const currentSection = ref(-1);
+/** The section at the top of the view: the last heading above a line a bit below the top edge. */
+function markSection() {
+  const v = ed?.view;
+  if (!v || !outline.value.length) return;
+  const at = v.lineBlockAtHeight(v.scrollDOM.getBoundingClientRect().top + 80 - v.documentTop).from;
+  currentSection.value = outline.value.reduce((cur, h, i) => (h.from <= at ? i : cur), -1);
+}
+watch(outline, markSection);
 /** Writes `width:` into the front matter of the page (undefined removes it); an edit that Ctrl+Z undoes. */
 function setWidth(w: PageWidth | undefined) {
   moreMenu.value = false;
@@ -122,15 +140,16 @@ onMounted(() => {
     lang: 'md',
     lineNumbers: 'page',
     placeholder: t('editor.placeholder'),
-    onChange: (doc) => { setText(file, doc, ORIGIN); readOwnWidth(doc); },
+    onChange: (doc) => { setText(file, doc, ORIGIN); pageText.value = doc; },
     extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), attachments(file), langAttr.of(langExt())],
   });
   setLineNumbersHidden(ed.view, viewMode.value === 'read');
-  readOwnWidth(ed.view.state.doc.toString());
+  pageText.value = ed.view.state.doc.toString();
+  ed.view.scrollDOM.addEventListener('scroll', markSection, { passive: true });
   unsub = subscribe(file, (text, origin) => {
     if (origin === ORIGIN || !ed) return;
     ed.set(text);
-    readOwnWidth(text);
+    pageText.value = text;
   });
   // Only take the focus if it is nowhere else (e.g. it stays in the file tree when working there)
   const a = document.activeElement;
@@ -319,14 +338,21 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
       <CmdButton cmd="md.rule" class="tb" keep-focus><Icon name="minus" /></CmdButton>
       <CmdButton cmd="md.insertFile" class="tb" keep-focus><Icon name="paperclip" /></CmdButton>
     </div>
-    <div ref="host" class="host" :style="{ '--sd-page-width': WIDTHS[width].page, '--sd-wide-width': WIDTHS[width].wide }" />
+    <div class="page">
+      <div ref="host" class="host" :style="{ '--sd-page-width': WIDTHS[width].page, '--sd-wide-width': WIDTHS[width].wide }" />
+      <nav v-if="outline.length" class="outline" :aria-label="t('editor.outline')">
+        <div class="ol-title" aria-hidden="true">{{ t('editor.outline') }}</div>
+        <button v-for="(h, i) in outline" :key="h.from" :class="`h${h.level}`" :aria-current="i === currentSection ? 'location' : undefined" @click="gotoLine(h.line)">{{ h.text }}</button>
+      </nav>
+    </div>
     <DiagramPicker v-if="picker" :modes="['inline', 'file']" :hint="t('editor.pickerHint', { dir: pageDir(file) })" @choose="onPick" @close="picker = false; ed?.view.focus()" />
   </div>
 </template>
 
 <style scoped>
 .md { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.host { flex: 1; min-height: 0; overflow: hidden; container-type: inline-size; }
+.page { flex: 1; min-height: 0; display: flex; container-type: inline-size; }
+.host { flex: 1; min-width: 0; overflow: hidden; container-type: inline-size; }
 .host :deep(.cm-editor) { height: 100%; }
 .fmt { display: flex; align-items: center; gap: 1px; padding: 4px 12px; border-bottom: 1px solid var(--ui-border); flex-wrap: wrap; animation: sd-fade var(--ui-med); }
 .div { width: 1px; height: 18px; background: var(--ui-border-strong); margin: 0 6px; }
@@ -341,6 +367,15 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
   justify-content: space-between; align-items: center; gap: 12px; }
 .menu button:hover { background: var(--ui-hover); }
 .menu .h1 { font-size: 18px; font-weight: 700; } .menu .h2 { font-size: 16px; font-weight: 650; } .menu .h3 { font-size: 14px; font-weight: 650; }
+/* Outline beside the host, so wide renderings stop short of it; only where the readable column still fits next to it */
+.outline { flex: none; width: 220px; overflow: auto; padding: 40px 16px 24px 0; display: flex; flex-direction: column; font-size: 13px; }
+@container (max-width: 1060px) { .outline { display: none; } }
+.ol-title { font-size: 11.5px; font-weight: 500; color: var(--ui-faint); padding: 0 8px 6px; }
+.outline button { border: 0; background: none; text-align: left; padding: 4px 8px; border-radius: var(--ui-r-s); color: var(--ui-muted); line-height: 1.4; cursor: pointer;
+  transition: background var(--ui-fast), color var(--ui-fast); }
+.outline button.h3 { padding-left: 20px; }
+.outline button:hover { background: var(--ui-hover); color: var(--ui-text); }
+.outline button[aria-current] { background: var(--ui-active); color: var(--ui-text); font-weight: 500; }
 /* Parts in the header bar (via teleport) */
 .modes { display: flex; background: var(--ui-hover); border-radius: var(--ui-r-m); padding: 2px; margin: 0 4px; }
 .modes button { border: 0; background: none; padding: 3px 10px; border-radius: var(--ui-r-s); color: var(--ui-muted); font-size: 12.5px; cursor: pointer;
