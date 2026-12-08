@@ -93,10 +93,11 @@ registerPlugin({
   get template() { return translate(docLang(), 'graph.boardTemplate'); },
   css: `
 :host { display: block; container-type: inline-size; }
-.board { position: relative; background: var(--doc-surface); border-radius: var(--doc-radius);
-  background-image: radial-gradient(var(--doc-border) 1px, transparent 1px); background-size: 16px 16px; }
+.board { position: relative; background: var(--doc-surface); border-radius: var(--doc-radius); }
 .board-item { position: absolute; box-sizing: border-box; }
 .board-item > * { margin: 0; }
+/* neutral cards have the surface colour of the board */
+.board-item > sd-card:is(:not([tone]), [tone=neutral]) { border: 1px solid var(--doc-border); border-radius: var(--doc-radius); }
 `,
   render(ctx) {
     const board = document.createElement('div');

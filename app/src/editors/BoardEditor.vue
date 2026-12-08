@@ -353,7 +353,7 @@ onMounted(() => {
 
 const EDIT_CSS = `
 :host { display: block; padding: 12px; container-type: normal; }
-.board { min-width: 900px; }
+.board { min-width: 900px; background-image: radial-gradient(var(--doc-border) 1px, transparent 1px); background-size: 16px 16px; }
 .board-item { outline: 1px dashed transparent; border-radius: var(--doc-radius); }
 .board-item:hover, .board-item.sel { outline-color: var(--doc-primary); }
 .board-item.dragging { opacity: .85; z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
