@@ -232,6 +232,8 @@ const SPECS: CommandSpec[] = [
   { id: 'md.width.full', category: 'view', key: 'cmdMdWidthFull', scope: 'editor.md' },
   { id: 'md.enter', category: 'navigation', scope: 'editor.md', keys: ['Mod+Enter'] },
   { id: 'md.gotoLine', category: 'navigation', scope: 'editor.md', palette: false },
+  { id: 'md.scrollDown', category: 'navigation', scope: 'editor.md', keys: ['ArrowDown', 'J'], code: true, palette: false },
+  { id: 'md.scrollUp', category: 'navigation', scope: 'editor.md', keys: ['ArrowUp', 'K'], code: true, palette: false },
   { id: 'md.fixLink', category: 'text', scope: 'editor.md', keys: ['Mod+.'], code: true },
   { id: 'md.copyHeadingLink', category: 'text', scope: 'editor.md' },
   { id: 'md.copyCode', category: 'text', scope: 'editor.md', keys: ['Mod+Alt+C'] },

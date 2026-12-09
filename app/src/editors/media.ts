@@ -188,7 +188,7 @@ class InlineImageWidget extends WidgetType {
 function inlineImages(view: EditorView, file: string): DecorationSet {
   const { state } = view;
   const active = new Set<number>();
-  if (view.hasFocus && isEngaged(state)) for (const r of state.selection.ranges) {
+  if (view.hasFocus && state.facet(EditorView.editable) && isEngaged(state)) for (const r of state.selection.ranges) {
     for (let l = state.doc.lineAt(r.from).number; l <= state.doc.lineAt(r.to).number; l++) active.add(l);
   }
   const b = new RangeSetBuilder<Decoration>();

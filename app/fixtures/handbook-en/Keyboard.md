@@ -28,6 +28,7 @@ This handbook writes the shortcuts for Windows and Linux. On the Mac: <kbd>Ctrl<
 | <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> | back / forward in the history |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | open what is under the cursor: link, visual, diagram |
 | <kbd>Esc</kbd> | back one level |
+| <kbd>↓</kbd> <kbd>↑</kbd> / <kbd>J</kbd> <kbd>K</kbd> | in the **Read** view: scroll the page. <kbd>Esc</kbd> there goes to the page in the file tree. |
 
 Two letters like <kbd>G</kbd> <kbd>H</kbd> are pressed one after the other, not at the same time. They work when the cursor is not in the text.
 

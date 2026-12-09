@@ -1,5 +1,5 @@
 // The view (edit, read, text) belongs to the window: switching it in one tab leaves other tabs alone, survives a
-// reload of that tab, and new tabs start with the default from the settings.
+// reload of that tab, and new tabs start with the default from the settings. The read view scrolls by keyboard.
 // Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -41,6 +41,25 @@ try {
   assert.equal(await shown(await tab(a)), 'Text');
   assert.equal(await shown(a), 'Lesen');
   await a.context().close();
+
+  // Read view by keyboard: right after opening the page takes the keys, arrows and j/k scroll it (CodeMirror would
+  // otherwise move an invisible cursor), Esc goes to the open page in the tree
+  const r = await h.open('#/Tastatur.md', { mode: 'read' });
+  await r.reload();
+  await r.locator('main .cm-content').first().waitFor();
+  await r.waitForTimeout(1000);
+  const top = () => r.locator('main .cm-scroller').evaluate((el) => el.scrollTop);
+  await r.keyboard.press('ArrowDown');
+  assert.ok(await top() > 0, 'the arrow scrolls without a click first');
+  const before = await top();
+  await r.keyboard.press('j');
+  assert.ok(await top() > before, 'j scrolls down');
+  await r.keyboard.press('k');
+  assert.equal(await top(), before, 'k scrolls back up');
+  await r.keyboard.press('Escape');
+  await r.waitForTimeout(300);
+  assert.deepEqual(await r.evaluate(() => [!!document.activeElement?.closest('[data-region="tree"]'), document.activeElement?.textContent?.trim()]), [true, 'Tastatur'], 'Esc focuses the page in the tree');
+  await r.context().close();
 } finally {
   await h.close();
 }

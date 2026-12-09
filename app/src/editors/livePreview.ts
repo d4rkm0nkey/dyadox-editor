@@ -77,8 +77,8 @@ function activeLines(state: EditorState): Set<number> {
 function inlineDecorations(view: EditorView): DecorationSet {
   const { state } = view;
   // Untouched (engaged.ts), the cursor line stays formatted, unless Vim's block cursor sits on it: it would draw the
-  // hidden "#" over the first letter of the heading
-  const active = view.hasFocus && (isEngaged(state) || vimBlockCursor(view)) ? activeLines(state) : new Set<number>();
+  // hidden "#" over the first letter of the heading. The read view never shows the Markdown, even with the focus in it.
+  const active = view.hasFocus && state.facet(EditorView.editable) && (isEngaged(state) || vimBlockCursor(view)) ? activeLines(state) : new Set<number>();
   const deco: { from: number; to: number; d: Decoration }[] = [];
   const onActive = (pos: number) => active.has(state.doc.lineAt(pos).number);
 
@@ -687,7 +687,8 @@ export const livePreviewTheme = EditorView.theme({
   '&.sd-read .cm-lp-bar, &.sd-read .cm-lp-active::after': { display: 'none' },
   '&.sd-read .cm-lp-block:hover': { borderColor: 'transparent' },
   '&.sd-read .cm-lp-active': { borderColor: 'transparent !important', boxShadow: 'none' },
-  '&.sd-read .cm-cursor': { display: 'none' },
+  // The whole layer: with the focus in the read view CodeMirror's own rule would show the caret again
+  '&.sd-read .cm-cursorLayer': { display: 'none' },
 });
 
 export function livePreview(file: string, onOpenLink: (href: string) => void): Extension {

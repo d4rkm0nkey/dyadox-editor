@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { Compartment } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { codeEditor, setLineNumbers } from './cm';
@@ -184,7 +184,8 @@ onBeforeUnmount(() => { if (ed) rememberView(props.entry.id, ed.view); unsub?.()
 function setMode(m: ViewMode) {
   moreMenu.value = false;
   setViewMode(m);
-  if (m !== 'read') ed?.view.focus();
+  // After the reconfiguration: only then is the read view focusable
+  void nextTick(() => ed?.view.focus());
 }
 // Reconfigure on every change, also when it comes from the settings dialog
 watch(viewMode, () => {
@@ -227,6 +228,14 @@ function cmd(fn: (v: EditorView) => void) {
   };
 }
 
+/**
+ * Read mode has no visible cursor: arrows and j/k scroll the page by a line instead of moving it. Only with the focus
+ * in the page itself, not in the find bar or a diagram.
+ */
+function scrollCmd(dir: 1 | -1) {
+  return { run: () => ed?.view.scrollDOM.scrollBy({ top: dir * 40 }), enabled: () => viewMode.value === 'read' && !!ed?.view.hasFocus };
+}
+
 // Definitions and shortcuts: core/commandDefs.ts
 useCommands({
   'md.bold': cmd((v) => toggleWrap(v, '**')),
@@ -256,6 +265,8 @@ useCommands({
   'md.width.wide': widthCmd('wide'),
   'md.width.full': widthCmd('full'),
   'md.gotoLine': (n) => gotoLine(Number(n)),
+  'md.scrollDown': scrollCmd(1),
+  'md.scrollUp': scrollCmd(-1),
   'md.clearSearch': { run: clearHighlight, enabled: () => searchHighlight.file === file && !!searchHighlight.find },
   // Without a target Ctrl+Enter stays with CodeMirror (insert blank line)
   'md.enter': { run: enter, enabled: () => !!enterTarget() },

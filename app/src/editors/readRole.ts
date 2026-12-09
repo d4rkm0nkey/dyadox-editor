@@ -31,7 +31,10 @@ const stripTextboxAttrs = ViewPlugin.fromClass(class {
   }
 });
 
-/** Extension for the read mode: the content as document. */
+/**
+ * Extension for the read mode: the content as document. It stays focusable (CodeMirror takes the tab stop away from
+ * content that cannot be edited), so the arrow keys scroll it and the app's shortcuts know which page is meant.
+ */
 export function readRole(): Extension {
-  return [EditorView.contentAttributes.of({ role: 'document' }), stripTextboxAttrs];
+  return [EditorView.contentAttributes.of({ role: 'document', tabindex: '0' }), stripTextboxAttrs];
 }

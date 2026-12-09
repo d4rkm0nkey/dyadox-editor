@@ -28,6 +28,7 @@ Dieses Handbuch schreibt die Kürzel für Windows und Linux. Auf dem Mac gilt: <
 | <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> | zurück / vor im Verlauf |
 | <kbd>Strg</kbd>+<kbd>Enter</kbd> | öffnen, was unter dem Cursor steht: Link, Darstellung, Diagramm |
 | <kbd>Esc</kbd> | eine Ebene zurück |
+| <kbd>↓</kbd> <kbd>↑</kbd> / <kbd>J</kbd> <kbd>K</kbd> | in der Ansicht **Lesen**: Seite scrollen. <kbd>Esc</kbd> führt dort zur Seite im Dateibaum. |
 
 Zwei Buchstaben wie <kbd>G</kbd> <kbd>H</kbd> drückst du nacheinander, nicht gleichzeitig. Sie wirken, wenn der Cursor nicht im Text steht.
 

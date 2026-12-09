@@ -203,6 +203,8 @@ export const en = {
   cmdMdCopyHeadingLinkHint: 'Markdown link to the heading above the cursor. When pasting into a page, Dyadox adjusts the path. Also by clicking “#” next to the heading.',
   cmdMdCopyCode: 'Copy code block',
   cmdMdCopyCodeHint: 'Content of the code block at the cursor, without fences and line numbers',
+  cmdMdScrollDown: 'Scroll the read view down',
+  cmdMdScrollUp: 'Scroll the read view up',
   cmdMdClearSearch: 'Clear search highlighting',
   cmdMdClearSearchHint: 'After a jump from the search the matches stay highlighted until Esc is pressed',
 
@@ -593,6 +595,8 @@ export const de: Translation<typeof en> = {
   cmdMdCopyHeadingLinkHint: 'Markdown-Link auf die Überschrift über dem Cursor. Beim Einfügen in eine Seite passt Dyadox den Pfad an. Auch per Klick auf „#“ neben der Überschrift.',
   cmdMdCopyCode: 'Codeblock kopieren',
   cmdMdCopyCodeHint: 'Inhalt des Codeblocks am Cursor, ohne Zäune und Zeilennummern',
+  cmdMdScrollDown: 'Leseansicht nach unten scrollen',
+  cmdMdScrollUp: 'Leseansicht nach oben scrollen',
   cmdMdClearSearch: 'Suchtreffer-Markierung entfernen',
   cmdMdClearSearchHint: 'Nach einem Sprung aus der Suche bleiben die Fundstellen markiert, bis Esc gedrückt wird',
 
