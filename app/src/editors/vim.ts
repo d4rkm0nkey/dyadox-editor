@@ -132,6 +132,24 @@ Vim.defineMotion('sdMoveByLines', function (this: Record<string, MotionFn>, cm: 
   const Ctor = head.constructor as new (line: number, ch: number) => Pos;
   return new Ctor(line - 1, Math.max(0, Math.min(vim.lastHPos, text.length)));
 } as never);
+// dd, yy, cc and Y: the package takes only the cursor's line, so at a drawn diagram dd removed just its first line
+// (the opening tag). Here a block that replaces several lines counts as one line, as for j/k: the whole block goes,
+// and 3dd takes the block and the two lines after it.
+Vim.defineMotion('expandToLine', function (cm: { cm6: EditorView }, head: Pos, args: MotionArgs) {
+  const doc = cm.cm6.state.doc;
+  const skipped = skippedLines(cm.cm6);
+  // skippedLines leaves out a block's first line, the one the cursor stops on
+  const blockAt = (line: number) => skipped.find(([a, b]) => line >= a - 1 && line <= b);
+  const firstOf = (line: number) => { const b = blockAt(line); return b ? b[0] - 1 : line; };
+  const lastOf = (line: number) => blockAt(line)?.[1] ?? line;
+  // Document lines count from 1, Vim's positions from 0
+  const start = firstOf(head.line + 1);
+  let end = lastOf(start);
+  for (let i = args.repeat - 1; i > 0 && end < doc.lines; i--) end = lastOf(end + 1);
+  const Ctor = head.constructor as new (line: number, ch: number) => Pos;
+  // [anchor, head] sets both ends of the operator's range
+  return [new Ctor(start - 1, 0), new Ctor(end - 1, Infinity)];
+} as never);
 Vim.mapCommand('j', 'motion', 'sdMoveByLines', { forward: true, linewise: true }, {});
 Vim.mapCommand('k', 'motion', 'sdMoveByLines', { forward: false, linewise: true }, {});
 // Block selection: Ctrl+V pastes, therefore Ctrl+Q (like Vim on Windows) and Ctrl+Alt+V (Firefox/Linux quits with Ctrl+Q)
