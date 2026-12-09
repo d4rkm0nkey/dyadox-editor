@@ -15,6 +15,7 @@ import type { bindCommand, focusedElement } from '../core/commands';
 export const SPOTLIGHT_CSS = `
 .sd-play { display: flex; align-items: center; gap: 4px; margin-top: 6px; font: 12px var(--doc-font); color: var(--doc-muted); }
 :is(.sd-play, .sd-tags, .sd-variants) button { font: inherit; color: inherit; background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: 7px; padding: 2px 9px; cursor: pointer; }
+:is(.sd-play, .sd-tags, .sd-variants) button:focus-visible { outline: 2px solid var(--doc-primary); outline-offset: 2px; }
 :is(.sd-play, .sd-tags, .sd-variants) button:hover, :is(.sd-tags, .sd-variants) [aria-pressed="true"] { color: var(--doc-primary); border-color: var(--doc-primary); }
 .sd-play-at { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
 :host(:not(.sd-playing)) .sd-play > :not([data-a="start"]), :host(.sd-playing) .sd-play [data-a="start"] { display: none; }

@@ -289,7 +289,7 @@ async function renderGraphPlugin(def: GraphPluginDef, ctx: PluginCtx) {
 function markTags(root: ParentNode, model: GraphModel, kinds: Record<string, unknown>, free: Set<string>) {
   root.querySelectorAll<HTMLElement>('.sd-node[data-id]').forEach((el) => {
     const tags = model.nodes.get(el.dataset.id!)?.tags.filter((tag) => !(tag in kinds)) ?? [];
-    el.dataset.tags = tags.join(',');
+    if (tags.length) el.dataset.tags = tags.join(','); // no empty attribute: the HTML stays as before for untagged diagrams
     tags.forEach((tag) => free.add(tag));
   });
 }
