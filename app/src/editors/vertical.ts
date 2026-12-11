@@ -11,7 +11,7 @@ export function verticalTarget(
   const blockAt = (n: number) => blocks.find((b) => doc.lineAt(b.from).number <= n && doc.lineAt(b.to).number >= n);
   const onBlock = blocks.find((b) => b.from === head);
   // Logical adjacent line; a block counts as one line
-  let next = dir > 0 ? (onBlock ? doc.lineAt(onBlock.to).number + 1 : line.number + 1) : line.number - 1;
+  const next = dir > 0 ? (onBlock ? doc.lineAt(onBlock.to).number + 1 : line.number + 1) : line.number - 1;
   if (next < 1 || next > doc.lines) return null;
   const inBlock = blockAt(next);
   if (inBlock) return inBlock.from;

@@ -32,7 +32,7 @@ Kommt es dazu, kennzeichnen sich neue Dateien mit `format: 2`. Dyadox liest Form
 | `README/` | Unterseiten und Dateien der Startseite |
 | `X.md` und `X/` | Seite `X` und ihr Ordner: Unterseiten, Darstellungen, Bilder, Anhänge. In der App ein Eintrag. Ein Ordner ohne `X.md` ist ein reiner Ordner. |
 | `*.viz` | Darstellung zum Einbetten, keine eigene Seite |
-| `<darstellung>/layout.json` | gespeicherte Positionen zu `<darstellung>.viz` |
+| `X/layout.json` | gespeicherte Positionen der Diagramme in `X.viz` oder `X.md` |
 | `components/**/*.plugin.yaml` | Diagrammtypen. Unterordner sind frei wählbar, Namen gelten über alle Ordner hinweg. |
 | `templates/*.md` | Seitenvorlagen: Seiten mit dem Schlüssel `template:` im Seitenkopf, siehe unten. Sie erscheinen nicht in Navigation und statischem Build. |
 | `theme.css` | eigenes Aussehen über Theme-Variablen |
@@ -79,7 +79,7 @@ template:
 
 Alle Felder sind freiwillig. Beim Anlegen fällt `template:` weg, der Rest der Seite wird übernommen. Platzhalter in Seitenkopf und Text: `{{title}}`, `{{number}}` (höchste Zahl am Anfang der Dateinamen im Zielordner plus 1), `{{date}}` (`JJJJ-MM-TT`), `{{author}}` (Name aus der Git-Konfiguration). Filter: `|slug` (für Dateinamen), `|number` (ohne führende Nullen), `|lower`, `|upper`. Die deutschen Formen `{{titel}}`, `{{nummer}}`, `{{datum}}`, `{{autor}}`, `|zahl`, `|klein`, `|gross` gelten weiter. Groß- und Kleinschreibung spielt keine Rolle. Ein Platzhalter, der außerhalb von `templates/` stehen bleibt, ist ein Fehler (`template-placeholder`).
 
-**Links** sind relativ zur Seite: `[Gutschrift](Retoure/Gutschrift.md)`. Ein Anker zeigt auf eine Überschrift, gebildet wie bei GitLab: klein, Satzzeichen weg, Leerraum wird `-`, Umlaute bleiben (`## Größe & Gewicht` → `#größe-gewicht`). Gibt es dieselbe Überschrift mehrmals, bekommt sie `-1`, `-2` … angehängt.
+**Links** sind relativ zur Seite: `[Gutschrift](Retoure/Gutschrift.md)`. Ein Anker zeigt auf eine Überschrift, gebildet wie bei GitLab: klein, Satzzeichen weg, Leerraum wird `-`, Umlaute bleiben (`## Größe & Gewicht` → `#größe-gewicht`). Gibt es dieselbe Überschrift mehrmals, bekommt sie `-1`, `-2` … angehängt. Ein Link aus dem Doku-Ordner hinaus zeigt auf Code im Repo, die Zeilen stehen wie bei GitHub und GitLab im Anker: `[Gutschrift](../src/Retoure/Gutschrift.cs#L40-L72)`. Dyadox prüft Datei und Zeilen wie bei `<code-file>` und zeigt die Datei mit markierten Zeilen.
 
 **Bilder und Anhänge** liegen im Ordner der Seite. Ein Bild in einer eigenen Zeile darf eine Breite im Titel haben: `![Etikett](Retoure/etikett.png "=200 Etikett zum Ausdrucken")`. Erlaubt sind `=200`, `=200px` und `=50%`, Text danach ist der Titel. Ein Link auf eine Datei, die keine Seite ist, allein in einer Zeile, wird als Anhang gezeigt.
 
@@ -131,7 +131,7 @@ Eine Komponente ist ein HTML-Tag, dessen Name ein Diagrammtyp ist: `<flow>`, `<c
 
 **Wo eine Komponente steht, ist eine Komponente.** Ausnahme: Code-Blöcke, Inline-Code und der Seitenkopf. Soll ein Tag als Text erscheinen, gehört es in Backticks.
 
-**Mermaid** ist kein Teil des Formats. Ein Codeblock mit der Sprache `mermaid` bleibt in der Datei ein Codeblock. Die App zeigt ihn als Dyadox-Diagramm an, wenn er sich übersetzen lässt (bisher `flowchart` → `flow`), und `dyadox check` warnt. `dyadox convert --write` ersetzt ihn durch die Komponente.
+**Mermaid** ist kein Teil des Formats. Ein Codeblock mit der Sprache `mermaid` bleibt in der Datei ein Codeblock. Die App zeigt ihn als Dyadox-Diagramm an, wenn er sich übersetzen lässt (bisher `flowchart` → `flow`, `sequenceDiagram` → `sequence`, `pie` und `xychart` → `bars`), und `dyadox check` warnt. `dyadox convert --write` ersetzt ihn durch die Komponente.
 
 ### Kurzschreibweise der Graph-Diagramme
 
@@ -153,13 +153,21 @@ kennung = Name [tags]: Beschreibung   Element mit Kennung, verbunden über $kenn
 [Name](Seite.md) [tags]: Text        Element oder Gruppe mit Link zu einer Seite oder Darstellung
 ```
 
-**Verlinkte Elemente:** Steht der Name einer Deklaration als Markdown-Link da (`[Bestell-API](Bestell-API.md)`, auch `kennung = [Name](…)` und Gruppen `[Lumora](Lumora.md):`), heißt das Element weiter `Bestell-API` und Verbindungen nennen es ohne Link. Der Name im Kasten wird zum Link auf das Ziel, relativ zur Datei, in der das Diagramm steht. Beim Bearbeiten in der Vorschau ist er nur markiert. Das Ziel prüft und verschiebt Dyadox wie jeden anderen Link.
+**Verlinkte Elemente:** Steht der Name einer Deklaration als Markdown-Link da (`[Bestell-API](Bestell-API.md)`, auch `kennung = [Name](…)` und Gruppen `[Lumora](Lumora.md):`), heißt das Element weiter `Bestell-API` und Verbindungen nennen es ohne Link. Der Name im Kasten wird zum Link auf das Ziel, relativ zur Datei, in der das Diagramm steht. Beim Bearbeiten in der Vorschau ist er nur markiert. Das Ziel darf wie jeder Link eine Überschrift (`Seite.md#abschnitt`) oder Code mit Zeilen (`../src/X.cs#L42`) sein. Beim Überfahren zeigt der Name den Titel der Zielseite und des Abschnitts. Das Ziel prüft und verschiebt Dyadox wie jeden anderen Link.
 
 Gleicher Name heißt gleiches Element. Soll derselbe Name mehrmals als eigenes Element vorkommen, bekommt jedes eine Kennung. Kennungen bleiben beim Umbenennen stabil, Positionen und `<part>` hängen an ihnen. Ein Pfeil enthält `--`, `..` oder `->` und kein Leerzeichen (`->`, `-->`, `o--`, `..>`). Verbindungen mit demselben Pfeil, deren offenes Dreieck (`triangle-open`) auf denselben Kasten zeigt, laufen dort als ein Stamm zusammen (Vererbung zu einer Oberklasse).
+
+**Gemeinsame Elemente:** Gleicher Name heißt gleiches Element auch über Diagramme und Seiten hinweg; Elemente mit Kennung zählen nur in ihrem Diagramm. Das erste Vorkommen (nach Pfad, dann Zeile) legt die Schreibweise fest, je Diagrammtyp auch die Art und, als erstes mit Beschreibung, die Beschreibung. Andere Vorkommen nennen das Element nur beim Namen, gern mit Art. `dyadox check` warnt bei einer abweichenden Schreibweise, die sich nur in Groß- und Kleinschreibung, Leer- oder Satzzeichen unterscheidet (`element-name`), bei anderer Art im selben Diagrammtyp (`element-kind`) und bei anderer Beschreibung im selben Diagrammtyp (`element-description`). Verschiedene Diagrammtypen dürfen ein Element verschieden beschreiben, etwa der Kontext den Zweck und das Deployment die Instanzen.
 
 **Eigenes HTML in einem Element:** `<part for="Name">…</part>` im Inhalt ersetzt das Innere eines Kastens, `<part for="$kennung">` das eines Elements mit Kennung. `<part name="…">` ist für benannte Bereiche eines Typs reserviert.
 
 **Legende:** Nutzt ein Graph zwei oder mehr Pfeilarten oder drei oder mehr Arten von Elementen, steht darunter eine Legende mit dem `label` aus der Beschreibung des Typs, in der Doku-Sprache. Es zählen nur Pfeile und Arten, die im Diagramm vorkommen. Arten mit `kind` oder `badge` zählen nicht, ihr Name steht schon im Kasten. Die Mindmap hat keine Legende. `legend="no"` (`nein`) schaltet sie ab.
+
+**Filter nach Tags:** Tragen Elemente freie Tags, also Tags, die keine Art des Typs sind (etwa `[personenbezogen]`), stehen über dem Graph Chips mit diesen Tags, beim Lesen und in der gebauten Seite. Ein Klick hebt die Elemente mit dem Tag und die Verbindungen zwischen ihnen hervor und dämpft den Rest, ein zweiter Klick zeigt wieder alles.
+
+**Varianten:** Eine Zeile `variant: Soll` (`Variante:`), so weit eingerückt wie die am wenigsten eingerückte Zeile, beginnt eine Variante des Graphen, etwa Ist und Soll oder Normal- und Fehlerfall. Alles vor der ersten solchen Zeile ist die Basis; jede Variante erbt sie und nennt nur die Unterschiede: neue Zeilen kommen hinzu, eine Zeile `- Name` nimmt ein Element der Basis mit seinen Verbindungen weg, `- A -> B` eine Verbindung (gleich mit welchem Pfeil und Text). Eine Variantenzeile vor allem anderen gibt nur der Basis einen Namen, sonst heißt sie „Basis“. Über dem Graphen wechseln Knöpfe zwischen Basis und Varianten, beim Lesen, im Vollbild und in der gebauten Seite; die Vorschau bearbeitet nur die Basis, neue Zeilen kommen in die Basis. Ein Element, das selbst `variant` oder `Variante` heißt und eine Beschreibung hat, braucht deshalb eine Kennung (`v = Variante: …`).
+
+**Schritt für Schritt:** Hat ein Typ mit `numbered:` zwei oder mehr Schritte, steht unter dem Diagramm „Schritt für Schritt“, ebenso unter jedem Sequenzdiagramm (jede Nachricht ist ein Schritt) und unter Ablauf und Eventstorming (jeder Pfeil ist ein Schritt, in der Reihenfolge des Textes). Beim Abspielen ist nur der aktuelle Schritt mit seinen Elementen hervorgehoben, der Rest gedämpft. Ein Pfeil ohne eigene Nummer gehört zum Schritt des letzten Pfeils, der dort ankommt, wo er beginnt. Weiter und zurück mit den Knöpfen, den Pfeiltasten oder einem Klick auf einen Schritt. Das geht beim Lesen, im Vollbild und in der mit `dyadox build` gebauten Seite, nicht im Druck und nicht im exportierten Bild.
 
 **Aussehen:** `look` wählt eins von drei festen Aussehen für den ganzen Graphen: `clear` (`klar`, Standard), `mono` (`einfarbig`: Flächen neutral, Linien und Schrift in der Textfarbe, für den Druck) und `sketch` (`skizze`: zittrige Linien und Ränder, für einen Entwurf, zu dem Rückmeldung erwünscht ist). Ein Aussehen je Element gibt es nicht.
 
@@ -169,7 +177,7 @@ Gleicher Name heißt gleiches Element. Soll derselbe Name mehrmals als eigenes E
 <code-file src="../src/Retoure/Gutschrift.cs" lines="40-72" title="Gutschrift"></code-file>
 ```
 
-`src` ist relativ zur Seite und darf aus dem Doku-Ordner hinaus bis zum Git-Root zeigen. `lines` ist optional (`40-72`, `40-`, `40`). Fehlt die Datei oder der Bereich, ist das ein kaputter Verweis.
+`src` ist relativ zur Seite und darf aus dem Doku-Ordner hinaus bis zum Git-Root zeigen. `lines` ist optional (`40-72`, `40-`, `40`). Fehlt die Datei oder der Bereich, ist das ein kaputter Verweis. Wird die Datei im MR umbenannt oder verschoben, meldet `dyadox drift` den neuen Pfad und `dyadox drift --fix` trägt ihn ein, ebenso bei Markdown-Links auf Code.
 
 ## Darstellungen (.viz)
 
@@ -179,7 +187,7 @@ Eine `.viz`-Datei hat dieselbe Schreibweise wie eine Seite, ist aber zum Einbett
 ![Retouren-Kontext](Retoure/kontext.viz "height=320")
 ```
 
-**Positionen** stehen in `layout.json` in einem Ordner mit dem Namen der Darstellung (`Retoure/kontext.viz` → `Retoure/kontext/layout.json`):
+**Positionen** stehen in `layout.json` in einem Ordner mit dem Namen der Darstellung (`Retoure/kontext.viz` → `Retoure/kontext/layout.json`). Für Diagramme direkt in einer Seite gilt dieselbe Regel: `Retoure.md` → `Retoure/layout.json`. Schlüssel ist die `id` des Diagramms. Ist kein Eintrag mehr übrig, entfernt die App die Datei.
 
 ```json
 {
@@ -224,7 +232,8 @@ Unbekannte Felder werden bei Graph-Typen und Bausteinen übergangen. Bei `extend
 **Graph-Typ** (ohne `kind`, ohne `extends`):
 
 - `direction`: `tb` oder `lr`
-- `layout`: `layered`, `tree` oder `radial`
+- `layout`: `layered`, `tree`, `radial` oder `list` (eingerückte Liste mit Linien wie ein Dateibaum)
+- `outline`: `true` macht die Einrückung zum Baum: Jede Zeile ist ein Element und hängt unter der nächsten weniger eingerückten Zeile darüber (bei `tree` und `file-tree`). Gruppen gibt es dann nicht. Ein Element mit Kindern hat die Klasse `sd-parent` (Ordner im Dateibaum).
 - `lanes`: Gruppen als Bahnen
 - `transitions`: `true` liest Beschriftungen der Verbindungen als Übergang `Ereignis [Bedingung] / Aktion` und setzt die Teile unterschiedlich: Ereignis in mittlerer Stärke, Bedingung gedämpft in Monospace, Aktion kursiv (bei `states`)
 - `members`: `true` oder `uml`. Bei `true` ist jede eingerückte Zeile eine Spalte `name: typ PK FK`: Name und Typ stehen in zwei Spalten, `PK` und `FK` am Ende als Marken. Eine Verbindung setzt an der Zeile des Fremdschlüssels an, der nach der anderen Tabelle heißt (`kunde_id` → `Kunde`), und dort am Primärschlüssel.
@@ -251,14 +260,14 @@ In der Vorlage gilt:
 - `{{attribut}}` setzt den Wert als Text ein.
 - `{{#attribut}}…{{/attribut}}` erscheint nur, wenn der Wert gesetzt ist, `{{^attribut}}…{{/attribut}}` nur, wenn er leer ist.
 - `{{content}}` (deutsch `{{inhalt}}`) ist der Inhalt zwischen den Tags, als Markdown und HTML.
-- Filter: `{{wert|direction}}` (up, down, same), `|arrow` (▲ ▼ ▶), `|lower`, `|upper`, `|number`. Die deutschen Filter `|richtung` (steigt, fällt, gleich), `|pfeil`, `|klein`, `|gross`, `|zahl` gelten weiter. Der Name des Filters bestimmt die Sprache der Ausgabe.
+- Filter: `{{wert|direction}}` (up, down, same), `|arrow` (▲ ▼ ▶), `|lower`, `|upper`, `|number`, `|sparkline` (Punkte für `<polyline>` in `viewBox="0 0 100 24"` aus Zahlen wie `12, 15, 14`). Die deutschen Filter `|richtung` (steigt, fällt, gleich), `|pfeil`, `|klein`, `|gross`, `|zahl`, `|verlauf` gelten weiter. Der Name des Filters bestimmt die Sprache der Ausgabe.
 
 **Eingebautes Verhalten** (`extends:`): Ein fester Typ mit Code bekommt eigene Texte, ein eigenes Beispiel und eigenes CSS, auf Wunsch unter eigenem `name`. Erlaubt sind nur die gemeinsamen Felder. Verhalten gibt es für:
 
 - `board`, `columns`: In `<columns>` ist jedes Element eine Spalte. Steht darin mindestens ein `<column>`, ist stattdessen jedes `<column>` eine Spalte, sein Inhalt ist Markdown und HTML. Text außerhalb von `<column>` wird dann nicht angezeigt. Attribute `widths`, `gap`, `align`.
-- `sequence`, `pipeline`, `bars`, `timeline`
-- `story-map`, `journey`, `matrix`, `risk-matrix` (die Kurzschreibweise der Matrix als Raster 5 × 5), `decisions`
-- `page-list`: Übersicht über die Seiten eines Ordners mit Werten aus ihrem Seitenkopf (Attribute `from`, `columns`, `sort`, `where`, `group`, `view`, `depth`, `empty`). Der Typ `<page-list>` wird mitgeliefert.
+- `sequence`, `pipeline`, `bars`, `timeline` (Abhängigkeit zwischen Balken als eigene Zeile `A -> B` ohne Doppelpunkt, rot und von `dyadox check` als Warnung gemeldet, wenn B vor dem Ende von A beginnt; `scale="month|quarter|year"` für die Einteilung der Achse)
+- `story-map`, `kanban` (eine Karte je Zeile, die Art in `[ ]` ist die Spalte, `@name` die zuständige Person, `columns="…"` legt Reihenfolge und Namen der Spalten fest), `journey`, `matrix`, `risk-matrix` (die Kurzschreibweise der Matrix als Raster 5 × 5), `decisions`
+- `page-list`: Übersicht über die Seiten eines Ordners mit Werten aus ihrem Seitenkopf (Attribute `from`, `columns`, `sort`, `where`, `group`, `view` mit `table`, `list`, `cards` oder `board` als Kanban mit einer Spalte je Gruppe, `depth`, `empty`). Der Typ `<page-list>` wird mitgeliefert.
 
 **Was ein einzelner Typ kann**, also Attribute, Werte und Beispiel, steht in seiner Beschreibungsdatei. `dyadox docs` erzeugt daraus die Übersicht in `AGENTS.md`.
 
@@ -279,13 +288,14 @@ Die Sprache der Oberfläche ist davon unabhängig und eine Einstellung der Perso
 |---|---|---|
 | Zeitachse: Monate | `Jan` … `Dec`, `January` … | `Mär`/`Mrz`, `Mai`, `Okt`, `Dez`, `Januar`, `März` … |
 | Zeitachse: Zeitraum, Tag | `Jan to Mar`, `15 Jun`, `Jun 15` | `Jan bis Mär`, `15. Jun` |
+| Zeitachse: Einteilung (`scale`) | `month`, `quarter`, `year` | `monat`, `quartal`, `jahr` |
 | Zeitachse: Status | `planned`, `in-progress`, `done`, `risk`, `critical`, `blocked`, `idea`, `open` | `geplant`, `läuft`/`in-arbeit`, `fertig`/`erledigt`, `risiko`, `kritisch`, `blockiert`, `idee`, `offen` |
 | Story Map: Status | `done`, `in-progress`, `risk` | `fertig`, `in-arbeit`, `risiko` |
 | Journey: Zeilen | `Pain`, `Problem`, `Opportunity`, `Idea` (auch als Teil des Namens) | `Schmerz`, `Problem`, `Chance`, `Idee` |
 | Entscheidungstabelle | `any`, `not`, `or`, `to` | `egal`, `nicht`, `oder`, `bis` |
-| Sequenz | `note A: …`, `[external]` | `notiz A: …`, `[extern]` |
+| Sequenz | `note A: …`, `[external]`, `alt`, `opt`, `loop`, `par`, `else`, `end` | `notiz A: …`, `[extern]`, `alternative`, `optional`, `schleife`, `parallel`, `sonst`, `ende` |
 | Pipeline | `[external]`, `[ai]`, `[check]`, `[new]`, `[legacy]` | `[extern]`, `[ki]`, `[prüfung]`, `[neu]`, `[alt]` |
-| Balken | `form="bars"`/`"columns"`, `scale="absolute"`/`"share"` | `balken`/`säulen`, `absolut`/`anteil` |
+| Balken | `form="bars"`/`"columns"`/`"line"`/`"area"`, `scale="absolute"`/`"share"` | `balken`/`säulen`/`linie`/`fläche`, `absolut`/`anteil` |
 | Seitenliste: Spalten | `number`, `title`, `path`, `links` | `nummer`, `titel`, `pfad` |
 | Schalter in Attributen | `yes`/`on`/`true`, `no`/`off`/`false` | `ja`, `nein`/`aus` |
 | Graph: Aussehen (`look`) | `clear`, `mono`, `sketch` | `klar`, `einfarbig`, `skizze` |

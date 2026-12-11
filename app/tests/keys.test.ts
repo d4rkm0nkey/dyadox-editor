@@ -111,8 +111,8 @@ const walk = (d: string) => fs.readdirSync(d, { withFileTypes: true }).forEach((
 walk('src');
 for (const f of files) {
   const text = fs.readFileSync(f, 'utf8');
-  if (!f.endsWith(path.join('core', 'commands.ts'))) {
-    assert.ok(!/addEventListener\(\s*['"]keydown/.test(text), `${f}: keydown listeners belong in core/commands.ts (add the command in commandDefs.ts)`);
+  if (!f.endsWith(path.join('core', 'commands', 'dispatch.ts'))) {
+    assert.ok(!/addEventListener\(\s*['"]keydown/.test(text), `${f}: keydown listeners belong in core/commands/dispatch.ts (add the command in commandDefs.ts)`);
   }
   assert.ok(!/title="[^"]*\((Strg|Ctrl)\b/.test(text), `${f}: do not write shortcuts into tooltips by hand, use CmdButton or tip()`);
   assert.ok(!/'[^']*\((Strg|Ctrl)\+[^']*\)'/.test(text) || f.endsWith('keys.ts'), `${f}: do not write shortcuts into texts by hand, use tip()`);

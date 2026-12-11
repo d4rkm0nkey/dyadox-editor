@@ -6,8 +6,8 @@ import YAML from 'yaml';
 import { parseSpec, buildGraphPlugin, SpecError, fillHtml } from '../src/plugins/graph/plugins';
 import { STARTER, BLOCK_STARTER, extendStarter } from '../src/core/components-starter';
 import { parseGraph, splitColumn, keyRow } from '../src/plugins/graph/model';
-import { elkLayoutOptions } from '../src/plugins/graph/draw';
-import { DIAGRAM_ICONS } from '../src/ui/diagramIcons';
+import { elkLayoutOptions } from '../src/plugins/graph/elk';
+import { DIAGRAM_ICONS } from '../src/core/diagramIcons';
 import { parseBlockSpec, buildBlockPlugin, parseExtendSpec, extendPlugin, specKind } from '../src/plugins/block/block';
 import { graphTemplate, kindTag, kindOf, exampleFor, pickText } from '../src/plugins/graph/spec';
 import { setLocale } from '../src/core/i18n/index';
@@ -32,7 +32,7 @@ assert.equal(new Set(exampleNames).size, exampleNames.length, 'example names are
 for (const f of exampleFiles) {
   const text = fs.readFileSync(`src/plugins/examples/${f}`, 'utf8');
   if (specKind(text) === 'extends') {
-    const e = parseExtendSpec(text, (n) => ['board', 'columns', 'sequence', 'pipeline', 'bars', 'timeline', 'story-map', 'journey', 'matrix', 'risk-matrix', 'decisions', 'page-list'].includes(n));
+    const e = parseExtendSpec(text, (n) => ['board', 'columns', 'sequence', 'pipeline', 'bars', 'timeline', 'story-map', 'kanban', 'journey', 'matrix', 'risk-matrix', 'decisions', 'page-list'].includes(n));
     if (!f.endsWith(`/${e.name}.plugin.yaml`)) assert.fail(`${f}: file name does not match name "${e.name}"`);
     continue;
   }
@@ -282,7 +282,7 @@ const specCopies = ['fixtures', '../examples/de/beispiel-doku', '../examples/de/
   .filter((d) => fs.existsSync(d))
   .flatMap((d) => (fs.readdirSync(d, { recursive: true }) as string[]).filter((f) => f.endsWith('.plugin.yaml') && f.replace(/\\/g, '/').includes('components/')).map((f) => `${d}/${f}`));
 assert.ok(specCopies.length > 50, `found ${specCopies.length} copies`);
-const BEHAVIORS = ['board', 'columns', 'sequence', 'pipeline', 'bars', 'timeline', 'story-map', 'journey', 'matrix', 'risk-matrix', 'decisions', 'page-list'];
+const BEHAVIORS = ['board', 'columns', 'sequence', 'pipeline', 'bars', 'timeline', 'story-map', 'kanban', 'journey', 'matrix', 'risk-matrix', 'decisions', 'page-list'];
 for (const f of specCopies) {
   const text = fs.readFileSync(f, 'utf8');
   const kind = specKind(text);

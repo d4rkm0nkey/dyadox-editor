@@ -1,6 +1,6 @@
 # Planning and rules
 
-Visuals in rows and columns instead of boxes and arrows. As with all visuals, only the content is in the text. You edit in the source or via **Properties**.
+Visuals in rows and columns instead of boxes and arrows. As with all visuals, only the content is in the text. You edit in the source or via **Properties**. In the preview of the properties you drag cards of the story map and the Kanban board into another cell or column and points of the 2×2 matrix to a new place, which changes only the line of that entry.
 
 ## User story map
 
@@ -27,6 +27,24 @@ At the top the backbone: activities, below them their steps. Below that the stor
 | `Story [mvp]` | release of the story; stories without a release end up in the last row |
 | `[done]`, `[in-progress]`, `[risk]` | status ✓ ◐ ⚠, does not count as a release |
 | `Story: text` | description below the story |
+
+## Kanban
+
+Tasks as cards in columns by status. Every line is a card, the kind in `[ ]` is its column. So a card moves by changing one word in its line. `columns="…"` sets order and names of the columns, so an empty column shows too.
+
+<kanban columns="todo=To do, doing=Doing, done=Done">
+  Plan the release [todo]
+  Write tests [doing] @anna
+  Fix login [doing, risk] @ben: waits for the API
+  Set up CI [done] @anna
+</kanban>
+
+| Syntax | Meaning |
+|---|---|
+| `Task [doing]` | column of the card; without a status it is in the first column |
+| `@anna` | assignee, several are fine |
+| `[done]`, `[in-progress]`, `[risk]` | status ✓ ◐ ⚠ as in the story map, other kinds show as a label on the card |
+| `Task: text` | description below the task |
 
 ## Customer journey
 
@@ -81,7 +99,7 @@ With `max="5"` every whole number from 1 to 5 is a level, values in between are 
 
 ## Decision table
 
-A table as in Markdown, easy to read in the raw text as well. Columns with `→` are results, all before them are conditions. Dyadox checks the rules and reports below the table:
+A table as in Markdown, easy to read in the raw text as well. Columns with `→` are results, all before them are conditions. In the preview of the properties you type straight into the cells and column names and add or remove rules and columns with `+` and `−`, and the text changes along. Dyadox checks the rules and reports below the table:
 
 - **Contradictions:** two rules match the same case, but with a different result,
 - **Duplicates:** two rules match the same case with the same result,

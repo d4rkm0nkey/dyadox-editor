@@ -18,6 +18,7 @@ npm test                             # alle Tests (einige brauchen ein Chromium,
 npm test -- graph layout             # nur einzelne Testdateien (tests/graph.test.ts, tests/layout.test.ts)
 npm run test:all                     # alle Tests und zusätzlich die Barrierefreiheit (tests/a11y.test.ts)
 npm run typecheck
+npm run lint                         # ESLint (Regeln: eslint.config.js); läuft auch in npm test mit
 ```
 
 Als Befehl `dyadox` aus dem Quellcode:
@@ -25,6 +26,8 @@ Als Befehl `dyadox` aus dem Quellcode:
 ```bash
 npm run build && npm link            # Frontend + CLI bauen, Befehl `dyadox` anlegen
 ```
+
+Alle Pakete stehen unter `devDependencies`: Das Frontend liegt gebaut in `dist/`, das CLI bündelt esbuild in `dist-cli/dyadox.mjs` (nur Node-Module bleiben offen). Das veröffentlichte Paket braucht deshalb keine `dependencies`.
 
 Paket zum Weitergeben, ohne zu veröffentlichen:
 
@@ -64,12 +67,19 @@ src/core/ready.ts         wann gerenderter Inhalt fertig gezeichnet ist (whenRen
 src/core/printDoc.ts      Druck: Seitenliste eines Teilbaums, Anker, Querverweise, Überschriften-Stufung (rein funktional)
 src/ui/print.ts           Als PDF / Drucken: Druckansicht im versteckten iframe, Deckblatt, Inhaltsverzeichnis, Querformat
 src/plugins/graph/        Graph-Basis: Kurzschreibweise (model), minimale Textänderungen (edit), ELK-Layout + Zeichnen (draw), Beschreibung → Plugin (plugins)
+                          Zeichnen aufgeteilt: drawGraph (draw), ELK-Optionen und Layout (elk), Linien (edges), Formen und Pfeilspitzen (look), Legende (legend), Text für Screenreader (describe), Styles (css), gemeinsame Typen (drawTypes)
 src/plugins/examples/     mitgelieferte Diagrammtypen als *.plugin.yaml (gleich denen in fixtures/handbuch/components/; fixtures/handbook-en/components/ ist eine Kopie)
 src/core/components.ts    lädt Diagrammtypen (mitgeliefert + components/ der Doku), live
+src/core/commands/         Befehle zur Laufzeit: Registry, Belegungen, Bereiche, Tasten-Verteiler, Overlays (Übersicht in index.ts; Definitionen: core/commandDefs.ts)
 src/plugins/basic.ts      Kennzahl, Karte, Spalten, Board
 src/plugins/codeFile.ts   <code-file src lines>: Code aus dem Repo einbinden (Server: /api/code-file, nur lesend)
 src/editors/              Live Preview, HTML-Editor, Graph-, Board-, Eigenschaften-Editor
+src/editors/arrowSelect.ts Auswahl per Pfeiltaste (mit Shift erweitern), gemeinsam für Graph, Board und Zeitachse
+src/core/pointerDrag.ts   Ziehen: Zeiger bis zum Loslassen verfolgen, Abbruch durch das System (pointercancel) sauber beenden
+src/core/uiHost.ts        was Diagrammtypen von der Oberfläche brauchen (Icons, Vollbild); ui/uiHost.ts füllt es beim Start. core/ und plugins/ importieren nie aus ui/ oder editors/ (ESLint prüft das)
+src/composables/          usePointerDrag (Ziehen endet mit der Komponente), useEventListener (Listener, solange die Komponente steht)
 src/ui/                   App, Baum, Dialoge, Editor-Stapel (Brotkrumen)
+src/ui/app/               Rahmen der App: Seitenleiste (useSidebar), Adresse und Links (useNavigation), Brotkrumen (useBreadcrumbs)
 fixtures/beispiel-doku    Ausgangszustand der Beispiel-Doku
 fixtures/handbuch         Handbuch-Wiki, kommt ins Paket (`dyadox handbuch`, `dyadox init`)
 fixtures/handbook-en      englisches Handbuch, kommt ins Paket (`dyadox handbook` bei englischer UI-Sprache)

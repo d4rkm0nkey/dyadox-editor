@@ -25,9 +25,21 @@ Als Säulen, z. B. für Tage:
 |---|---|
 | `series="A, B"` | Namen der Werte (Legende) |
 | `form="säulen"` | senkrechte Säulen |
+| `form="linie"`, `form="fläche"` | eine Linie je Reihe auf den Achsen der Säulen, bei `fläche` darunter gefüllt. Für Verläufe über viele Zeitpunkte, bei denen Säulen zu schmal werden |
 | `scale="anteil"` | Anteile in Prozent. Mit einem Wert je Zeile ist jeder Balken sein Anteil an der Summe, also das, wofür man sonst ein Tortendiagramm nimmt. Mit mehreren Werten geht jede Zeile auf 100 %, rechts steht der Anteil der letzten Reihe |
 
-Gestapelte Werte stehen in ihrem Abschnitt, wenn er breit genug ist. Säulen haben eine Achse mit runden Werten und tragen ihre Summe oben; fährst du über eine Säule, zeigt eine Linie ihre Höhe an der Achse, der Hinweis die einzelnen Werte. Was nicht hineinpasst, steht dort und in der Tabelle darunter.
+<bars title="Antwortzeit" form="linie" series="p50, p95" unit="ms">
+  KW 1: 120, 340
+  KW 2: 118, 310
+  KW 3: 125, 390
+  KW 4: 122, 300
+  KW 5: 119, 280
+  KW 6: 130, 420
+  KW 7: 121, 290
+  KW 8: 117, 260
+</bars>
+
+Gestapelte Werte stehen in ihrem Abschnitt, wenn er breit genug ist. Säulen haben eine Achse mit runden Werten und tragen ihre Summe oben; fährst du über eine Säule, zeigt eine Linie ihre Höhe an der Achse, der Hinweis die einzelnen Werte. Bei Linien zeigt eine senkrechte Linie den Zeitpunkt. Was nicht hineinpasst, steht dort und in der Tabelle darunter. In der Vorschau der Eigenschaften ist diese Tabelle offen: Namen und Werte schreibst du direkt in die Zellen, mit `+` und `−` fügst du Zeilen hinzu oder entfernst sie.
 
 Die Farben der Reihen kommen aus dem Theme (`--doc-series-1` bis `--doc-series-4`, die Schrift in den Abschnitten aus `--doc-series-ink`).
 

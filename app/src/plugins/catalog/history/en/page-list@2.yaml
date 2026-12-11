@@ -1,0 +1,19 @@
+# Page list: pages of a folder as a table, list, cards or board, with columns from the page header.
+# Meant for overviews that maintain themselves: decisions (ADRs), runbooks, services, meetings.
+# The behavior is built in; texts, example and look can be changed here.
+extends: page-list
+title:
+  en: Page list
+  de: Seitenliste
+icon: page-list
+description:
+  en: Pages of a folder as a table, list, cards or board, with columns from the page header; maintains itself
+  de: Seiten eines Ordners als Tabelle, Liste, Karten oder Board, mit Spalten aus dem Seitenkopf; pflegt sich selbst
+useWhen:
+  en: Overview of decisions (ADRs), runbooks, services or meetings that picks up new pages by itself.
+  de: Übersicht über Entscheidungen (ADRs), Runbooks, Services oder Besprechungen, die neue Seiten von selbst aufnimmt.
+
+# Classes: .pl-table (table, cells .c-<column>), .pl-list, .pl-cards / .pl-card, .pl-board / .pl-column, .pl-group (group),
+# .pl-meta (further values). Statuses appear as .sd-status with .s-<word>, e.g. .s-accepted.
+css: |
+  /* .pl-table td.c-status { width: 1%; } */

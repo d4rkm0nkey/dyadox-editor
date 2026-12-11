@@ -30,6 +30,12 @@ export interface Harness {
   close(): Promise<void>;
 }
 
+/**
+ * Element of the shown graph drawing: a redraw builds the new drawing hidden next to the old one until it is done,
+ * so for a moment there are two of each element.
+ */
+export const shownNode = (id: string) => `.sd-graph:not([style*="visibility: hidden"]) .sd-node[data-id="${id}"]`;
+
 /** Why the browser tests cannot run, or null if they can. */
 export function skipReason(distDir: string): string | null {
   if (!findRenderBrowser()) return 'no Chromium found';

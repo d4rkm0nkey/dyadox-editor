@@ -11,7 +11,8 @@ import { noteRecentFile } from '../core/commands';
 
 export type Entry =
   | { id: number; kind: 'page'; file: string }
-  | { id: number; kind: 'viz'; file: string }
+  /** through: only passed on the way to the file's only diagram; Esc skips it (see backIndex). */
+  | { id: number; kind: 'viz'; file: string; through?: boolean }
   | { id: number; kind: 'file'; file: string }
   | { id: number; kind: 'plugin'; ref: RangeRef; tag: string }
   | { id: number; kind: 'fragment'; ref: RangeRef; label: string };
@@ -41,6 +42,7 @@ export async function openFile(file: string) {
   await getText(file);
   const kind = ext(file) === '.md' ? 'page' : ext(file) === '.viz' ? 'viz' : 'file';
   nav.stack = [{ id: nextId++, kind, file } as Entry];
+  if (kind === 'viz') enterSoleDiagram();
   nav.missing = null;
   noteRecentFile(file);
   const h = hashOf(file);
@@ -48,15 +50,43 @@ export async function openFile(file: string) {
 }
 
 export async function pushViz(file: string) {
-  const text = await getText(file);
-  const entries: Entry[] = [{ id: nextId++, kind: 'viz', file }];
-  // If the diagram consists of a single component only, open its editor right away (the HTML editor stays in the breadcrumbs)
-  const segs = segment(text, isPluginTag).filter((s) => s.kind !== 'style' && text.slice(s.start, s.end).trim());
-  if (segs.length === 1 && segs[0].kind === 'plugin') {
-    const e = pluginEntry(file, text, segs[0].tag.outerStart);
-    if (e) entries.push(e);
+  await getText(file);
+  nav.stack.push({ id: nextId++, kind: 'viz', file });
+  enterSoleDiagram();
+}
+
+/** Start of the file's only diagram (component), if it has exactly one. Text, HTML, CSS and JS around it do not count. */
+export function soleDiagram(text: string): number | undefined {
+  const plugins = segment(text, isPluginTag).filter((s) => s.kind === 'plugin');
+  return plugins.length === 1 && plugins[0].kind === 'plugin' ? plugins[0].tag.outerStart : undefined;
+}
+
+/** Does the file hold more than its only diagram (legend, HTML, CSS, JS)? */
+export function hasMoreThanDiagram(text: string): boolean {
+  return segment(text, isPluginTag).some((s) => s.kind !== 'plugin' && text.slice(s.start, s.end).trim() !== '');
+}
+
+/** The viz file on top has a single diagram: open its editor right away, the file editor stays in the breadcrumbs. */
+function enterSoleDiagram() {
+  const v = top();
+  if (v?.kind !== 'viz') return;
+  const text = getCached(v.file) ?? '';
+  const start = soleDiagram(text);
+  const e = start === undefined ? null : pluginEntry(v.file, text, start);
+  if (!e) return;
+  v.through = true;
+  nav.stack.push(e);
+}
+
+/** Index of the entry Esc goes back to; -1 at the bottom level (a viz passed through belongs to its diagram). */
+export function backIndex(): number {
+  let i = nav.stack.length - 2;
+  while (i >= 0) {
+    const e = nav.stack[i];
+    if (!(e.kind === 'viz' && e.through)) break;
+    i--;
   }
-  nav.stack.push(...entries);
+  return i;
 }
 
 function pluginEntry(file: string, text: string, start: number): Entry | null {
@@ -83,6 +113,9 @@ export async function replaceTopWithPlugin(file: string, start: number) {
 
 export function popTo(index: number) {
   while (nav.stack.length > index + 1) release(nav.stack.pop()!);
+  // Gone there on purpose (breadcrumbs, "Edit the whole file"): from now on a level of its own
+  const e = top();
+  if (e?.kind === 'viz') e.through = false;
 }
 
 export function pop() {

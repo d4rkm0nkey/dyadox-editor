@@ -32,14 +32,15 @@ This folder is Dyadox documentation: Markdown with embedded diagrams that follow
 
 ### bars – Bar chart
 
-Values as bars or columns, also stacked. Compare quantities (bars) or show a development over time (columns).
+Values as bars, columns or lines, also stacked. Compare quantities (bars) or show a development over time (columns, line or area for many points in time).
 
-Attributes: `title`, `form` (bars | columns), `series`, `scale` (absolute | share), `unit`, `height`
+Attributes: `title`, `form` (bars | columns | line | area), `series`, `scale` (absolute | share), `unit`, `height`
 
 - `Monday: 1234` one row = one bar; 1,234.5 and 1.234,5 both work
 - `Monday: 1234, 56` several values = stacked
 - `series="Automatic, Manual"` names of the values (legend)
 - `form="columns"` vertical columns, e.g. for days
+- `form="line"` one line per series with the axes of the columns, for many points in time; form="area" fills below
 - `scale="share"` one value per row: each bar is its share of the total (instead of a pie chart); several values: each row to 100 %, on the right the share of the last series
 
 ```html
@@ -499,10 +500,11 @@ Phases of a customer journey with actions, pain points, opportunities and a mood
 
 A number with a label and a trend. Highlight an important number, e.g. in an overview or on a board.
 
-Attributes: `label`, `value`, `unit`, `trend`, `status` (neutral | good | warning | bad), `note`
+Attributes: `label`, `value`, `unit`, `trend`, `history`, `status` (neutral | good | warning | bad), `note`
 
 - `<kpi label="…" value="…"></kpi>` Label and value
 - `trend="+6 %" status="good"` Trend and rating (good, warning, bad)
+- `history="12, 15, 14, 18"` Earlier values as a small line (sparkline)
 - `unit="ms" note="…"` Unit and note
 
 ```html
@@ -621,15 +623,16 @@ Attributes: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (c
 
 ### page-list – Page list
 
-Pages of a folder as a table, list or cards, with columns from the page header; maintains itself. Overview of decisions (ADRs), runbooks, services or meetings that picks up new pages by itself.
+Pages of a folder as a table, list, cards or board, with columns from the page header; maintains itself. Overview of decisions (ADRs), runbooks, services or meetings that picks up new pages by itself.
 
-Attributes: `from`, `columns`, `sort`, `where`, `group`, `view` (table | list | cards), `depth`, `empty`
+Attributes: `from`, `columns`, `sort`, `where`, `group`, `view` (table | list | cards | board), `depth`, `empty`
 
 - `from="Decisions"` folder relative to the page; without it the page's own folder (X.md → X/)
 - `columns="number, title, status, date"` columns; number = number at the start of the file name, title = first heading
 - `sort="-number"` descending by number
 - `where="status!=superseded"` filter; several separated by commas, join values with |
-- `group="status" view="cards"` groups and view (table, list, cards)
+- `group="status" view="cards"` groups and view (table, list, cards, board)
+- `view="board"` board: one column per group (default: status), cards in it
 
 ```html
 <page-list columns="number, title, status, date" sort="-number"></page-list>
@@ -686,9 +689,10 @@ Messages between participants in chronological order. Who calls whom in which or
 Attributes: `numbered` (no | yes)
 
 - `A -> B: call` synchronous message (call), solid
-- `B --> A: event` asynchronous message or reply, dashed
+- `B --> A: event` asynchronous message or reply, dashed; a reply to a call draws the activation bar
 - `A -> A: computes` message to itself
 - `== Error case ==` section (divider with title)
+- `alt: paid … else: open … end` frame: alt (alternatives with else), opt (optional), loop (repeated), par (parallel with else); nestable
 - `note A: Text` note above a participant; "note A, B: …" above several
 - `Name [person]: description` participant up front, order = first mention
 - `[person] [external] [queue] [db]` kind of participant

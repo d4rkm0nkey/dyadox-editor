@@ -1,7 +1,7 @@
 // `dyadox check`: checks docs without a browser. Links and anchors – with the same checker as the app
 // (src/core/linkCheck.ts) –, hard line breaks in the middle of a sentence (src/core/hardWraps.ts, warning only),
 // collapsible sections (src/core/detailsCheck.ts), front matter, templates and <page-list> (checkPages.ts) as well as
-// components, attributes, shorthand and spec files (checkComponents.ts).
+// components, attributes, shorthand, spec files and elements shared by several diagrams (checkComponents.ts).
 // Concept: docs/17-ki-werkzeuge.md.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +10,7 @@ import { hardWraps } from '../src/core/hardWraps';
 import { detailsIssues } from '../src/core/detailsCheck';
 import { IGNORED } from './storage/fsStorage';
 import { isSpecFile } from '../src/core/typePaths';
-import { loadTypes, checkComponents, type TypeTable } from './checkComponents';
+import { loadTypes, checkComponents, checkSharedElements, type TypeTable } from './checkComponents';
 import { writeAgents } from './agentDocs';
 import { declaredFormat, FORMAT_VERSION } from '../src/core/format';
 import { checkPages } from './checkPages';
@@ -89,6 +89,8 @@ export function runCheck(root: string, select?: string[] | ((texts: Map<string, 
     const text = texts.get(file);
     if (text !== undefined) issues.push(...checkComponents(file, text, table));
   }
+  // The same element in several diagrams: spelling, kind and description must match (docs/32-gemeinsame-elemente.md)
+  issues.push(...checkSharedElements(texts, table, only));
   // Types from the catalog: updates and types Dyadox no longer maintains (docs/28-diagrammtypen-aktualisieren.md)
   for (const st of classify(CATALOG, [...specs].map(([file, text]) => ({ file, text })), { lang: docLang() })) {
     if (!st.file || (only && !only.includes(st.file))) continue;

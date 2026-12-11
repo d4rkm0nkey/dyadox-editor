@@ -2,8 +2,9 @@
 // side in it and the parent is centred over them, so nothing overlaps. Pure computation, so it can be tested.
 import type { Rect, P } from './route';
 
-/** down: top to bottom; right: left to right; both: right and left of the root, balanced by height (mind map) */
-export type TreeMode = 'down' | 'right' | 'both';
+/** down: top to bottom; right: left to right; both: right and left of the root, balanced by height (mind map);
+ *  list: one element per row, indented by depth (file tree) */
+export type TreeMode = 'down' | 'right' | 'both' | 'list';
 
 export interface Tree {
   roots: string[];
@@ -42,9 +43,9 @@ export function buildTree(ids: string[], edges: { from: string; to: string }[]):
 }
 
 /** Distance between a parent and its children */
-const GAP_MAIN: Record<TreeMode, number> = { down: 40, right: 48, both: 40 };
+const GAP_MAIN: Record<TreeMode, number> = { down: 40, right: 48, both: 40, list: 24 };
 /** Distance between neighbouring subtrees */
-const GAP_CROSS: Record<TreeMode, number> = { down: 20, right: 12, both: 6 };
+const GAP_CROSS: Record<TreeMode, number> = { down: 20, right: 12, both: 6, list: 0 };
 /** Distance of a box beside the stem from the stem, and between the rows there */
 const STEM = 20, ROW = 12;
 /** Most leaves side by side under one parent (top to bottom); more are stacked in pairs beside the stem */
@@ -56,6 +57,19 @@ export const MAX_ROW = 5;
  * more than MAX_ROW leaves of one parent top to bottom; `beside` lists them.
  */
 export function layoutTree(tree: Tree, size: Map<string, { w: number; h: number }>, mode: TreeMode, side = new Set<string>()): { rects: Map<string, Rect>; beside: Set<string> } {
+  if (mode === 'list') {
+    // rows in reading order, each indented by GAP_MAIN per level
+    const rects = new Map<string, Rect>();
+    let y = 0;
+    const row = (id: string) => {
+      const s = size.get(id)!;
+      rects.set(id, { x: tree.depth.get(id)! * GAP_MAIN.list, y, w: s.w, h: s.h });
+      y += s.h + GAP_CROSS.list;
+      for (const k of tree.children.get(id) ?? []) row(k);
+    };
+    tree.roots.forEach(row);
+    return { rects, beside: new Set() };
+  }
   // m: along the tree (parent → child), c: across it
   const across = mode === 'down';
   const sz = (id: string) => { const s = size.get(id)!; return across ? { m: s.h, c: s.w } : { m: s.w, c: s.h }; };
@@ -131,6 +145,11 @@ export const MIND_LINE = 2;
  */
 export function treeLink(a: Rect, b: Rect, mode: TreeMode, beside: boolean, text: [boolean, boolean] = [false, false]): P[] | undefined {
   if (mode === 'right') return treeLink(T(a), T(b), 'down', beside)?.map((p) => ({ x: p.y, y: p.x }));
+  if (mode === 'list') {
+    // down from below the parent's start, then across to the child: siblings share the line like ├ and └
+    const x = a.x + GAP_MAIN.list / 2, y = b.y + b.h / 2;
+    return b.x > x && b.y >= a.y + a.h ? [{ x, y: a.y + a.h }, { x, y }, { x: b.x, y }] : undefined;
+  }
   if (mode === 'down') {
     const x = a.x + a.w / 2, y = a.y + a.h, cy = b.y + b.h / 2, bx = b.x + b.w / 2, left = b.x + b.w <= x;
     if (beside) return cy > y && (left || b.x >= x) ? [{ x, y }, { x, y: cy }, { x: left ? b.x + b.w : b.x, y: cy }] : undefined;

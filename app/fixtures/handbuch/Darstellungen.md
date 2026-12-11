@@ -35,7 +35,10 @@ Eine Darstellung ist ein Tag wie `<flow>` oder `<kpi>` mitten in der Seite. Zwis
 | Impact Map | `<impact-map>` | Ziel → Akteur → Wirkung → Lieferung | [Diagramme](Darstellungen/Diagramme.md) |
 | Mindmap | `<mindmap>` | Thema in der Mitte, Gedanken darum | [Diagramme](Darstellungen/Diagramme.md) |
 | Organigramm | `<org-chart>` | wer an wen berichtet, offene Stellen | [Diagramme](Darstellungen/Diagramme.md) |
+| Baum | `<tree>` | Gliederung aus eingerücktem Text | [Diagramme](Darstellungen/Diagramme.md) |
+| Dateibaum | `<file-tree>` | Ordner und Dateien eines Projekts | [Diagramme](Darstellungen/Diagramme.md) |
 | User Story Map | `<story-map>` | Stories nach Schritt und Release | [Planung und Regeln](Darstellungen/Planung.md) |
+| Kanban | `<kanban>` | Aufgaben nach Status, mit Zuständigen | [Planung und Regeln](Darstellungen/Planung.md) |
 | Customer Journey | `<journey>` | Phasen, Schmerzpunkte, Stimmungskurve | [Planung und Regeln](Darstellungen/Planung.md) |
 | 2×2-Matrix | `<matrix>` | Nutzen und Aufwand, vier Quadranten | [Planung und Regeln](Darstellungen/Planung.md) |
 | Risikomatrix | `<risk-matrix>` | Wahrscheinlichkeit und Schaden | [Planung und Regeln](Darstellungen/Planung.md) |
@@ -43,7 +46,7 @@ Eine Darstellung ist ein Tag wie `<flow>` oder `<kpi>` mitten in der Seite. Zwis
 | Ablauf | `<flow>` | Prozesse und Zustände | [Diagramme](Darstellungen/Diagramme.md) |
 | Sequenzdiagramm | `<sequence>` | wer ruft wen in welcher Reihenfolge | [Sequenz](Darstellungen/Sequenz.md) |
 | Zeitachse | `<timeline>` | Roadmaps und Meilensteine | [Zeitachse](Darstellungen/Zeitachse.md) |
-| Balkendiagramm | `<bars>` | Mengen vergleichen | [Zahlen](Darstellungen/Zahlen.md) |
+| Balkendiagramm | `<bars>` | Mengen vergleichen, Verläufe zeigen | [Zahlen](Darstellungen/Zahlen.md) |
 | Pipeline | `<pipeline>` | Verarbeitungsketten mit Messwerten | [Zahlen](Darstellungen/Zahlen.md) |
 | Kennzahl | `<kpi>` | eine wichtige Zahl | [Bausteine](Darstellungen/Bausteine.md) |
 | Karte | `<card>` | Hinweise, Warnungen | [Bausteine](Darstellungen/Bausteine.md) |
@@ -91,3 +94,5 @@ Wähl eine Darstellung an (Klick oder Cursor davor) und
 
 - <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>Enter</kbd> öffnet sie im **Vollbild** (<kbd>0</kbd> einpassen, <kbd>1</kbd> Originalgröße),
 - <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>S</kbd> **exportiert** sie als SVG, PNG oder JPG.
+
+Im Editor für Diagramme mit Kästen und Pfeilen zoomst du mit <kbd>Strg</kbd>+Mausrad oder zwei Fingern auf dem Trackpad (<kbd>0</kbd> einpassen, <kbd>1</kbd> Originalgröße) und verschiebst die Fläche mit gedrückter <kbd>Leertaste</kbd> oder der mittleren Maustaste. Die Zoomstufe bleibt für jedes Diagramm erhalten, bis du den Tab schließt. Ist das Diagramm größer als die Fläche, zeigt unten rechts eine kleine Übersichtskarte, wo du gerade bist; ein Klick oder Ziehen darin verschiebt die Ansicht.

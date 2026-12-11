@@ -3,9 +3,10 @@ import { api } from './base';
 import MarkdownIt from 'markdown-it';
 import { segment, findElements, readOpenTag, readElement, escapeAttr, findParts } from './scan';
 import { pluginFor, isPluginTag, isWide, onPluginRegistered, typeRestore, type PluginCtx } from './registry';
-import { resolveLink, ext, dirname } from './paths';
-import { getText, getCached, subscribe, readLayout, ensureLayoutLoaded, layoutPath, writeLayout, replaceRange, hasFile, hasDir } from './store';
-import { headingSlug } from './linkCheck';
+import { resolveLink, ext, dirname, isOutside } from './paths';
+import { state, getText, getCached, subscribe, readLayout, ensureLayoutLoaded, layoutPath, writeLayout, replaceRange, hasFile, hasDir, hasLayout } from './store';
+import { headingSlug, headingsOf, lineAnchor } from './linkCheck';
+import { pageTitle } from './printDoc';
 import { mediaFor, mediaCards } from './mediaRender';
 import { parseMediaTitle } from './media';
 import { parseVideoUrl, embedHtml, pageUrl, providerName } from './videoEmbed';
@@ -30,8 +31,8 @@ const BROKEN_CSS = `
 `;
 docSheet.replaceSync(docCss + BROKEN_CSS);
 
-/** Is the target of a link missing in the space? (folders count as present) */
-const missing = (target: string) => !hasFile(target) && !hasDir(target);
+/** Is the target of a link missing in the space? (folders count as present; without a docs folder, as in the embed bundle, nothing is) */
+const missing = (target: string) => !!state.root && !hasFile(target) && !hasDir(target);
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** Placeholder for a missing .viz embed (instead of an empty box). */
 export function missingVizHtml(path: string): string {
@@ -108,14 +109,31 @@ md.renderer.rules.image = (tokens, idx, _opts, env: { file: string; depth: numbe
 
 const safeDecode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
 
+/** Link to code out of the space ("../src/X.cs#L42"): the app shows the file with the lines marked (App.vue). */
+function codeAttrs(file: string, href: string): Record<string, string> | null {
+  const target = resolveLink(file, href, true);
+  if (!target || !isOutside(target)) return null;
+  const lines = lineAnchor(safeDecode(href.slice(href.indexOf('#') + 1)));
+  return { href, 'data-sd-code': target, ...(lines ? { 'data-sd-lines': lines } : {}) };
+}
+
 /** Attributes of a link from `file` outside of Markdown (graph elements): the same as link_open sets. */
 export function linkAttrs(file: string, href: string): Record<string, string> {
+  const code = codeAttrs(file, href);
+  if (code) return code;
   const target = href.startsWith('#') ? file : resolveLink(file, href);
   if (!target) return { href, target: '_blank', rel: 'noopener' };
   const a: Record<string, string> = { 'data-sd-link': target, href: `#/${encodeURI(target)}` };
   const hash = href.indexOf('#');
   if (hash >= 0 && hash < href.length - 1) a['data-sd-anchor'] = safeDecode(href.slice(hash + 1));
   if (missing(target)) Object.assign(a, { class: 'sd-broken', title: t('content.renderTargetMissing', { path: target }) });
+  // Preview on hover: title of the page and of the section
+  const text = !a.title && ext(target) === '.md' ? getCached(target) : undefined;
+  if (text !== undefined) {
+    const anchor = a['data-sd-anchor']?.toLowerCase();
+    const h = anchor ? headingsOf(text).find((x) => x.slug === anchor || x.text.toLowerCase() === anchor) : undefined;
+    a.title = h ? `${pageTitle(target, text)} › ${h.text}` : pageTitle(target, text);
+  }
   return a;
 }
 
@@ -124,7 +142,9 @@ md.renderer.rules.link_open = (tokens, idx, opts, env: { file: string }, self) =
   const tok = tokens[idx];
   const href = tok.attrGet('href') ?? '';
   const target = resolveLink(env.file, href);
-  if (target) {
+  const code = codeAttrs(env.file, href);
+  if (code) for (const [k, v] of Object.entries(code)) tok.attrSet(k, v);
+  else if (target) {
     tok.attrSet('data-sd-link', target);
     // Remember the section (print turns it into a jump within the document, ui/print.ts)
     const hash = href.indexOf('#');
@@ -343,7 +363,6 @@ export function mount(container: ShadowRoot | HTMLElement, text: string, ctx: Re
         createElement: (t: string) => document.createElement(t),
         createElementNS: (ns: string, t: string) => document.createElementNS(ns, t),
       };
-      // eslint-disable-next-line @typescript-eslint/no-implied-eval
       new Function('root', 'document', code)(root, doc);
     } catch (e) {
       const err = document.createElement('div');
@@ -406,7 +425,7 @@ function ensureElement(name: string) {
         }
         window.addEventListener('sd-plugins-changed', this.onPlugins);
         const file = this.dataset.sdFile ?? '';
-        if (file && ext(file) === '.viz') {
+        if (hasLayout(file)) {
           const lp = layoutPath(file);
           this.unsub.push(subscribe(lp, () => this.scheduleRender()));
           // Positions arrive later: until then the element counts as "not finished yet" (core/ready.ts)
@@ -440,7 +459,7 @@ function ensureElement(name: string) {
         const depth = Number(this.dataset.sdDepth ?? 0);
         const editable = this.dataset.sdEditable === '1';
         const fileText = getCached(file) ?? '';
-        const layoutFile = file && ext(file) === '.viz' ? file : null;
+        const layoutFile = hasLayout(file) ? file : null;
         const key = layoutKeyFor(def, attrs.id, fileText, outerStart);
         const positions = layoutFile ? readLayout(layoutFile)[key] : undefined;
         const root = this.shadowRoot!;
@@ -479,7 +498,7 @@ function ensureElement(name: string) {
           const css = fileText && fileCss(fileText);
           if (css) applyFileCss(root, fileText);
         }
-        if (editable && outerStart >= 0) addEditButton(root, def.title, () => openEditor({ kind: 'plugin', file, start: outerStart }));
+        if (editable && outerStart >= 0 && !this.closest('[data-sd-own-editor]')) addEditButton(root, def.title, () => openEditor({ kind: 'plugin', file, start: outerStart }));
       }
     });
   }
@@ -495,8 +514,11 @@ function showError(root: ShadowRoot, e: unknown) {
 const CHROME_CSS = `
   .sd-edit-btn { position: absolute; top: 6px; right: 6px; z-index: 20; opacity: 0; transition: opacity .12s;
     font: 500 12px var(--ui-font, var(--doc-font)); background: var(--ui-raised, var(--doc-bg)); color: var(--ui-text, var(--doc-text)); border: 0;
-    border-radius: var(--ui-r-m); padding: 4px 10px; cursor: pointer; box-shadow: var(--ui-shadow-2, 0 2px 8px rgba(0,0,0,.15)); }
+    border-radius: var(--ui-r-m); padding: 4px 10px; cursor: pointer; box-shadow: var(--ui-shadow-2, 0 2px 8px rgba(0,0,0,.15));
+    border: 1px solid var(--ui-accent, var(--doc-primary)); }
   .sd-edit-btn:hover { color: var(--ui-accent, var(--doc-primary)); }
+  /* Only shown in an editable preview (file editor): visible right away, so the way into the diagram editor is clear */
+  .sd-edit-btn { opacity: .85; }
   :host(:hover) > .sd-edit-btn, .sd-edit-btn:focus { opacity: 1; }
   .sd-error { color: var(--doc-danger); font: 13px var(--doc-font-mono); white-space: pre-wrap;
     border: 1px dashed var(--doc-danger); border-radius: var(--doc-radius); padding: 8px; margin: 4px 0; }
@@ -507,7 +529,7 @@ pluginChromeSheet.replaceSync(`:host { display: block; position: relative; }` + 
 function addEditButton(root: ShadowRoot, title: string, onClick: () => void) {
   const b = document.createElement('button');
   b.className = 'sd-edit-btn';
-  b.textContent = title;
+  b.textContent = `✎ ${t('content.renderEditTitle', { title })}`;
   b.title = t('content.renderEditTitle', { title });
   b.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
   root.appendChild(b);

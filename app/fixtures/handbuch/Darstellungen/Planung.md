@@ -1,6 +1,6 @@
 # Planung und Regeln
 
-Darstellungen in Zeilen und Spalten statt Kästen und Pfeilen. Wie bei allen Darstellungen steht nur der Inhalt im Text. Bearbeiten geht im Quelltext oder über **Eigenschaften**.
+Darstellungen in Zeilen und Spalten statt Kästen und Pfeilen. Wie bei allen Darstellungen steht nur der Inhalt im Text. Bearbeiten geht im Quelltext oder über **Eigenschaften**. In der Vorschau der Eigenschaften ziehst du Karten der Story Map und des Kanban in eine andere Zelle oder Spalte und Punkte der 2×2-Matrix an eine neue Stelle, dabei ändert sich nur die Zeile des Eintrags.
 
 ## User Story Map
 
@@ -27,6 +27,24 @@ Oben das Rückgrat: Aktivitäten, darunter ihre Schritte. Darunter die Stories, 
 | `Story [mvp]` | Release der Story; Stories ohne Release landen in der letzten Zeile |
 | `[fertig]`, `[in-arbeit]`, `[risiko]` | Status ✓ ◐ ⚠, zählt nicht als Release |
 | `Story: Text` | Beschreibung unter der Story |
+
+## Kanban
+
+Aufgaben als Karten in Spalten nach Status. Jede Zeile ist eine Karte, die Art in `[ ]` ist ihre Spalte. Eine Karte wandert also, indem sich ein Wort in ihrer Zeile ändert. `columns="…"` legt Reihenfolge und Namen der Spalten fest, so erscheint auch eine leere Spalte.
+
+<kanban columns="offen=Offen, in-arbeit=In Arbeit, fertig=Fertig">
+  Release planen [offen]
+  Tests schreiben [in-arbeit] @anna
+  Login reparieren [in-arbeit, risiko] @ben: wartet auf die API
+  CI einrichten [fertig] @anna
+</kanban>
+
+| Schreibweise | Bedeutung |
+|---|---|
+| `Aufgabe [in-arbeit]` | Spalte der Karte; ohne Status steht sie in der ersten Spalte |
+| `@anna` | zuständige Person, auch mehrere |
+| `[fertig]`, `[in-arbeit]`, `[risiko]` | Status ✓ ◐ ⚠ wie in der Story Map, weitere Arten stehen als Marke auf der Karte |
+| `Aufgabe: Text` | Beschreibung unter der Aufgabe |
 
 ## Customer Journey
 
@@ -82,7 +100,7 @@ Mit `max="5"` ist jede ganze Zahl von 1 bis 5 eine Stufe, Zwischenwerte werden g
 
 ## Entscheidungstabelle
 
-Eine Tabelle wie in Markdown, auch im Rohtext gut lesbar. Spalten mit `→` sind Ergebnisse, alle davor Bedingungen. Dyadox prüft die Regeln und meldet unter der Tabelle:
+Eine Tabelle wie in Markdown, auch im Rohtext gut lesbar. Spalten mit `→` sind Ergebnisse, alle davor Bedingungen. In der Vorschau der Eigenschaften schreibst du direkt in die Zellen und Spaltennamen und fügst mit `+` und `−` Regeln und Spalten hinzu oder entfernst sie, der Text ändert sich mit. Dyadox prüft die Regeln und meldet unter der Tabelle:
 
 - **Widersprüche:** zwei Regeln passen auf denselben Fall, aber mit anderem Ergebnis,
 - **Doppelte:** zwei Regeln passen auf denselben Fall mit gleichem Ergebnis,

@@ -4,7 +4,7 @@
 import { registerPlugin, type PluginCtx, type PluginDef } from '../../core/registry';
 import { t, translate } from '../../core/i18n';
 import { docLang } from '../../core/i18n/docLang';
-import { buildPageList, pageListHtml, parseWhere } from './model';
+import { buildPageList, pageListHtml, parseWhere, VIEWS } from './model';
 
 const CSS = `
 :host { display: block; }
@@ -24,6 +24,10 @@ const CSS = `
 .pl-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-weight: 600; }
 .pl-card .pl-meta { margin-top: 4px; }
 div.pl-group { font-weight: 650; margin: 12px 0 6px; }
+.pl-board { display: flex; gap: var(--doc-space-m, 12px); overflow-x: auto; align-items: flex-start; }
+.pl-column { flex: 1 0 200px; max-width: 320px; background: var(--doc-surface); border-radius: var(--doc-radius, 8px); padding: 0 8px 8px; }
+.pl-column .pl-cards { grid-template-columns: 1fr; gap: 8px; }
+.pl-column .pl-card { background: var(--doc-bg); }
 .pl-empty { color: var(--doc-muted); margin: 0; }
 .pl-problem { color: var(--doc-danger); font: 13px var(--doc-font-mono); border: 1px dashed var(--doc-danger); border-radius: var(--doc-radius); padding: 8px; margin-bottom: 8px; }
 `;
@@ -84,7 +88,7 @@ const pageListPlugin: PluginDef = {
       sort: { label: t('views.pageListAttrSort'), type: 'text' as const, help: t('views.pageListAttrSortHelp') },
       where: { label: t('views.pageListAttrWhere'), type: 'text' as const, help: t('views.pageListAttrWhereHelp') },
       group: { label: t('views.pageListAttrGroup'), type: 'text' as const, help: t('views.pageListAttrGroupHelp') },
-      view: { label: t('views.pageListAttrView'), type: 'enum' as const, values: ['table', 'list', 'cards'], default: 'table' },
+      view: { label: t('views.pageListAttrView'), type: 'enum' as const, values: [...VIEWS], default: 'table' },
       depth: { label: t('views.pageListAttrDepth'), type: 'number' as const, default: '1', help: t('views.pageListAttrDepthHelp') },
       // the default text appears in the page: document language
       empty: { label: t('views.pageListAttrEmpty'), type: 'text' as const, default: translate(docLang(), 'views.pageListEmpty') },
@@ -97,6 +101,7 @@ const pageListPlugin: PluginDef = {
       { code: t('views.pageListSyntaxSort'), text: t('views.pageListSyntaxSortText') },
       { code: t('views.pageListSyntaxWhere'), text: t('views.pageListSyntaxWhereText') },
       { code: 'group="status" view="cards"', text: t('views.pageListSyntaxGroupText') },
+      { code: 'view="board"', text: t('views.pageListSyntaxBoardText') },
     ];
   },
   /** Example to insert: in the document language, because it ends up in the page. */
@@ -105,7 +110,7 @@ const pageListPlugin: PluginDef = {
   render,
   validate(_raw, attrs) {
     const out: { line: number; message: string }[] = [];
-    if (attrs.view && !['table', 'list', 'cards'].includes(attrs.view)) out.push({ line: 0, message: t('views.pageListBadView', { view: attrs.view }) });
+    if (attrs.view && !(VIEWS as readonly string[]).includes(attrs.view)) out.push({ line: 0, message: t('views.pageListBadView', { view: attrs.view }) });
     if (attrs.depth && !/^[1-9]$/.test(attrs.depth)) out.push({ line: 0, message: t('views.pageListBadDepth') });
     for (const w of parseWhere(attrs.where)) if (!w.key) out.push({ line: 0, message: t('views.pageListBadWhere', { where: attrs.where ?? '' }) });
     return out;

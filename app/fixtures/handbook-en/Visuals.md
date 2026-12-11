@@ -35,7 +35,10 @@ A visual is a tag like `<flow>` or `<kpi>` right in the middle of the page. Betw
 | Impact map | `<impact-map>` | goal → actor → impact → deliverable | [Diagrams](Visuals/Diagrams.md) |
 | Mindmap | `<mindmap>` | a topic in the center, thoughts around it | [Diagrams](Visuals/Diagrams.md) |
 | Org chart | `<org-chart>` | who reports to whom, open positions | [Diagrams](Visuals/Diagrams.md) |
+| Tree | `<tree>` | an outline from indented text | [Diagrams](Visuals/Diagrams.md) |
+| File tree | `<file-tree>` | folders and files of a project | [Diagrams](Visuals/Diagrams.md) |
 | User story map | `<story-map>` | stories by step and release | [Planning and rules](Visuals/Planning.md) |
+| Kanban | `<kanban>` | tasks by status, with assignees | [Planning and rules](Visuals/Planning.md) |
 | Customer journey | `<journey>` | phases, pain points, mood curve | [Planning and rules](Visuals/Planning.md) |
 | 2×2 matrix | `<matrix>` | value and effort, four quadrants | [Planning and rules](Visuals/Planning.md) |
 | Risk matrix | `<risk-matrix>` | likelihood and impact | [Planning and rules](Visuals/Planning.md) |
@@ -43,7 +46,7 @@ A visual is a tag like `<flow>` or `<kpi>` right in the middle of the page. Betw
 | Flow | `<flow>` | processes and states | [Diagrams](Visuals/Diagrams.md) |
 | Sequence diagram | `<sequence>` | who calls whom in which order | [Sequence](Visuals/Sequence.md) |
 | Timeline | `<timeline>` | roadmaps and milestones | [Timeline](Visuals/Timeline.md) |
-| Bar chart | `<bars>` | compare amounts | [Numbers](Visuals/Numbers.md) |
+| Bar chart | `<bars>` | compare amounts, show developments | [Numbers](Visuals/Numbers.md) |
 | Pipeline | `<pipeline>` | processing chains with measurements | [Numbers](Visuals/Numbers.md) |
 | Key figure | `<kpi>` | one important number | [Blocks](Visuals/Blocks.md) |
 | Card | `<card>` | notes, warnings | [Blocks](Visuals/Blocks.md) |
@@ -91,3 +94,5 @@ Select a visual (click it or put the cursor in front of it) and
 
 - <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> opens it in **full screen** (<kbd>0</kbd> fits it, <kbd>1</kbd> shows the original size),
 - <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> **exports** it as SVG, PNG or JPG.
+
+In the editor for diagrams with boxes and arrows you zoom with <kbd>Ctrl</kbd>+mouse wheel or two fingers on the trackpad (<kbd>0</kbd> fits, <kbd>1</kbd> original size) and pan the canvas by dragging with <kbd>Space</kbd> held or with the middle mouse button. Each diagram keeps its zoom until you close the tab. If the diagram is larger than the canvas, a small overview map at the bottom right shows where you are; clicking or dragging in it moves the view.

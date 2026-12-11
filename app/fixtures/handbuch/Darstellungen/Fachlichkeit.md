@@ -56,7 +56,7 @@ Domain Stories entstehen am besten im Gespräch. Deshalb geht alles auch ohne Ti
 
 1. Mit **＋ Diagramm** eine *Domain Story* einfügen, dann mit **✎ Bearbeiten** den Graph-Editor öffnen. Die Beispielgeschichte kannst du löschen oder als Anfang nehmen.
 2. **＋ Element** oder ein Doppelklick auf eine freie Stelle legt ein Element an. Rechts im Bereich des Elements wählst du die Art per Klick, zum Beispiel *Person* oder *Dokument*.
-3. Akteur anklicken und den **blauen Punkt** auf das Arbeitsobjekt ziehen. Dyadox schreibt die **nächste freie Nummer** in die Beschriftung, der Cursor steht dahinter. Du tippst nur noch das Verb, etwa „schickt“.
+3. Einen **blauen Punkt** am Rand des Akteurs auf das Arbeitsobjekt ziehen. Dyadox schreibt die **nächste freie Nummer** in die Beschriftung, der Cursor steht dahinter. Du tippst nur noch das Verb, etwa „schickt“.
 4. Vom Arbeitsobjekt weiter zum nächsten Akteur ziehen. Hier schlägt Dyadox keine Nummer vor, weil der Satz weitergeht. Du tippst die Präposition, etwa „an das“.
 5. Ist ein Element markiert, legt **＋ Element** das neue gleich verbunden an, ebenfalls mit Nummer.
 
@@ -107,3 +107,7 @@ numbered:
 ```
 
 Mit `numbered: true` bekommt jeder neue Pfeil die nächste Nummer.
+
+## Schritt für Schritt erzählen
+
+Unter einer Domain Story mit zwei oder mehr Sätzen steht **Schritt für Schritt**. Damit spielst du die Geschichte Satz für Satz ab: Nur der aktuelle Satz mit seinen Akteuren und Arbeitsobjekten ist hervorgehoben, der Rest gedämpft. Weiter und zurück geht es mit ‹ und ›, mit den Pfeiltasten oder mit einem Klick auf eine Nummer, ✕ zeigt wieder alles. Das funktioniert beim Lesen, im Vollbild und in der gebauten Seite, und in jedem Diagrammtyp mit `numbered:`. Auch Event Storming und der Ablauf lassen sich so abspielen, dort ist jeder Pfeil ein Schritt, in der Reihenfolge, in der er im Text steht.

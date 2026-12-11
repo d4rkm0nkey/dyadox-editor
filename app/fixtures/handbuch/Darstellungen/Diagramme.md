@@ -303,6 +303,44 @@ Die Mitte ist das erste Element ohne eingehende Verbindung, `A -- B` hängt B al
 
 Arten: `[mitte]`, `[ast]`, `[offen]`. `..` verbindet zwei Gedanken lose quer.
 
+## Baum
+
+Eine Gliederung ohne Pfeile: Jede Zeile ist ein Element, eine eingerückte Zeile hängt unter der Zeile darüber. Der Baum wächst von links nach rechts, mit `direction="tb"` von oben nach unten.
+
+<tree>
+  Handbuch
+    Einstieg
+      Installation
+      Erste Seite
+    Schreiben
+      Seiten
+      Diagramme
+    Teilen
+      Export
+      Review
+</tree>
+
+Kommt ein Name zweimal vor, ist es dasselbe Element. Dann bekommt jedes Vorkommen eine Kennung, siehe [Gleicher Name, zwei Elemente](#gleicher-name-zwei-elemente).
+
+## Dateibaum
+
+Ordner und Dateien wie im Terminal, aber mit Linien und Symbolen statt Strichen im Codeblock. Eine Zeile mit eingerückten Zeilen darunter ist ein Ordner, ein leerer Ordner bekommt `[ordner]`. Hinter einem Doppelpunkt steht eine Notiz.
+
+<file-tree>
+  storefront/
+    src/
+      api/
+        orders.ts
+        returns.ts
+      main.ts
+    docs/: die Doku
+      README.md
+    tests/ [ordner]
+    package.json
+</file-tree>
+
+Die Anordnung heißt `layout="list"` und passt auch zu anderen Bäumen, etwa `<org-chart layout="list">`.
+
 ## Organigramm
 
 Die Spitze ist das erste Element ohne eingehende Verbindung. `A -- B` heißt: B berichtet an A. `Name: Text` schreibt die Person unter die Stelle.
@@ -401,11 +439,30 @@ Weitere Rollen wie QA oder UX ergänzt man in `components/organisation/org-chart
 
 ## Anordnung
 
-Jedes Diagramm mit Kästen und Pfeilen kennt das Attribut `layout`: `layered` (Schichten, Standard), `tree` (kompakter Baum) und `radial` (Äste rechts und links der Mitte, wie bei der Mindmap). Zum Beispiel `<flow layout="tree">`. Ein Diagrammtyp legt seinen Standard mit `layout:` in der Beschreibung fest.
+Jedes Diagramm mit Kästen und Pfeilen kennt das Attribut `layout`: `layered` (Schichten, Standard), `tree` (kompakter Baum), `radial` (Äste rechts und links der Mitte, wie bei der Mindmap) und `list` (eingerückte Liste, wie beim Dateibaum). Zum Beispiel `<flow layout="tree">`. Ein Diagrammtyp legt seinen Standard mit `layout:` in der Beschreibung fest.
 
 ## Legende
 
 Nutzt ein Diagramm zwei oder mehr Pfeilarten oder drei oder mehr Arten von Elementen, steht darunter eine kleine Legende. Sie zeigt jede Pfeilart und Art so, wie sie im Diagramm gezeichnet ist, mit ihrem Namen aus dem Diagrammtyp. Arten, die ihren Namen schon im Kasten tragen (wie „Person“ im C4-Kontext), erscheinen nicht, die Mindmap hat keine Legende. `<flow legend="nein">` lässt sie weg.
+
+## Nach Tags filtern
+
+Tags, die keine Art des Diagrammtyps sind, kannst du frei vergeben, etwa `Shop [personenbezogen]`. Kommt mindestens ein solcher Tag vor, stehen über dem Diagramm beim Lesen Chips mit diesen Tags. Ein Klick auf einen Chip hebt die Elemente mit dem Tag und die Verbindungen zwischen ihnen hervor und dämpft den Rest, ein zweiter Klick zeigt wieder alles. So liest du ein großes Diagramm auf eine Frage hin, zum Beispiel „Was berührt personenbezogene Daten?“.
+
+## Varianten: Ist und Soll
+
+Zeigen zwei Diagramme fast dasselbe, etwa den Ist- und den Soll-Zustand oder den Normal- und den Fehlerfall, schreibst du sie als Varianten eines Diagramms. Alles vor der ersten Zeile `variante: Name` ist die Basis, jede Variante nennt nur ihre Unterschiede: neue Zeilen kommen hinzu, `- Name` nimmt ein Element mit seinen Verbindungen weg, `- A -> B` eine Verbindung. Steht `variante: Ist` ganz oben, heißt die Basis „Ist“. Über dem Diagramm wechselst du mit Knöpfen zwischen den Varianten, auch im Vollbild und in der gebauten Seite.
+
+<flow>
+  variante: Ist
+  Kunde [start] -> Shop: bestellt
+  Shop -> Lager: Mail
+  Lager -> Versand
+  variante: Soll
+  - Shop -> Lager
+  Shop -> Hub: Ereignis
+  Hub -> Lager
+</flow>
 
 ## Aussehen
 
@@ -423,13 +480,25 @@ Schreib den Namen eines Elements oder einer Gruppe als Markdown-Link, dann führ
 
 <c4-container>
   Kundin [person]
-  [Bestell-API](Sequenz.md): .NET · nimmt Bestellungen an
+  [Bestell-API](Sequenz.md): .NET · Bestellungen
   Bestell-DB [db]: PostgreSQL
   Kundin -> Bestell-API: bestellt
   Bestell-API -> Bestell-DB: SQL
 </c4-container>
 
-Der Link zählt wie jeder andere: `dyadox check` meldet ihn, wenn das Ziel fehlt, und verschiebst du die Zielseite, wird er angepasst.
+Der Link zählt wie jeder andere: `dyadox check` meldet ihn, wenn das Ziel fehlt, und verschiebst du die Zielseite, wird er angepasst. Er darf auf einen Abschnitt zeigen (`[Bestell-API](Bestellung.md#annahme)`) oder auf Code im Repo, mit Zeilen wie bei GitHub und GitLab (`[Bestell-API](../src/OrderApi.cs#L40-L72)`). Fährst du mit der Maus über den Namen, siehst du den Titel der Zielseite und des Abschnitts. Im PDF bekommt ein verlinktes Element eine kleine Nummer, und unter dem Diagramm steht mit dieser Nummer das Ziel.
+
+## Ein Element in mehreren Diagrammen
+
+Gleicher Name heißt gleiches Element, auch über Diagramme und Seiten hinweg. Beschreib ein Element einmal, etwa im Container-Diagramm, und nenne es in den anderen Diagrammen nur beim Namen. Die Art wie `[db]` schreibst du mit, sie bestimmt das Aussehen.
+
+`dyadox check` warnt, wenn
+
+- ein Name anderswo fast gleich geschrieben ist, etwa `Bestell API` oder `bestell-api` statt `Bestell-API`,
+- ein Element im selben Diagrammtyp eine andere Art hat,
+- ein Element im selben Diagrammtyp anders beschrieben ist.
+
+Maßgeblich ist das erste Vorkommen, nach Pfad und Zeile. Verschiedene Diagrammtypen dürfen ein Element verschieden beschreiben: der Kontext den Zweck, das Deployment die Instanzen. Zum Umbenennen in allen Diagrammen nimm Suchen und Ersetzen in allen Seiten (<kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>F</kbd>). Schreibweisen, die die Suche nicht erwischt, meldet danach `dyadox check`.
 
 ## Gleicher Name, zwei Elemente
 

@@ -22,14 +22,11 @@ export function usePluginEntry(entry: Entry) {
   const attrMap = computed(() => Object.fromEntries(attrs.value.map((a) => [a.name, a.value])));
   const isViz = computed(() => ext(r.file) === '.viz');
   const layoutKey = computed(() => layoutKeyFor(def.value, attrMap.value.id, getCached(r.file) ?? '', r.start));
-  const positions = computed<Positions | undefined>(() => { void version.value; return isViz.value ? readLayout(r.file)[layoutKey.value] : undefined; });
+  const positions = computed<Positions | undefined>(() => { void version.value; return readLayout(r.file)[layoutKey.value]; });
 
   const bump = () => version.value++;
-  const unsubs = [subscribe(r.file, bump)];
-  if (isViz.value) {
-    unsubs.push(subscribe(layoutPath(r.file), bump));
-    ensureLayoutLoaded(r.file).then(bump);
-  }
+  const unsubs = [subscribe(r.file, bump), subscribe(layoutPath(r.file), bump)];
+  ensureLayoutLoaded(r.file).then(bump);
   onBeforeUnmount(() => unsubs.forEach((u) => u()));
 
   function setRaw(next: string) {
@@ -48,15 +45,14 @@ export function usePluginEntry(entry: Entry) {
     setOpenTagAttrs(r.file, r.start, list);
   }
 
-  /** Saves positions; adds an id if needed. */
+  /** Saves positions in the layout.json of the page or view; adds an id if needed. */
   function savePositions(p: Positions | null) {
-    if (!isViz.value) return;
     const id = ensureId(r.file, r.start, def.value.alias);
     writeLayout(r.file, id, p);
   }
 
-  /** Asks and moves the inline diagram into a viz file. Afterwards `after` runs. */
-  function requireViz(reason: string, after?: (file: string, start: number) => void) {
+  /** Asks and moves the inline diagram into a viz file (needed for custom HTML in elements). */
+  function requireViz(reason: string) {
     if (isViz.value) return true;
     nav.dialog = {
       kind: 'confirm',
@@ -65,11 +61,7 @@ export function usePluginEntry(entry: Entry) {
       actions: [{
         label: t('diagramEditor.extractAction'), primary: true,
         run: async () => {
-          const viz = await transact(async () => {
-            const v = await extractToViz(r.file, r.start);
-            after?.(v, 0);
-            return v;
-          });
+          const viz = await transact(() => extractToViz(r.file, r.start));
           await replaceTopWithPlugin(viz, 0);
           state.notice = t('diagramEditor.extractDone', { file: viz });
         },
@@ -78,5 +70,5 @@ export function usePluginEntry(entry: Entry) {
     return false;
   }
 
-  return { ref: r, version, el, def, raw, attrs, attrMap, isViz, layoutKey, positions, setRaw, setAttr, savePositions, requireViz, ORIGIN };
+  return { ref: r, version, el, def, raw, attrs, attrMap, layoutKey, positions, setRaw, setAttr, savePositions, requireViz, ORIGIN };
 }

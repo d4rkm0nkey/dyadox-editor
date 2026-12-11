@@ -1,4 +1,4 @@
-// Mermaid → Dyadox (concept: docs/27-mermaid.md).
+// Mermaid → Dyadox (concept: docs/27-mermaid.md), and back for graph and sequence diagrams (end of file).
 //
 // Dyadox does not ship Mermaid. Mermaid blocks are read with our own parser and turned into the shorthand
 // of a Dyadox diagram type, so that they follow the theme and the checks. The same conversion serves
@@ -6,11 +6,15 @@
 // warns about it, and `dyadox convert` / the MCP tool `convert_mermaid` write the converted diagram into
 // the file.
 //
-// Supported so far: flowchart / graph → flow, pie and xychart → bars. Other Mermaid types are recognized
+// Supported so far: flowchart / graph → flow, sequenceDiagram → sequence, pie and xychart → bars. Other Mermaid types are recognized
 // (MERMAID_TYPES) so that the check can name the matching Dyadox type; they stay code blocks until a converter
 // exists. Types without a counterpart (gitGraph, journey …) stay code blocks; the check names them as info.
 //
 // Purely functional (no DOM, no store): runs in the app, in the CLI and in tests.
+import type { GraphModel, GNode, GGroup } from '../plugins/graph/model';
+import type { ArrowSpec } from '../plugins/graph/spec';
+import type { parseSequence } from '../plugins/charts';
+import { canonicalKeyword } from './i18n/keywords';
 
 /** Mermaid diagram type (first word) → matching Dyadox type. */
 export const MERMAID_TYPES: Record<string, string> = {
@@ -37,8 +41,10 @@ export type Dropped =
   | 'subgraph-edge'  // connections from or to a subgraph
   | 'axis'           // axis titles and ranges of a chart (bars starts at 0 and has no axis titles)
   | 'series'         // further data series of a chart (bars stacks several values, Mermaid draws them side by side)
-  | 'line'           // a line series drawn as columns
-  | 'unparsed';      // a line the converter did not understand
+  | 'unparsed'       // a line the converter did not understand
+  | 'kind'           // export: kinds (tags) other than "decision" and "person"
+  | 'description'    // export: descriptions, members, texts at the ends of a connection
+  | 'link';          // export: links to pages
 
 export interface Converted {
   ok: true;
@@ -67,6 +73,7 @@ export function convertMermaid(code: string): MermaidResult {
   const type = stmts[0].text.split(/\s+/)[0];
   const target = MERMAID_TYPES[type.toLowerCase()];
   if (target === 'flow') return convertFlowchart(stmts);
+  if (target === 'sequence') return convertSequence(stmts);
   if (type.toLowerCase() === 'pie') return convertPie(stmts);
   if (target === 'bars') return convertXyChart(stmts);
   return target ? { ok: false, type, target, reason: 'unsupported' } : { ok: false, type, reason: 'unknown' };
@@ -79,7 +86,11 @@ interface Stmt { text: string; line: number }
 
 function statements(code: string): Stmt[] {
   const out: Stmt[] = [];
-  code.replace(/\r\n?/g, '\n').split('\n').forEach((raw, i) => {
+  code.replace(/\r\n?/g, '\n')
+    // Front matter (title, config such as layout and look) and %%{init}%% (a comment below): Dyadox draws
+    // with its own layout and theme, so Mermaid's defaults and settings do not apply. Lines keep their numbers.
+    .replace(/^\s*---\n[\s\S]*?\n---[ \t]*(?=\n|$)/, (m) => m.replace(/[^\n]/g, ''))
+    .split('\n').forEach((raw, i) => {
     const l = raw.replace(/%%.*$/, '');
     let depth = 0, quote = false, start = 0;
     for (let j = 0; j < l.length; j++) {
@@ -337,6 +348,75 @@ function writeFlow(nodes: Map<string, FNode>, groups: Map<string, FGroup>, edges
 }
 
 // ---------------------------------------------------------------------------------------------
+// Sequence diagram
+
+/** Mermaid arrows, longest first: dashed ("--") or solid, head ">>" (arrow), ")" (async), "x" (cross) or none. */
+const SEQ_MSG_RE = /^(.+?)\s*(<<-->>|<<->>|-->>|->>|--[x)]|-[x)]|-->|->)\s*([+-]?)\s*(.+?)\s*(?::\s*(.*))?$/;
+
+/**
+ * sequenceDiagram → sequence. Participants keep their order (declared ones up front, actors as [person]),
+ * frames (loop, alt/else, opt, par/and) keep their nesting, activations follow from call and reply in Dyadox,
+ * so activate/deactivate and +/- are not needed.
+ */
+function convertSequence(stmts: Stmt[]): MermaidResult {
+  const dropped: Converted['dropped'] = [];
+  const drop = (kind: Dropped, line: number) => { if (!dropped.some((d) => d.kind === kind && d.line === line)) dropped.push({ kind, line }); };
+  const attrs: Record<string, string> = {};
+  const names = new Map<string, string>();
+  const name = (id: string) => names.get(id) ?? (safeName(cleanText(id)) || id);
+  const decls: string[] = [];
+  const body: string[] = [];
+  /** Open frames: true if written (loop, alt …), false if left out (box, rect, critical, break) */
+  const stack: boolean[] = [];
+  const indent = () => '  '.repeat(stack.filter(Boolean).length);
+  if (!/^sequenceDiagram\s*$/i.test(stmts[0].text)) drop('unparsed', stmts[0].line);
+  for (const s of stmts.slice(1)) {
+    const t = s.text;
+    let m: RegExpExecArray | null;
+    if (/^(title|acc(Title|Descr))\b/i.test(t) || /^(de)?activate\s/i.test(t)) continue;
+    if (/^autonumber\b/i.test(t)) { attrs.numbered = 'yes'; continue; }
+    if ((m = /^(participant|actor)\s+(.+?)(?:\s+as\s+(.+))?$/i.exec(t))) {
+      const n = safeName(cleanText(m[3] ?? m[2])) || m[2];
+      names.set(m[2], n);
+      decls.push(`${n}${m[1].toLowerCase() === 'actor' ? ' [person]' : ''}`);
+      continue;
+    }
+    if ((m = /^(loop|alt|opt|par)\b\s*(.*)$/i.exec(t))) {
+      body.push(`${indent()}${m[1].toLowerCase()}: ${cleanText(m[2])}`.trimEnd());
+      stack.push(true);
+      continue;
+    }
+    if ((m = /^(else|and)\b\s*(.*)$/i.exec(t)) && stack.at(-1)) {
+      body.push(`${indent().slice(2)}else: ${cleanText(m[2])}`.trimEnd());
+      continue;
+    }
+    if (/^(box|rect|critical|break|option)\b/i.test(t)) {
+      drop(/^(box|rect)/i.test(t) ? 'styling' : 'unparsed', s.line);
+      if (!/^option\b/i.test(t)) stack.push(false);
+      continue;
+    }
+    if (/^end$/i.test(t)) {
+      if (stack.pop()) body.push(`${indent()}end`);
+      continue;
+    }
+    if ((m = /^note\s+(?:over|left of|right of)\s+([^:]+?)\s*:\s*(.*)$/i.exec(t))) {
+      body.push(`${indent()}note ${m[1].split(',').map((x) => name(x.trim())).join(', ')}: ${cleanText(m[2])}`);
+      continue;
+    }
+    if ((m = SEQ_MSG_RE.exec(t))) {
+      const arrow = m[2];
+      if (!/(>>|\))$/.test(arrow) || arrow.startsWith('<<')) drop('arrowhead', s.line);
+      const label = cleanText(m[5] ?? '');
+      body.push(`${indent()}${name(m[1])} ${arrow.includes('--') || arrow.endsWith(')') ? '-->' : '->'} ${name(m[4])}${label ? `: ${label}` : ''}`);
+      continue;
+    }
+    drop('unparsed', s.line);
+  }
+  while (stack.length) if (stack.pop()) body.push(`${indent()}end`);
+  return { ok: true, tag: 'sequence', attrs, body: [...decls, ...body].join('\n'), dropped: dropped.sort((a, b) => a.line - b.line) };
+}
+
+// ---------------------------------------------------------------------------------------------
 // Charts: pie and xychart → bars
 
 /** Label of a bars row: no leading "#" or "//" (comment in the shorthand), no line breaks. */
@@ -397,7 +477,7 @@ function convertPie(stmts: Stmt[]): MermaidResult {
 /**
  * xychart-beta [horizontal]: x-axis categories (or a number range), bar and line series → bars. bars shows one
  * series as bars or columns; several values per row would be stacked, while Mermaid draws them side by side.
- * So the first bar series is kept (or, without bars, the first line, drawn as columns) and the rest is reported.
+ * So the first bar series is kept (or, without bars, the first line, drawn as a line) and the rest is reported.
  */
 function convertXyChart(stmts: Stmt[]): MermaidResult {
   const dropped: Converted['dropped'] = [];
@@ -434,7 +514,6 @@ function convertXyChart(stmts: Stmt[]): MermaidResult {
   }
   const kept = series.find((x) => x.kind === 'bar') ?? series[0];
   for (const x of series) if (x !== kept) drop('series', x.line);
-  if (kept?.kind === 'line') drop('line', kept.line);
   const n = kept?.values.length ?? 0;
   const label = (i: number): string => {
     if (labels?.[i]) return labels[i];
@@ -446,7 +525,8 @@ function convertXyChart(stmts: Stmt[]): MermaidResult {
   };
   const rows = (kept?.values ?? []).map((v, i) => `${label(i)}: ${v}`);
   // Mermaid draws vertical columns by default; "horizontal" gives bars, the default of bars
-  if (head?.[1]?.toLowerCase() !== 'horizontal') attrs.form = 'columns';
+  if (kept?.kind === 'line') attrs.form = 'line';
+  else if (head?.[1]?.toLowerCase() !== 'horizontal') attrs.form = 'columns';
   dropped.sort((a, b) => a.line - b.line);
   return { ok: true, tag: 'bars', attrs, body: rows.join('\n'), dropped };
 }
@@ -522,4 +602,84 @@ export function convertMermaidInText(text: string, available: (tag: string) => b
     out = out.slice(0, b.start) + componentFor(b.result, b.indent) + nl + out.slice(b.end);
   }
   return { text: out, blocks };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Dyadox → Mermaid (`dyadox convert --to mermaid`)
+
+export interface Exported { code: string; dropped: Converted['dropped'] }
+
+/** Text in quotes: only the quote needs escaping. */
+const quoted = (s: string) => `"${s.replace(/"/g, '#quot;')}"`;
+
+/**
+ * Graph diagram → flowchart: elements, groups (subgraph), connections with label and dashed line, direction and
+ * the kind "decision" (rhombus). The front matter fixes layout and look, so that the drawing does not change
+ * with the defaults of a Mermaid version (Mermaid 12 changed them). Lines in `dropped` are those of the shorthand.
+ */
+export function graphToMermaid(g: GraphModel, arrows: Record<string, ArrowSpec>, direction: string): Exported {
+  const dropped: Converted['dropped'] = [];
+  const drop = (kind: Dropped, line: number) => { if (!dropped.some((d) => d.kind === kind && d.line === line)) dropped.push({ kind, line }); };
+  for (const e of g.errors) drop('unparsed', e.line);
+  const ids = new Map<string, string>([...[...g.groups.keys()].map((k, i) => [k, `g${i + 1}`] as const), ...[...g.nodes.keys()].map((k, i) => [k, `n${i + 1}`] as const)]);
+  const out = ['---', 'config:', '  layout: dagre', '  look: classic', '---', `flowchart ${direction === 'lr' ? 'LR' : 'TB'}`];
+  const lost = (x: { tags: string[]; desc: string; link?: string }, line: number, kinds: string[] = []) => {
+    if (x.tags.some((k) => !kinds.includes(k))) drop('kind', line);
+    if (x.desc) drop('description', line);
+    if (x.link) drop('link', line);
+  };
+  const node = (n: GNode, indent: string) => {
+    const line = n.declLine ?? g.edges.find((e) => e.from === n.id || e.to === n.id)?.line ?? 0;
+    lost(n, line, ['decision']);
+    if (n.members.length) drop('description', line);
+    const decision = n.tags.includes('decision');
+    out.push(`${indent}${ids.get(n.id)}${decision ? '{' : '['}${quoted(n.label)}${decision ? '}' : ']'}`);
+  };
+  const group = (id: string, gr: GGroup, indent: string) => {
+    lost(gr, gr.line);
+    out.push(`${indent}subgraph ${ids.get(id)} [${quoted(id)}]`);
+    for (const n of g.nodes.values()) if (n.group === id) node(n, indent + '  ');
+    for (const [c, cg] of g.groups) if (cg.parent === id) group(c, cg, indent + '  ');
+    out.push(`${indent}end`);
+  };
+  for (const [id, gr] of g.groups) if (!gr.parent || !g.groups.has(gr.parent)) group(id, gr, '  ');
+  for (const n of g.nodes.values()) if (!n.group || !g.groups.has(n.group)) node(n, '  ');
+  for (const e of g.edges) {
+    const a = arrows[e.arrow] ?? {};
+    if ((a.start && a.start !== 'none') || (a.end && a.end !== 'arrow' && a.end !== 'none')) drop('arrowhead', e.line);
+    if (e.tags.length) drop('kind', e.line);
+    if (e.ends) drop('description', e.line);
+    const line = (a.dashed ? '-.-' : '--') + (a.end === 'none' ? '-' : '>');
+    out.push(`  ${ids.get(e.from)} ${line}${e.label ? `|${quoted(e.label)}|` : ''} ${ids.get(e.to)}`);
+  }
+  return { code: out.join('\n'), dropped: dropped.sort((a, b) => a.line - b.line) };
+}
+
+/** Sequence diagram → sequenceDiagram: participants (person as actor), messages, notes, frames, numbering. */
+export function sequenceToMermaid(seq: ReturnType<typeof parseSequence>, numbered: boolean): Exported {
+  const dropped: Converted['dropped'] = [];
+  const drop = (kind: Dropped, line: number) => { if (!dropped.some((d) => d.kind === kind && d.line === line)) dropped.push({ kind, line }); };
+  for (const p of seq.problems) drop('unparsed', p.line);
+  const ids = new Map(seq.participants.map((p, i) => [p.name, `p${i + 1}`]));
+  const out = ['sequenceDiagram', ...(numbered ? ['  autonumber'] : [])];
+  for (const p of seq.participants) {
+    const person = p.tags.some((k) => canonicalKeyword('sequenceKind', k) === 'person');
+    if (p.tags.length > (person ? 1 : 0)) drop('kind', 0);
+    if (p.desc) drop('description', 0);
+    out.push(`  ${person ? 'actor' : 'participant'} ${ids.get(p.name)} as ${p.name}`);
+  }
+  const pids = [...ids.values()];
+  /** A divider becomes a note across all participants */
+  const all = [...new Set([pids[0], pids.at(-1)])].join(',');
+  const open: string[] = [];
+  for (const s of seq.steps) {
+    const ind = '  '.repeat(open.length + 1);
+    if (s.kind === 'msg') out.push(`${ind}${ids.get(s.from)}${s.async ? '-->>' : '->>'}${ids.get(s.to)}${s.label ? `: ${s.label}` : ''}`);
+    else if (s.kind === 'note') out.push(`${ind}Note over ${s.over.map((x) => ids.get(x)).join(',')}: ${s.label}`);
+    else if (s.kind === 'divider') out.push(`${ind}Note over ${all}: ${s.label}`);
+    else if (s.kind === 'block') { out.push(`${ind}${s.op} ${s.label}`.trimEnd()); open.push(s.op); }
+    else if (s.kind === 'else') out.push(`${'  '.repeat(open.length)}${open.at(-1) === 'par' ? 'and' : 'else'} ${s.label}`.trimEnd());
+    else { open.pop(); out.push(`${'  '.repeat(open.length + 1)}end`); }
+  }
+  return { code: out.join('\n'), dropped: dropped.sort((a, b) => a.line - b.line) };
 }

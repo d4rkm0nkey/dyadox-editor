@@ -26,11 +26,11 @@ import YAML from 'yaml';
 import type { AttrSpec } from '../../core/registry';
 import type { Dialect } from './model';
 import { getLocale, t, translate, type MessageKey } from '../../core/i18n';
-import { docLang } from '../../core/i18n/docLang';
+import { docLang, parseNumber } from '../../core/i18n/docLang';
 import { canonicalKeyword, keywordLang, keywordForms, spellKeyword, type KeywordGroupName } from '../../core/i18n/keywords';
 
-export type GraphLayout = 'layered' | 'tree' | 'radial';
-export const GRAPH_LAYOUTS: GraphLayout[] = ['layered', 'tree', 'radial'];
+export type GraphLayout = 'layered' | 'tree' | 'radial' | 'list';
+export const GRAPH_LAYOUTS: GraphLayout[] = ['layered', 'tree', 'radial', 'list'];
 /** Fixed looks of a graph (attribute `look`, keywords in i18n/keywords.ts): no styling per element. */
 export type GraphLook = 'clear' | 'mono' | 'sketch';
 export const GRAPH_LOOKS: GraphLook[] = ['clear', 'mono', 'sketch'];
@@ -72,7 +72,9 @@ export interface GraphSpec {
   description?: string;
   useWhen?: string;
   direction?: 'tb' | 'lr';
-  layout?: GraphLayout;                  // layered (default), tree, radial
+  layout?: GraphLayout;                  // layered (default), tree, radial, list (indented like a file tree)
+  /** Indentation makes the tree: an indented element hangs below the element above it (outline, file tree). */
+  outline?: boolean;
   lanes?: boolean;                       // top-level groups as swimlanes (bands)
   /** Steps: a number at the start of a connection label is drawn as a circle (Domain Storytelling).
    *  `continue`: kinds from which a new connection keeps the sentence going instead of getting a new number. */
@@ -106,6 +108,15 @@ export const FILTERS: Record<string, { help: string; fn: (v: string, lang: strin
   arrow: { get help() { return t('graph.filterArrowHelp'); }, fn: (v) => (/^\s*[-−]/.test(v) ? '▼' : /^\s*[+]|^\s*[1-9]/.test(v) ? '▲' : '▶') },
   lower: { get help() { return t('graph.filterLowerHelp'); }, fn: (v) => v.toLowerCase() },
   upper: { get help() { return t('graph.filterUpperHelp'); }, fn: (v) => v.toUpperCase() },
+  /** `<polyline points="{{history|sparkline}}">` in a viewBox of 0 0 100 24: lowest value at the bottom, highest at the top. */
+  sparkline: {
+    get help() { return t('graph.filterSparklineHelp'); },
+    fn: (v) => {
+      const ns = v.split(/[;|]|,\s+/).map(parseNumber).filter((n): n is number => n !== null);
+      const min = Math.min(...ns), span = Math.max(...ns) - min || 1;
+      return ns.map((n, i) => `${+((i / (ns.length - 1 || 1)) * 100).toFixed(1)},${+(24 - ((n - min) / span) * 24).toFixed(1)}`).join(' ');
+    },
+  },
 };
 
 /** Filter for a written name (any form, case-insensitive) with the language of that form, or undefined. */
@@ -372,6 +383,7 @@ export function graphDialect(spec: GraphSpec): Dialect {
   return {
     arrows: Object.keys(spec.arrows ?? { '->': {} }),
     members: !!spec.members,
+    outline: !!spec.outline,
     tagAliases,
     spellTag: (kind) => kindTag(spec, kind, docLang()),
   };

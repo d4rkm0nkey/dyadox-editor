@@ -43,6 +43,7 @@ async function check(name: string, fn: () => Promise<void>) {
 }
 
 /** A known gap: the check describes the goal and fails today. If it passes, the gap is closed → turn it into check(). */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for the next known gap (see the comment above)
 async function gap(name: string, fn: () => Promise<void>) {
   try { await fn(); }
   catch (e) {
@@ -84,6 +85,7 @@ async function screenReader(page: Page, selector: string, steps: string): Promis
   if (!(await page.evaluate(() => '__vsr' in window))) await page.addScriptTag({ content: vsrBundle });
   return page.evaluate(async ({ selector, steps }) => {
     document.querySelectorAll('script').forEach((s) => s.setAttribute('aria-hidden', 'true'));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the virtual screen reader's API is not typed in the page
     const sr = (window as unknown as { __vsr: { virtual: any } }).__vsr.virtual;
     await sr.start({ container: document.querySelector(selector) ?? document.body });
     await new Function('sr', `return (async () => { ${steps} })()`)(sr);

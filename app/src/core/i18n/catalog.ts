@@ -2,7 +2,8 @@
 // To add a language: add its catalogs to each area file (or a separate file) and register it below.
 import type { Msg } from './types';
 import * as common from './messages/common';
-import * as cli from './messages/cli';
+// CLI and server texts only in Node: the browser build gets an empty catalog (package.json "imports").
+import * as cli from '#cli-messages';
 import * as core from './messages/core';
 import * as content from './messages/content';
 import * as editor from './messages/editor';

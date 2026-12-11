@@ -8,7 +8,7 @@ Dyadox is open at the top: where the built-in types are not enough, you write HT
   <strong>Free HTML</strong> works everywhere, even directly in a page.
 </div>
 
-Hover over it and click **✎ Edit**: the HTML editor opens with HTML, CSS and preview side by side, similar to CodePen.
+Hover over it and click **✎ Edit**: the HTML editor opens with the preview on top and HTML, CSS and JavaScript below, similar to CodePen.
 
 ## With CSS and JavaScript
 
@@ -51,4 +51,4 @@ The file `context.viz` contains:
 </part>
 ```
 
-This works with the mouse as well: double-click an element in the diagram editor or **＋ HTML content**.
+This works with the mouse as well: select an element in the diagram editor, then **＋ HTML content**.

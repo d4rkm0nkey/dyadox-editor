@@ -2,15 +2,19 @@
 // A description only defines what makes a diagram type special: kinds (tags) with their look,
 // arrows, example. Parser, layout, drawing and editor come from the graph base.
 import { registerPlugin, type PluginCtx, type PluginDef } from '../../core/registry';
-import { parseGraph, isRef, splitColumn, keyRow, type Dialect, type GNode, type GraphModel } from './model';
-import { drawGraph, GRAPH_CSS, type GraphLayout, type GraphStyle, type Interaction } from './draw';
+import { parseGraph, isRef, splitColumn, keyRow, variantSections, variantText, type Dialect, type GNode, type GraphModel } from './model';
+import { drawGraph } from './draw';
+import { GRAPH_CSS } from './css';
+import type { GraphStyle, Interaction } from './drawTypes';
+import type { GraphLayout } from './spec';
 import { GRAPH_LAYOUTS, graphDialect, graphAttributes, graphSyntax, graphTemplate, fillHtml, textIn, type GraphLook, type GraphSpec, type LookSpec } from './spec';
 // Reading and checking descriptions lives in spec.ts (no DOM, also for the command line)
 export * from './spec';
 import * as G from './edit';
-import { nextStepLabel } from './steps';
+import { nextStepLabel, edgeSteps } from './steps';
+import { addStepPlayer, addTagFilter, addVariantSwitch, SPOTLIGHT_CSS } from '../spotlight';
 import type { bindCommand } from '../../core/commands';
-import { openNodeDialog } from '../../ui/nodeDialog';
+import { openNodeDialog } from '../../core/nodeDialog';
 import { setHtml } from '../../core/trust';
 import { t } from '../../core/i18n';
 import { docLang } from '../../core/i18n/docLang';
@@ -125,13 +129,18 @@ function el(tag: string, cls: string, text?: string) {
 // ---------------------------------------------------------------------------------------------
 // Description → plugin
 
+/** Types without numbers that still play step by step: each connection in the order of the text. */
+const PLAYED_IN_ORDER = ['flow', 'eventstorming'];
+
 export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
   const tags = spec.tags ?? {};
   const arrows = spec.arrows ?? { '->': {} };
   const members = spec.members ?? false;
   const arrowKeys = Object.keys(arrows);
 
-  const css = GRAPH_CSS + MEMBER_CSS
+  // step player and tag filter; while playing, a click on a label jumps to its step
+  const css = GRAPH_CSS + MEMBER_CSS + SPOTLIGHT_CSS
+    + (spec.numbered || PLAYED_IN_ORDER.includes(spec.name) ? ':host(.sd-playing) [data-step] .sd-edge-label { pointer-events: auto; }\n' : '')
     + `.n{${lookCss(spec.node)}}`
     + Object.entries(tags).map(([k, l]) => `.t-${slug(k)}{${lookCss(l ?? {})}}`).join('\n')
     + '\n.sd-node { max-width: 260px; }\n'
@@ -236,20 +245,72 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
       : '',
     spec,
     render: (ctx: PluginCtx) => renderGraphPlugin(def, ctx),
-    validate: (raw: string) => parseGraph(raw, graphDialect(spec)).errors,
+    validate: (raw: string) => {
+      // the base and every variant; an error in the base would come once per variant
+      const d = graphDialect(spec);
+      const texts = [raw, ...variantSections(raw.split('\n')).slice(1).map((v) => variantText(raw, d, v.name))];
+      const errors = new Map(texts.flatMap((text) => parseGraph(text, d).errors).map((e) => [`${e.line} ${e.message}`, e]));
+      return [...errors.values()];
+    },
   };
   return def;
 }
 
 async function renderGraphPlugin(def: GraphPluginDef, ctx: PluginCtx) {
-  const model = parseGraph(ctx.raw, def.dialect);
-  await drawGraph(ctx.root, model, def.style(ctx.attrs), {
-    positions: ctx.positions,
-    renderPart: (c, html, off) => ctx.renderFragment(c, html, off),
-    interaction: previewInteraction(def, ctx, model),
-    label: def.title,
-    link: ctx.linkAttrs,
+  const root = ctx.root;
+  // with variants each one is drawn in its own box, the switch shows one (plugins/spotlight.ts); the preview edits the base
+  const names = variantSections(ctx.raw.split('\n')).map((v) => v.name);
+  const old = [...root.children] as HTMLElement[];
+  const boxes: (HTMLElement | ShadowRoot)[] = names.length ? names.map((name) => {
+    let box = old.find((b) => b.classList.contains('sd-variant') && b.dataset.variant === name);
+    if (!box) { box = root.appendChild(document.createElement('div')); box.className = 'sd-variant'; box.dataset.variant = name; }
+    return box;
+  }) : [root];
+  // boxes of variants that are gone, and a drawing without variants once there are some
+  old.forEach((e) => { if (e.matches('.sd-variant') ? !boxes.includes(e) : names.length && e.matches('.sd-graph, .sd-legend, .sd-error')) e.remove(); });
+  const free = new Set<string>(), inOrder = PLAYED_IN_ORDER.includes(def.spec.name);
+  let interaction: Interaction | undefined;
+  for (const [i, box] of boxes.entries()) {
+    const model = parseGraph(i ? variantText(ctx.raw, def.dialect, names[i]) : ctx.raw, def.dialect);
+    if (!i) interaction = previewInteraction(def, ctx, model);
+    await drawGraph(box, model, def.style(ctx.attrs), {
+      positions: ctx.positions,
+      renderPart: (c, html, off) => ctx.renderFragment(c, html, off),
+      interaction: i ? undefined : interaction,
+      label: def.title,
+      link: ctx.linkAttrs,
+    });
+    if ((def.spec.numbered || inOrder) && !interaction) markSteps(box, model, inOrder);
+    if (!interaction) markTags(box, model, def.spec.tags ?? {}, free);
+  }
+  if ((def.spec.numbered || inOrder) && !interaction) addStepPlayer(root);
+  if (!interaction) addTagFilter(root, [...free]);
+  addVariantSwitch(root, names);
+}
+
+/** Marks elements with their free tags (not kinds of the type) and collects them in `free`, for the filter chips (plugins/spotlight.ts). */
+function markTags(root: ParentNode, model: GraphModel, kinds: Record<string, unknown>, free: Set<string>) {
+  root.querySelectorAll<HTMLElement>('.sd-node[data-id]').forEach((el) => {
+    const tags = model.nodes.get(el.dataset.id!)?.tags.filter((tag) => !(tag in kinds)) ?? [];
+    if (tags.length) el.dataset.tags = tags.join(','); // no empty attribute: the HTML stays as before for untagged diagrams
+    tags.forEach((tag) => free.add(tag));
   });
+}
+
+/** Marks connections and elements with their steps, for the step player (plugins/spotlight.ts). */
+function markSteps(root: ParentNode, model: GraphModel, inOrder: boolean) {
+  const byEdge = new Map<string, number>(), byNode = new Map<string, Set<number>>();
+  for (const [e, n] of edgeSteps(model, inOrder)) {
+    byEdge.set(`${e.line} ${e.from} ${e.to}`, n);
+    for (const id of [e.from, e.to]) byNode.set(id, (byNode.get(id) ?? new Set()).add(n));
+  }
+  // the line (g.sd-edge) and, above all lines, its label (foreignObject)
+  root.querySelectorAll<SVGElement>('.sd-graph-edges > [data-line]').forEach((g) => {
+    const n = byEdge.get(`${g.dataset.line} ${g.dataset.from} ${g.dataset.to}`);
+    if (n === undefined) g.dataset.steps = '';
+    else g.dataset.step = String(n);
+  });
+  root.querySelectorAll<HTMLElement>('.sd-node[data-id]').forEach((el) => { el.dataset.steps = [...byNode.get(el.dataset.id!) ?? []].join(' '); });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -318,9 +379,8 @@ function previewInteraction(def: GraphPluginDef, ctx: PluginCtx, model: GraphMod
 
   // --- elements --------------------------------------------------------------------------------
 
-  /** Creates an element: asks for name/description, then inserts it, pins it and connects it to the selected one if any. */
-  const addAt = (pos: { x: number; y: number }, group: string | undefined) => {
-    const from = selNode;
+  /** Creates an element: asks for name/description, then inserts it, pins it and connects it to `from` (default: the selected one) if any. */
+  const addAt = (pos: { x: number; y: number }, group: string | undefined, from = selNode) => {
     openNodeDialog({
       title: from ? t('graph.previewNewAfter', { name: labelOf(from) }) : group ? t('graph.previewNewIn', { group }) : t('graph.previewNew'),
       name: '', desc: '', withDesc,

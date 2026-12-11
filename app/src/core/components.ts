@@ -126,13 +126,17 @@ async function syncDocFiles() {
   }
 }
 
-export async function loadComponents() {
-  // Code plugins are only behavior: only a description with "extends" makes them available
+/** Code plugins are only behavior: only a description with "extends" makes them available. */
+function takeBehaviors() {
   for (const d of allPlugins()) {
     if (d.core) continue;   // fixed part of the format, e.g. <code-file>
     behaviors.set(d.alias, d);
     unregisterPlugin(d.name);
   }
+}
+
+export async function loadComponents() {
+  takeBehaviors();
   await syncDocFiles();
   // new/deleted files in components/
   let lastList = '';
@@ -160,6 +164,12 @@ export const EXAMPLES: Example[] = Object.entries(exampleTexts).flatMap(([key, t
     return [];
   }
 }).sort((a, b) => a.title.localeCompare(b.title, getLocale()));
+
+/** Without a docs folder (embed bundle, src/embed.ts): the shipped examples are the types. */
+export function loadExampleTypes() {
+  takeBehaviors();
+  for (const e of EXAMPLES) register({ name: e.name, file: '', text: e.text, ...parseAny(e.text) });
+}
 
 /** Examples still missing in the documentation (no type of the same name, in whatever folder). */
 export function missingExamples(): Example[] {

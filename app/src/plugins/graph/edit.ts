@@ -1,7 +1,7 @@
 // Serializer of the graph base: changes to the model as minimal text changes.
 // Every function gets the current raw text and returns the new raw text.
 // Kinds keep the form the diagram already uses ([extern] stays [extern]); see spell().
-import { parseGraph, declHead, isRef, type Dialect, type GraphModel, type GNode, type GEdge } from './model';
+import { parseGraph, declHead, isRef, variantSections, type Dialect, type GraphModel, type GNode, type GEdge } from './model';
 import { findParts } from '../../core/scan';
 
 function lineStarts(raw: string): number[] {
@@ -54,7 +54,9 @@ function spell(m: GraphModel, d: Dialect, n: Pick<GNode, 'tagForms'>, tags: stri
 function lastContentLine(model: GraphModel, raw: string): number {
   const firstPart = model.parts[0]?.tag.outerStart ?? raw.length;
   const before = raw.slice(0, firstPart).split('\n');
-  for (let i = before.length - 1; i >= 0; i--) if (before[i].trim()) return i;
+  // new lines belong to the base, before the first variant
+  const end = Math.min(before.length, variantSections(model.lines)[0]?.end ?? Infinity);
+  for (let i = end - 1; i >= 0; i--) if (before[i].trim()) return i;
   return -1;
 }
 
@@ -98,7 +100,7 @@ function stripInlineNodeTags(raw: string, d: Dialect, id: string): string {
   const m = parseGraph(raw, d);
   let out = raw;
   for (const e of [...m.edges].reverse()) {
-    if (e.from !== id && e.to !== id) continue;
+    if ((e.from !== id && e.to !== id) || e.implied) continue;
     out = replaceLine(out, e.line, edgeText(indentOfLine(m, e.line), e.from === id ? id : e.fromText, withEnds(e, e.arrow), e.to === id ? id : e.toText, e.label, e.tags));
   }
   return out;
@@ -161,7 +163,7 @@ export function setLabel(raw: string, d: Dialect, id: string, label: string): st
 }
 
 /** Free key from a name, e.g. "Customer" → $customer, $customer2 … */
-export function uniqueRef(m: GraphModel, label: string): string {
+export function uniqueRef(m: Pick<GraphModel, 'nodes'>, label: string): string {
   const base = label.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u00df/g, 'ss')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/^(?=\d)/, 'n') || 'element';
   for (let i = 1; ; i++) {
@@ -170,16 +172,41 @@ export function uniqueRef(m: GraphModel, label: string): string {
   }
 }
 
-/**
- * Creates an independent copy of an element with the same name (without connections).
- * Returns the new text and the key of the copy.
- */
-export function duplicateNode(raw: string, d: Dialect, id: string): { raw: string; id: string } {
+/** Declaration of `n` under the key `id`, with its entries. */
+function declLines(m: GraphModel, d: Dialect, n: GNode, id: string): string[] {
+  const head = declHead({ ...n, id }), tags = spell(m, d, n, n.tags);
+  if (!n.members.length) return [declText('', head, tags, n.desc)];
+  return [`${head}${tagsText(tags)}:`, ...n.members.map((x) => `  ${x}`)];
+}
+
+/** Shorthand of the elements `ids` and the connections between them (for the clipboard). */
+export function copyLines(raw: string, d: Dialect, ids: string[]): string {
   const m = parseGraph(raw, d);
-  const n = m.nodes.get(id);
-  if (!n) return { raw, id };
-  const copy: Pick<GNode, 'id' | 'label' | 'link'> = { id: uniqueRef(m, n.label), label: n.label, link: n.link };
-  return { raw: addDeclLine(raw, m, copy.id, n.group, declText('', declHead(copy), spell(m, d, n, n.tags), n.desc)), id: copy.id };
+  const sel = new Set(ids.filter((id) => m.nodes.has(id)));
+  return [...[...sel].flatMap((id) => declLines(m, d, m.nodes.get(id)!, id)),
+    ...m.edges.filter((e) => sel.has(e.from) && sel.has(e.to)).map((e) => edgeText('', e.from, withEnds(e, e.arrow), e.to, e.label, e.tags))].join('\n');
+}
+
+/**
+ * Adds shorthand lines (e.g. from copyLines) at the end or into `group`. An element whose name is taken becomes a copy
+ * with the same name and a free key, its connections follow. `ids`: key in `text` → key in the diagram.
+ */
+export function pasteLines(raw: string, d: Dialect, text: string, group?: string): { raw: string; ids: Map<string, string> } {
+  const m = parseGraph(raw, d), src = parseGraph(text, d);
+  const ids = new Map<string, string>();
+  const nodes = new Map(m.nodes);
+  const lines: string[] = [];
+  for (const n of src.nodes.values()) {
+    const id = nodes.has(n.id) || m.groups.has(n.id) ? uniqueRef({ nodes }, n.label) : n.id;
+    ids.set(n.id, id);
+    nodes.set(id, n);
+    lines.push(...declLines(m, d, n, id));
+  }
+  if (!ids.size) return { raw, ids };
+  for (const e of src.edges) lines.push(edgeText('', ids.get(e.from)!, withEnds(e, e.arrow), ids.get(e.to)!, e.label, e.tags));
+  const g = group ? m.groups.get(group) : undefined;
+  const ind = g ? ' '.repeat(g.indent + 2) : baseIndent(m);
+  return { raw: insertLineAfter(raw, g ? lastLineOfGroup(m, g.id) : lastContentLine(m, raw), lines.map((l) => ind + l).join('\n')), ids };
 }
 
 export function renameNode(raw: string, d: Dialect, oldId: string, newId: string): string {
@@ -193,7 +220,8 @@ export function renameNode(raw: string, d: Dialect, oldId: string, newId: string
   // change lines from the back, so that line numbers stay valid
   const changes: { line: number; text: string }[] = [];
   for (const e of m.edges) {
-    if (e.from !== oldId && e.to !== oldId) continue;
+    // an edge written by indentation is the child's own line, renamed below
+    if ((e.from !== oldId && e.to !== oldId) || e.implied) continue;
     changes.push({ line: e.line, text: edgeText(indentOfLine(m, e.line), rename(e.fromText), withEnds(e, e.arrow), rename(e.toText), e.label, e.tags) });
   }
   const n = m.nodes.get(oldId);
@@ -245,11 +273,12 @@ export function addEdge(raw: string, d: Dialect, from: string, to: string, arrow
   return insertLineAfter(raw, lastContentLine(m, raw), edgeText(baseIndent(m), from, a, to, label, []));
 }
 
-export function setEdge(raw: string, d: Dialect, line: number, change: { label?: string; arrow?: string; tags?: string[] }): string {
+/** Changes a connection; `from`/`to` hang that end onto another element. */
+export function setEdge(raw: string, d: Dialect, line: number, change: { label?: string; arrow?: string; tags?: string[]; from?: string; to?: string }): string {
   const m = parseGraph(raw, d);
   const e = m.edges.find((x) => x.line === line);
-  if (!e) return raw;
-  return replaceLine(raw, line, edgeText(indentOfLine(m, line), e.fromText, withEnds(e, change.arrow ?? e.arrow), e.toText, change.label ?? e.label, change.tags ?? e.tags));
+  if (!e || e.implied) return raw;
+  return replaceLine(raw, line, edgeText(indentOfLine(m, line), change.from ?? e.fromText, withEnds(e, change.arrow ?? e.arrow), change.to ?? e.toText, change.label ?? e.label, change.tags ?? e.tags));
 }
 
 export function deleteEdge(raw: string, line: number): string {

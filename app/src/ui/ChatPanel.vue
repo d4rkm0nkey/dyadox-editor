@@ -234,6 +234,7 @@ function useExample(q: string) { input.value = q; send(); }
             </li>
           </ul>
           <div v-if="turn.pending && !turn.text" class="typing">{{ t('ui.chatWorking') }}</div>
+          <!-- eslint-disable-next-line vue/no-v-html -- markdown-it with html: false (ai/links.ts): the answer cannot bring its own markup -->
           <div v-if="turn.text" class="answer" v-html="html(turn.text)" />
           <div v-if="turn.error" class="warn">{{ turn.error }}</div>
           <div v-if="turn.applied?.length" class="applied">

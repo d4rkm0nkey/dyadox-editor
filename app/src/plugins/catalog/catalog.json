@@ -1,9 +1,9 @@
 {
-  "revision": 2,
+  "revision": 4,
   "types": {
     "bars": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "numbers/bars.plugin.yaml",
         "de": "zahlen/bars.plugin.yaml"
@@ -12,6 +12,10 @@
         "1": {
           "en": "1b548270b45eb4",
           "de": "1b206c2fee3c36"
+        },
+        "2": {
+          "en": "0e7e711e527028",
+          "de": "09b66d3a251a09"
         }
       }
     },
@@ -301,6 +305,20 @@
         }
       }
     },
+    "file-tree": {
+      "since": 3,
+      "version": 1,
+      "files": {
+        "en": "architecture/file-tree.plugin.yaml",
+        "de": "architektur/file-tree.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "00740c95841755",
+          "de": "0d812369ef2956"
+        }
+      }
+    },
     "flow": {
       "since": 1,
       "version": 4,
@@ -367,9 +385,23 @@
         }
       }
     },
+    "kanban": {
+      "since": 4,
+      "version": 1,
+      "files": {
+        "en": "planning/kanban.plugin.yaml",
+        "de": "planung/kanban.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "1cd6c7faaa81a4",
+          "de": "04d4dda42ae901"
+        }
+      }
+    },
     "kpi": {
       "since": 1,
-      "version": 3,
+      "version": 4,
       "files": {
         "en": "numbers/kpi.plugin.yaml",
         "de": "zahlen/kpi.plugin.yaml"
@@ -386,6 +418,10 @@
         "3": {
           "en": "153fd212088ab3",
           "de": "097127890eaa9f"
+        },
+        "4": {
+          "en": "1dcc2a0547b6ee",
+          "de": "1adb48984547b7"
         }
       }
     },
@@ -471,7 +507,7 @@
     },
     "page-list": {
       "since": 1,
-      "version": 1,
+      "version": 2,
       "files": {
         "en": "layout/page-list.plugin.yaml",
         "de": "layout/page-list.plugin.yaml"
@@ -480,6 +516,10 @@
         "1": {
           "en": "0b53996a07aa43",
           "de": "05c7f25646d46a"
+        },
+        "2": {
+          "en": "04c4a3d5cce02c",
+          "de": "1c30008ec693d9"
         }
       }
     },
@@ -636,6 +676,20 @@
         "1": {
           "en": "106c51f1591324",
           "de": "02e1136e15e589"
+        }
+      }
+    },
+    "tree": {
+      "since": 3,
+      "version": 1,
+      "files": {
+        "en": "planning/tree.plugin.yaml",
+        "de": "planung/tree.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "12ab4a9d20f29e",
+          "de": "04275130243861"
         }
       }
     }

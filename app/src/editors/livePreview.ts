@@ -5,7 +5,7 @@ import { iconEl } from '../ui/iconDom';
 import { EditorView, Decoration, ViewPlugin, WidgetType, keymap, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { StateField, StateEffect, RangeSetBuilder, Prec, EditorSelection, type EditorState, type Extension } from '@codemirror/state';
 import { shortcut, openPicker, showNotice } from '../core/commands';
-import { vimIdleNormal } from './vim';
+import { vimIdleNormal, vimBlockCursor } from './vim';
 import { BLOCK_KEYS, blockAction, verticalKey } from './vimPolicy';
 import { syntaxTree } from '@codemirror/language';
 import { segment, findElements, readOpenTag, INLINE_TAGS } from '../core/scan';
@@ -76,7 +76,9 @@ function activeLines(state: EditorState): Set<number> {
 
 function inlineDecorations(view: EditorView): DecorationSet {
   const { state } = view;
-  const active = view.hasFocus && isEngaged(state) ? activeLines(state) : new Set<number>();
+  // Untouched (engaged.ts), the cursor line stays formatted, unless Vim's block cursor sits on it: it would draw the
+  // hidden "#" over the first letter of the heading. The read view never shows the Markdown, even with the focus in it.
+  const active = view.hasFocus && state.facet(EditorView.editable) && (isEngaged(state) || vimBlockCursor(view)) ? activeLines(state) : new Set<number>();
   const deco: { from: number; to: number; d: Decoration }[] = [];
   const onActive = (pos: number) => active.has(state.doc.lineAt(pos).number);
 
@@ -670,7 +672,7 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-bar button.with-text': { display: 'inline-flex', gap: '6px', width: 'auto', padding: '0 10px' },
   '.cm-lp-bar button.primary': { background: 'var(--ui-accent)', color: 'var(--ui-on-accent)' },
   '.cm-lp-bar button.primary:hover': { background: 'var(--ui-accent)', color: 'var(--ui-on-accent)', filter: 'brightness(1.08)' },
-  // sd-column: diagrams wider than the column shrink to fit (GRAPH_CSS in plugins/graph/draw.ts)
+  // sd-column: diagrams wider than the column shrink to fit (GRAPH_CSS in plugins/graph/css.ts)
   '.cm-lp-body': { fontSize: 'var(--doc-font-size)', lineHeight: '1.55', overflowX: 'auto', container: 'sd-column / inline-size' },
   // The fade covers the body's right edge; the button sits on the block's bottom edge, below the drawing, so it covers no node
   '.cm-lp-more': { position: 'absolute', top: '12px', right: 'calc(var(--sd-outdent) - 1px)', bottom: '12px', width: '72px', pointerEvents: 'none', zIndex: '30',
@@ -685,7 +687,8 @@ export const livePreviewTheme = EditorView.theme({
   '&.sd-read .cm-lp-bar, &.sd-read .cm-lp-active::after': { display: 'none' },
   '&.sd-read .cm-lp-block:hover': { borderColor: 'transparent' },
   '&.sd-read .cm-lp-active': { borderColor: 'transparent !important', boxShadow: 'none' },
-  '&.sd-read .cm-cursor': { display: 'none' },
+  // The whole layer: with the focus in the read view CodeMirror's own rule would show the caret again
+  '&.sd-read .cm-cursorLayer': { display: 'none' },
 });
 
 export function livePreview(file: string, onOpenLink: (href: string) => void): Extension {

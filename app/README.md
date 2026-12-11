@@ -38,7 +38,7 @@ dyadox               # öffnet docs/ in einem eigenen Fenster
 
 **Prüfen:** `dyadox check` findet kaputte Links, unbekannte Komponenten, falsche Attribute und Fehler in der Kurzschreibweise, mit Zeile und Vorschlag.
 
-**Mermaid:** Vorhandene ` ```mermaid `-Blöcke zeigt Dyadox im eigenen Stil an, `dyadox check` meldet sie, und `dyadox convert --write` oder der Knopf unter dem Diagramm wandelt sie um. Bisher für `flowchart`, andere Typen bleiben Codeblöcke.
+**Mermaid:** Vorhandene ` ```mermaid `-Blöcke zeigt Dyadox im eigenen Stil an, `dyadox check` meldet sie, und `dyadox convert --write` oder der Knopf unter dem Diagramm wandelt sie um. Bisher für `flowchart`, `sequenceDiagram`, `pie` und `xychart`, andere Typen bleiben Codeblöcke. Dyadox bindet kein Mermaid ein, sondern liest die Syntax von Mermaid 11 selbst und zeichnet im eigenen Layout und Theme. Die Standards für Layout und Look einer Mermaid-Version (etwa die neuen in Mermaid 12) ändern daher nichts, Frontmatter und `%%{init}%%` werden übergangen.
 
 ## Befehle
 
@@ -62,7 +62,8 @@ dyadox diff [ordner] [--base ref]  # Diagramme vorher/nachher seit dem Ziel-Bran
 dyadox drift [ordner] [--fix]      # Seiten, deren Code sich geändert hat, ohne dass die Seite angepasst wurde
 dyadox build [ordner] --out public # statische Seite mit Navigation, dazu llms.txt und llms-full.txt
 dyadox mcp [ordner] [--read-only] # MCP-Server für KI-Clients (stdio)
-dyadox convert [ordner|datei] [--write]  # Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow, pie und xychart → bars)
+dyadox convert [ordner|datei] [--write]  # Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow, sequenceDiagram → sequence, pie und xychart → bars)
+dyadox convert [ordner|datei] --to mermaid  # umgekehrt: Graph- und Sequenzdiagramme als Mermaid, was wegfällt, steht auf stderr
 ```
 
 `dyadox --help` zeigt alle Optionen. `render`, die Bilder von `diff` und das HTML von `build` brauchen einen Chromium-Browser. Findet Dyadox keinen, hilft `DYADOX_RENDER_BROWSER=/pfad/zum/browser` oder `npx playwright install chromium-headless-shell`.
@@ -77,6 +78,10 @@ Vorlagen liegen im Paket unter `ci/` (`npm root -g` zeigt, wo):
 | `dyadox.github-workflow.yml` | dasselbe für GitHub Actions, Befunde als SARIF |
 | `dyadox-pages.gitlab-ci.yml`, `dyadox-pages.github-workflow.yml` | Doku als statische Seite auf GitLab oder GitHub Pages |
 | `pre-commit` | Git-Hook: prüft vor jedem Commit, was sich geändert hat |
+
+## Einbetten
+
+`dist-embed/dyadox-embed.js` (im Paket, aus dem Repo mit `npm run build:embed`) zeigt Diagramme auf fremden Seiten, etwa in Backstage: `<dyadox-diagram src="x.viz"></dyadox-diagram>` oder die Kurzschreibweise in einem `<script type="text/plain">` im Element. Mit Schrittwiedergabe und Links, ohne Server. Details im Handbuch unter „Befehl“.
 
 ## Mit KI-Agenten
 
@@ -122,12 +127,12 @@ Eine Doku darf eigenes HTML, CSS und JavaScript enthalten. JavaScript läuft abe
 | Diagramm-Code schreiben | Vorschläge kommen beim Tippen: nach `<` die Komponenten, im Tag die Attribute und Werte, im Diagramm Element-Namen, Pfeile und Tags in `[…]`. <kbd>Strg</kbd>+<kbd>Leertaste</kbd> öffnet sie jederzeit, <kbd>Tab</kbd> oder <kbd>Enter</kbd> übernimmt. |
 | eine Darstellung bearbeiten | Maus über die Darstellung → **✎ Bearbeiten** |
 | den Rohtext eines Blocks sehen | Maus über die Darstellung → **</> Quelltext** |
-| im Diagramm ein Element anlegen | **＋ Element**, rechts benennen. In der Vorschau neben dem Code: **＋ Element** über dem Diagramm oder Doppelklick auf eine freie Stelle, dann Name und Beschreibung eingeben. In einer Gruppe landet es in der Gruppe; ist ein Element markiert, wird das neue damit verbunden. |
-| ein Element umbenennen oder löschen | In der Vorschau neben dem Code: Doppelklick auf das Element (oder markieren und <kbd>Enter</kbd>), Löschen im Dialog oder mit <kbd>Entf</kbd>. |
+| im Diagramm ein Element anlegen | **＋ Element** oder Doppelklick auf eine freie Stelle, rechts benennen. In der Vorschau neben dem Code: **＋ Element** über dem Diagramm oder Doppelklick auf eine freie Stelle, dann Name und Beschreibung eingeben. In einer Gruppe landet es in der Gruppe; ist ein Element markiert, wird das neue damit verbunden. |
+| ein Element umbenennen oder löschen | Doppelklick auf das Element: im Graph-Editor landet der Cursor rechts im Namensfeld, in der Vorschau neben dem Code öffnet sich ein Dialog (dort auch markieren und <kbd>Enter</kbd>). Löschen im Dialog oder mit <kbd>Entf</kbd>. |
 | zwei Elemente verbinden | Element anklicken, den blauen Punkt auf ein anderes Element ziehen (auch in der Vorschau neben dem Code) |
-| eine Verbindung beschriften oder löschen | In der Vorschau neben dem Code: Linie oder Beschriftung doppelt anklicken (oder anklicken und <kbd>Enter</kbd>); löschen im Dialog oder mit <kbd>Entf</kbd>. Nach dem Verbinden fragt der Dialog gleich nach der Beschriftung. |
+| eine Verbindung beschriften oder löschen | Linie oder Beschriftung doppelt anklicken: im Graph-Editor landet der Cursor rechts im Feld, in der Vorschau neben dem Code öffnet sich ein Dialog (oder anklicken und <kbd>Enter</kbd>); löschen im Dialog oder mit <kbd>Entf</kbd>. Nach dem Verbinden fragt der Dialog gleich nach der Beschriftung. |
 | ein Element verschieben | Ziehen, im Graph-Editor oder direkt in der Vorschau neben dem Code. Die Position wird gemerkt (📌), **Position lösen** gibt sie frei: im Graph-Editor, in der Vorschau im Dialog des Elements oder mit <kbd>P</kbd> (<kbd>Umschalt</kbd>+<kbd>P</kbd> löst alle). Linien weichen den anderen Kästen aus. |
-| eigenes HTML in ein Element | Doppelklick auf das Element oder **＋ HTML-Inhalt** |
+| eigenes HTML in ein Element | **＋ HTML-Inhalt** im Graph-Editor |
 | eine Ebene zurück | <kbd>Esc</kbd> oder Brotkrumen oben |
 | mehrere Elemente markieren | Umschalt/Strg + Klick, Rahmen auf freier Fläche ziehen oder <kbd>Strg</kbd>+<kbd>A</kbd>. Ziehen, Pfeiltasten (mit Umschalt größere Schritte) und <kbd>Entf</kbd> wirken auf alle. |
 | eine Seite als PDF speichern | <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> oder Drucker-Knopf oben; mit Unterseiten als ein Dokument mit Inhaltsverzeichnis. Im Baum: **⋯ → Als PDF …** |

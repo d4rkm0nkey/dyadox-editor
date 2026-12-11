@@ -54,7 +54,7 @@ export function usageContext(text: string, u: Usage): string {
   return first ?? '';
 }
 
-export type ValidateFn = (raw: string, attrs: Record<string, string>) => { line: number; message: string }[];
+export type ValidateFn = (raw: string, attrs: Record<string, string>) => { line: number; message: string; severity?: 'warning' }[];
 
 /** What a usage is checked against: the shorthand check and the allowed attribute values of a type. */
 export interface UsageRules { validate?: ValidateFn; attributes?: Record<string, { values?: string[] }> }
@@ -70,7 +70,8 @@ export function usageProblems(text: string, u: Usage, rules: UsageRules | undefi
   }
   if (!rules.validate) return out;
   try {
-    out.push(...rules.validate(text.slice(u.innerStart, u.innerEnd), attrs));
+    // warnings (e.g. planning conflicts in a timeline) do not stop an update
+    out.push(...rules.validate(text.slice(u.innerStart, u.innerEnd), attrs).filter((e) => e.severity !== 'warning'));
   } catch (e) {
     out.push({ line: 0, message: String(e) });
   }

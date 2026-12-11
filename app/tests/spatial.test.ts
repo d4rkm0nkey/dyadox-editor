@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { nearest, type Box } from '../src/editors/spatial';
+import { nearest, type Box } from '../src/core/spatial';
 
 //   A     B
 //   C  D     E

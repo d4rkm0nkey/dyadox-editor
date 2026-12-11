@@ -74,16 +74,16 @@ The key `template:` is dropped when the page is created; everything else is kept
 
 <page-list from="Decisions" where="status=accepted" view="list" columns="title, status, date"></page-list>
 
-**Grouped by status**, as cards:
+**As a board** (Kanban), one column per status:
 
-<page-list from="Decisions" group="status" view="cards" columns="title, date, deciders"></page-list>
+<page-list from="Decisions" view="board" columns="title, date, deciders"></page-list>
 
 This is how it looks in the text:
 
 ```html
 <page-list from="Decisions" columns="number, title, status, date, deciders" sort="-number"></page-list>
 <page-list from="Decisions" where="status=accepted" view="list" columns="title, status, date"></page-list>
-<page-list from="Decisions" group="status" view="cards" columns="title, date, deciders"></page-list>
+<page-list from="Decisions" view="board" columns="title, date, deciders"></page-list>
 ```
 
 | Attribute | Meaning | Default |
@@ -92,8 +92,8 @@ This is how it looks in the text:
 | `columns` | keys from the front matter or `number`, `title`, `path`, `links`; `date:Decided` changes the heading | `title` and keys that half of the pages have |
 | `sort` | column, with `-` descending; several separated by commas | order as in the tree |
 | `where` | `status=accepted\|proposed`, `status!=superseded`, `owner` (set), `!supersedes` (empty); several separated by commas | all pages |
-| `group` | groups by a column | none |
-| `view` | `table`, `list` or `cards` | `table` |
+| `group` | groups by a column | none, `status` for `board` |
+| `view` | `table`, `list`, `cards` or `board` (one column per group, display only) | `table` |
 | `depth` | how many levels of subfolders are included | `1` |
 | `empty` | text when no page matches | “No pages.” |
 

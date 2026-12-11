@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { buildTree, layoutTree, treeLink, MAX_ROW, type TreeMode } from '../src/plugins/graph/tree';
 import type { Rect } from '../src/plugins/graph/route';
+import { parseGraph } from '../src/plugins/graph/model';
+import { renameNode, setEdge } from '../src/plugins/graph/edit';
 
 /** Lays out "A -- B" lines with boxes of 100 × 30 (wider for longer names). */
 function lay(src: string, mode: TreeMode, side: string[] = []) {
@@ -87,6 +89,24 @@ Team -- Training`;
   const { tree, rects } = lay('A -- B\nB -- A\nC -- D\nD -- C\nE -- F', 'right');
   assert.deepEqual(tree.roots, ['E', 'A', 'C']);
   assert.equal(rects.size, 6);
+}
+
+// Outline (tree, file tree): indentation makes the tree, a "Name:" line with indented lines is no group; the list
+// layout puts one element per row, indented by depth, with lines down from the parent and across to the child
+{
+  const outline = { arrows: ['--'], outline: true };
+  const raw = '  shop/\n    src/: code\n      main.ts\n    docs/\n      README.md\n    package.json';
+  const m = parseGraph(raw, outline);
+  assert.equal(m.groups.size, 0);
+  assert.deepEqual(m.edges.map((e) => `${e.from} ${e.to} ${e.line}`), ['shop/ src/ 1', 'src/ main.ts 2', 'shop/ docs/ 3', 'docs/ README.md 4', 'shop/ package.json 5']);
+  assert.equal(m.nodes.get('src/')!.desc, 'code');
+  const ids = [...m.nodes.keys()], tree = buildTree(ids, m.edges);
+  const { rects } = layoutTree(tree, new Map(ids.map((id) => [id, { w: 80, h: 20 }])), 'list');
+  assert.deepEqual(ids.map((id) => [rects.get(id)!.x, rects.get(id)!.y]), [[0, 0], [24, 20], [48, 40], [24, 60], [48, 80], [24, 100]]);
+  assert.deepEqual(treeLink(rects.get('shop/')!, rects.get('package.json')!, 'list', false), [{ x: 12, y: 20 }, { x: 12, y: 110 }, { x: 24, y: 110 }]);
+  // edits do not write an indentation edge as a line of its own
+  assert.equal(renameNode(raw, outline, 'docs/', 'doc/'), raw.replace('docs/', 'doc/'));
+  assert.equal(setEdge(raw, outline, 3, { label: 'x' }), raw);
 }
 
 console.log('tree tests passed');

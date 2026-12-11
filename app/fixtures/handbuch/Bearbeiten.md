@@ -17,7 +17,9 @@ Fahr mit der Maus über eine Darstellung:
 - **✎ Bearbeiten** öffnet den passenden Editor: Graph-Editor für Diagramme, Board-Editor, Zeitachsen-Editor oder Eigenschaften-Editor für Kennzahlen und Karten.
 - **</> Quelltext** zeigt den Text des Blocks mit einer Vorschau daneben. Auch in dieser Vorschau kannst du mit der Maus arbeiten.
 
-<kbd>Esc</kbd> oder die Brotkrumen oben führen eine Ebene zurück.
+Im Editor steht der Cursor zuerst im Quelltext unter der Fläche, du kannst also gleich schreiben. <kbd>Strg</kbd>+<kbd>J</kbd> wechselt zwischen Quelltext und Fläche, in den Quelltext an die Zeile des gewählten Elements. Ein kleines Kästchen zeigt jeweils, wohin der Sprung geht.
+
+<kbd>Esc</kbd> oder die Brotkrumen oben führen eine Ebene zurück, aus dem Quelltext genauso wie von der Fläche.
 
 ## Was geht mit der Maus?
 
@@ -25,14 +27,17 @@ Fahr mit der Maus über eine Darstellung:
 |---|---|
 | ein Element anlegen | **＋ Element** oder Doppelklick auf eine freie Stelle. In einer Gruppe landet es in der Gruppe. Ist ein Element markiert, wird das neue gleich damit verbunden. |
 | umbenennen | Doppelklick auf das Element, oder markieren und <kbd>Enter</kbd> |
-| verbinden | Element anklicken und den **blauen Punkt** auf ein anderes ziehen. Danach fragt ein Dialog nach der Beschriftung. Per Tastatur: <kbd>C</kbd> |
-| Verbindung beschriften | Linie doppelt anklicken |
-| verschieben | ziehen. Die Position wird gemerkt (📌), Linien weichen anderen Kästen aus. |
-| Position freigeben | **Position lösen** im Dialog oder <kbd>P</kbd>; <kbd>Umschalt</kbd>+<kbd>P</kbd> löst alle |
-| mehrere markieren | <kbd>Umschalt</kbd>/<kbd>Strg</kbd> + Klick, Rahmen auf freier Fläche ziehen oder <kbd>Strg</kbd>+<kbd>A</kbd> |
+| verbinden | Zeiger auf ein Element, dann einen der **blauen Punkte** am Rand auf ein anderes ziehen. Auf einer freien Stelle losgelassen, entsteht dort ein neues, verbundenes Element. Danach fragt ein Dialog nach der Beschriftung. Per Tastatur: <kbd>C</kbd> |
+| Verbindung umhängen | Verbindung anklicken und einen der runden Griffe an ihren Enden auf ein anderes Element ziehen. Die Art des Pfeils wählst du im Seitenbereich. |
+| Verbindung beschriften | Linie oder Beschriftung doppelt anklicken |
+| verschieben | ziehen. Die Position wird gemerkt, eine kleine Nadel oben rechts am Kasten zeigt das. Linien weichen anderen Kästen aus. |
+| Position freigeben | **Position lösen** im Seitenbereich oder <kbd>P</kbd> für die Markierung; <kbd>Umschalt</kbd>+<kbd>P</kbd> löst alle |
+| mehrere markieren | <kbd>Umschalt</kbd>/<kbd>Strg</kbd> + Klick, Rahmen auf freier Fläche ziehen (auch unter dem Diagramm) oder <kbd>Strg</kbd>+<kbd>A</kbd> |
+| kopieren, einfügen, duplizieren | <kbd>Strg</kbd>+<kbd>C</kbd>, <kbd>Strg</kbd>+<kbd>V</kbd>, <kbd>Strg</kbd>+<kbd>D</kbd>. Kopiert wird die Kurzschreibweise der markierten Elemente und der Verbindungen zwischen ihnen, sie passt also auch in ein anderes Diagramm oder einen Text. Kopien bekommen einen eigenen Schlüssel und stehen versetzt neben dem Original. |
+| ausrichten, verteilen | bei mehreren markierten Elementen die Knöpfe im Seitenbereich oder die Befehlspalette: links, mittig, rechts, oben, unten; gleichmäßig verteilen waagerecht (<kbd>Alt</kbd>+<kbd>Umschalt</kbd>+<kbd>H</kbd>) oder senkrecht (<kbd>Alt</kbd>+<kbd>Umschalt</kbd>+<kbd>V</kbd>). Beim Ziehen rastet ein Element an Kanten und Mitten seiner Nachbarn ein, eine Hilfslinie zeigt das. |
 | löschen | <kbd>Entf</kbd> |
 | fein verschieben | Pfeiltasten, mit <kbd>Umschalt</kbd> größere Schritte |
-| eigenes HTML in ein Element | Doppelklick im Graph-Editor oder **＋ HTML-Inhalt**, siehe [Eigenes HTML](Darstellungen/Eigenes-HTML.md) |
+| eigenes HTML in ein Element | **＋ HTML-Inhalt** im Graph-Editor, siehe [Eigenes HTML](Darstellungen/Eigenes-HTML.md) |
 
 ## Kennzahlen und Karten
 
@@ -40,10 +45,12 @@ Fahr mit der Maus über eine Darstellung:
 
 <kpi label="Ändere mich" value="42" status="neutral" note="✎ Bearbeiten → Bewertung auf „gut“ stellen"></kpi>
 
-## Positionen brauchen eine eigene Datei
+## Wo Positionen stehen
 
-Positionen stehen in `layout.json` neben einer `.viz`-Datei. Verschiebst du zum ersten Mal etwas in einer Darstellung, die direkt im Text steht (wie das Diagramm oben), fragt Dyadox: **In eigene Datei auslagern?** Mit **Auslagern** wandert die Darstellung in den Ordner der Seite, im Text bleibt nur `![Titel](Seite/name.viz)` stehen. Danach werden Positionen gespeichert.
+Positionen stehen in einer `layout.json` im Ordner der Datei, zu der das Diagramm gehört: für ein Diagramm direkt im Text (wie oben) in `Seite/layout.json`, für eine Darstellung `Seite/name.viz` in `Seite/name/layout.json`. Schlüssel ist die `id` des Diagramms; beim ersten Verschieben setzt Dyadox sie selbst (`id="flow-1"`), sonst ändert sich am Text nichts. Benennst du die Seite um oder verschiebst sie, wandern die Positionen mit. Nur eigenes HTML in einem Element braucht eine eigene Datei: Dann fragt Dyadox **In eigene Datei auslagern?**, und die Positionen ziehen mit um.
+
+Enthält eine `.viz`-Datei genau ein Diagramm, öffnet **✎ Bearbeiten** direkt dessen Editor, auch wenn daneben noch eine Legende oder CSS steht. Dann erscheint oben die Leiste **Ganze Datei bearbeiten**: Sie führt in den HTML-Editor für die ganze Datei. Dort öffnet **✎ … bearbeiten** an einem Diagramm wieder dessen eigenen Editor.
 
 <card title="Probier's aus" tone="erfolg">
-Zieh im Diagramm oben einen Kasten woanders hin und bestätige das Auslagern. Danach hat diese Seite im Baum einen Ordner mit der neuen Datei (<kbd>.</kbd> im Baum blendet sie ein).
+Zieh im Diagramm oben einen Kasten woanders hin. Das Diagramm bleibt im Text und bekommt eine `id`, die Position steht in `Bearbeiten/layout.json`.
 </card>

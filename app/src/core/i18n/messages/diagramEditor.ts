@@ -29,22 +29,20 @@ export const en = {
   extractTitle: 'Move to its own file?',
   extractText: '{reason} To do this, the diagram is moved from “{page}.md” into its own view in the folder “{folder}/”. An embed stays in the page.',
   extractAction: 'Move out',
-  extractDone: 'Moved to {file}. Positions are saved from now on.',
+  extractDone: 'Moved to {file}.',
 
   // GraphEditor
-  graphPositionsReason: 'Positions are saved in a layout.json next to the view.',
   graphPartReason: 'Custom HTML in an element is saved in the view file.',
   graphNameTaken: '“{name}” already exists in this diagram. Please choose another name.',
   graphNameTakenGroup: '“{name}” already exists in this diagram (as a group). Please choose another name.',
   graphConnectTo: 'Connect “{label}” to …',
   graphAddNode: 'Element',
-  graphHintConnect: 'Select an element → drag the blue dot onto another = connection',
+  graphHintConnect: 'Drag a blue dot: onto an element = connection, free = new element',
   graphDirection: 'Direction',
   graphDirTb: 'Top to bottom',
   graphDirLr: 'Left to right',
   graphUnpinAllTitle: 'Discard all manually set positions',
   graphUnpinAll: 'Unpin all ({n})',
-  graphInlineBanner: 'This diagram is written directly in the text. You can change its contents here; to move elements or add custom HTML, it is moved into its own file.',
   graphNode: 'Element',
   graphDescription: 'Description',
   graphMembers: 'Attributes and methods (one per line, e.g. {example})',
@@ -55,7 +53,7 @@ export const en = {
   graphAddHtml: 'HTML content',
   graphCustomHtmlHint: 'Only fills the content; frame and colors stay with the diagram. Also by double-click.',
   graphRefHint: 'ID {id} – connect with {id} in the code.',
-  graphDuplicateTitle: 'Create a separate element with the same name and kind (without connections)',
+  graphPasteNoPermission: 'Pasting not possible (no permission to read the clipboard)',
   graphDuplicate: '⧉ Duplicate',
   graphUnpin: 'Unpin position',
   graphSelectedCount: '{n} elements selected',
@@ -68,11 +66,11 @@ export const en = {
   graphGroup: 'Group',
   graphGroupHint: 'Elements belong to the group when they are indented below it in the source. New elements are added to the selected group.',
   graphHelpClick: 'Click an element or a connection to edit it. Elements can be moved freely; the position is remembered (dot at the top right).',
-  graphHelpDblClick: 'Double-clicking an element opens its HTML content.',
+  graphHelpDblClick: 'Double-click an element or a connection to rename it, or an empty spot to add an element there.',
   graphHelpMultiTitle: 'Select several:',
   graphHelpMulti: 'Shift/Ctrl + click or drag a frame on an empty area. {selectAll} selects everything, {delete} deletes.',
   graphHelpKeysTitle: 'Keyboard:',
-  graphHelpKeys: 'Arrows select, {addNode} new element, {connect} connect, {rename} rename, {toSource} to the source. All shortcuts: {shortcuts}',
+  graphHelpKeys: 'Arrows select, {addNode} new element, {connect} connect, {rename} rename, {toSource} switches to the source and back. All shortcuts: {shortcuts}',
   graphSourceErrors: '{n} errors in the source',
 
   // TimelineEditor
@@ -81,7 +79,7 @@ export const en = {
   timelineAddBar: 'Initiative',
   timelineAddMilestone: 'Milestone',
   timelineAddLane: 'Area',
-  timelineHint: 'Dragging snaps to months, with {shift} to days · edges change the duration · other band = other area · double-click adds',
+  timelineHint: 'Dragging snaps to months, with {shift} to days · edges change the duration · other band = other area · drag or double-click on empty space adds (in "All" a milestone)',
   timelineYear: 'Year',
   timelineFrom: 'from',
   timelineTo: 'to',
@@ -110,12 +108,10 @@ export const en = {
 
   // BoardEditor
   boardEditTitle: 'Edit (also double-click)',
-  boardPositionsReason: 'Positions on the board are saved in a layout.json next to the view.',
   boardHtmlBlock: 'HTML block',
   boardAdd: 'Add',
   boardSearch: 'Search views …',
   boardHint: 'Drag bar = move · corner = size · double-click = edit · Shift+click or frame = several',
-  boardInlineBanner: 'This board is written directly in the text. To move elements, it is moved into its own file.',
 
   // PluginWorkshop
   wsIconHelp: 'Name of an icon. Diagram icons in the app style: {icons}. Also app icons such as chart, workflow, columns, panel-top, diamond. Emojis work too, but do not match the other icons visually.',
@@ -225,6 +221,8 @@ export const en = {
   htmlJsPlaceholder: '// JavaScript. `root` is the view, document.querySelector searches inside it.',
   htmlMixHint: 'Markdown, HTML and component tags can be mixed',
   htmlPreviewHint: 'Diagrams: drag, double-click edits, dot on the selected element connects',
+  htmlFileTitle: 'File {file}',
+  htmlDiagramHint: '“Edit” on a diagram opens its own editor',
 
   // PropsEditor
   propsContentTitle: '{title} – content',
@@ -235,6 +233,10 @@ export const en = {
   // SourcePane
   sourceTitle: 'Source',
   sourceHint: '– changes and selection here and above are always in sync · {keys} suggests',
+  sourceSwitchHint: '{back} to the canvas and back, {leave} up one level',
+  jumpHere: '{keys} jumps here',
+  jumpToCanvas: '{keys} to the canvas',
+  jumpToSource: '{keys} to the source',
 
   // FileView
   fileNoPreview: 'There is no preview for this file type.',
@@ -260,21 +262,19 @@ export const de: Translation<typeof en> = {
   extractTitle: 'In eigene Datei auslagern?',
   extractText: '{reason} Dafür wird das Diagramm aus „{page}.md“ in eine eigene Darstellung im Ordner „{folder}/“ verschoben. In der Seite bleibt eine Einbettung stehen.',
   extractAction: 'Auslagern',
-  extractDone: 'Ausgelagert nach {file}. Positionen werden ab jetzt gespeichert.',
+  extractDone: 'Ausgelagert nach {file}.',
 
-  graphPositionsReason: 'Positionen werden in einer layout.json neben der Darstellung gespeichert.',
   graphPartReason: 'Eigenes HTML in einem Element wird in der Darstellungsdatei gespeichert.',
   graphNameTaken: '„{name}“ gibt es in diesem Diagramm schon. Bitte einen anderen Namen wählen.',
   graphNameTakenGroup: '„{name}“ gibt es in diesem Diagramm schon (als Gruppe). Bitte einen anderen Namen wählen.',
   graphConnectTo: '„{label}“ verbinden mit …',
   graphAddNode: 'Element',
-  graphHintConnect: 'Element auswählen → blauen Punkt auf ein anderes ziehen = Verbindung',
+  graphHintConnect: 'Blauen Punkt ziehen: auf ein Element = Verbindung, frei = neues Element',
   graphDirection: 'Richtung',
   graphDirTb: 'Oben nach unten',
   graphDirLr: 'Links nach rechts',
   graphUnpinAllTitle: 'Alle von Hand gesetzten Positionen verwerfen',
   graphUnpinAll: 'Alle lösen ({n})',
-  graphInlineBanner: 'Dieses Diagramm steht direkt im Text. Inhalte kannst du hier ändern; zum Verschieben oder für eigenes HTML wird es in eine eigene Datei ausgelagert.',
   graphNode: 'Element',
   graphDescription: 'Beschreibung',
   graphMembers: 'Attribute und Methoden (eine pro Zeile, z. B. {example})',
@@ -285,7 +285,7 @@ export const de: Translation<typeof en> = {
   graphAddHtml: 'HTML-Inhalt',
   graphCustomHtmlHint: 'Füllt nur den Inhalt; Rahmen und Farben bleiben vom Diagramm. Auch per Doppelklick.',
   graphRefHint: 'Kennung {id} – im Code mit {id} verbinden.',
-  graphDuplicateTitle: 'Eigenes Element mit gleichem Namen und gleicher Art anlegen (ohne Verbindungen)',
+  graphPasteNoPermission: 'Einfügen nicht möglich (keine Berechtigung, die Zwischenablage zu lesen)',
   graphDuplicate: '⧉ Doppeln',
   graphUnpin: 'Position lösen',
   graphSelectedCount: '{n} Elemente markiert',
@@ -298,11 +298,11 @@ export const de: Translation<typeof en> = {
   graphGroup: 'Gruppe',
   graphGroupHint: 'Elemente kommen in die Gruppe, indem sie im Quelltext eingerückt darunter stehen. Neue Elemente landen in der ausgewählten Gruppe.',
   graphHelpClick: 'Klick auf ein Element oder eine Verbindung, um sie zu bearbeiten. Elemente lassen sich frei verschieben, die Position wird gemerkt (Punkt oben rechts).',
-  graphHelpDblClick: 'Doppelklick auf ein Element öffnet seinen HTML-Inhalt.',
+  graphHelpDblClick: 'Doppelklick auf ein Element oder eine Verbindung benennt sie um, auf eine freie Stelle legt dort ein Element an.',
   graphHelpMultiTitle: 'Mehrere markieren:',
   graphHelpMulti: 'Umschalt/Strg + Klick oder auf freier Fläche einen Rahmen ziehen. {selectAll} markiert alles, {delete} löscht.',
   graphHelpKeysTitle: 'Tastatur:',
-  graphHelpKeys: 'Pfeile wählen aus, {addNode} neues Element, {connect} verbinden, {rename} umbenennen, {toSource} zum Quelltext. Alle Kürzel: {shortcuts}',
+  graphHelpKeys: 'Pfeile wählen aus, {addNode} neues Element, {connect} verbinden, {rename} umbenennen, {toSource} wechselt in den Quelltext und zurück. Alle Kürzel: {shortcuts}',
   graphSourceErrors: '{n} Fehler im Quelltext',
 
   timelineSnapDays: 'rastet auf Tage',
@@ -310,7 +310,7 @@ export const de: Translation<typeof en> = {
   timelineAddBar: 'Vorhaben',
   timelineAddMilestone: 'Meilenstein',
   timelineAddLane: 'Bereich',
-  timelineHint: 'Ziehen rastet auf Monate, mit {shift} auf Tage · Ränder ändern die Dauer · anderes Band = anderer Bereich · Doppelklick legt an',
+  timelineHint: 'Ziehen rastet auf Monate, mit {shift} auf Tage · Ränder ändern die Dauer · anderes Band = anderer Bereich · Aufziehen oder Doppelklick auf freier Fläche legt an (in „Gesamt“ einen Meilenstein)',
   timelineYear: 'Jahr',
   timelineFrom: 'ab',
   timelineTo: 'bis',
@@ -338,12 +338,10 @@ export const de: Translation<typeof en> = {
   timelineCounts: '{bars} Vorhaben, {milestones} Meilensteine, {lanes} Bereiche.',
 
   boardEditTitle: 'Bearbeiten (auch Doppelklick)',
-  boardPositionsReason: 'Positionen auf dem Board werden in einer layout.json neben der Darstellung gespeichert.',
   boardHtmlBlock: 'HTML-Block',
   boardAdd: 'Hinzufügen',
   boardSearch: 'Darstellung suchen …',
   boardHint: 'Leiste ziehen = verschieben · Ecke = Größe · Doppelklick = bearbeiten · Umschalt+Klick oder Rahmen = mehrere',
-  boardInlineBanner: 'Dieses Board steht direkt im Text. Zum Verschieben wird es in eine eigene Datei ausgelagert.',
 
   wsIconHelp: 'Name eines Icons. Diagramm-Icons im App-Stil: {icons}. Außerdem App-Icons wie chart, workflow, columns, panel-top, diamond. Emojis gehen auch, passen aber optisch nicht zu den anderen Icons.',
   wsFieldName: 'Tag im Dokument, z. B. „er“ → <er> … </er>. Kleinbuchstaben, Ziffern, Bindestrich.',
@@ -450,6 +448,8 @@ export const de: Translation<typeof en> = {
   htmlJsPlaceholder: '// JavaScript. `root` ist die Darstellung, document.querySelector sucht darin.',
   htmlMixHint: 'Markdown, HTML und Komponenten-Tags mischbar',
   htmlPreviewHint: 'Diagramme: ziehen, Doppelklick bearbeitet, Punkt am markierten Element verbindet',
+  htmlFileTitle: 'Datei {file}',
+  htmlDiagramHint: '„Bearbeiten“ an einem Diagramm öffnet seinen eigenen Editor',
 
   propsContentTitle: '{title} – Inhalt',
   propsId: 'id (für Verweise und Layout)',
@@ -458,6 +458,10 @@ export const de: Translation<typeof en> = {
 
   sourceTitle: 'Quelltext',
   sourceHint: '– Änderungen und Auswahl hier und oben sind immer gleich · {keys} schlägt vor',
+  sourceSwitchHint: '{back} zur Fläche und zurück, {leave} eine Ebene zurück',
+  jumpHere: '{keys} springt hierher',
+  jumpToCanvas: '{keys} zur Fläche',
+  jumpToSource: '{keys} in den Quelltext',
 
   fileNoPreview: 'Für diesen Dateityp gibt es keine Vorschau.',
 };

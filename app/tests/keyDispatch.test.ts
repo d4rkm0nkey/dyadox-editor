@@ -1,0 +1,86 @@
+// The app's key dispatcher in the browser: key sequences (G P, G H) with the next-key hint, Esc ends a sequence,
+// letters typed in the text editor stay text, an open palette locks the keys below it, holding Ctrl shows the
+// shortcuts on the buttons.
+// Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { skipReason, startHarness } from './a11y/harness';
+
+const dist = path.resolve('dist');
+const skip = skipReason(dist);
+if (skip) {
+  console.log(`keyDispatch: skipped (${skip})`);
+  process.exit(0);
+}
+
+const h = await startHarness(dist, path.resolve('fixtures/handbuch'));
+try {
+  const page = await h.open('#/Darstellungen/Diagramme.md', {});
+  const current = () => page.locator('.crumbs .crumb.cur').innerText();
+  const waitCurrent = async (re: RegExp, msg: string) => {
+    for (let i = 0; i < 30 && !re.test(await current()); i++) await page.waitForTimeout(100);
+    assert.match(await current(), re, msg);
+  };
+  const which = page.locator('.which');
+
+  // Outside text fields (here: in the file tree) G starts a sequence; the hint lists what continues, P opens the parent page
+  const inTree = async () => {
+    await page.keyboard.press('Control+Shift+E');
+    for (let i = 0; i < 20 && !(await page.evaluate(() => !!document.activeElement?.closest('#sd-side'))); i++) await page.waitForTimeout(100);
+  };
+  await inTree();
+  await page.keyboard.press('g');
+  await which.waitFor({ timeout: 2000 });
+  assert.match(await which.innerText(), /P/, 'the hint lists the keys that continue');
+  await page.keyboard.press('p');
+  await which.waitFor({ state: 'detached' });
+  await waitCurrent(/^\s*Darstellungen\s*$/, 'G P opens the parent page');
+
+  // G, Esc: the sequence ends, nothing happens
+  await inTree();
+  await page.keyboard.press('g');
+  await which.waitFor({ timeout: 2000 });
+  await page.keyboard.press('Escape');
+  await which.waitFor({ state: 'detached' });
+  await waitCurrent(/^\s*Darstellungen\s*$/, 'Esc ends the sequence without a command');
+
+  // G H goes home
+  await inTree();
+  await page.keyboard.press('g');
+  await page.keyboard.press('h');
+  await waitCurrent(/Start|README|Dyadox/, 'G H opens the start page');
+  await page.context().close();
+
+  // In the text editor a G stays text and starts no sequence
+  const ed = await h.open('#/Einstieg.md');
+  await ed.locator('main .cm-content').first().click();
+  await ed.keyboard.press('End');
+  await ed.keyboard.press('g');
+  await ed.waitForTimeout(600);
+  assert.equal(await ed.locator('.which').count(), 0, 'no sequence while typing');
+
+  // An open palette locks the keys below it: Ctrl+Shift+B does not hide the tree
+  await ed.keyboard.press('Control+k');
+  const palette = ed.getByRole('dialog').first();
+  await palette.waitFor();
+  await ed.keyboard.press('Control+Shift+B');
+  await ed.waitForTimeout(300);
+  assert.equal(await ed.locator('.app.tree-off').count(), 0, 'the palette locks the app shortcuts');
+  await ed.keyboard.press('Escape');
+  await palette.waitFor({ state: 'detached' });
+  await ed.keyboard.press('Control+Shift+B');
+  await ed.locator('.app.tree-off').waitFor();
+  await ed.keyboard.press('Control+Shift+B');
+  await ed.locator('.app:not(.tree-off)').waitFor();
+
+  // Holding Ctrl shows the shortcuts on the buttons, releasing hides them
+  await ed.keyboard.down('Control');
+  await ed.locator('.cmd-badge').first().waitFor({ timeout: 2000 });
+  await ed.keyboard.up('Control');
+  await ed.locator('.cmd-badge').first().waitFor({ state: 'detached', timeout: 2000 });
+
+  await ed.context().close();
+  console.log('keyDispatch ok');
+} finally {
+  await h.close();
+}

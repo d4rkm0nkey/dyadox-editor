@@ -56,7 +56,7 @@ Domain stories are best created in conversation. That is why everything also wor
 
 1. Insert a *Domain Story* with **＋ Diagram**, then open the graph editor with **✎ Edit**. You can delete the sample story or use it as a starting point.
 2. **＋ Element** or a double click on an empty spot creates an element. On the right, in the element's panel, you pick its kind with a click, for example *Person* or *Document*.
-3. Click an actor and drag the **blue dot** onto the work object. Dyadox writes the **next free number** into the label and the cursor sits behind it. You only type the verb, such as "sends".
+3. Drag a **blue dot** at the edge of an actor onto the work object. Dyadox writes the **next free number** into the label and the cursor sits behind it. You only type the verb, such as "sends".
 4. Drag on from the work object to the next actor. Here Dyadox suggests no number, because the sentence continues. You type the preposition, such as "to the".
 5. If an element is selected, **＋ Element** creates the new one already connected, also with a number.
 
@@ -107,3 +107,7 @@ numbered:
 ```
 
 With `numbered: true` every new arrow gets the next number.
+
+## Telling it step by step
+
+Below a domain story with two or more sentences there is **Step by step**. It plays the story sentence by sentence: only the current sentence with its actors and work objects stands out, the rest is dimmed. Go on and back with ‹ and ›, with the arrow keys or by clicking a number, ✕ shows everything again. This works when reading, in full screen and in the built site, and in every diagram type with `numbered:`. Event Storming and the flow play the same way, there every arrow is a step, in the order it has in the text.

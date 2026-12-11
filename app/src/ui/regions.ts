@@ -6,6 +6,8 @@
 //   3. the text editor (.cm-content)
 //   4. the first focusable element
 
+import { nextTick } from 'vue';
+
 const focusers = new Map<string, () => boolean>();
 
 /** Custom focus logic for a region; returns a function to unregister. */
@@ -90,4 +92,20 @@ export function requestFocus(region: string, now = true) {
 export function focusWanted(region: string): boolean {
   if (wanted && wanted.until < Date.now()) wanted = null;
   return wanted?.region === region;
+}
+
+/**
+ * After a view change: do not leave the focus nowhere, but keep it where it is (dialog, palette, side panel, the page
+ * editor that took it by itself). Runs `focus` only if the focus got lost.
+ */
+export async function whenFocusLost(focus: () => void) {
+  await nextTick();
+  await nextTick();
+  const a = document.activeElement;
+  if (!a || a === document.body || !a.isConnected) focus();
+}
+
+/** After a view change: the editor takes the focus if it is nowhere else. */
+export function keepFocusInEditor() {
+  return whenFocusLost(() => focusRegion('editor'));
 }

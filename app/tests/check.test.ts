@@ -232,4 +232,25 @@ const base = {
   setDocLang('de');
 }
 
+// Shared elements: same name across diagrams; spelling project-wide, kind and description per diagram type
+{
+  const types = { ...base, 'components/c4-container.plugin.yaml': ex('architecture/c4-container.plugin.yaml') };
+  const files = {
+    ...types,
+    'A.md': '<c4-container>\n  Order API: .NET · orders\n  Order DB [db]: PostgreSQL\n</c4-container>\n',
+    'B.md': '<c4-container>\n  Order API: .NET · takes orders\n  Order API -> Order DB\n  Order-API -> x\n</c4-container>\n',
+    // other type: another description is fine; keyed elements stay in their diagram
+    'C.md': '<flow>\n  Order API: receives the order\n  k = order db: local\n</flow>\n',
+  };
+  const r = doc(files);
+  assert.deepEqual(codes(r), ['B.md:2 element-description', 'B.md:3 element-kind', 'B.md:4 element-name']);
+  const name = r.issues.find((i) => i.code === 'element-name')!;
+  assert.equal(name.suggestion, 'Order API');
+  assert.ok(name.message.includes('A.md:2'), name.message);
+  // --changed: reports only in the selected files, but compares with all
+  const root = dir(files);
+  assert.deepEqual(codes(runCheck(root, ['A.md'])), []);
+  assert.equal(codes(runCheck(root, ['B.md'])).length, 3);
+}
+
 console.log('check: ok');

@@ -50,6 +50,7 @@ const title = computed(() => tip(props.cmd, props.label ?? def.value?.title));
 
 // Own tooltip instead of the browser's: appears sooner, shows the keys, on hover and on keyboard focus.
 // It lives in <body>, so the header bar (overflow-x: clip) does not cut it off; a key on the button or a click hides it.
+// eslint-disable-next-line no-useless-assignment -- lastId lives in the module script and counts across all buttons
 const id = ++lastId;
 const btn = ref<HTMLElement>();
 const tipEl = ref<HTMLElement>();

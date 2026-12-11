@@ -5,7 +5,8 @@ import { registerPlugin, type PluginDef } from '../../core/registry';
 import { parseColor, readableOn, contrastRatio } from '../../core/contrast';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang } from '../../core/i18n/docLang';
-import { canonicalKeyword } from '../../core/i18n/keywords';
+import { canonicalKeyword, spellKeyword } from '../../core/i18n/keywords';
+import { ARROW_MARKERS } from '../graph/look';
 import { parseTimeline, visibleRange, defaultBaseYear, describeRange, monthName, yearOf, timelineStatus, STATUS_CHOICES, type TlModel, type TlItem } from './model';
 
 /** Text inside the diagram: in the document language, like the rest of the page. */
@@ -85,6 +86,41 @@ export function layoutFor(model: TlModel, attrs: Record<string, string>, width: 
   return { model, first, months, labelW, trackW, monthPx: trackW / months };
 }
 
+/** Filled arrowhead of the graphs, and a copy in the danger color for dependencies that start too early. */
+const ARROW = ARROW_MARKERS.split('\n')[0];
+const DEP_MARKERS = ARROW + ARROW.replace('id="m-arrow"', 'id="m-arrow-late"').replace('sd-mk-head', 'sd-mk-late');
+
+/**
+ * Dependencies "A -> B" as right-angled lines from the end of A to the start of B, below the bars.
+ * x in percent like the bars, y from the drawn lanes (so only when `wrap` is in the page).
+ */
+function drawDeps(wrap: HTMLElement, model: TlModel, placed: Placed[], L: TlLayout) {
+  if (!model.deps.length || !wrap.isConnected) return;
+  const pos = (idx: number) => {
+    const p = placed[idx];
+    const lane = wrap.querySelector<HTMLElement>(`.lane[data-lane="${p.it.lane}"]`)!;
+    return { a: (p.x / L.trackW) * 100, b: ((p.x + p.w) / L.trackW) * 100, y: lane.offsetTop + PAD + p.row * ROW };
+  };
+  const seg = (x1: number, y1: number, x2: number, y2: number, arrow = '') => `<line x1="${x1}%" y1="${y1}" x2="${x2}%" y2="${y2}"${arrow}/>`;
+  const lines = model.deps.map((d) => {
+    const s = pos(d.from), e = pos(d.to);
+    const arrow = ` marker-end="url(#${d.late ? 'm-arrow-late' : 'm-arrow'})"`;
+    let path: string;
+    if (e.a > s.b) {
+      // gap: out of the end of A, across in the middle, into the start of B
+      const mid = (s.b + e.a) / 2, ys = s.y + BAR_H / 2, ye = e.y + BAR_H / 2;
+      path = seg(s.b, ys, mid, ys) + seg(mid, ys, mid, ye) + seg(mid, ye, e.a, ye, arrow);
+    } else {
+      // B starts at or before the end of A: straight down (or up) from the end of A onto B
+      const down = e.y >= s.y;
+      path = seg(s.b, down ? s.y + BAR_H : s.y, s.b, down ? e.y : e.y + BAR_H, arrow);
+    }
+    const title = d.late ? `<title>${esc(dt('views.timelineLate', { from: model.items[d.from].name, to: model.items[d.to].name }))}</title>` : '';
+    return `<g class="dep${d.late ? ' late' : ''}">${title}${path}</g>`;
+  });
+  wrap.querySelector('.over')!.insertAdjacentHTML('beforeend', `<svg class="deps"><defs>${DEP_MARKERS}</defs>${lines.join('')}</svg>`);
+}
+
 function todayIndex(attrs: Record<string, string>, baseYear: number, now = new Date()): number | null {
   const v = attrs.today;
   if (v && canonicalKeyword('yesNo', v) === 'no') return null;
@@ -147,14 +183,16 @@ export function renderTimeline(host: HTMLElement | ShadowRoot, raw: string, attr
     years.push(`<div class="yr" style="left:${pct(m)};width:${((end - m) / L.months) * 100}%">${y}</div>`);
     m = end;
   }
-  const quarters = L.monthPx < 34;
+  // Division of the axis: attribute scale, else months if they have room, then quarters, then only years
+  const scale = canonicalKeyword('timelineScale', attrs.scale ?? '') ?? (L.monthPx >= 34 ? 'month' : L.monthPx >= 8 ? 'quarter' : 'year');
+  const quarters = scale !== 'month';
   const cells: string[] = [];
   const cell = (m: number, end: number, cls: string, text: string) => {
     cells.push(`<div class="mo${cls}" style="left:${pct(m)};width:${((end - m) / L.months) * 100}%">${text}</div>`);
     const c = ((m + end) / 2 - L.first) * L.monthPx, half = textWidth(text, 11.5) / 2 + 3;
     taken.push([1, c - half, c + half]);
   };
-  for (let m = L.first; m < L.first + L.months; m++) {
+  for (let m = L.first; m < L.first + L.months && scale !== 'year'; m++) {
     if (quarters) {
       if (m % 3 !== 0 && m !== L.first) continue;
       cell(m, Math.min(L.first + L.months, m - (m % 3) + 3), ' q', `Q${Math.floor((m % 12) / 3) + 1}`);
@@ -162,11 +200,12 @@ export function renderTimeline(host: HTMLElement | ShadowRoot, raw: string, attr
   }
   const grid: string[] = [];
   for (let m = L.first + 1; m < L.first + L.months; m++) {
-    if (quarters && m % 3 !== 0) continue;
+    if ((quarters && m % 3 !== 0) || (scale === 'year' && m % 12 !== 0)) continue;
     grid.push(`<div class="gl${m % 12 === 0 ? ' yl' : m % 3 === 0 ? ' ql' : ''}" style="left:${pct(m)}"></div>`);
   }
 
   const sel = opts.selected ?? null;
+  const placed: Placed[] = [];
   const barHtml = (p: Placed) => {
     const it = p.it;
     const st = tagClasses(it.tags);
@@ -199,6 +238,7 @@ export function renderTimeline(host: HTMLElement | ShadowRoot, raw: string, attr
     const bars = pack(list.filter((x) => x.it.kind === 'bar'), L).map((p) => ({ ...p, row: p.row + msRows }));
     const rows = Math.max(1, msRows + (bars.length ? Math.max(...bars.map((p) => p.row - msRows)) + 1 : 0));
     const h = PAD * 2 + rows * ROW - (ROW - BAR_H);
+    for (const p of [...ms, ...bars]) placed[p.idx] = p;
     const body = [...ms, ...bars].map((p) => outLabelPos(barHtml(p), p)).join('');
     return `<div class="lane ${cls}" data-lane="${laneIdx}"><div class="ln"><span>${esc(name)}</span></div>`
       + `<div class="track" style="height:${h}px">${body}</div></div>`;
@@ -253,6 +293,7 @@ export function renderTimeline(host: HTMLElement | ShadowRoot, raw: string, attr
 
   host.replaceChildren(wrap);
   readableBars(wrap);
+  drawDeps(wrap, model, placed, L);
   return L;
 }
 
@@ -283,6 +324,10 @@ export const TIMELINE_CSS = `
 .gl.ql { border-left-color: var(--doc-border); }
 .gl.yl { border-left: 1.5px solid var(--doc-muted); }
 .vl { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--doc-text); opacity: .45; }
+.deps { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dep line { stroke: var(--doc-muted); stroke-width: 1.5; stroke-linecap: square; }
+.dep.late line { stroke: var(--doc-danger); pointer-events: stroke; }
+.sd-mk-head { fill: var(--doc-muted); } .sd-mk-late { fill: var(--doc-danger); }
 .today { position: absolute; top: -40px; bottom: 0; border-left: 2px solid color-mix(in srgb, var(--doc-danger) 80%, transparent); z-index: 0; }
 .today span { position: absolute; white-space: nowrap; font-size: 10.5px; line-height: 16px; font-weight: 700; color: var(--doc-danger); background: var(--doc-bg); padding: 0 3px; border-radius: 3px; }
 
@@ -344,20 +389,26 @@ const timelinePlugin: PluginDef = {
       { code: t('views.timelineSyntaxStatus'), text: t('views.timelineSyntaxStatusText') },
       { code: t('views.timelineSyntaxDetail'), text: t('views.timelineSyntaxDetailText') },
       { code: t('views.timelineSyntaxMilestone'), text: t('views.timelineSyntaxMilestoneText') },
+      { code: t('views.timelineSyntaxDependency'), text: t('views.timelineSyntaxDependencyText') },
       { code: 'year="2026"', text: t('views.timelineSyntaxYearText') },
       { code: 'from="2026-01" to="2027-06"', text: t('views.timelineSyntaxFromToText') },
       { code: t('views.timelineSyntaxToday'), text: t('views.timelineSyntaxTodayText') },
+      { code: 'scale="quarter"', text: t('views.timelineSyntaxScaleText') },
     ];
   },
   editor: 'timeline',
   textContent: true,
-  validate: (raw, attrs) => parseTimeline(raw, defaultBaseYear(attrs)).errors.map((e) => ({ line: e.line, message: e.text })),
+  validate: (raw, attrs) => {
+    const m = parseTimeline(raw, defaultBaseYear(attrs));
+    return [...m.errors.map((e) => ({ line: e.line, message: e.text })), ...m.warnings.map((w) => ({ line: w.line, message: w.text, severity: 'warning' as const }))];
+  },
   get attributes() {
     return {
       year: { label: t('views.timelineAttrYear'), type: 'number' as const, help: t('views.timelineAttrYearHelp') },
       from: { label: t('views.timelineAttrFrom'), type: 'text' as const, help: t('views.timelineAttrFromHelp') },
       to: { label: t('views.timelineAttrTo'), type: 'text' as const, help: t('views.timelineAttrToHelp') },
       today: { label: t('views.timelineAttrToday'), type: 'text' as const, help: t('views.timelineAttrTodayHelp') },
+      scale: { label: t('views.timelineAttrScale'), type: 'enum' as const, values: ['month', 'quarter', 'year'].map((v) => spellKeyword('timelineScale', v, docLang())), help: t('views.timelineAttrScaleHelp') },
     };
   },
   /** Example to insert: in the document language, because it ends up in the page. */

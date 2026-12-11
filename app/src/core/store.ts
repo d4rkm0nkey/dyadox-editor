@@ -78,6 +78,11 @@ export function getCached(path: string): string | undefined {
   return texts.get(path);
 }
 
+/** Puts a text into the cache without saving it (embed bundle, src/embed.ts: files come from addresses, not from a docs folder). */
+export function cacheText(path: string, text: string) {
+  texts.set(path, text);
+}
+
 export async function getText(path: string): Promise<string> {
   if (texts.has(path)) return texts.get(path)!;
   if (loading.has(path)) return loading.get(path)!;
@@ -224,6 +229,11 @@ export async function renamePath(from: string, to: string) {
   state.version++;
 }
 
+/** Removes the folder `dir` and its parents as long as they are empty. */
+async function removeEmptyDirs(dir: string) {
+  for (let d = dir; d && !state.files.some((f) => f.path.startsWith(d + '/')); d = dirname(d)) await removePath(d);
+}
+
 export async function makeDir(path: string) {
   await fetch(api('/api/mkdir'), { method: 'POST', body: JSON.stringify({ path }) });
   await loadFiles();
@@ -345,14 +355,7 @@ async function applyStep(step: Step, dir: 'before' | 'after') {
     }
     await flushAll();
     // Also clean up folders that became empty through the removal
-    for (const [path, ch] of step.files) {
-      if (ch[dir] !== null) continue;
-      let d = dirname(path);
-      while (d && !state.files.some((f) => f.path.startsWith(d + '/'))) {
-        await removePath(d);
-        d = dirname(d);
-      }
-    }
+    for (const [path, ch] of step.files) if (ch[dir] === null) await removeEmptyDirs(dirname(path));
   } finally {
     applying = false;
   }
@@ -528,32 +531,42 @@ export function referencedSet(): Set<string> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Layout data: <viz>/layout.json next to the visualization
+// Layout data: <file>/layout.json next to the view or page (X.viz → X/layout.json, X.md → X/layout.json)
 
-export function layoutPath(vizFile: string): string {
-  const d = dirname(vizFile);
-  const s = vizFile.slice(d ? d.length + 1 : 0).replace(/\.[^.]+$/, '');
+export function layoutPath(file: string): string {
+  const d = dirname(file);
+  const s = file.slice(d ? d.length + 1 : 0).replace(/\.[^.]+$/, '');
   return d ? `${d}/${s}/layout.json` : `${s}/layout.json`;
 }
 
+/** Pages and views keep the positions of their diagrams in a layout.json. */
+export const hasLayout = (file: string) => ext(file) === '.md' || ext(file) === '.viz';
+
 export type Positions = Record<string, { x: number; y: number; w?: number; h?: number }>;
 
-export function readLayout(vizFile: string): Record<string, Positions> {
-  const t = texts.get(layoutPath(vizFile));
+export function readLayout(file: string): Record<string, Positions> {
+  const t = texts.get(layoutPath(file));
   if (!t) return {};
   try { return JSON.parse(t); } catch { return {}; }
 }
 
-export async function ensureLayoutLoaded(vizFile: string) {
-  const p = layoutPath(vizFile);
+export async function ensureLayoutLoaded(file: string) {
+  const p = layoutPath(file);
   if (hasFile(p)) await getText(p);
 }
 
-export function writeLayout(vizFile: string, key: string, positions: Positions | null) {
-  const all = readLayout(vizFile);
+export function writeLayout(file: string, key: string, positions: Positions | null) {
+  const all = readLayout(file);
   if (positions && Object.keys(positions).length) all[key] = positions;
   else delete all[key];
-  setText(layoutPath(vizFile), JSON.stringify(all, null, 2) + '\n', 'layout');
+  const p = layoutPath(file);
+  if (Object.keys(all).length) { setText(p, JSON.stringify(all, null, 2) + '\n', 'layout'); return; }
+  // No entry left: the file goes (undoable), and with it a folder that only held it
+  if (!texts.has(p)) return;
+  record(p, texts.get(p)!, null, 'layout');
+  texts.delete(p);
+  notify(p, 'layout');
+  void removePath(p).then(() => removeEmptyDirs(dirname(p)));
 }
 
 // ---------------------------------------------------------------------------------------------

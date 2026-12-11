@@ -17,7 +17,9 @@ Move the mouse over a visual:
 - **✎ Edit** opens the matching editor: graph editor for diagrams, board editor, timeline editor or properties editor for KPIs and cards.
 - **</> Source** shows the text of the block with a preview next to it. You can work with the mouse in this preview too.
 
-<kbd>Esc</kbd> or the breadcrumbs at the top take you back one level.
+In the editor the cursor starts in the source below the canvas, so you can start typing right away. <kbd>Ctrl</kbd>+<kbd>J</kbd> switches between source and canvas, into the source at the line of the selected element. A small box shows where the jump goes.
+
+<kbd>Esc</kbd> or the breadcrumbs at the top take you back one level, from the source just as from the canvas.
 
 ## What can I do with the mouse?
 
@@ -25,14 +27,17 @@ Move the mouse over a visual:
 |---|---|
 | add an element | **＋ Element** or double-click on an empty spot. Inside a group it ends up in the group. If an element is selected, the new one is connected to it right away. |
 | rename | double-click the element, or select it and press <kbd>Enter</kbd> |
-| connect | click an element and drag the **blue dot** onto another one. A dialog then asks for the label. By keyboard: <kbd>C</kbd> |
-| label a connection | double-click the line |
-| move | drag. The position is remembered (📌), lines route around other boxes. |
-| release a position | **Unpin position** in the dialog or <kbd>P</kbd>; <kbd>Shift</kbd>+<kbd>P</kbd> releases all |
-| select several | <kbd>Shift</kbd>/<kbd>Ctrl</kbd> + click, drag a frame on an empty area or <kbd>Ctrl</kbd>+<kbd>A</kbd> |
+| connect | point at an element, then drag one of the **blue dots** at its edge onto another one. Released on an empty spot, it adds a new connected element there. A dialog then asks for the label. By keyboard: <kbd>C</kbd> |
+| move a connection's end | click the connection and drag one of the round grips at its ends onto another element. Choose the kind of arrow in the side panel. |
+| label a connection | double-click the line or its label |
+| move | drag. The position is remembered, a small pin at the top right of the box shows it. Lines route around other boxes. |
+| release a position | **Unpin position** in the side panel or <kbd>P</kbd> for the selection; <kbd>Shift</kbd>+<kbd>P</kbd> releases all |
+| select several | <kbd>Shift</kbd>/<kbd>Ctrl</kbd> + click, drag a frame on an empty area (also below the diagram) or <kbd>Ctrl</kbd>+<kbd>A</kbd> |
+| copy, paste, duplicate | <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>D</kbd>. The shorthand of the selected elements and the connections between them is copied, so it also fits into another diagram or a text. Copies get a key of their own and stand offset next to the original. |
+| align, distribute | with several elements selected, the buttons in the side panel or the command palette: left, centre, right, top, bottom; distribute evenly horizontally (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>) or vertically (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>). While dragging, an element snaps to the edges and centres of its neighbours, a guide line shows it. |
 | delete | <kbd>Del</kbd> |
 | move precisely | arrow keys, with <kbd>Shift</kbd> for bigger steps |
-| put custom HTML into an element | double-click in the graph editor or **＋ HTML content**, see [Custom HTML](Visuals/Custom-HTML.md) |
+| put custom HTML into an element | **＋ HTML content** in the graph editor, see [Custom HTML](Visuals/Custom-HTML.md) |
 
 ## KPIs and cards
 
@@ -40,10 +45,12 @@ Move the mouse over a visual:
 
 <kpi label="Change me" value="42" status="neutral" note="✎ Edit → set the rating to “good”"></kpi>
 
-## Positions need a file of their own
+## Where positions are stored
 
-Positions are stored in `layout.json` next to a `.viz` file. The first time you move something in a visual that sits directly in the text (like the diagram above), Dyadox asks: **Move to its own file?** With **Move out** the visual moves into the page's folder, and only `![Title](Page/name.viz)` stays in the text. From then on positions are saved.
+Positions are stored in a `layout.json` in the folder of the file the diagram belongs to: for a diagram directly in the text (like the one above) in `Page/layout.json`, for a visual `Page/name.viz` in `Page/name/layout.json`. The key is the diagram's `id`; the first time you move something, Dyadox sets it itself (`id="flow-1"`), otherwise the text does not change. If you rename or move the page, the positions go with it. Only custom HTML in an element needs a file of its own: then Dyadox asks **Move to its own file?**, and the positions move along.
+
+If a `.viz` file holds exactly one diagram, **✎ Edit** opens its editor right away, even with a legend or CSS next to it. A bar at the top then offers **Edit the whole file**: it leads to the HTML editor for the whole file. There **✎ Edit …** on a diagram opens its own editor again.
 
 <card title="Try it" tone="success">
-Drag a box in the diagram above somewhere else and confirm moving it out. Afterwards this page has a folder in the tree with the new file (<kbd>.</kbd> in the tree shows it).
+Drag a box in the diagram above somewhere else. The diagram stays in the text and gets an `id`; the position is stored in `Editing/layout.json`.
 </card>

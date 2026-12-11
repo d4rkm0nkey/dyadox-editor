@@ -126,6 +126,7 @@ async function renderWith(cdp: Cdp, base: string, root: string, o: RenderOptions
     off = cdp.on((method, params, sid) => {
       if (sid !== sessionId) return;
       if (method === 'Runtime.exceptionThrown') consoleErrors.push(params.exceptionDetails?.exception?.description ?? params.exceptionDetails?.text ?? t('common.error'));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- console arguments of the DevTools protocol are untyped JSON
       if (method === 'Runtime.consoleAPICalled' && params.type === 'error') consoleErrors.push(params.args.map((a: any) => a.value ?? a.description ?? '').join(' '));
     });
     await s('Runtime.enable');

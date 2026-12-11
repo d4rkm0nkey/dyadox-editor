@@ -1,16 +1,20 @@
 // Drawing the grid views (reading in model.ts):
-//   <story-map>  user story map    <journey>  customer journey
+//   <story-map>  user story map    <journey>  customer journey    <kanban> cards by status
 //   <matrix>     2×2 matrix        <decisions> decision table with check
 //   <risk-matrix> the matrix shorthand as a 5×5 grid
-// All of them only read text (editing in the source or the properties editor) and use the theme variables.
+// All of them only read text (editing in the source or the properties editor) and use the theme variables. In the editor
+// (ctx.editRaw) cards of story map and Kanban and the points of the matrix can be dragged; that changes one line. The
+// cells of the decision table are edited in place, rules and columns added and removed.
 // Labels inside the diagrams follow the document language, messages and type descriptions the UI language.
-import { registerPlugin, type PluginDef } from '../../core/registry';
+import { registerPlugin, type PluginDef, type PluginCtx } from '../../core/registry';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
-import { docLang, formatNumber } from '../../core/i18n/docLang';
-import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, NO_RELEASE, type Problem, type DecisionTable, type MatrixItem } from './model';
-import { parseNumber, textWidth } from '../charts';
-import { symbolSvg } from '../../ui/diagramIcons';
-import { MIN_FIT_SCALE } from '../graph/draw';
+import { docLang, formatNumber, parseNumber } from '../../core/i18n/docLang';
+import { parseStoryMap, parseKanban, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, moveStory, moveKanbanCard, setMatrixValues, editDecisions, NO_RELEASE, type Problem, type DecisionTable, type MatrixItem } from './model';
+import { textWidth, editTable, removeLine, TABLE_EDIT_CSS } from '../charts';
+import { setCell, insertRow, insertColumn, deleteColumn } from '../../core/mdTable';
+import { symbolSvg } from '../../core/diagramIcons';
+import { MIN_FIT_SCALE } from '../graph/css';
+import { trackPointer } from '../../core/pointerDrag';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const fmt = (n: number) => formatNumber(n, { maximumFractionDigits: 1 });
@@ -26,7 +30,7 @@ const BASE_CSS = `
 .scroll { overflow-x: auto; padding-bottom: 4px; }
 `;
 
-// Story map and journey: wider than the column, they shrink like graphs (fitToColumn in graph/draw.ts), down to
+// Story map and journey: wider than the column, they shrink like graphs (fitToColumn in graph/css.ts), down to
 // MIN_FIT_SCALE; beyond that the block around them scrolls and fades (editor: .cm-lp-more, built page: build.ts),
 // with the first column standing still. zoom instead of transform: the grid lays out its text again anyway, and
 // zoom also shrinks the space it takes. --sd-w is the natural width (fixed first column and minimum columns).
@@ -51,6 +55,20 @@ const STATUS: Record<string, { icon: string; label: MessageKey }> = {
   risk: { icon: symbolSvg('triangle-alert'), label: 'views.storyMapStatusRisk' },
 };
 
+/** Cards of story map and Kanban: .st with status classes .t-done, .t-risk …, other tags as .chip */
+const CARD_CSS = `
+.st { background: var(--doc-warning-bg, #fff7e0); border: 1px solid color-mix(in srgb, var(--doc-warning) 35%, var(--doc-border)); border-radius: var(--doc-radius-s);
+  padding: 6px 8px; font-size: 12.5px; box-shadow: 0 1px 2px rgba(16,18,24,.06); }
+.st small { display: block; color: color-mix(in srgb, var(--doc-muted) 75%, var(--doc-text)); font-size: 11.5px; margin-top: 2px; }
+.st .ic { float: right; margin-left: 4px; font-size: 14px; line-height: 1; }
+.st.t-done { color: var(--doc-muted); background: color-mix(in srgb, var(--doc-warning-bg) 50%, var(--doc-bg)); border-color: var(--doc-border); box-shadow: none; }
+.st.t-done .ic { color: var(--doc-success); }
+.st.t-risk { border-color: var(--doc-danger); } .st.t-risk .ic { color: var(--doc-danger); }
+.chip { display: inline-block; font-size: 10.5px; color: var(--doc-muted); border: 1px solid var(--doc-border); border-radius: 999px; padding: 0 6px; margin: 3px 3px 0 0; }
+.st.drag { cursor: grab; touch-action: none; } .st.drag.moving { cursor: grabbing; position: relative; z-index: 5; pointer-events: none; opacity: .85; }
+.drop { outline: 2px dashed var(--doc-primary); outline-offset: -2px; border-radius: var(--doc-radius-s); }
+`;
+
 const STORY_CSS = BASE_CSS + `
 .sm { display: grid; gap: 0 8px; font: 13px/1.35 var(--doc-font); color: var(--doc-text); min-width: min-content; }
 .act { background: var(--doc-primary-fill); color: var(--doc-primary-ink); border-radius: var(--doc-node-radius, 8px); padding: 7px 10px; font-weight: 650; margin-bottom: 6px; }
@@ -61,15 +79,60 @@ const STORY_CSS = BASE_CSS + `
   background: var(--doc-bg); box-shadow: 8px 0 var(--doc-bg); }
 .rl.cut, .cell.cut { border-top: 2px dashed var(--doc-border); }
 .cell { display: flex; flex-direction: column; gap: 5px; padding: 8px 0 4px; }
-.st { background: var(--doc-warning-bg, #fff7e0); border: 1px solid color-mix(in srgb, var(--doc-warning) 35%, var(--doc-border)); border-radius: var(--doc-radius-s);
-  padding: 6px 8px; font-size: 12.5px; box-shadow: 0 1px 2px rgba(16,18,24,.06); }
-.st small { display: block; color: color-mix(in srgb, var(--doc-muted) 75%, var(--doc-text)); font-size: 11.5px; margin-top: 2px; }
-.st .ic { float: right; margin-left: 4px; font-size: 14px; line-height: 1; }
-.st.t-done { color: var(--doc-muted); background: color-mix(in srgb, var(--doc-warning-bg) 50%, var(--doc-bg)); border-color: var(--doc-border); box-shadow: none; }
-.st.t-done .ic { color: var(--doc-success); }
-.st.t-risk { border-color: var(--doc-danger); } .st.t-risk .ic { color: var(--doc-danger); }
-.chip { display: inline-block; font-size: 10.5px; color: var(--doc-muted); border: 1px solid var(--doc-border); border-radius: 999px; padding: 0 6px; margin: 3px 3px 0 0; }
-${fitGrid('.sm', '.rl')}`;
+${CARD_CSS}${fitGrid('.sm', '.rl')}`;
+
+/** A story or Kanban card: status look from its tags, the other tags (except `hide`) as chips, `after` at the end. */
+function card(c: { name: string; desc: string; tags: string[]; line: number }, hide: string, after = ''): string {
+  // a status besides the hidden tag says more (a risk in the column "in progress")
+  const tag = c.tags.find((x) => x !== hide && STATUS[storyStatus(x) ?? '']) ?? c.tags.find((x) => STATUS[storyStatus(x) ?? '']);
+  const status = tag ? storyStatus(tag)! : undefined;
+  const extra = c.tags.filter((x) => x !== hide && !STATUS[storyStatus(x) ?? '']);
+  const label = status ? dt(STATUS[status].label) : '';
+  // canonical class for the built-in CSS, the written form too (documented for own CSS, e.g. German aliases)
+  const cls = status ? ` t-${status}${tag!.toLowerCase() !== status ? ` t-${esc(tag!.toLowerCase())}` : ''}` : '';
+  return `<div class="st${cls}" data-line="${c.line}" title="${esc([c.name, c.desc, label].filter(Boolean).join(' – '))}">`
+    + (status ? `<span class="ic" aria-label="${esc(label)}">${STATUS[status].icon}</span>` : '')
+    + esc(c.name) + (c.desc ? `<small>${esc(c.desc)}</small>` : '')
+    + extra.map((x) => `<span class="chip">${esc(x)}</span>`).join('') + after + '</div>';
+}
+
+/**
+ * Editor only: a card (`.st[data-line]`) can be dragged onto another target (`[data-drop]`) under the pointer;
+ * `change` gets the current text, the card's line and the target and returns the new text.
+ */
+function dragCards(ctx: PluginCtx, change: (raw: string, line: number, target: HTMLElement) => string) {
+  const edit = ctx.editRaw;
+  if (!edit) return;
+  ctx.root.querySelectorAll<HTMLElement>('.st[data-line]').forEach((el) => {
+    el.classList.add('drag');
+    el.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0) return;
+      ev.preventDefault();
+      const home = el.closest<HTMLElement>('[data-drop]');
+      let target: HTMLElement | null = null, moved = false;
+      const move = (m: PointerEvent) => {
+        if (!moved && Math.hypot(m.clientX - ev.clientX, m.clientY - ev.clientY) < 4) return;
+        moved = true;
+        el.classList.add('moving');
+        el.style.transform = `translate(${m.clientX - ev.clientX}px, ${m.clientY - ev.clientY}px)`;
+        const hit = ctx.root.elementFromPoint(m.clientX, m.clientY)?.closest<HTMLElement>('[data-drop]') ?? null;
+        target?.classList.remove('drop');
+        target = hit === home ? null : hit;
+        target?.classList.add('drop');
+      };
+      const clear = () => {
+        el.classList.remove('moving');
+        el.style.transform = '';
+        target?.classList.remove('drop');
+      };
+      trackPointer(ev, null, {
+        move,
+        end: () => { clear(); const to = target; if (to) edit((raw) => change(raw, +el.dataset.line!, to)); },
+        cancel: clear,
+      });
+    });
+  });
+}
 
 function renderStoryMap(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
   const m = parseStoryMap(raw, attrs);
@@ -89,19 +152,8 @@ function renderStoryMap(root: ShadowRoot, raw: string, attrs: Record<string, str
     const row = ri + 3;
     const cut = ri > 0 ? ' cut' : '';
     const cells = steps.map(({ s }, i) => {
-      const cards = s.stories.filter((st) => st.release === r.key).map((st) => {
-        const tag = st.tags.find((x) => STATUS[storyStatus(x) ?? '']);
-        const status = tag ? storyStatus(tag)! : undefined;
-        const extra = st.tags.filter((x) => x !== st.release && !STATUS[storyStatus(x) ?? '']);
-        const label = status ? dt(STATUS[status].label) : '';
-        // canonical class for the built-in CSS, the written form too (documented for own CSS, e.g. German aliases)
-        const cls = status ? ` t-${status}${tag!.toLowerCase() !== status ? ` t-${esc(tag!.toLowerCase())}` : ''}` : '';
-        return `<div class="st${cls}" title="${esc([st.name, st.desc, label].filter(Boolean).join(' – '))}">`
-          + (status ? `<span class="ic" aria-label="${esc(label)}">${STATUS[status].icon}</span>` : '')
-          + esc(st.name) + (st.desc ? `<small>${esc(st.desc)}</small>` : '')
-          + extra.map((x) => `<span class="chip">${esc(x)}</span>`).join('') + '</div>';
-      }).join('');
-      return `<div class="cell${cut}" style="grid-column: ${i + 2}; grid-row: ${row}">${cards}</div>`;
+      const cards = s.stories.filter((st) => st.release === r.key).map((st) => card(st, st.release)).join('');
+      return `<div class="cell${cut}" data-drop="${esc(r.key)}" data-step="${s.line}" style="grid-column: ${i + 2}; grid-row: ${row}">${cards}</div>`;
     }).join('');
     return `<div class="rl${cut}" style="grid-column: 1; grid-row: ${row}">${esc(r.label)}</div>${cells}`;
   }).join('');
@@ -130,8 +182,54 @@ textPlugin({
   /** Example to insert: in the document language, because it ends up in the page. */
   get template() { return dt('views.storyMapTemplate'); },
   css: STORY_CSS,
-  render(ctx) { renderStoryMap(ctx.root, ctx.raw, ctx.attrs); },
+  render(ctx) {
+    renderStoryMap(ctx.root, ctx.raw, ctx.attrs);
+    dragCards(ctx, (raw, line, to) => moveStory(raw, ctx.attrs, line, +to.dataset.step!, to.dataset.drop!));
+  },
   validate: (raw, attrs) => parseStoryMap(raw, attrs).errors,
+});
+
+// ---------------------------------------------------------------------------------------------
+// Kanban
+
+const KANBAN_CSS = BASE_CSS + CARD_CSS + `
+.kb { display: grid; gap: 8px; font: 13px/1.35 var(--doc-font); color: var(--doc-text); align-items: start; }
+.col { background: var(--doc-surface); border-radius: var(--doc-radius, 8px); padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 48px; }
+.col h4 { margin: 0 2px 2px; font-size: 11.5px; font-weight: 650; color: var(--doc-muted); text-transform: uppercase; letter-spacing: .03em; }
+.col h4 span { font-weight: 400; margin-left: 4px; }
+.who { display: inline-block; font-size: 10.5px; color: var(--doc-primary-ink); background: var(--doc-primary-fill); border-radius: 999px; padding: 0 6px; margin: 3px 3px 0 0; }
+`;
+
+function renderKanban(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+  const cols = parseKanban(raw, attrs);
+  if (!cols.some((c) => c.cards.length) && !attrs.columns) { root.innerHTML = `<div class="empty">${esc(t('views.kanbanEmpty'))}</div>`; return; }
+  const html = cols.map((c) => `<div class="col" data-drop="${esc(c.key)}">${c.label ? `<h4>${esc(c.label)}<span>${c.cards.length}</span></h4>` : ''}`
+    + c.cards.map((k) => card(k, c.key, k.who.map((w) => ` <span class="who">@${esc(w)}</span>`).join(''))).join('') + '</div>').join('');
+  root.innerHTML = `<div class="scroll"><div class="kb" style="grid-template-columns: repeat(${cols.length}, minmax(160px, 1fr))">${html}</div></div>`;
+}
+
+textPlugin({
+  name: 'sd-kanban',
+  alias: 'kanban',
+  get title() { return t('views.kanbanTitle'); },
+  icon: 'kanban',
+  get description() { return t('views.kanbanDescription'); },
+  get useWhen() { return t('views.kanbanUseWhen'); },
+  get attributes() {
+    return { columns: { label: t('views.kanbanAttrColumns'), type: 'text' as const, help: t('views.kanbanAttrColumnsHelp') } };
+  },
+  get syntax() {
+    return [
+      { code: t('views.kanbanSyntaxCard'), text: t('views.kanbanSyntaxCardText') },
+      { code: t('views.kanbanSyntaxColumns'), text: t('views.kanbanSyntaxColumnsText') },
+    ];
+  },
+  get template() { return dt('views.kanbanTemplate'); },
+  css: KANBAN_CSS,
+  render(ctx) {
+    renderKanban(ctx.root, ctx.raw, ctx.attrs);
+    dragCards(ctx, (raw, line, to) => moveKanbanCard(raw, ctx.attrs, line, to.dataset.drop!));
+  },
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -283,7 +381,7 @@ const matrixAttributes = () => ({
   max: { label: t('views.matrixAttrMax'), type: 'number' as const, default: '10' },
 });
 
-function renderMatrix(root: ShadowRoot, raw: string, attrs: Record<string, string>, width: number) {
+function renderMatrix(root: ShadowRoot, raw: string, attrs: Record<string, string>, width: number, edit?: PluginCtx['editRaw']) {
   const m = parseMatrix(raw, attrs);
   // Drawn at the width of the column (one unit is one pixel, the text keeps its size); points on the border
   // stay inside the frame (IN)
@@ -322,7 +420,7 @@ function renderMatrix(root: ShadowRoot, raw: string, attrs: Record<string, strin
     const b = boxes[i], n = p.its.length;
     // a label moved away from its point gets a thin line to the nearest point of its box
     const nx = Math.max(b.x, Math.min(p.x, b.x + b.w)), ny = Math.max(b.y, Math.min(p.y, b.y + b.h));
-    svg += `<g><title>${esc(p.its.map((it) => `${it.name}: ${matrixValues(it, attrs)}`).join('\n'))}</title>`
+    svg += `<g data-line="${p.its[0].line}"><title>${esc(p.its.map((it) => `${it.name}: ${matrixValues(it, attrs)}`).join('\n'))}</title>`
       + (Math.hypot(nx - p.x, ny - p.y) > 12 ? `<line class="lk" x1="${p.x}" y1="${p.y}" x2="${nx}" y2="${ny}"/>` : '')
       + `<circle class="pt" cx="${p.x}" cy="${p.y}" r="7" fill="${color(p.its[0])}"/>`
       + (n > 1 ? `<circle class="pb" cx="${p.x + 7}" cy="${p.y - 7}" r="7"/><text class="pn" x="${p.x + 7}" y="${p.y - 3.5}" text-anchor="middle">${n}</text>` : '')
@@ -333,6 +431,35 @@ function renderMatrix(root: ShadowRoot, raw: string, attrs: Record<string, strin
   svg += '</svg>';
   const legend = groups.length > 1 ? `<div class="lg">${groups.map((g, i) => `<span><i style="background:${SERIES[i % SERIES.length]}"></i>${esc(g || dt('views.matrixNoKind'))}</span>`).join('')}</div>` : '';
   root.innerHTML = `<div class="mx">${m.items.length ? '' : `<div class="empty">${esc(t('views.matrixEmpty'))}</div>`}${svg}${legend}</div>${errBox(m.errors)}`;
+  if (!edit) return;
+  // Editor: dragging a point changes the two numbers of its (first) line, rounded to a step that gives 10 to 100 steps
+  // across the axis; the label shows the values meanwhile
+  const step = 10 ** Math.round(Math.log10(m.max / 20));
+  const value = (v: number, d: number, len: number) => Math.max(0, Math.min(m.max, Math.round((v + (d / (len - 2 * IN)) * m.max) / step) * step));
+  root.querySelectorAll<SVGGElement>('g[data-line]').forEach((g) => {
+    const it = m.items.find((i) => i.line === +g.dataset.line!)!;
+    const label = g.querySelector('.pl')!;
+    g.style.cursor = 'grab';
+    g.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0) return;
+      ev.preventDefault();
+      const k = W / root.querySelector('svg')!.getBoundingClientRect().width;
+      let x = it.x, y = it.y;
+      const text = label.textContent;
+      const move = (e: PointerEvent) => {
+        x = value(it.x, (e.clientX - ev.clientX) * k, pw);
+        y = value(it.y, (ev.clientY - e.clientY) * k, ph);
+        g.setAttribute('transform', `translate(${X(x) - X(it.x)} ${Y(y) - Y(it.y)})`);
+        label.textContent = `${it.name} (${fmt(x)}; ${fmt(y)})`;
+      };
+      trackPointer(ev, null, {
+        move,
+        end: () => { if (x !== it.x || y !== it.y) edit((r) => setMatrixValues(r, it.line, x, y)); },
+        // Cancelled: the point and its label go back
+        cancel: () => { g.removeAttribute('transform'); label.textContent = text; },
+      });
+    });
+  });
 }
 
 textPlugin({
@@ -356,7 +483,7 @@ textPlugin({
   // Redrawn when the column width changes, like the timeline (the built page stretches the drawing instead)
   render(ctx) {
     const el = ctx.el as HTMLElement & { __mxRO?: ResizeObserver; __mxW?: number };
-    const draw = () => renderMatrix(ctx.root, ctx.raw, ctx.attrs, el.__mxW = el.clientWidth || el.parentElement?.clientWidth || 640);
+    const draw = () => renderMatrix(ctx.root, ctx.raw, ctx.attrs, el.__mxW = el.clientWidth || el.parentElement?.clientWidth || 640, ctx.editRaw);
     draw();
     el.__mxRO?.disconnect();
     if (typeof ResizeObserver !== 'undefined') {
@@ -458,31 +585,49 @@ tr.hit td { background: color-mix(in srgb, var(--doc-warning) 12%, var(--doc-bg)
 .fx .conflict { background: color-mix(in srgb, var(--doc-danger) 9%, var(--doc-bg)); border-left-color: var(--doc-danger); }
 .fx .ok { background: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); border-left-color: var(--doc-success); color: color-mix(in srgb, var(--doc-muted) 60%, var(--doc-text)); }
 .pol { font-size: 11.5px; color: var(--doc-muted); margin-top: 6px; }
-`;
+.scroll + button { margin-top: 6px; }
+` + TABLE_EDIT_CSS;
 
 const FINDING_ICON = { conflict: '✕', duplicate: '≡', gap: '○' } as const;
 /** Former class names of the findings, documented for own CSS in the description file (decisions.plugin.yaml). */
 const FINDING_CLASS: Record<DecisionTable['findings'][number]['kind'], string> = { conflict: 'konflikt', duplicate: 'doppelt', gap: 'luecke' }; // i18n-ok
 
-function renderDecisions(root: ShadowRoot, raw: string, attrs: Record<string, string>) {
+function renderDecisions(root: ShadowRoot, raw: string, attrs: Record<string, string>, edit?: PluginCtx['editRaw']) {
   const tbl = parseDecisions(raw, attrs);
   if (!tbl.inputs.length && !tbl.outputs.length) { root.innerHTML = errBox(tbl.errors); return; }
   const flagged = new Set(tbl.findings.flatMap((f) => f.rules));
   const ni = tbl.inputs.length;
-  const head = `<tr><th class="no">#</th>${tbl.inputs.map((h) => `<th>${esc(h)}</th>`).join('')}${tbl.outputs.map((h, i) => `<th class="out${i === 0 ? ' sep' : ''}">${esc(h)}</th>`).join('')}</tr>`;
-  const body = tbl.rules.map((r) => `<tr class="${flagged.has(r.no) ? 'hit' : ''}"><td class="no">${r.no}</td>`
+  // Editor: editable cells and header names, buttons to add a column behind one or remove it and to add or remove rules
+  const col = (i: number) => (edit ? ` data-col="${i}"` : '');
+  const btn = (act: string, label: string, title: MessageKey, i = -1) => (edit ? `<button data-act="${act}" data-c="${i}" title="${esc(t(title))}">${label}</button>` : '');
+  const th = (h: string, i: number) => (edit ? `<span${col(i)}>${esc(h)}</span> ${btn('addCol', '+', 'views.tableAddColumn', i)}${btn('removeCol', '−', 'views.tableRemoveColumn', i)}` : esc(h));
+  const head = `<tr data-line="${tbl.headLine}"><th class="no">#</th>${tbl.inputs.map((h, i) => `<th>${th(h, i)}</th>`).join('')}${tbl.outputs.map((h, i) => `<th class="out${i === 0 ? ' sep' : ''}">${th(h, ni + i)}</th>`).join('')}</tr>`;
+  const body = tbl.rules.map((r) => `<tr class="${flagged.has(r.no) ? 'hit' : ''}" data-line="${r.line}"><td class="no">${r.no}${btn('removeRow', '−', 'views.tableRemoveRow')}</td>`
     + r.cells.map((c, i) => {
       const isOut = i >= ni;
       const any = !isOut && r.conds[i].kind === 'any';
       const cls = [isOut ? 'out' : '', isOut && i === ni ? 'sep' : '', any ? 'any' : '', !isOut && tbl.numeric[i] ? 'num' : ''].filter(Boolean).join(' ');
-      return `<td class="${cls}">${any ? '–' : esc(c)}</td>`;
+      return `<td class="${cls}"${col(i)}>${any ? '–' : esc(c)}</td>`;
     }).join('') + '</tr>').join('');
   const findings = tbl.findings.length
     ? tbl.findings.map((f) => `<div class="${f.kind} ${FINDING_CLASS[f.kind]}">${FINDING_ICON[f.kind]} ${esc(f.message)}</div>`).join('')
     : (tbl.errors.length || !tbl.rules.length ? '' : `<div class="ok">✓ ${esc(t('views.decisionsOk'))}</div>`);
   root.innerHTML = `<div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`
+    + (edit ? `<button data-act="addRow">+ ${esc(t('views.tableAddRow'))}</button>` : '')
     + `<div class="pol">${esc(dt(tbl.policy === 'first' ? 'views.decisionsPolicyFirst' : 'views.decisionsPolicyUnique'))}</div>`
     + (findings ? `<div class="fx">${findings}</div>` : '') + errBox(tbl.errors);
+  if (!edit) return;
+  // the text changes as in a Markdown table (core/mdTable); a result column in the header keeps its "→"
+  const name = (col: number, text: string) => (col >= ni ? `→ ${text}` : text);
+  editTable(root, edit, (r, line, col, text) => editDecisions(r, (tb) => setCell(tb, line - tbl.headLine, col, line === tbl.headLine ? name(col, text) : text)), {
+    addCol: (r, b) => {
+      const at = +b.dataset.c! + 1;
+      return editDecisions(r, (tb) => insertColumn(tb, at), (tb) => setCell(tb, 0, at, name(at - 1, dt('views.tableNewColumn'))));
+    },
+    removeCol: (r, b) => editDecisions(r, (tb) => deleteColumn(tb, +b.dataset.c!)),
+    addRow: (r) => editDecisions(r, (tb) => insertRow(tb, tb.split('\n').length)),
+    removeRow: (r, b) => removeLine(r, +b.closest<HTMLElement>('[data-line]')!.dataset.line!),
+  });
 }
 
 textPlugin({
@@ -509,6 +654,6 @@ textPlugin({
   },
   get template() { return dt('views.decisionsTemplate'); },
   css: DECISION_CSS,
-  render(ctx) { renderDecisions(ctx.root, ctx.raw, ctx.attrs); },
+  render(ctx) { renderDecisions(ctx.root, ctx.raw, ctx.attrs, ctx.editRaw); },
   validate: (raw, attrs) => parseDecisions(raw, attrs).errors,
 });

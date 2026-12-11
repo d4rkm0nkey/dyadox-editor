@@ -38,6 +38,13 @@ export const en = {
   timelineMissingRange: 'time range missing, e.g. "{name}: Jan–Mar"',
   timelineInvalidRange: '"{range}" is not a time range. Possible: 03, Mar, 2027-03, Q2, Jan–Mar',
   timelineMissingName: 'name missing',
+  timelineSyntaxDependency: 'New search -> Checkout',
+  timelineSyntaxDependencyText: 'dependency: line from the end of one bar to the start of the other, red if it starts too early',
+  timelineSyntaxScaleText: 'division of the axis: month, quarter or year; empty = by width',
+  timelineAttrScale: 'Division',
+  timelineAttrScaleHelp: 'month, quarter or year; empty = by width',
+  timelineUnknownItem: 'no item named "{name}"',
+  timelineLate: '"{to}" starts before "{from}" ends',
   timelineEmpty: 'No items yet. Example: "== Area ==" and below it "Project: Jan–Mar".',
   timelineAllLanes: 'All',
   timelineToday: 'today',
@@ -92,6 +99,24 @@ export const en = {
       Invoice [mvp]
       PayPal [r2, risk]: contract still open
 </story-map>`,
+
+  // kanban
+  kanbanTitle: 'Kanban',
+  kanbanDescription: 'Tasks as cards in columns by status, with assignees',
+  kanbanUseWhen: 'See at a glance what is open, in progress and done, and who is working on what.',
+  kanbanAttrColumns: 'Columns',
+  kanbanAttrColumnsHelp: 'Order and names, e.g. "todo=To do, doing=Doing, done=Done". Empty: order in the text',
+  kanbanSyntaxCard: 'Task [doing] @anna: description',
+  kanbanSyntaxCardText: 'one card per line; the status in [ ] is the column, @name the assignee; without a status the card is in the first column',
+  kanbanSyntaxColumns: 'columns="todo=To do, doing=Doing, done=Done"',
+  kanbanSyntaxColumnsText: 'order and names of the columns; other tags appear on the card',
+  kanbanEmpty: 'No card yet. Example: "Write tests [doing] @anna".',
+  kanbanTemplate: `<kanban columns="todo=To do, doing=Doing, done=Done">
+  Plan the release [todo]
+  Write tests [doing] @anna
+  Fix login [doing, risk] @ben: waits for the API
+  Set up CI [done] @anna
+</kanban>`,
 
   // customer journey
   journeyTitle: 'Customer Journey',
@@ -224,20 +249,37 @@ export const en = {
   sequenceSyntaxSync: 'A -> B: call',
   sequenceSyntaxSyncText: 'synchronous message (call), solid',
   sequenceSyntaxAsync: 'B --> A: event',
-  sequenceSyntaxAsyncText: 'asynchronous message or reply, dashed',
+  sequenceSyntaxAsyncText: 'asynchronous message or reply, dashed; a reply to a call draws the activation bar',
   sequenceSyntaxSelf: 'A -> A: computes',
   sequenceSyntaxSelfText: 'message to itself',
   sequenceSyntaxDivider: '== Error case ==',
   sequenceSyntaxDividerText: 'section (divider with title)',
+  sequenceSyntaxBlock: 'alt: paid … else: open … end',
+  sequenceSyntaxBlockText: 'frame: alt (alternatives with else), opt (optional), loop (repeated), par (parallel with else); nestable',
   sequenceSyntaxNoteText: 'note above a participant; "note A, B: …" above several',
   sequenceSyntaxParticipant: 'Name [person]: description',
   sequenceSyntaxParticipantText: 'participant up front, order = first mention',
   sequenceSyntaxKinds: '[person] [external] [queue] [db]',
   sequenceSyntaxKindsText: 'kind of participant',
   sequenceMissingName: 'name missing',
+  sequenceEndWithoutBlock: '"end" without an open frame',
+  sequenceElseOutside: '"else" only inside alt or par',
+  sequenceBlockOpen: 'frame not closed with "end"',
   sequenceEmpty: 'No participants yet. Example: "A -> B: message"',
   sequenceAsync: 'asynchronous (message/event)',
   sequenceSync: 'synchronous (call)',
+
+  // step player (sequence, domain story)
+  playLabel: 'Steps',
+  playStart: 'Step by step',
+  playBack: 'Previous step (←)',
+  playNext: 'Next step (→)',
+  playEnd: 'Show all steps',
+  // tag filter above graph diagrams
+  tagFilter: 'Filter by tag',
+  // variant switch above graph diagrams with variants; the base without a name of its own
+  variantLabel: 'Variants',
+  variantBase: 'Base',
   sequenceTemplate: `<sequence numbered="yes">
   Shop [person]
   Shop -> API: POST /orders
@@ -285,17 +327,17 @@ export const en = {
 
   // bar chart
   barsTitle: 'Bar chart',
-  barsDescription: 'Values as bars or columns, also stacked',
-  barsUseWhen: 'Compare amounts (bars) or show a development over time (columns).',
+  barsDescription: 'Values as bars, columns or lines, also stacked',
+  barsUseWhen: 'Compare amounts (bars) or show a development over time (columns, line or area for many points in time).',
   barsAttrTitle: 'Title',
   barsAttrForm: 'Form',
-  barsAttrFormHelp: 'bars = horizontal, columns = vertical (over time)',
+  barsAttrFormHelp: 'bars = horizontal, columns = vertical (over time), line and area = development over many points in time',
   barsAttrSeries: 'Series',
   barsAttrSeriesHelp: 'names of the values per row, separated by commas',
   barsAttrScale: 'Scale',
   barsAttrScaleHelp: 'share = shares in %: one value per row = share of the total, several = each row to 100 %',
   barsAttrUnit: 'Unit',
-  barsAttrHeight: 'Height (columns, px)',
+  barsAttrHeight: 'Height (columns, line, area, px)',
   barsSyntaxRow: 'Monday: 1234',
   barsSyntaxRowText: 'one row = one bar; 1,234.5 and 1.234,5 both work',
   barsSyntaxStacked: 'Monday: 1234, 56',
@@ -304,6 +346,8 @@ export const en = {
   barsSyntaxSeriesText: 'names of the values (legend)',
   barsSyntaxColumns: 'form="columns"',
   barsSyntaxColumnsText: 'vertical columns, e.g. for days',
+  barsSyntaxLine: 'form="line"',
+  barsSyntaxLineText: 'one line per series with the axes of the columns, for many points in time; form="area" fills below',
   barsSyntaxShare: 'scale="share"',
   barsSyntaxShareText: 'one value per row: each bar is its share of the total (instead of a pie chart); several values: each row to 100 %, on the right the share of the last series',
   barsNeedsLabel: '"Label: value" expected',
@@ -312,6 +356,12 @@ export const en = {
   barsSeries: 'Series {n}',
   barsSum: 'Total',
   barsAsTable: 'As table',
+  tableAddRow: 'Row',
+  tableRemoveRow: 'Remove row',
+  tableAddColumn: 'Add a column behind this one',
+  tableRemoveColumn: 'Remove column',
+  tableNewRow: 'New',
+  tableNewColumn: 'New column',
   barsTemplate: `<bars title="Orders" series="Online, Store">
   January: 1,240, 310
   February: 1,105, 290
@@ -320,7 +370,7 @@ export const en = {
 
   // page list
   pageListTitle: 'Page list',
-  pageListDescription: 'Pages of a folder as a table, list or cards, with columns from the front matter; maintains itself',
+  pageListDescription: 'Pages of a folder as a table, list, cards or board, with columns from the front matter; maintains itself',
   pageListUseWhen: 'Overview of decisions (ADRs), runbooks, services or meetings that picks up new pages by itself.',
   pageListAttrFrom: 'Folder',
   pageListAttrFromHelp: 'relative to the page, several separated by commas; empty = the page\'s own folder',
@@ -344,9 +394,10 @@ export const en = {
   pageListSyntaxSortText: 'descending by number',
   pageListSyntaxWhere: 'where="status!=superseded"',
   pageListSyntaxWhereText: 'filter; several separated by commas, join values with |',
-  pageListSyntaxGroupText: 'groups and view (table, list, cards)',
+  pageListSyntaxGroupText: 'groups and view (table, list, cards, board)',
+  pageListSyntaxBoardText: 'board: one column per group (default: status), cards in it',
   pageListNoFolder: 'Folder "{dir}" does not exist (from="{from}").',
-  pageListBadView: 'view="{view}" does not exist. Allowed: table, list, cards',
+  pageListBadView: 'view="{view}" does not exist. Allowed: table, list, cards, board',
   pageListBadDepth: 'depth is a number from 1 to 9',
   pageListBadWhere: 'Filter "{where}" cannot be read. Example: status=accepted',
   pageListColNumber: 'No.',
@@ -390,6 +441,13 @@ export const de: Translation<typeof en> = {
   timelineMissingRange: 'Zeitraum fehlt, z. B. „{name}: Jan–Mär“',
   timelineInvalidRange: '„{range}“ ist kein Zeitraum. Möglich: 03, Mär, 2027-03, Q2, Jan–Mär',
   timelineMissingName: 'Name fehlt',
+  timelineSyntaxDependency: 'Neue Suche -> Checkout',
+  timelineSyntaxDependencyText: 'Abhängigkeit: Linie vom Ende des einen zum Anfang des anderen Balkens, rot, wenn er zu früh beginnt',
+  timelineSyntaxScaleText: 'Einteilung der Achse: Monat, Quartal oder Jahr; leer = nach Breite',
+  timelineAttrScale: 'Einteilung',
+  timelineAttrScaleHelp: 'Monat, Quartal oder Jahr; leer = nach Breite',
+  timelineUnknownItem: 'kein Vorhaben namens „{name}“',
+  timelineLate: '„{to}“ beginnt vor Ende von „{from}“',
   timelineEmpty: 'Noch keine Einträge. Beispiel: „== Bereich ==“ und darunter „Vorhaben: Jan–Mär“.',
   timelineAllLanes: 'Gesamt',
   timelineToday: 'heute',
@@ -444,6 +502,24 @@ export const de: Translation<typeof en> = {
       Rechnung [mvp]
       PayPal [r2, risiko]: Vertrag noch offen
 </story-map>`,
+
+  // kanban
+  kanbanTitle: 'Kanban',
+  kanbanDescription: 'Aufgaben als Karten in Spalten nach Status, mit Zuständigen',
+  kanbanUseWhen: 'Auf einen Blick sehen, was offen, in Arbeit und fertig ist, und wer woran arbeitet.',
+  kanbanAttrColumns: 'Spalten',
+  kanbanAttrColumnsHelp: 'Reihenfolge und Namen, z. B. „offen=Offen, in-arbeit=In Arbeit, fertig=Fertig“. Ohne Angabe: Reihenfolge im Text',
+  kanbanSyntaxCard: 'Aufgabe [in-arbeit] @anna: Beschreibung',
+  kanbanSyntaxCardText: 'eine Karte je Zeile; der Status in [ ] ist die Spalte, @name die zuständige Person; ohne Status steht die Karte in der ersten Spalte',
+  kanbanSyntaxColumns: 'columns="offen=Offen, in-arbeit=In Arbeit, fertig=Fertig"',
+  kanbanSyntaxColumnsText: 'Reihenfolge und Namen der Spalten; andere Arten erscheinen auf der Karte',
+  kanbanEmpty: 'Noch keine Karte. Beispiel: „Tests schreiben [in-arbeit] @anna“.',
+  kanbanTemplate: `<kanban columns="offen=Offen, in-arbeit=In Arbeit, fertig=Fertig">
+  Release planen [offen]
+  Tests schreiben [in-arbeit] @anna
+  Login reparieren [in-arbeit, risiko] @ben: wartet auf die API
+  CI einrichten [fertig] @anna
+</kanban>`,
 
   // customer journey
   journeyTitle: 'Customer Journey',
@@ -576,20 +652,34 @@ export const de: Translation<typeof en> = {
   sequenceSyntaxSync: 'A -> B: Aufruf',
   sequenceSyntaxSyncText: 'synchrone Nachricht (Aufruf), durchgezogen',
   sequenceSyntaxAsync: 'B --> A: Ereignis',
-  sequenceSyntaxAsyncText: 'asynchrone Nachricht oder Antwort, gestrichelt',
+  sequenceSyntaxAsyncText: 'asynchrone Nachricht oder Antwort, gestrichelt; eine Antwort auf einen Aufruf zeichnet den Aktivierungsbalken',
   sequenceSyntaxSelf: 'A -> A: rechnet',
   sequenceSyntaxSelfText: 'Nachricht an sich selbst',
   sequenceSyntaxDivider: '== Fehlerfall ==',
   sequenceSyntaxDividerText: 'Abschnitt (Trennlinie mit Titel)',
+  sequenceSyntaxBlock: 'alt: bezahlt … else: offen … end',
+  sequenceSyntaxBlockText: 'Rahmen: alt (Alternativen mit else), opt (optional), loop (Schleife), par (parallel mit else); verschachtelbar, auch alternative, schleife, sonst, ende …',
   sequenceSyntaxNoteText: 'Notiz über einem Beteiligten; „note A, B: …“ über mehreren',
   sequenceSyntaxParticipant: 'Name [person]: Beschreibung',
   sequenceSyntaxParticipantText: 'Beteiligter vorab, Reihenfolge = erste Nennung',
   sequenceSyntaxKinds: '[person] [extern] [queue] [db]',
   sequenceSyntaxKindsText: 'Art des Beteiligten',
   sequenceMissingName: 'Name fehlt',
+  sequenceEndWithoutBlock: '„end“ ohne offenen Rahmen',
+  sequenceElseOutside: '„else“ nur in alt oder par',
+  sequenceBlockOpen: 'Rahmen nicht mit „end“ geschlossen',
   sequenceEmpty: 'Noch keine Teilnehmer. Beispiel: „A -> B: Nachricht“',
   sequenceAsync: 'asynchron (Nachricht/Ereignis)',
   sequenceSync: 'synchron (Aufruf)',
+
+  playLabel: 'Schritte',
+  playStart: 'Schritt für Schritt',
+  playBack: 'Vorheriger Schritt (←)',
+  playNext: 'Nächster Schritt (→)',
+  playEnd: 'Alle Schritte zeigen',
+  tagFilter: 'Nach Tag filtern',
+  variantLabel: 'Varianten',
+  variantBase: 'Basis',
   sequenceTemplate: `<sequence numbered="ja">
   Shop [person]
   Shop -> API: POST /orders
@@ -637,17 +727,17 @@ export const de: Translation<typeof en> = {
 
   // bar chart
   barsTitle: 'Balkendiagramm',
-  barsDescription: 'Werte als Balken oder Säulen, auch gestapelt',
-  barsUseWhen: 'Mengen vergleichen (Balken) oder eine Entwicklung über die Zeit zeigen (Säulen).',
+  barsDescription: 'Werte als Balken, Säulen oder Linie, auch gestapelt',
+  barsUseWhen: 'Mengen vergleichen (Balken) oder eine Entwicklung über die Zeit zeigen (Säulen, Linie oder Fläche bei vielen Zeitpunkten).',
   barsAttrTitle: 'Titel',
   barsAttrForm: 'Form',
-  barsAttrFormHelp: 'Balken = waagerecht, Säulen = senkrecht (Zeitverlauf)',
+  barsAttrFormHelp: 'Balken = waagerecht, Säulen = senkrecht (Zeitverlauf), Linie und Fläche = Verlauf über viele Zeitpunkte',
   barsAttrSeries: 'Reihen',
   barsAttrSeriesHelp: 'Namen der Werte je Zeile, mit Komma getrennt',
   barsAttrScale: 'Skala',
   barsAttrScaleHelp: 'anteil = Anteile in %: ein Wert je Zeile = Anteil an der Summe, mehrere = jede Zeile auf 100 %',
   barsAttrUnit: 'Einheit',
-  barsAttrHeight: 'Höhe (Säulen, px)',
+  barsAttrHeight: 'Höhe (Säulen, Linie, Fläche, px)',
   barsSyntaxRow: 'Montag: 1.234',
   barsSyntaxRowText: 'eine Zeile = ein Balken; Zahlen deutsch geschrieben',
   barsSyntaxStacked: 'Montag: 1.234, 56',
@@ -656,6 +746,8 @@ export const de: Translation<typeof en> = {
   barsSyntaxSeriesText: 'Namen der Werte (Legende)',
   barsSyntaxColumns: 'form="säulen"',
   barsSyntaxColumnsText: 'senkrechte Säulen, z. B. für Tage',
+  barsSyntaxLine: 'form="linie"',
+  barsSyntaxLineText: 'eine Linie je Reihe mit den Achsen der Säulen, für viele Zeitpunkte; form="fläche" füllt darunter',
   barsSyntaxShare: 'scale="anteil"',
   barsSyntaxShareText: 'ein Wert je Zeile: jeder Balken ist sein Anteil an der Summe (statt eines Tortendiagramms); mehrere Werte: jede Zeile auf 100 %, rechts steht der Anteil der letzten Reihe',
   barsNeedsLabel: '„Beschriftung: Wert“ erwartet',
@@ -664,6 +756,12 @@ export const de: Translation<typeof en> = {
   barsSeries: 'Reihe {n}',
   barsSum: 'Summe',
   barsAsTable: 'Als Tabelle',
+  tableAddRow: 'Zeile',
+  tableRemoveRow: 'Zeile entfernen',
+  tableAddColumn: 'Spalte dahinter einfügen',
+  tableRemoveColumn: 'Spalte entfernen',
+  tableNewRow: 'Neu',
+  tableNewColumn: 'Neue Spalte',
   barsTemplate: `<bars title="Bestellungen" series="Online, Filiale">
   Januar: 1.240, 310
   Februar: 1.105, 290
@@ -672,7 +770,7 @@ export const de: Translation<typeof en> = {
 
   // page list
   pageListTitle: 'Seitenliste',
-  pageListDescription: 'Seiten eines Ordners als Tabelle, Liste oder Karten, mit Spalten aus dem Seitenkopf; pflegt sich selbst',
+  pageListDescription: 'Seiten eines Ordners als Tabelle, Liste, Karten oder Board, mit Spalten aus dem Seitenkopf; pflegt sich selbst',
   pageListUseWhen: 'Übersicht über Entscheidungen (ADRs), Runbooks, Services oder Besprechungen, die neue Seiten von selbst aufnimmt.',
   pageListAttrFrom: 'Ordner',
   pageListAttrFromHelp: 'relativ zur Seite, mehrere mit Komma; leer = eigener Ordner der Seite',
@@ -696,9 +794,10 @@ export const de: Translation<typeof en> = {
   pageListSyntaxSortText: 'absteigend nach Nummer',
   pageListSyntaxWhere: 'where="status!=abgelöst"',
   pageListSyntaxWhereText: 'Filter; mehrere mit Komma, Werte mit | verbinden',
-  pageListSyntaxGroupText: 'Gruppen und Ansicht (table, list, cards)',
+  pageListSyntaxGroupText: 'Gruppen und Ansicht (table, list, cards, board)',
+  pageListSyntaxBoardText: 'Board: eine Spalte je Gruppe (ohne Angabe nach status), darin Karten',
   pageListNoFolder: 'Ordner „{dir}“ gibt es nicht (from="{from}").',
-  pageListBadView: 'view="{view}" gibt es nicht. Erlaubt: table, list, cards',
+  pageListBadView: 'view="{view}" gibt es nicht. Erlaubt: table, list, cards, board',
   pageListBadDepth: 'depth ist eine Zahl von 1 bis 9',
   pageListBadWhere: 'Filter „{where}“ nicht lesbar. Beispiel: status=angenommen',
   pageListColNumber: 'Nr.',

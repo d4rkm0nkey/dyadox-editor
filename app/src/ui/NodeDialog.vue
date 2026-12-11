@@ -2,7 +2,7 @@
 // Name and description of a diagram element (create and edit in the preview).
 // Enter saves, Esc cancels. While the dialog is open, the app dispatcher rests (class .backdrop).
 import { computed, nextTick, ref, watch } from 'vue';
-import { nodeDialog, closeNodeDialog } from './nodeDialog';
+import { nodeDialog, closeNodeDialog } from '../core/nodeDialog';
 
 const req = computed(() => nodeDialog.req);
 const name = ref('');

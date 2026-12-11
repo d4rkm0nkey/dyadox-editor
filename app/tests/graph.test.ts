@@ -62,6 +62,8 @@ assert.equal(parseGraph(r6, c4).nodes.get('Lager')!.group, 'Lumora');
 const e = m.edges.find((x) => x.to === 'Web-Shop')!;
 const r7 = G.setEdge(raw, c4, e.line, { label: 'buys now', arrow: '-->' });
 assert.ok(r7.includes('  Kundin --> Web-Shop: buys now'), r7);
+// hang an end onto another element (dragging the end in the graph editor)
+assert.ok(G.setEdge(raw, c4, e.line, { to: 'Zahlung' }).includes('  Kundin -> Zahlung: bestellt'));
 
 // classes including an enum without +/-
 const craw = `
@@ -121,12 +123,25 @@ assert.match(k2, /\$k1 -> Retoure anmelden/);
 // tags/description at elements with a key
 const k3 = G.setNode(kraw, c4, '$k2', { desc: 'neu' });
 assert.match(k3, /k2 = Kundin \[actor\]: neu/);
-// duplicate
-const d1 = G.duplicateNode(kraw, c4, 'Kundin');
-assert.equal(d1.id, '$kundin');
+// duplicate: copy and paste into the same diagram
+const dup = (raw: string, ids: string[], group?: string) => G.pasteLines(raw, c4, G.copyLines(raw, c4, ids), group);
+const d1 = dup(kraw, ['Kundin']);
+assert.equal(d1.ids.get('Kundin'), '$kundin');
 assert.equal(parseGraph(d1.raw, c4).nodes.get('$kundin')!.label, 'Kundin');
-const d2 = G.duplicateNode(d1.raw, c4, '$k1');
-assert.equal(d2.id, '$kundin2');
+const d2 = dup(d1.raw, ['$k1']);
+assert.equal(d2.ids.get('$k1'), '$kundin2');
+// several elements with the connections between them (not the ones to the rest); pasting again gives new keys
+const cp = G.copyLines('  A [db]: Daten\n  B\n  C\n  A -> B: liest\n  B -> C\n', c4, ['A', 'B']);
+assert.equal(cp, 'A [db]: Daten\nB\nA -> B: liest');
+const pa = G.pasteLines('  A\n  B\n', c4, cp);
+assert.deepEqual([...pa.ids.values()], ['$a', '$b']);
+assert.equal(pa.raw, '  A\n  B\n  a = A [db]: Daten\n  b = B\n  $a -> $b: liest\n');
+assert.deepEqual([...G.pasteLines(pa.raw, c4, cp).ids.values()], ['$a2', '$b2']);
+// into another diagram: free names stay; plain text becomes elements; into a group
+assert.equal(G.pasteLines('  X\n', c4, cp).raw, '  X\n  A [db]: Daten\n  B\n  A -> B: liest\n');
+assert.equal(G.pasteLines('  X\n', c4, 'Notiz').raw, '  X\n  Notiz\n');
+assert.equal(G.pasteLines('  X\n', c4, '').raw, '  X\n');
+assert.equal(dup('G:\n  A\nB\n', ['A'], 'G').raw, 'G:\n  A\n  a = A\nB\n');
 // errors: reference without definition, duplicate definition
 assert.match(parseGraph('$x -> A', c4).errors[0].message, /\$x ist nicht definiert/); // i18n-ok: German message
 assert.match(parseGraph('a = A\na = B', c4).errors[0].message, /schon in Zeile 1/); // i18n-ok: German message
@@ -205,7 +220,7 @@ void setDocLang;
   assert.match(ren, /^ {2}\[Order-API\]\(Bestell-API\.md\) \[api\]: \.NET 8$/m);
   assert.match(ren, /Web-Shop -> Order-API: REST/);
   assert.match(G.renameNode(lraw, c4, 'Lager', 'Depot'), /\[Depot\]\(Lager\/kontext\.viz\) -> Web-Shop/);
-  assert.match(G.duplicateNode(lraw, c4, 'Bestell-API').raw, /bestell-api = \[Bestell-API\]\(Bestell-API\.md\) \[api\]: \.NET 8/);
+  assert.match(dup(lraw, ['Bestell-API']).raw, /bestell-api = \[Bestell-API\]\(Bestell-API\.md\) \[api\]: \.NET 8/);
   // without a link the text stays as before
   assert.equal(parseGraph('  A [x]: b', c4).nodes.get('A')!.link, undefined);
 }

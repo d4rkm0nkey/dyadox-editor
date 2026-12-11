@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { skipReason, startHarness } from './a11y/harness';
-import { MIN_FIT_SCALE } from '../src/plugins/graph/draw';
+import { MIN_FIT_SCALE } from '../src/plugins/graph/css';
 
 const dist = path.resolve('dist');
 const skip = skipReason(dist);
@@ -34,7 +34,8 @@ try {
       w: parseFloat(g.style.getPropertyValue('--sd-w')),
       col: body.clientWidth,
       scale: g.getBoundingClientRect().width / g.offsetWidth,
-      bottom: body.getBoundingClientRect().bottom - g.getBoundingClientRect().bottom,
+      // below the drawing only the step player bar (plugins/spotlight.ts)
+      bottom: body.getBoundingClientRect().bottom - (g.parentNode!.querySelector('.sd-play') ?? g).getBoundingClientRect().bottom,
       overflow: body.scrollWidth - body.clientWidth,
       more: !b.querySelector<HTMLElement>('.cm-lp-more')!.hidden,
     };
@@ -109,7 +110,8 @@ try {
   await page.keyboard.press('Enter');
   const fs_ = page.locator('.sd-fs');
   await fs_.waitFor();
-  assert.equal(await fs_.locator('.sd-graph').evaluate((g) => getComputedStyle(g).transform), 'none', 'no shrinking in the full screen');
+  // the shown drawing: a redraw builds the new one hidden next to it for a moment
+  assert.equal(await fs_.locator('.sd-graph:not([style*="visibility: hidden"])').evaluate((g) => getComputedStyle(g).transform), 'none', 'no shrinking in the full screen');
   await page.context().close();
 
   // A journey is an HTML grid: it shrinks the same way, then fades, and its row names stay when scrolled

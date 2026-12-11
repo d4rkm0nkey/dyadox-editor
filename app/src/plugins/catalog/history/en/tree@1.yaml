@@ -1,0 +1,52 @@
+name: tree
+title: { en: Tree, de: Baum }
+icon: tree
+description:
+  en: An outline as a tree – indented lines hang below the line above
+  de: Eine Gliederung als Baum – eingerückte Zeilen hängen unter der Zeile darüber
+useWhen:
+  en: Show an outline, a breakdown or a hierarchy without writing connections, e.g. chapters of a document or parts of a product.
+  de: Eine Gliederung, Aufteilung oder Hierarchie zeigen, ohne Verbindungen zu schreiben, z. B. Kapitel einer Doku oder Teile eines Produkts.
+direction: lr
+layout: tree
+outline: true
+
+# Every line is an element; an indented line hangs below the nearest line above it that is indented less.
+
+node:
+  color: surface
+
+arrows:
+  "--": { label: { en: Branch, de: Ast }, end: none }
+
+template:
+  en: |
+    Handbook
+      Getting started
+        Installation
+        First page
+      Writing
+        Pages
+        Diagrams
+      Sharing
+        Export
+        Review
+  de: |
+    Handbuch
+      Einstieg
+        Installation
+        Erste Seite
+      Schreiben
+        Seiten
+        Diagramme
+      Teilen
+        Export
+        Review
+
+syntax:
+  - code:
+      en: "Topic\n  Part\n    Detail"
+      de: "Thema\n  Teil\n    Detail"
+    text:
+      en: indented lines hang below the line above; direction="tb" draws the tree top to bottom
+      de: eingerückte Zeilen hängen unter der Zeile darüber; direction="tb" zeichnet den Baum von oben nach unten

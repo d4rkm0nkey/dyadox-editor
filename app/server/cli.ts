@@ -13,7 +13,7 @@
 //   dyadox new <template> "Title" [--folder …] [--json]      create a page from templates/<template>.md
 //   dyadox adr import <folder> [--write]                     take over ADRs from adr-tools (add front matter)
 //   dyadox mcp [folder] [--read-only]                        MCP server over stdio for AI clients
-//   dyadox convert [folder|file] [--write] [--json]          Mermaid blocks → Dyadox diagrams
+//   dyadox convert [folder|file] [--write] [--json]          Mermaid blocks → Dyadox diagrams (--to mermaid: back)
 //
 // The first call starts a background process (daemon.ts). Every further call only tells it
 // "open project X" and exits immediately.
@@ -39,7 +39,7 @@ import { runBuild, formatBuild } from './build';
 import { runDrift, formatDrift } from './drift';
 import { isSpecFile } from '../src/core/typePaths';
 import { startMcp } from './mcp';
-import { runConvert, formatConvert } from './convert';
+import { runConvert, formatConvert, runExport, formatExport } from './convert';
 import { runNew, fixSupersedes, planAdrImport, formatAdrImport, writeAdrImport } from './newPage';
 import { getLocale, t, translate } from '../src/core/i18n/index';
 import { cleanLang, setDocLang } from '../src/core/i18n/docLang';
@@ -581,8 +581,16 @@ async function mcp(argv: string[]) {
 
 /** `dyadox convert [folder|file] [--write] [--json]`: Mermaid blocks → Dyadox diagrams, see server/convert.ts. */
 function convert(argv: string[]) {
-  const { opts, rest } = parseOpts(argv, [], ['write', 'json']);
+  const { opts, rest } = parseOpts(argv, ['to'], ['write', 'json']);
   const { root, file } = target(rest);
+  if (opts.to) {
+    if (opts.to !== 'mermaid') fail(t('cli.convertTarget', { to: String(opts.to) }));
+    const items = runExport(root, file ? [file] : undefined);
+    if (opts.json) return void process.stdout.write(JSON.stringify(items, null, 2) + '\n');
+    const { mermaid, report } = formatExport(items);
+    process.stdout.write(mermaid);
+    return void process.stderr.write(report);
+  }
   const result = runConvert(root, { files: file ? [file] : undefined, write: !!opts.write });
   process.stdout.write(opts.json ? JSON.stringify(result, null, 2) + '\n' : formatConvert(result));
 }

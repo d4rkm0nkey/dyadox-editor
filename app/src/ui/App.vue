@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { isTrusted } from '../core/trust';
 import { setTrusted } from '../core/trustPrefs';
-import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
-import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, getCached, subscribe, flushAll, brokenLinks, undo, redo, createFile } from '../core/store';
-import { nav, top, openFile, hashOf, pushViz, pushPlugin, popTo, pop, entryLabel, entryFile, validateStack, pageNameOf } from './nav';
-import { useCommands, runCommand, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, bindingsOf } from '../core/commands';
-import { setRevealKey } from './treeContext';
+import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, watch } from 'vue';
+import { useSidebar, TREE_W } from './app/useSidebar';
+import { useNavigation } from './app/useNavigation';
+import { useBreadcrumbs, parentPage } from './app/useBreadcrumbs';
+import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, getCached, subscribe, flushAll, brokenLinks, undo, redo } from '../core/store';
+import { nav, top, openFile, hashOf, popTo, backIndex, hasMoreThanDiagram, entryLabel, entryFile, validateStack, pageNameOf } from './nav';
+import { useCommands, runCommand, canRun, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip } from '../core/commands';
 import JumpOverlay from './JumpOverlay.vue';
-import { dirname, basename, ext, stem } from '../core/paths';
-import { START_FILE, START_TITLE, isStart, pageTitle } from '../core/start';
-import { suggestTargets } from '../core/linkCheck';
+import { ext } from '../core/paths';
+import { START_FILE, pageTitle } from '../core/start';
 import { buildTree } from '../core/tree';
 import CmdButton from './CmdButton.vue';
 import { askPrint } from './print';
@@ -20,8 +21,7 @@ import CommandPalette from './CommandPalette.vue';
 import ShortcutsOverlay from './ShortcutsOverlay.vue';
 import SettingsDialog from './SettingsDialog.vue';
 import HintBar from './HintBar.vue';
-import { registerFocuser, focusRegion, cycleRegion, canFocusRegion, currentRegion } from './regions';
-import type { OpenRequest } from '../core/render';
+import { focusRegion, cycleRegion, canFocusRegion, currentRegion, keepFocusInEditor } from './regions';
 import FileTree from './FileTree.vue';
 import DialogHost from './DialogHost.vue';
 import TemplateDialog from './TemplateDialog.vue';
@@ -35,7 +35,8 @@ import TimelineEditor from '../editors/TimelineEditor.vue';
 import FileView from '../editors/FileView.vue';
 import { pluginFor } from '../core/registry';
 import { loadComponents, isSpecFile } from '../core/components';
-import PluginWorkshop from '../editors/PluginWorkshop.vue';
+// The workshop for diagram types is rarely opened: loaded on first use, not at start (tests/size.test.ts)
+const PluginWorkshop = defineAsyncComponent(() => import('../editors/PluginWorkshop.vue'));
 import ChatPanel from './ChatPanel.vue';
 import SearchReplacePanel from './SearchReplacePanel.vue';
 import { replacePanel, openReplacePanel } from './searchJump';
@@ -62,13 +63,16 @@ function setChat(open: boolean) {
 const ready = ref(false);
 const current = computed(() => top());
 
-// Narrow screens (phones): the sidebar becomes a drawer over the page, opened from the bar
-const narrowQuery = window.matchMedia('(max-width: 760px)');
-const narrow = ref(narrowQuery.matches);
-const sideOpen = ref(false);
-const onNarrowChange = (e: MediaQueryListEvent) => { narrow.value = e.matches; if (!e.matches) sideOpen.value = false; };
-narrowQuery.addEventListener('change', onNarrowChange);
-onBeforeUnmount(() => narrowQuery.removeEventListener('change', onNarrowChange));
+// Diagram editor of a viz file that holds more than the diagram: the way to the file editor (one level up)
+const fileLevel = computed(() => {
+  void state.version;
+  const e = current.value;
+  if (e?.kind !== 'plugin') return -1;
+  const i = nav.stack.findIndex((x) => x.kind === 'viz' && x.file === e.ref.file);
+  return i >= 0 && hasMoreThanDiagram(getCached(e.ref.file) ?? '') ? i : -1;
+});
+
+const { narrow, sideOpen, treeWidth, treeOff, treeShown, toggleTree, showTree, closeSide, onGripDown, onGripKey } = useSidebar();
 // Opening a page closes the drawer, so the page is visible right away
 watch(() => current.value?.id, () => { sideOpen.value = false; });
 // So does opening a side panel, which would otherwise open below the scrim. Closing it shows the page again
@@ -77,53 +81,14 @@ watch(() => [chatOpen.value, linkPanel.open, replacePanel.open, replacePanel.seq
   if (chatOpen.value || linkPanel.open || replacePanel.open) sideOpen.value = false;
   else keepFocusInEditor();
 });
-function closeSide() {
-  sideOpen.value = false;
-  document.querySelector<HTMLElement>('.menu-btn')?.focus();
-}
-// Wider windows: the tree can be hidden and its width dragged at its right edge (both remembered)
-const TREE_W = { min: 200, def: 252, max: 420 };
-const treeHidden = ref(getPref('state', 'tree.hidden', false));
-const treeWidth = ref(clampTree(getPref('state', 'tree.width', TREE_W.def)));
-const treeOff = computed(() => !narrow.value && treeHidden.value);
-const treeShown = computed(() => (narrow.value ? sideOpen.value : !treeHidden.value));
-function clampTree(w: number) { return Math.round(Math.min(TREE_W.max, Math.max(TREE_W.min, w))); }
 /** Columns of the app, also for the placeholder while loading */
 const frame = computed(() => ({
   class: { 'with-chat': chatOpen.value || replacePanel.open || linkPanel.open, narrow: narrow.value, 'side-open': sideOpen.value, 'tree-off': treeOff.value },
   style: { '--tree-w': treeOff.value ? '0px' : treeWidth.value + 'px' },
 }));
-function setTreeWidth(w: number) {
-  treeWidth.value = clampTree(w);
-  setPref('state', 'tree.width', treeWidth.value);
-}
-function toggleTree() {
-  if (narrow.value) { sideOpen.value = !sideOpen.value; return; }
-  treeHidden.value = !treeHidden.value;
-  setPref('state', 'tree.hidden', treeHidden.value);
-  if (treeHidden.value && document.activeElement?.closest('#sd-side')) focusRegion('editor');
-}
-/** Commands that lead into the tree show it first. */
-async function showTree() {
-  if (!treeOff.value) return;
-  toggleTree();
-  await nextTick();
-}
-function onGripDown(e: PointerEvent) {
-  const grip = e.currentTarget as HTMLElement;
-  e.preventDefault();
-  const start = e.clientX - treeWidth.value;
-  grip.setPointerCapture(e.pointerId);
-  const move = (m: PointerEvent) => setTreeWidth(m.clientX - start);
-  grip.addEventListener('pointermove', move);
-  grip.addEventListener('lostpointercapture', () => grip.removeEventListener('pointermove', move), { once: true });
-}
-function onGripKey(e: KeyboardEvent) {
-  const w = { ArrowLeft: treeWidth.value - 16, ArrowRight: treeWidth.value + 16, Home: TREE_W.min, End: TREE_W.max }[e.key];
-  if (w === undefined) return;
-  e.preventDefault();
-  setTreeWidth(w);
-}
+const { start: startNavigation, missingView, missingSimilar, createMissing } = useNavigation();
+const { trail, onCrumbKey, goCrumb, goAncestor, crumbTitle } = useBreadcrumbs({ showTree });
+
 const editorKind = computed(() => {
   const e = current.value;
   if (!e) return null;
@@ -150,45 +115,8 @@ async function loadTheme() {
 }
 subscribe('theme.css', (text) => { themeEl.textContent = text; });
 
-function onOpen(e: Event) {
-  const req = (e as CustomEvent<OpenRequest>).detail;
-  if (req.kind === 'viz') pushViz(req.file);
-  else if (req.kind === 'plugin') pushPlugin(req.file, req.start);
-  else openFile(req.file);
-}
-
-/** Address of a file that does not exist (nav.missing): shown instead of the editor, the address stays so it can be corrected. */
-const missingSimilar = computed(() => (nav.missing ? suggestTargets(nav.missing.file, state.files.filter((f) => f.type === 'file').map((f) => f.path)).slice(0, 3) : []));
 /** Documentation without pages (templates and types do not count): offer the first one */
 const noPages = computed(() => !buildTree().some((n) => !n.special));
-
-function routeFromHash() {
-  const p = decodeURI(location.hash.replace(/^#\/?/, ''));
-  nav.missing = null;
-  if (p && hasFile(p)) openFile(p);
-  else if (p) { popTo(-1); nav.missing = { file: p, deleted: false }; }
-  else if (hasFile(START_FILE)) openFile(START_FILE);
-}
-/** Deleted outside: create it again with the last text the editor had (the watch below opens it). */
-async function createMissing() {
-  const { file, deleted } = nav.missing!;
-  await createFile(file, (deleted && getCached(file)) || `# ${stem(file)}\n\n`);
-}
-// The missing file exists (again): created here or from outside (git checkout back and forth)
-watch(() => nav.missing && hasFile(nav.missing.file), (back) => { if (back) openFile(nav.missing!.file); });
-// The view replaces the editor: its first action takes the focus (create the page, else a link)
-const missingView = ref<HTMLElement>();
-watch(() => nav.missing, (m) => m && whenFocusLost(() => (missingView.value?.querySelector<HTMLElement>('.actions button') ?? missingView.value?.querySelector<HTMLElement>('a[href]'))?.focus()));
-
-// Links in rendered content (also in shadow DOM)
-function onClick(e: MouseEvent) {
-  const a = e.composedPath().find((x) => x instanceof HTMLAnchorElement && x.dataset.sdLink) as HTMLAnchorElement | undefined;
-  if (!a) return;
-  e.preventDefault();
-  const target = a.dataset.sdLink!;
-  if (hasFile(target)) openFile(target);
-  else state.error = t('ui.linkTargetNotFound', { target });
-}
 
 // App commands (definitions and shortcuts: core/commandDefs.ts)
 useCommands({
@@ -204,17 +132,20 @@ useCommands({
   'settings.lineNumbers.on': () => setSetting('editor.lineNumbers', 'on'),
   'settings.lineNumbers.relative': () => setSetting('editor.lineNumbers', 'relative'),
   'app.save': () => flushAll(),
+  'viz.editFile': { run: () => { popTo(fileLevel.value); keepFocusInEditor(); }, enabled: () => fileLevel.value >= 0 },
   // In regular form fields the browser's undo stays (see forms: false in the definitions)
   'app.undo': { run: () => undo().then(validateStack), enabled: () => state.canUndo },
   'app.redo': { run: () => redo().then(validateStack), enabled: () => state.canRedo },
   // Esc: one level out. On the page itself the next level is the navigation (open page in the tree).
   'nav.back': {
     run: () => {
-      if (nav.stack.length > 1) { pop(); keepFocusInEditor(); return; }
+      // A viz file only passed through on the way to its diagram is skipped (backIndex)
+      const i = backIndex();
+      if (i >= 0) { popTo(i); keepFocusInEditor(); return; }
       if (!runCommand('page.reveal')) focusRegion('tree');
     },
     // With the tree hidden (writing without distraction) Esc on the page does not bring it back
-    enabled: () => !nav.dialog && (nav.stack.length > 1 || (nav.stack.length === 1 && !treeOff.value && currentRegion()?.dataset.region !== 'tree')),
+    enabled: () => !nav.dialog && (backIndex() >= 0 || (nav.stack.length > 0 && !treeOff.value && currentRegion()?.dataset.region !== 'tree')),
   },
   'nav.historyBack': () => history.back(),
   'nav.historyForward': () => history.forward(),
@@ -223,7 +154,8 @@ useCommands({
   'app.nextRegion': () => cycleRegion(1),
   'app.prevRegion': () => cycleRegion(-1),
   'panel.leave': { run: () => focusRegion('editor'), enabled: () => canFocusRegion('editor') },
-  'source.leave': { run: () => focusRegion('editor'), enabled: () => canFocusRegion('editor') },
+  // Esc in the source of a rendering: straight back, like on the canvas (Mod+J switches to the canvas)
+  'source.leave': { run: () => runCommand('nav.back'), enabled: () => canRun('nav.back') },
   'nav.parent': { run: () => openFile(parentPage()!), enabled: () => !!parentPage() },
   'app.focusEditor': () => focusRegion('editor'),
   'app.jump': () => { ui.palette = null; ui.shortcuts = null; ui.jump = true; },
@@ -258,78 +190,6 @@ useCommands({
 let uninstallKeys: (() => void) | null = null;
 setTipSink((text) => { state.notice = text; });
 
-/** Parent page of the open page (a/b/c.md → a/b.md → a.md → README.md). */
-function parentPage(): string | undefined {
-  const cur = nav.stack[0] && 'file' in nav.stack[0] ? nav.stack[0].file : '';
-  if (!cur || isStart(cur)) return undefined;
-  let d = dirname(cur);
-  while (d) {
-    if (hasFile(d + '.md')) return d + '.md';
-    d = dirname(d);
-  }
-  return hasFile(START_FILE) ? START_FILE : undefined;
-}
-
-/** After a view change: do not leave the focus nowhere, but keep it where it is (dialog, palette, side panel, the page editor that took it by itself). */
-async function whenFocusLost(focus: () => void) {
-  await nextTick();
-  await nextTick();
-  const a = document.activeElement;
-  if (!a || a === document.body || !a.isConnected) focus();
-}
-function keepFocusInEditor() {
-  return whenFocusLost(() => focusRegion('editor'));
-}
-
-// Breadcrumbs: one tab stop (the current level), arrows left/right inside
-const offCrumbs = registerFocuser('crumbs', () => {
-  const b = document.querySelector<HTMLElement>('.crumbs .crumb.cur');
-  b?.focus();
-  return !!b;
-});
-onBeforeUnmount(offCrumbs);
-function onCrumbKey(e: KeyboardEvent) {
-  const list = [...document.querySelectorAll<HTMLElement>('.crumbs .crumb')];
-  const i = list.indexOf(document.activeElement as HTMLElement);
-  if (i < 0) return;
-  const to = e.key === 'ArrowLeft' ? i - 1 : e.key === 'ArrowRight' ? i + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : -2;
-  if (to === -2) return;
-  e.preventDefault();
-  list[Math.max(0, Math.min(list.length - 1, to))].focus();
-}
-async function goCrumb(i: number) {
-  popTo(i);
-  keepFocusInEditor();
-}
-
-/** Path above the open file: Start › Processes › Returns. Folders without their own page show up in the file tree. */
-interface Ancestor { label: string; file?: string; folder?: string; title: string }
-const trail = computed<Ancestor[]>(() => {
-  void state.files;
-  const b = nav.stack[0];
-  if (!b || !('file' in b) || isStart(b.file)) return [];
-  const out: Ancestor[] = [];
-  const parent = parentPage();
-  for (let d = dirname(b.file); d; d = dirname(d)) {
-    const page = d + '.md';
-    out.unshift(hasFile(page)
-      ? { label: pageNameOf(page).label, file: page, title: page === parent ? tip('nav.parent', t('ui.crumbParent')) : t('ui.crumbOpenPage') }
-      : { label: basename(d), folder: d + '/', title: t('ui.crumbShowFolder') });
-  }
-  if (hasFile(START_FILE)) out.unshift({ label: START_TITLE, file: START_FILE, title: tip('app.home', t('ui.crumbHome')) });
-  return out;
-});
-async function goAncestor(a: Ancestor) {
-  if (a.file) { await openFile(a.file); keepFocusInEditor(); return; }
-  setRevealKey(a.folder!);
-  await showTree();
-  focusRegion('tree');
-}
-function crumbTitle(i: number): string | undefined {
-  if (i === nav.stack.length - 1) return undefined;
-  return i === nav.stack.length - 2 ? tip('nav.back', t('ui.crumbBack')) : t('ui.crumbBackTo');
-}
-
 onMounted(async () => {
   await loadFiles();
   await loadAllTexts();
@@ -339,19 +199,11 @@ onMounted(async () => {
   connectEvents((p) => nav.stack.some((e) => entryFile(e) === p));
   installLinkWatch();
   ready.value = true;
-  routeFromHash();
-  window.addEventListener('sd-open', onOpen);
-  window.addEventListener('popstate', routeFromHash);
-  window.addEventListener('click', onClick, true);
+  startNavigation();
   uninstallKeys = installKeyDispatcher();
   window.addEventListener('beforeunload', () => { flushAll(); });
 });
-onBeforeUnmount(() => {
-  window.removeEventListener('sd-open', onOpen);
-  window.removeEventListener('popstate', routeFromHash);
-  window.removeEventListener('click', onClick, true);
-  uninstallKeys?.();
-});
+onBeforeUnmount(() => uninstallKeys?.());
 </script>
 
 <template>
@@ -403,6 +255,10 @@ onBeforeUnmount(() => {
         </div>
       </nav>
       <div class="editor" v-if="current" data-editor-root data-region="editor">
+        <div v-if="fileLevel >= 0" class="file-bar">
+          <span>{{ t('ui.fileBarText', { file: entryLabel(nav.stack[fileLevel]) }) }}</span>
+          <CmdButton cmd="viz.editFile" class="btn">{{ t('ui.fileBarButton') }}</CmdButton>
+        </div>
         <MarkdownEditor v-if="editorKind === 'page'" :key="current.id" :entry="current" />
         <HtmlEditor v-else-if="editorKind === 'viz' || editorKind === 'fragment'" :key="current.id" :entry="current" />
         <GraphEditor v-else-if="editorKind === 'graph'" :key="current.id" :entry="current" />
@@ -535,6 +391,9 @@ onBeforeUnmount(() => {
   }
 }
 .editor { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.editor > * { min-height: 0; }
+.file-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 4px 12px; font-size: 12.5px; color: var(--ui-muted); background: var(--ui-side); border-bottom: 1px solid var(--ui-border); }
+.file-bar .btn { padding: 2px 10px; font-size: 12.5px; }
 .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ui-muted); text-align: center; padding: 40px; }
 .empty h2 { margin: 10px 0 2px; font-size: 17px; font-weight: 600; color: var(--ui-text); }
 .empty p { margin: 2px 0; }

@@ -13,8 +13,7 @@ import { parseLineRange, parseLineList } from '../core/codeInfo';
 import { codeHtml, ensureLanguage, languageForFile } from '../core/codeHighlight';
 import { openEditor } from '../core/render';
 import { showNotice } from '../core/notice';
-import { showFullscreen } from '../ui/fullscreen';
-import { iconEl } from '../ui/iconDom';
+import { uiHost } from '../core/uiHost';
 import { t, translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
 
@@ -36,7 +35,7 @@ const CSS = `
 /** Whole file in full screen, the embedded range marked (for files outside the docs folder). */
 function showWholeFile(path: string, text: string, range: { from: number; to: number } | null) {
   const desc = languageForFile(path);
-  showFullscreen(path, (root) => {
+  uiHost().showFullscreen(path, (root) => {
     const marks = range ? parseLineList(`${range.from}-${Number.isFinite(range.to) ? range.to : range.from + 10000}`) : [];
     const box = document.createElement('div');
     box.style.cssText = 'min-width: min(960px, 90vw)';
@@ -44,6 +43,13 @@ function showWholeFile(path: string, text: string, range: { from: number; to: nu
     root.append(box);
     if (range) requestAnimationFrame(() => box.querySelector('.sd-cl-mark')?.scrollIntoView({ block: 'center' }));
   }, { fluid: true });
+}
+
+/** Code out of the space in full screen, opened from a link "../src/X.cs#L42" (render.ts codeAttrs). */
+export async function showCodeFile(path: string, lines?: string) {
+  const res = await readCodeFile(path);
+  if (res.ok) showWholeFile(path, res.text, parseLineRange(lines));
+  else showNotice(res.missing ? t('graph.codeFileNotFound', { src: path }) : t('graph.codeFileCannotEmbed', { error: res.error }));
 }
 
 registerPlugin({
@@ -78,7 +84,7 @@ registerPlugin({
     head.className = 'cf-head';
     const name = document.createElement('span');
     name.className = 'cf-name';
-    name.replaceChildren(iconEl('file-code', 14), ctx.attrs.title || (target ? basename(target) : t('graph.codeFileTitle')));
+    name.replaceChildren(uiHost().iconEl('file-code', 14), ctx.attrs.title || (target ? basename(target) : t('graph.codeFileTitle')));
     const where = document.createElement('span');
     where.className = 'cf-path';
     head.append(name, where);
@@ -104,14 +110,14 @@ registerPlugin({
     const tools = document.createElement('span');
     tools.className = 'cf-tools';
     const copy = document.createElement('button');
-    copy.replaceChildren(iconEl('copy', 14));
+    copy.replaceChildren(uiHost().iconEl('copy', 14));
     copy.title = t('graph.codeFileCopyTitle');
     const part = all.slice(from - 1, to).join('\n');
     copy.onclick = () => {
       navigator.clipboard?.writeText(part).then(() => showNotice(t('graph.codeFileCopied')), () => showNotice(t('graph.codeFileCopyFailed')));
     };
     const open = document.createElement('button');
-    open.replaceChildren(iconEl('arrow-up-right', 14), t('graph.codeFileOpen'));
+    open.replaceChildren(uiHost().iconEl('arrow-up-right', 14), t('graph.codeFileOpen'));
     open.title = isOutside(target) || !hasFile(target) ? t('graph.codeFileViewOutside', { path: target }) : t('graph.codeFileOpenPath', { path: target });
     open.onclick = () => {
       if (!isOutside(target) && hasFile(target)) openEditor({ kind: 'page', file: target });

@@ -27,6 +27,32 @@ Jeder Ordner ist eine Doku. Leg einen an, schreib eine `README.md` hinein und ru
 
 Für ein bestehendes Repo richtet `dyadox init` alles ein: Startseite, Diagrammtypen, die Vorlage für Entscheidungen, `theme.css` und `AGENTS.md`.
 
+## Als Website veröffentlichen
+
+`dyadox build --out public` baut aus der Doku eine statische Website mit Navigation. Neben jeder Seite liegt ihr Markdown unter derselben Adresse mit `.md`; oben auf der Seite verlinken „Markdown“ und „Als Markdown kopieren“ darauf, damit Leser eine Seite an einen Assistenten geben können. `llms.txt` listet alle Seiten für KI-Werkzeuge, `llms-full.txt` enthält sie in einer Datei. Mit `--no-html` entstehen nur Markdown und llms-Dateien, ohne Browser.
+
+## In andere Seiten einbetten
+
+Für Portale wie Backstage oder ein Wiki gibt es die Diagramme als Web Component. Das Paket enthält dafür den Ordner `dist-embed/` (aus dem Repo: `npm run build:embed`). Lege ihn auf den Server der Seite und binde das Skript ein:
+
+```html
+<script type="module" src="/dyadox/dyadox-embed.js"></script>
+
+<dyadox-diagram src="/docs/architektur.viz"></dyadox-diagram>
+
+<dyadox-diagram><script type="text/plain">
+<flow>
+  Bestellung -> Prüfung -> Versand
+</flow>
+</script></dyadox-diagram>
+```
+
+`src` lädt eine `.viz`-Datei samt ihrer `layout.json`, ohne `src` zeichnet das Element die Kurzschreibweise in seinem `<script type="text/plain">`. Schrittwiedergabe und Tag-Filter funktionieren wie in der App. Ein Link auf eine Seite der Doku führt zur gebauten Seite (`Seite.md` → `Seite.html`, relativ zur `.viz`-Datei), passt also, wenn die Ausgabe von `dyadox build` daneben liegt. Es gelten die mitgelieferten Diagrammtypen, nicht die eigenen aus `components/`. Farben kommen aus den `--doc-*`-Variablen, die Seite kann sie überschreiben. Den Ordner auf demselben Server wie die Seite ausliefern: Das Layout rechnet in einem Web Worker, und den lädt der Browser nur vom eigenen Server.
+
+## Diagramme im Merge Request vergleichen
+
+`dyadox diff` vergleicht die Diagramme mit dem Zielbranch und legt einen Bericht mit Bildern vorher und nachher an. Neue Elemente, Gruppen und Verbindungen sind grün markiert, geänderte gelb, entfernte im Vorher-Bild rot.
+
 ## Seiten aus Vorlagen
 
 ```bash

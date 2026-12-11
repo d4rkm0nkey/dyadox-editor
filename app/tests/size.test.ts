@@ -18,6 +18,8 @@ const MANIFEST = path.join(DIST, '.vite/manifest.json');
  * must be loaded dynamically.
  * 2026-12-08 app 731, render 451 after the second wave (table editing, node shapes, symbols, tooltips, empty states):
  * limits raised by 20 kB; the next growth should be answered with dynamic loading, not with a higher limit.
+ * 2026-12-08 app 754, render 473 after the third wave; back to 736 and 454 because the CLI messages
+ * (src/core/i18n/messages/cli.ts) no longer go into the browser build (package.json "imports").
  */
 const LIMITS: Record<string, number> = { app: 750, render: 470 };
 
@@ -26,7 +28,7 @@ if (!fs.existsSync(MANIFEST)) {
   process.exit(0);
 }
 
-interface Chunk { file: string; imports?: string[]; dynamicImports?: string[]; css?: string[]; isEntry?: boolean }
+interface Chunk { file: string; name?: string; imports?: string[]; dynamicImports?: string[]; css?: string[]; isEntry?: boolean }
 const manifest: Record<string, Chunk> = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
 
 /** All files loaded from these entries without a dynamic import. */
@@ -56,9 +58,19 @@ const size = (files: Iterable<string>) => {
   return { raw: Math.round(raw / 1024), gz: Math.round(gz / 1024) };
 };
 
+/**
+ * Chunk of a mode that main.ts loads with import('./boot') or import('./renderMode'). Its key is usually the source
+ * path; when Rollup shares the chunk with a later dynamic import it is `_boot-….js`, so it is found by its name.
+ */
+function modeKey(name: string): string {
+  const key = manifest['index.html']?.dynamicImports?.find((k) => manifest[k]?.name === name);
+  assert.ok(key, `size: no chunk "${name}" among the dynamic imports of index.html`);
+  return key;
+}
+
 const modes = {
-  app: closure(['index.html', 'src/boot.ts']),
-  render: closure(['index.html', 'src/renderMode.ts']),
+  app: closure(['index.html', modeKey('boot')]),
+  render: closure(['index.html', modeKey('renderMode')]),
 };
 const all = new Set(Object.values(manifest).map((c) => c.file));
 const rows = Object.entries(modes).map(([name, files]) => ({ name, files: files.size, ...size(files) }));

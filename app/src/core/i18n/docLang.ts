@@ -140,3 +140,35 @@ export function withDocLang<T>(lang: string, fn: () => T): T {
   setDocLang(lang);
   try { return fn(); } finally { current = prev; }
 }
+
+/**
+ * Number as written in a document, German or English: "1.234" = 1234, "2,5" = 2.5, "1,234.5" = 1234.5,
+ * "1.234,5" = 1234.5, "-12", also with "%".
+ * Both separators: the last one is the decimal separator. Only dots: thousands separators if there are
+ * several or each is followed by three digits ("1.234", "1.234.567"), else a decimal point ("2.5").
+ * Only commas: several commas are thousands separators (groups of three); a single comma is a decimal
+ * comma, except "1,234" (three digits after it) outside German documents.
+ */
+export function parseNumber(s: string): number | null {
+  const m = /^([-+−]?)([\d.,]+)$/.exec(s.trim().replace(/\s*%$/, ''));
+  if (!m || !/\d/.test(m[2])) return null;
+  const body = m[2];
+  const hasDot = body.includes('.'), hasComma = body.includes(',');
+  let dec: '.' | ',' | null = null;
+  if (hasDot && hasComma) dec = body.lastIndexOf('.') > body.lastIndexOf(',') ? '.' : ',';
+  else if (hasDot) dec = /^\d{1,3}(\.\d{3})+$/.test(body) || /\..*\./.test(body) ? null : '.';
+  else if (hasComma) {
+    const grouped = /^\d{1,3}(,\d{3})+$/.test(body);
+    if (/,.*,/.test(body)) { if (!grouped) return null; } else dec = grouped && docLang() !== 'de' ? null : ',';
+  }
+  let int = body, frac = '';
+  if (dec) {
+    const i = body.lastIndexOf(dec);
+    int = body.slice(0, i); frac = body.slice(i + 1);
+    if (frac && !/^\d+$/.test(frac)) return null;
+  }
+  int = int.replace(/[.,]/g, '') || (frac ? '0' : '');
+  if (!/^\d+$/.test(int)) return null;
+  const n = Number(frac ? `${int}.${frac}` : int);
+  return m[1] === '-' || m[1] === '−' ? -n : n;
+}

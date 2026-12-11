@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import ELK from 'elkjs';
 import { parseGraph } from '../src/plugins/graph/model';
-import { GROUP, PER_GRAPH, DOWN_LAYERS, groupMinWidth, elkLayout, elkLayoutOptions, layerConstraint, WRAP_WIDTH } from '../src/plugins/graph/draw';
+import { GROUP, PER_GRAPH, DOWN_LAYERS, groupMinWidth, elkLayout, elkLayoutOptions, layerConstraint, WRAP_WIDTH } from '../src/plugins/graph/elk';
 
 const elk = new ELK();
 

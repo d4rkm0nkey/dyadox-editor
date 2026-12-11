@@ -1,22 +1,28 @@
 <script setup lang="ts">
 import Icon from '../ui/Icon.vue';
 // Shared graph editor for all graph plugins (C4, classes, flow).
-import { onMounted, onBeforeUnmount, ref, computed, watch, nextTick } from 'vue';
+import { onMounted, ref, computed, watch, nextTick } from 'vue';
 import { usePluginEntry } from './usePluginEntry';
+import { usePointerDrag } from '../composables/usePointerDrag';
+import { useEventListener } from '../composables/useEventListener';
+import { arrowSelect } from './arrowSelect';
+import { uniqueName } from '../core/uniqueName';
 import { graphPlugins } from '../plugins';
 import { parseGraph, nodePart, isRef } from '../plugins/graph/model';
-import { drawGraph, type Selection } from '../plugins/graph/draw';
+import { drawGraph } from '../plugins/graph/draw';
+import type { Selection } from '../plugins/graph/drawTypes';
 import * as G from '../plugins/graph/edit';
 import { isStepOnly } from '../plugins/graph/steps';
 import { mount, docSheet, dedentMap, applyFileCss } from '../core/render';
-import { getCached, writeLayout, state } from '../core/store';
-import { ensureId } from '../core/ops';
+import { getCached, state } from '../core/store';
 import { pushFragment, type Entry } from '../ui/nav';
 import SourcePane from './SourcePane.vue';
+import JumpHint from './JumpHint.vue';
 import CmdButton from '../ui/CmdButton.vue';
 import Kbd from '../ui/Kbd.vue';
-import { useCommands, openPicker } from '../core/commands';
-import { nearest, boxesOf, type Dir } from './spatial';
+import { useCommands, openPicker, showNotice } from '../core/commands';
+import { boxesOf } from '../core/spatial';
+import { arrange, type Arrange } from '../core/snap';
 import { takePendingNode } from './searchMarks';
 import { t, translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
@@ -24,9 +30,9 @@ import { docLang } from '../core/i18n/docLang';
 const props = defineProps<{ entry: Entry }>();
 const p = usePluginEntry(props.entry);
 const pluginVersion = ref(0);
+const startDrag = usePointerDrag();
 const bumpPlugins = () => { pluginVersion.value++; };
-window.addEventListener('sd-plugins-changed', bumpPlugins);
-onBeforeUnmount(() => window.removeEventListener('sd-plugins-changed', bumpPlugins));
+useEventListener(window, 'sd-plugins-changed', bumpPlugins);
 const gdef = computed(() => { void pluginVersion.value; return graphPlugins.get(p.def.value.name)!; });
 const dialect = computed(() => gdef.value.dialect);
 const model = computed(() => parseGraph(p.raw.value, dialect.value));
@@ -93,17 +99,16 @@ async function redraw() {
       onMove,
       onLane: (moves) => p.setRaw(Object.entries(moves).reduce((r, [id, lane]) => G.moveToGroup(r, dialect.value, id, lane), p.raw.value)),
       onConnect: connectNodes,
-      onOpenNode: (id) => editPart(id),
+      onAddAt: (pos, group, from) => addNode({ pos, group, from }),
+      onReconnect: (line, end, id) => p.setRaw(G.setEdge(p.raw.value, dialect.value, line, { [end]: id })),
+      onEditNode: (id) => { selectNodes([id]); editName(); },
+      onEditEdge: (line) => { nodesSel.value = []; sel.value = { kind: 'edge', line }; editName(); },
     },
   }).catch((e) => console.error(e));
+  updateMap();
 }
 
 function onMove(moves: Record<string, { x: number; y: number }>) {
-  if (!p.requireViz(t('diagramEditor.graphPositionsReason'), (viz, start) => {
-    // save the move that triggered the question in the new file
-    const id = ensureId(viz, start, p.def.value.alias);
-    writeLayout(viz, id, moves);
-  })) { redraw(); return; }
   p.savePositions({ ...(p.positions.value ?? {}), ...moves });
 }
 
@@ -116,6 +121,14 @@ onMounted(() => {
   const host = document.createElement('div');
   canvas.value!.appendChild(host);
   sr = host.attachShadow({ mode: 'open' });
+  // Natural width of the diagram (not of the canvas), so zoom and scroll area fit it
+  host.style.width = 'max-content';
+  host.style.transformOrigin = '0 0';
+  zoomHost = host;
+  const ro = new ResizeObserver(applyZoom);
+  ro.observe(host);
+  ro.observe(canvas.value!);
+  applyZoom();
   const sheet = new CSSStyleSheet();
   sheet.replaceSync((gdef.value.css ?? '') + ':host{display:block;padding:12px;}');
   sr.adoptedStyleSheets = [docSheet, sheet];
@@ -131,30 +144,148 @@ onMounted(() => {
 });
 
 // ---------------------------------------------------------------------------------------------
-// Actions
+// Zoom and pan. The diagram keeps its layout size and is only scaled (transform); draw.ts divides pointer
+// coordinates by that scale. The zoom of each diagram lasts for the session of the tab.
 
-function uniqueName(base: string) {
-  let n = base, i = 2;
-  while (model.value.nodes.has(n) || model.value.groups.has(n)) n = `${base} ${i++}`;
-  return n;
+const zoomKey = `sd-graph-zoom:${p.ref.file}#${p.layoutKey.value}`;
+const zoom = ref(Number(sessionStorage.getItem(zoomKey)) || 1);
+let zoomHost: HTMLElement | null = null;
+
+function applyZoom() {
+  const h = zoomHost, z = zoom.value;
+  if (!h) return;
+  h.style.transform = z === 1 ? '' : `scale(${z})`;
+  // transform does not change the layout size: give back (or add) the difference, so the scroll area fits
+  h.style.marginRight = `${h.offsetWidth * (z - 1)}px`;
+  h.style.marginBottom = `${h.offsetHeight * (z - 1)}px`;
+  updateMap();
 }
 
-/** New element; if one is selected, the new one is connected to it. Afterwards the cursor is in the name. */
-function addNode() {
-  const id = uniqueName(translate(docLang(), 'diagramEditor.docNewElement'));
-  const from = selNode.value?.id;
-  const group = selGroup.value?.id ?? selNode.value?.group;
+/** Sets the zoom; the point under `at` (screen coordinates, default: the middle of the canvas) stays in place. */
+function setZoom(z: number, at?: { clientX: number; clientY: number }) {
+  const c = canvas.value!, r = c.getBoundingClientRect(), old = zoom.value;
+  const ax = at ? at.clientX - r.left : c.clientWidth / 2, ay = at ? at.clientY - r.top : c.clientHeight / 2;
+  zoom.value = Math.min(3, Math.max(0.2, z));
+  applyZoom();
+  c.scrollLeft = (c.scrollLeft + ax) * zoom.value / old - ax;
+  c.scrollTop = (c.scrollTop + ay) * zoom.value / old - ay;
+  sessionStorage.setItem(zoomKey, String(zoom.value));
+}
+
+/** The whole diagram in view, at most at natural size. */
+function zoomFit() {
+  const c = canvas.value!, h = zoomHost!;
+  setZoom(Math.min(c.clientWidth / h.offsetWidth, c.clientHeight / h.offsetHeight, 1));
+  c.scrollTo(0, 0);
+}
+
+// Ctrl + wheel, and the pinch on a trackpad (arrives as wheel with ctrlKey)
+function onWheel(e: WheelEvent) {
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  setZoom(zoom.value * Math.exp(-e.deltaY / 500), e);
+}
+
+// Pan: drag with the middle button, or with the left one while Space is held (command graph.pan)
+let spaceDown = false;
+const panning = ref(false);
+const spaceUp = (e: KeyboardEvent) => { if (e.code === 'Space') spaceDown = false; };
+useEventListener(window, 'keyup', spaceUp);
+
+function onPanStart(e: PointerEvent) {
+  if (e.button !== 1 && !(e.button === 0 && spaceDown)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const c = canvas.value!;
+  let x = e.clientX, y = e.clientY;
+  panning.value = true;
+  const stop = () => { panning.value = false; };
+  startDrag(e, c, {
+    move: (m) => { c.scrollLeft -= m.clientX - x; c.scrollTop -= m.clientY - y; x = m.clientX; y = m.clientY; },
+    end: stop,
+    cancel: stop,
+  });
+}
+
+/**
+ * The canvas around the drawing (below a short diagram, beside a narrow one) is empty area of the drawing too: a press
+ * there starts the selection rectangle, a double-click adds an element. The event is handed on to the drawing.
+ */
+function onFreeCanvas(e: MouseEvent) {
+  // the first entry of the path: events from inside the drawing arrive with the host as target
+  const t = e.composedPath()[0];
+  if (!e.isTrusted || e.defaultPrevented || (t !== canvas.value && t !== zoomHost)) return;
+  sr?.querySelector('.sd-graph')?.dispatchEvent(new (e.constructor as typeof MouseEvent)(e.type, e));
+}
+
+// Overview map: once the (zoomed) diagram is larger than the canvas, a small map in the corner shows the boxes of the
+// elements and the visible part as a frame. A click or drag on the map moves the view there.
+const MAP_SIZE = 160;
+type Box = { x: number; y: number; w: number; h: number };
+const map = ref<{ k: number; w: number; h: number; boxes: Box[]; view: Box } | null>(null);
+
+function updateMap() {
+  const c = canvas.value;
+  if (!c || !sr || (c.scrollWidth <= c.clientWidth && c.scrollHeight <= c.clientHeight)) { map.value = null; return; }
+  // positions in the scroll area of the canvas
+  const b = c.getBoundingClientRect(), ox = c.scrollLeft - b.left, oy = c.scrollTop - b.top;
+  map.value = {
+    k: MAP_SIZE / Math.max(c.scrollWidth, c.scrollHeight), w: c.scrollWidth, h: c.scrollHeight,
+    boxes: [...sr.querySelectorAll('.sd-node[data-id]')].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + ox, y: r.top + oy, w: r.width, h: r.height };
+    }),
+    view: { x: c.scrollLeft, y: c.scrollTop, w: c.clientWidth, h: c.clientHeight },
+  };
+}
+
+/** Centers the view on the point of the map under the pointer. */
+function mapTo(e: PointerEvent) {
+  const c = canvas.value!, m = e.currentTarget as SVGSVGElement, r = m.getBoundingClientRect(), k = map.value!.k;
+  if (e.type === 'pointerdown') m.setPointerCapture(e.pointerId);
+  else if (!(e.buttons & 1)) return;
+  c.scrollLeft = (e.clientX - r.left) / k - c.clientWidth / 2;
+  c.scrollTop = (e.clientY - r.top) / k - c.clientHeight / 2;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Actions
+
+/** Name for a new element: `base`, numbered if an element or group has it already. */
+function newNodeName(base: string) {
+  return uniqueName(base, (n) => model.value.nodes.has(n) || model.value.groups.has(n));
+}
+
+/**
+ * New element; if one is selected, the new one is connected to it. Afterwards the cursor is in the name.
+ * `at`: double-click on the canvas or a handle dropped there (connected to `from`), pinned there.
+ */
+function addNode(at?: { pos: { x: number; y: number }; group: string | undefined; from?: string }) {
+  const id = newNodeName(translate(docLang(), 'diagramEditor.docNewElement'));
+  const from = at?.from ?? selNode.value?.id;
+  const group = at ? at.group : selGroup.value?.id ?? selNode.value?.group;
   let raw = G.addNode(p.raw.value, dialect.value, id, group);
   if (from) raw = G.addEdge(raw, dialect.value, from, id, gdef.value.defaultArrow, gdef.value.newEdgeLabel(model.value, from));
   p.setRaw(raw);
+  if (at) p.savePositions({ ...(p.positions.value ?? {}), [id]: at.pos });
   nextTick(() => { selectNodes([id]); editName(); });
 }
 
-function duplicateSel() {
-  if (!selNode.value) return;
-  const r = G.duplicateNode(p.raw.value, dialect.value, selNode.value.id);
+const copySel = () => G.copyLines(p.raw.value, dialect.value, nodesSel.value);
+
+/**
+ * Pastes shorthand into the selected group or the one of the selection and selects what was added. An element pasted as a
+ * copy of one shown here stands offset next to it.
+ */
+function paste(text: string) {
+  const gs = new Set(nodesSel.value.map((id) => model.value.nodes.get(id)?.group));
+  const r = G.pasteLines(p.raw.value, dialect.value, text, selGroup.value?.id ?? (gs.size === 1 ? [...gs][0] : undefined));
+  if (!r.ids.size) return;
+  const pos: Record<string, { x: number; y: number }> = {};
+  for (const [from, id] of r.ids) { const at = shownPos(from); if (at) pos[id] = { x: at.x + 24, y: at.y + 24 }; }
   p.setRaw(r.raw);
-  nextTick(() => selectNodes([r.id]));
+  if (Object.keys(pos).length) p.savePositions({ ...(p.positions.value ?? {}), ...pos });
+  nextTick(() => selectNodes([...r.ids.values()]));
 }
 
 function renameSel() {
@@ -224,20 +355,29 @@ function deleteSel() {
   sel.value = null;
 }
 
+/** Position of a drawn element as it is saved (shown shifted by the margin, saved without), and its size. */
+function shownPos(id: string) {
+  const el = sr?.querySelector<HTMLElement>(`.sd-node[data-id="${CSS.escape(id)}"]`);
+  const g = el?.closest<HTMLElement>('.sd-graph');
+  return el ? { x: el.offsetLeft - Number(g?.dataset.normX ?? 0), y: el.offsetTop - Number(g?.dataset.normY ?? 0), w: el.offsetWidth, h: el.offsetHeight } : undefined;
+}
+
 /** Moves the selected nodes by keyboard (pins them). */
 function nudge(dx: number, dy: number) {
-  if (!nodesSel.value.length || !sr) return;
   const moves: Record<string, { x: number; y: number }> = {};
   for (const id of nodesSel.value) {
-    const el = sr.querySelector<HTMLElement>(`.sd-node[data-id="${CSS.escape(id)}"]`);
-    if (!el) continue;
-    // Shown shifted by the margin (topmost element at the top); saved without this shift
-    const g = el.closest<HTMLElement>('.sd-graph');
-    const nx = Number(g?.dataset.normX ?? 0), ny = Number(g?.dataset.normY ?? 0);
-    moves[id] = { x: el.offsetLeft + dx - nx, y: el.offsetTop + dy - ny };
+    const at = shownPos(id);
+    if (at) moves[id] = { x: at.x + dx, y: at.y + dy };
   }
-  onMove(moves);
+  if (Object.keys(moves).length) onMove(moves);
 }
+
+/** Aligns or distributes the selected nodes (pins them, one undo step). */
+function arrangeSel(how: Arrange) {
+  const moves = arrange(nodesSel.value.flatMap((id) => { const b = shownPos(id); return b ? [{ id, ...b }] : []; }), how);
+  if (Object.keys(moves).length) onMove(moves);
+}
+const arrangeBy = (how: Arrange, min = 2) => ({ run: () => arrangeSel(how), enabled: () => nodesSel.value.length >= min });
 
 function unpinSelected() {
   const pos = { ...(p.positions.value ?? {}) };
@@ -257,16 +397,12 @@ function anchor(): string | undefined {
   return nodesSel.value[nodesSel.value.length - 1] ?? selEdge.value?.from ?? edgeAnchor;
 }
 
-function selectDir(dir: Dir, e?: unknown) {
-  if (!sr) return;
-  const boxes = boxesOf(sr, '.sd-node[data-id]', (el) => el.dataset.id!);
-  const next = nearest(boxes, anchor(), dir);
-  if (!next) return;
-  const extend = (e as KeyboardEvent | undefined)?.shiftKey;
-  if (extend) selectNodes([...nodesSel.value.filter((x) => x !== next), next]);
-  else selectNodes([next]);
-  nextTick(() => sr?.querySelector(`.sd-node[data-id="${CSS.escape(next)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
-}
+const selectDir = arrowSelect({
+  boxes: () => (sr ? boxesOf(sr, '.sd-node[data-id]', (el) => el.dataset.id!) : []),
+  from: anchor,
+  select: (id, extend) => selectNodes(extend ? [...nodesSel.value.filter((x) => x !== id), id] : [id]),
+  element: (id) => sr?.querySelector(`.sd-node[data-id="${CSS.escape(id)}"]`),
+});
 
 const nudgeBy = (dx: number, dy: number) => ({
   run: (e?: unknown) => { const f = (e as KeyboardEvent | undefined)?.shiftKey ? 4 : 1; nudge(dx * f, dy * f); },
@@ -352,19 +488,35 @@ const selLines = computed(() => {
   });
 });
 
-function onSourceCursor(line: number) {
+function onSourceCursor(line: number, entering = false) {
   const m = model.value;
   const node = [...m.nodes.values()].find((n) => n.declLine === line || n.memberLines.includes(line));
   if (node) { if (nodesSel.value.join() !== node.id) selectNodes([node.id]); return; }
   const edge = m.edges.find((e) => e.line === line);
+  // Just entered the source (not a click on the line): the element the line starts with rather than the
+  // connection; its end grips would otherwise sit on the element's connect handle
+  if (edge && entering && m.nodes.has(edge.from)) { selectNodes([edge.from]); return; }
   if (edge) { if (selEdge.value?.line !== line) { nodesSel.value = []; sel.value = { kind: 'edge', line }; } return; }
   const group = [...m.groups.values()].find((g) => g.line === line);
-  if (group) { nodesSel.value = []; sel.value = { kind: 'group', id: group.id }; }
+  if (group) { nodesSel.value = []; sel.value = { kind: 'group', id: group.id }; return; }
+  // Inside <part for="X"> … </part>: the element the part belongs to
+  const forId = partAt(p.raw.value.split('\n'), line);
+  if (forId && m.nodes.has(forId) && nodesSel.value.join() !== forId) selectNodes([forId]);
+}
+
+/** Element of the `<part for="…">` block that contains `line`, if any. */
+function partAt(lines: string[], line: number): string | undefined {
+  for (let i = line; i >= 0; i--) {
+    if (i < line && /<\/part>/.test(lines[i])) return undefined;
+    const m = /<part\b[^>]*\bfor="([^"]+)"/.exec(lines[i]);
+    if (m) return m[1];
+  }
+  return undefined;
 }
 
 function toSource() {
   const l = selLines.value[0] ?? 0;
-  source.value?.reveal(l);
+  source.value?.toggle(l);
 }
 
 useCommands({
@@ -374,6 +526,9 @@ useCommands({
   'graph.toggleArrow': { run: toggleArrow, enabled: () => !!selEdge.value },
   'graph.rename': { run: editName, enabled: () => !!selNode.value || !!selEdge.value || !!selGroup.value },
   'graph.selectAll': () => selectNodes([...model.value.nodes.keys()]),
+  'graph.copy': { run: () => { navigator.clipboard?.writeText(copySel()).catch(() => showNotice(t('editor.copyNoPermission'))); }, enabled: hasSel },
+  'graph.paste': () => { navigator.clipboard?.readText().then(paste, () => showNotice(t('diagramEditor.graphPasteNoPermission'))); },
+  'graph.duplicate': { run: () => paste(copySel()), enabled: hasSel },
   'graph.deselect': { run: clearSel, enabled: anySel },
   'graph.delete': { run: () => deleteSel(), enabled: () => hasSel() || !!selEdge.value },
   'graph.selectLeft': (e) => selectDir('left', e),
@@ -387,8 +542,19 @@ useCommands({
   'graph.toSource': toSource,
   'graph.unpinSelected': { run: () => unpinSelected(), enabled: () => nodesSel.value.some((id) => !!p.positions.value?.[id]) },
   'graph.enter': { run: () => editPart(nodesSel.value[0]), enabled: () => nodesSel.value.length === 1 },
-  'graph.unpinAll': { run: () => unpin(), enabled: () => pinnedCount.value > 0 },
+  'graph.unpinAll': { run: () => p.savePositions(null), enabled: () => pinnedCount.value > 0 },
+  'graph.alignLeft': arrangeBy('left'),
+  'graph.alignCenter': arrangeBy('center'),
+  'graph.alignRight': arrangeBy('right'),
+  'graph.alignTop': arrangeBy('top'),
+  'graph.alignMiddle': arrangeBy('middle'),
+  'graph.alignBottom': arrangeBy('bottom'),
+  'graph.distributeX': arrangeBy('spreadX', 3),
+  'graph.distributeY': arrangeBy('spreadY', 3),
   'graph.toggleDirection': () => p.setAttr('direction', direction.value === 'tb' ? 'lr' : 'tb'),
+  'graph.zoomFit': zoomFit,
+  'graph.zoomActual': () => setZoom(1),
+  'graph.pan': () => { spaceDown = true; },
 });
 function saveLabel() {
   if (!selEdge.value || fLabel.value === selEdge.value.label) return;
@@ -398,12 +564,6 @@ function saveLabel() {
 function setArrow(a: string) {
   if (!selEdge.value) return;
   p.setRaw(G.setEdge(p.raw.value, dialect.value, selEdge.value.line, { arrow: a }));
-}
-
-function unpin(id?: string) {
-  const pos = { ...(p.positions.value ?? {}) };
-  if (id) delete pos[id];
-  p.savePositions(id ? pos : null);
 }
 
 async function editPart(id: string) {
@@ -436,6 +596,11 @@ const KBD: Record<string, string> = {
   '{selectAll}': 'graph.selectAll', '{delete}': 'graph.delete', '{addNode}': 'graph.addNode', '{connect}': 'graph.connect',
   '{rename}': 'graph.rename', '{toSource}': 'graph.toSource', '{shortcuts}': 'app.shortcuts', '{key}': 'graph.moveRight',
 };
+/** Align and distribute buttons for a multiple selection: command → icon */
+const ALIGN: Record<string, string> = {
+  alignLeft: 'align-left', alignCenter: 'align-center', alignRight: 'align-right', alignTop: 'align-top',
+  alignMiddle: 'align-middle', alignBottom: 'align-bottom', distributeX: 'distribute-x', distributeY: 'distribute-y',
+};
 </script>
 
 <template>
@@ -450,11 +615,17 @@ const KBD: Record<string, string> = {
           <option value="lr">{{ t('diagramEditor.graphDirLr') }}</option>
         </select>
       </label>
+      <CmdButton cmd="graph.zoomFit" class="btn"><Icon name="maximize" :size="15" /></CmdButton>
+      <CmdButton cmd="graph.zoomActual" class="btn zoom">{{ Math.round(zoom * 100) }} %</CmdButton>
       <CmdButton cmd="graph.unpinAll" class="btn" :label="t('diagramEditor.graphUnpinAllTitle')"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpinAll', { n: pinnedCount }) }}</CmdButton>
     </div>
-    <div v-if="!p.isViz.value" class="banner">{{ t('diagramEditor.graphInlineBanner') }}</div>
     <div class="body">
-      <div ref="canvas" class="canvas" tabindex="-1" data-focus-default />
+      <div ref="canvas" class="canvas" :class="{ panning }" tabindex="-1" data-focus-default @wheel="onWheel" @pointerdown.capture="onPanStart" @pointerdown="onFreeCanvas" @dblclick="onFreeCanvas" @scroll="updateMap" />
+      <svg v-if="map" class="minimap" aria-hidden="true" :width="map.w * map.k" :height="map.h * map.k" :viewBox="`0 0 ${map.w} ${map.h}`" @pointerdown="mapTo" @pointermove="mapTo">
+        <rect v-for="(n, i) in map.boxes" :key="i" class="box" :x="n.x" :y="n.y" :width="n.w" :height="n.h" />
+        <rect class="view" :x="map.view.x" :y="map.view.y" :width="map.view.w" :height="map.view.h" vector-effect="non-scaling-stroke" />
+      </svg>
+      <JumpHint :canvas="canvas" selector=".sd-node.sd-selected, .sd-group.sd-selected, .sd-edge.sd-selected" cmd="graph.toSource" />
       <aside class="panel" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
         <template v-if="selNode">
           <div class="panel-title">{{ t('diagramEditor.graphNode') }}</div>
@@ -478,8 +649,8 @@ const KBD: Record<string, string> = {
           </div>
           <div v-if="isRef(selNode.id)" class="hint"><template v-for="(s, i) in segs(t('diagramEditor.graphRefHint'))" :key="i"><code v-if="s === '{id}'">{{ selNode.id }}</code><template v-else>{{ s }}</template></template></div>
           <div class="row end">
-            <button class="btn" :title="t('diagramEditor.graphDuplicateTitle')" @click="duplicateSel">{{ t('diagramEditor.graphDuplicate') }}</button>
-            <button v-if="p.positions.value?.[selNode.id]" class="btn" @click="unpin(selNode.id)"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpin') }}</button>
+            <CmdButton cmd="graph.duplicate" class="btn">{{ t('diagramEditor.graphDuplicate') }}</CmdButton>
+            <CmdButton v-if="p.positions.value?.[selNode.id]" cmd="graph.unpinSelected" class="btn"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpin') }}</CmdButton>
             <button class="btn danger" @click="deleteSel">{{ t('common.delete') }}</button>
           </div>
         </template>
@@ -487,8 +658,12 @@ const KBD: Record<string, string> = {
           <div class="panel-title">{{ t('diagramEditor.graphSelectedCount', { n: nodesSel.length }) }}</div>
           <p class="hint">{{ nodesSel.map((id) => model.nodes.get(id)?.label ?? id).join(', ') }}</p>
           <p class="hint"><template v-for="(s, i) in segs(t('diagramEditor.graphMultiHint'))" :key="i"><Kbd v-if="KBD[s]" :cmd="KBD[s]" /><template v-else>{{ s }}</template></template></p>
+          <div class="row">
+            <CmdButton v-for="(icon, a) in ALIGN" :key="a" :cmd="`graph.${a}`" class="btn"><Icon :name="icon" :size="15" /></CmdButton>
+          </div>
           <div class="row end">
-            <button class="btn" @click="unpinSelected"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpinSelected') }}</button>
+            <CmdButton cmd="graph.duplicate" class="btn">{{ t('diagramEditor.graphDuplicate') }}</CmdButton>
+            <CmdButton cmd="graph.unpinSelected" class="btn"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpinSelected') }}</CmdButton>
             <button class="btn danger" @click="deleteSel">{{ t('diagramEditor.graphDeleteAll') }}</button>
           </div>
         </template>
@@ -519,7 +694,7 @@ const KBD: Record<string, string> = {
         </template>
       </aside>
     </div>
-    <SourcePane ref="source" :value="p.raw.value" :plugin="p.def.value.name" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
+    <SourcePane ref="source" to-source="graph.toSource" :value="p.raw.value" :plugin="p.def.value.name" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
   </div>
 </template>
 
@@ -528,7 +703,14 @@ const KBD: Record<string, string> = {
 .dir { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ui-muted); }
 .dir select { width: auto; }
 .body { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; }
-.canvas { overflow: auto; background: var(--doc-bg); background-image: radial-gradient(var(--ui-border) 1px, transparent 1px); background-size: 16px 16px; }
+.canvas { overflow: auto; user-select: none; background: var(--doc-bg); background-image: radial-gradient(var(--ui-border) 1px, transparent 1px); background-size: 16px 16px; }
+.canvas.panning { cursor: grabbing; }
+/* canvas and overview map share the first cell, the map at its bottom right */
+.canvas, .minimap { grid-area: 1 / 1; }
+.minimap { position: relative; z-index: 1; align-self: end; justify-self: end; margin: 0 14px 14px 0; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 4px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.15); cursor: pointer; touch-action: none; }
+.minimap .box { fill: var(--ui-muted); opacity: 0.45; }
+.minimap .view { fill: var(--ui-accent); fill-opacity: 0.12; stroke: var(--ui-accent); stroke-width: 1.5; }
+.zoom { min-width: 60px; justify-content: center; font-variant-numeric: tabular-nums; }
 .panel { border-left: 1px solid var(--ui-border); padding: 12px 14px; overflow: auto; background: var(--ui-side); }
 .lbl { display: block; font-size: 12px; color: var(--ui-muted); margin-bottom: 4px; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }

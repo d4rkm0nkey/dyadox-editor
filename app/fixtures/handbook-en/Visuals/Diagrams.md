@@ -288,11 +288,11 @@ The center is the first element without an incoming connection, `A -- B` attache
 
 <mindmap>
   Customer portal [center]
-  Customer portal -- Orders [branch]
+  Customer portal -- My orders [branch]
   Customer portal -- Returns [branch]
   Customer portal -- Account [branch]
-  Orders -- Track status
-  Orders -- Download invoice
+  My orders -- Track status
+  My orders -- Download invoice
   Returns -- Print label
   Returns -- Upload photo
   Returns -- Pickup? [open]
@@ -301,6 +301,44 @@ The center is the first element without an incoming connection, `A -- B` attache
 </mindmap>
 
 Kinds: `[center]`, `[branch]`, `[open]`. `..` loosely connects two thoughts across.
+
+## Tree
+
+An outline without arrows: every line is an element, an indented line hangs below the line above. The tree grows from left to right, with `direction="tb"` from top to bottom.
+
+<tree>
+  Handbook
+    Getting started
+      Installation
+      First page
+    Writing
+      Pages
+      Diagrams
+    Sharing
+      Export
+      Review
+</tree>
+
+A name that comes twice is the same element. Then give each occurrence a key, see [Same name, two elements](#same-name-two-elements).
+
+## File tree
+
+Folders and files as in the terminal, but with lines and symbols instead of dashes in a code block. A line with indented lines below is a folder, an empty folder gets `[folder]`. A note follows a colon.
+
+<file-tree>
+  storefront/
+    src/
+      api/
+        orders.ts
+        returns.ts
+      main.ts
+    docs/: the documentation
+      README.md
+    tests/ [folder]
+    package.json
+</file-tree>
+
+The arrangement is called `layout="list"` and suits other trees too, e.g. `<org-chart layout="list">`.
 
 ## Org chart
 
@@ -400,11 +438,30 @@ You add more roles such as QA or UX in `components/organization/org-chart.plugin
 
 ## Arrangement
 
-Every diagram with boxes and arrows knows the attribute `layout`: `layered` (layers, the default), `tree` (compact tree) and `radial` (branches right and left of the center, as in the mindmap). For example `<flow layout="tree">`. A diagram type sets its default with `layout:` in its description.
+Every diagram with boxes and arrows knows the attribute `layout`: `layered` (layers, the default), `tree` (compact tree), `radial` (branches right and left of the center, as in the mindmap) and `list` (indented list, as in the file tree). For example `<flow layout="tree">`. A diagram type sets its default with `layout:` in its description.
 
 ## Legend
 
 When a diagram uses two or more arrow kinds or three or more kinds of elements, a small legend appears below it. It shows each arrow kind and element kind as drawn in the diagram, with its name from the diagram type. Kinds that already carry their name in the box (like "Person" in the C4 context) are left out, and the mindmap has no legend. `<flow legend="no">` leaves it out.
+
+## Filter by tags
+
+You can add tags of your own that are not kinds of the diagram type, for example `Shop [personal data]`. When at least one such tag is used, chips with these tags appear above the diagram while reading. A click on a chip highlights the elements with the tag and the connections between them and dims the rest; a second click shows everything again. This way you read a large diagram with one question in mind, such as "What touches personal data?".
+
+## Variants: as-is and to-be
+
+When two diagrams show almost the same, such as the current and the target state or the normal and the error case, write them as variants of one diagram. Everything before the first line `variant: Name` is the base; each variant only names its differences: new lines are added, `- Name` takes away an element with its connections, `- A -> B` a connection. With `variant: As-is` at the very top, the base is called "As-is". Buttons above the diagram switch between the variants, also in full screen and in the built site.
+
+<flow>
+  variant: As-is
+  Customer [start] -> Shop: orders
+  Shop -> Warehouse: email
+  Warehouse -> Shipping
+  variant: To-be
+  - Shop -> Warehouse
+  Shop -> Hub: event
+  Hub -> Warehouse
+</flow>
 
 ## Look
 
@@ -422,13 +479,25 @@ Write the name of an element or group as a Markdown link, and a click on the nam
 
 <c4-container>
   Customer [person]
-  [Order API](Sequence.md): .NET · accepts orders
+  [Order API](Sequence.md): .NET · orders
   Order DB [db]: PostgreSQL
   Customer -> Order API: orders
   Order API -> Order DB: SQL
 </c4-container>
 
-The link counts like any other: `dyadox check` reports it if the target is missing, and when you move the target page, it is updated.
+The link counts like any other: `dyadox check` reports it if the target is missing, and when you move the target page, it is updated. It may point to a section (`[Order API](Ordering.md#intake)`) or to code in the repo, with lines as on GitHub and GitLab (`[Order API](../src/OrderApi.cs#L40-L72)`). Hover over the name to see the title of the target page and section. In the PDF a linked element gets a small number, and below the diagram that number lists the target.
+
+## One element in several diagrams
+
+The same name means the same element, also across diagrams and pages. Describe an element once, say in the container diagram, and name it in the other diagrams by its name only. Write the kind such as `[db]` along with it, it decides how the element looks.
+
+`dyadox check` warns if
+
+- a name is written almost the same elsewhere, such as `Order-API` or `order api` instead of `Order API`,
+- an element has another kind in the same diagram type,
+- an element is described differently in the same diagram type.
+
+The first occurrence counts, by path and line. Different diagram types may describe an element differently: the context its purpose, the deployment its instances. To rename an element in all diagrams, use search and replace in all pages (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>). Spellings the search misses are reported by `dyadox check` afterwards.
 
 ## Same name, two elements
 

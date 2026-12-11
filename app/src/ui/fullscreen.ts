@@ -163,6 +163,9 @@ export function showFullscreen(title: string, render: (root: ShadowRoot) => void
   const refit = () => { userZoomed = false; fit(); };
   // While the full screen is open, only its shortcuts apply
   const popModal = pushModal('fullscreen');
+  // Where the focus was (e.g. the page at the selected rendering): it goes back there on closing,
+  // otherwise it would be nowhere and the keyboard would do nothing until a click
+  const returnFocus = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
   const unbind = [
     // Esc first closes the export menu, then the full screen
     bindCommand('fullscreen.close', () => { if (menu.hidden) close(); else { showMenu(false); exportBtn.focus(); } }),
@@ -179,6 +182,7 @@ export function showFullscreen(title: string, render: (root: ShadowRoot) => void
     popModal();
     unbind.forEach((u) => u());
     window.removeEventListener('resize', onResize);
+    if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
   };
   const onResize = () => {
     if (fluid) inner.style.minWidth = `${Math.max(200, avail().w)}px`;

@@ -8,16 +8,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { readTypes } from './check';
-import { maskCode, type TypeTable } from './checkComponents';
-import { findElements } from '../src/core/scan';
-import { lineCol } from '../src/core/linkCheck';
+import { diagramsIn, type Diagram, type TypeTable } from './checkComponents';
 import { gitRoot } from './changed';
 import type { GraphModel } from '../src/plugins/graph/model';
 import type { Mark, Renderer } from './render';
 import { t } from '../src/core/i18n/index';
-
-/** A diagram in a file: component tag with shorthand. */
-export interface Diagram { type: string; key: string; at: number; line: number; raw: string; attrs: Record<string, string> }
 
 export interface DiagramChange {
   file: string;                         // relative to the docs folder
@@ -36,34 +31,6 @@ export interface DiagramChange {
 }
 
 export interface DiffResult { base: string; commit: string; changes: DiagramChange[]; files: number; skipped: string[] }
-
-const norm = (t: string) => t.replace(/\r\n/g, '\n');
-
-/** All diagrams of a .md or .viz file; containers (columns, card …) are searched, not counted themselves. */
-export function diagramsIn(text: string, table: TypeTable): Diagram[] {
-  text = norm(text);
-  const masked = maskCode(text);
-  const typeOf = (name: string) => { const n = name.toLowerCase(); return table.types.get(n) ?? table.types.get(n.replace(/^sd-/, '')); };
-  const out: Diagram[] = [];
-  const count = new Map<string, number>();
-  const visit = (from: number, to: number) => {
-    for (const el of findElements(masked, (n) => !!typeOf(n), from, to)) {
-      const def = typeOf(el.name)!;
-      // Order as layoutKeyFor in src/core/render.ts: all occurrences of the tag before
-      const n = count.get(def.alias) ?? 0;
-      count.set(def.alias, n + 1);
-      if (def.htmlContent) { visit(el.innerStart, el.innerEnd); continue; }
-      if (def.alias === 'code-file') continue;
-      const attrs = Object.fromEntries(el.attrs.map((a) => [a.name, a.value]));
-      out.push({
-        type: def.alias, key: attrs.id || `${def.alias}#${n}`, at: el.outerStart, line: lineCol(text, el.outerStart).line,
-        raw: el.selfClosing ? '' : text.slice(el.innerStart, el.innerEnd), attrs,
-      });
-    }
-  };
-  visit(0, masked.length);
-  return out;
-}
 
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
@@ -121,23 +88,23 @@ export function compareDocs(
   tables: { before: TypeTable; after: TypeTable },
 ): DiagramChange[] {
   const out: DiagramChange[] = [];
-  const layoutOf = (side: 'before' | 'after', viz: string): Layout => {
-    const t = read[side](viz.replace(/\.viz$/, '/layout.json'));
+  const layoutOf = (side: 'before' | 'after', file: string): Layout => {
+    const t = read[side](file.replace(/\.(md|viz)$/, '/layout.json'));
     try { return t ? JSON.parse(t) : {}; } catch { return {}; }
   };
-  // A changed layout.json belongs to the .viz next to it (X/name/layout.json → X/name.viz)
+  // A changed layout.json belongs to the page or view next to it (X/name/layout.json → X/name.md, else X/name.viz)
+  const exists = (p: string) => read.before(p) !== null || read.after(p) !== null;
   const pages = new Set<string>();
   for (const f of files) {
     if (/\.(md|viz)$/.test(f)) pages.add(f);
-    else if (f.endsWith('/layout.json')) pages.add(f.replace(/\/layout\.json$/, '.viz'));
+    else if (f.endsWith('/layout.json')) { const base = f.slice(0, -'/layout.json'.length); pages.add(exists(base + '.md') ? base + '.md' : base + '.viz'); }
   }
   for (const file of [...pages].sort()) {
     const tb = read.before(file), ta = read.after(file);
     if (tb === null && ta === null) continue;
     const db = tb === null ? [] : diagramsIn(tb, tables.before);
     const da = ta === null ? [] : diagramsIn(ta, tables.after);
-    const isViz = file.endsWith('.viz');
-    const lb = isViz ? layoutOf('before', file) : {}, la = isViz ? layoutOf('after', file) : {};
+    const lb = layoutOf('before', file), la = layoutOf('after', file);
     const byKey = (ds: Diagram[]) => new Map(ds.map((d) => [d.key, d]));
     const mb = byKey(db), ma = byKey(da);
     const keys = [...new Set([...da.map((d) => d.key), ...db.map((d) => d.key)])];
@@ -171,9 +138,9 @@ export function compareDocs(
         attributes,
         lines: isGraph ? { added: [], removed: [] } : lineDiff(b?.raw ?? '', a?.raw ?? ''),
         mark: {
-          before: { removed: g?.nodes.removed ?? [], edgesRemoved: (g?.edges.removed ?? []).map(pair) },
+          before: { removed: [...(g?.nodes.removed ?? []), ...(g?.groups.removed ?? [])], edgesRemoved: (g?.edges.removed ?? []).map(pair) },
           after: {
-            added: g?.nodes.added ?? [], changed: [...new Set([...(g?.nodes.changed ?? []), ...movedIds])],
+            added: [...(g?.nodes.added ?? []), ...(g?.groups.added ?? [])], changed: [...new Set([...(g?.nodes.changed ?? []), ...movedIds])],
             edgesAdded: (g?.edges.added ?? []).map(pair), edgesChanged: (g?.edges.changed ?? []).map(pair),
           },
         },

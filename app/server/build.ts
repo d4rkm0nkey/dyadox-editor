@@ -4,6 +4,7 @@
 // Every page is drawn in the render mode of the frontend (like dyadox render) and taken over as HTML:
 // diagrams stay web components with shadow DOM, just declarative (<template shadowrootmode>), so that
 // the browser shows them without JavaScript. The CSS of the shadow roots is stored once in assets/ and linked.
+// Only a page with a step player or tag chips (plugins/spotlight.ts) gets a small script that makes its buttons work.
 // Navigation, order and llms files are made here without a browser; with --no-html there are only the llms files.
 //
 // Document language: the site (navigation, llms files, sorting) follows the language of the project; every page gets
@@ -24,6 +25,7 @@ import { pageWidth, type PageWidth } from '../src/core/properties';
 import { t, translate } from '../src/core/i18n/index';
 import { PROJECT_CONFIG_FILE, compareText, detectLang, docLang, parseProjectConfig, resolveDocLang, setDocLang } from '../src/core/i18n/docLang';
 import { projectDocLang } from './agentDocs';
+import { wireStepPlayer, wireTagFilter, wireVariantSwitch } from '../src/plugins/spotlight';
 
 export interface NavNode { title: string; file?: string; children: NavNode[] }
 export interface BuildOptions {
@@ -175,8 +177,11 @@ body { margin: 0; display: grid; grid-template-columns: minmax(200px, 260px) min
 .sd-nav a:hover { background: color-mix(in srgb, var(--doc-text) 8%, transparent); }
 .sd-nav a[aria-current] { background: color-mix(in srgb, var(--doc-primary, #2563eb) 15%, transparent); font-weight: 600; }
 main { padding: 24px 32px 64px; min-width: 0; }
+.sd-md { display: flex; justify-content: flex-end; gap: 8px; max-width: 1080px; font-size: 13px; }
+.sd-md a, .sd-md button { font: inherit; color: var(--doc-muted); background: none; border: 1px solid var(--doc-border, #8884); border-radius: 6px; padding: 2px 8px; cursor: pointer; text-decoration: none; }
+.sd-md a:hover, .sd-md button:hover { color: var(--doc-text); }
 /* Text column and wider area for tables and diagrams as in the editor's readable width (src/editors/MarkdownEditor.vue).
-   sd-column: diagrams wider than the area shrink to fit (GRAPH_CSS in src/plugins/graph/draw.ts).
+   sd-column: diagrams wider than the area shrink to fit (GRAPH_CSS in src/plugins/graph/css.ts).
    --sd-static-min: no script redraws here, so drawings that follow the width (timeline) scroll below the text column */
 .sd-doc { max-width: 1080px; overflow-x: auto; container: sd-column / inline-size; --sd-static-min: 660px; }
 .sd-doc > div > :not(table, [data-sd-wide]) { max-width: 660px; }
@@ -196,8 +201,35 @@ main { padding: 24px 32px 64px; min-width: 0; }
   }
 }
 @media (max-width: 760px) { body { display: block; } .sd-nav { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--doc-border, #8884); } main { padding: 16px; } }
-@media print { .sd-nav { display: none; } body { display: block; } }
+@media print { .sd-nav, .sd-md { display: none; } body { display: block; } }
 `;
+
+/**
+ * Script of a page with a step player, tag chips or a variant switch: wires every bar, also in diagrams inside diagrams. The app steps with the arrow
+ * keys through its commands (steps.*); the site has none, so here the bar listens itself.
+ */
+const SPOTLIGHT_SCRIPT = `{
+const __name = (f) => f; // added by some TypeScript runners to the source of named functions
+const wire = ${wireStepPlayer};
+const wireTags = ${wireTagFilter};
+const wireVariants = ${wireVariantSwitch};
+const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+const walk = (r) => r.querySelectorAll('*').forEach((e) => {
+  if (!e.shadowRoot) return;
+  const bar = e.shadowRoot.querySelector('.sd-play');
+  if (bar) { const move = wire(e.shadowRoot); bar.addEventListener('keydown', (k) => { if (keys[k.key] && move(keys[k.key])) k.preventDefault(); }); }
+  if (e.shadowRoot.querySelector('.sd-tags')) wireTags(e.shadowRoot);
+  if (e.shadowRoot.querySelector('.sd-variants')) wireVariants(e.shadowRoot);
+  walk(e.shadowRoot);
+});
+walk(document);
+}`;
+
+/** Link to the page's Markdown and a button copying it (for handing the page to an assistant); inline, no script tag. */
+function mdBar(lang: string, href: string): string {
+  const copy = "fetch(this.previousElementSibling.href).then((r) => r.text()).then((t) => navigator.clipboard.writeText(t)).then(() => { this.textContent = this.dataset.done; })";
+  return `<div class="sd-md"><a href="${esc(href)}" type="text/markdown">Markdown</a><button type="button" data-done="${esc(translate(lang, 'cli.buildMarkdownCopied'))}" onclick="${esc(copy)}">${esc(translate(lang, 'cli.buildCopyMarkdown'))}</button></div>`;
+}
 
 /** HTML of a page; `lang` and the label of the navigation follow the current document language. */
 function pageHtml(o: { page: string; title: string; site: string; nav: NavNode[]; body: string; theme: string; css: string[]; width?: PageWidth }): string {
@@ -216,8 +248,8 @@ ${links}
 </head>
 <body>
 <nav class="sd-nav" aria-label="${esc(translate(lang, 'cli.buildPages'))}">${navHtml(o.nav, o.page)}</nav>
-<main><div class="sd-doc"${o.width && o.width !== 'readable' ? ` data-width="${o.width}"` : ''}>${o.body}</div></main>
-</body>
+<main>${o.page.endsWith('.md') ? mdBar(lang, relHref(own, o.page)) : ''}<div class="sd-doc"${o.width && o.width !== 'readable' ? ` data-width="${o.width}"` : ''}>${o.body}</div></main>
+${/class="sd-(play|tags|variants)"/.test(o.body) ? `<script>${SPOTLIGHT_SCRIPT}</script>\n` : ''}</body>
 </html>
 `;
 }

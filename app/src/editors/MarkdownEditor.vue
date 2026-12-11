@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { useEventListener } from '../composables/useEventListener';
 import { Compartment } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { codeEditor, setLineNumbers } from './cm';
@@ -17,11 +18,11 @@ import { openLinkFrom } from '../ui/linkFix';
 import { copyCodeBlock, codeBlockAt } from './codeBlocks';
 import { rememberView, restoreView } from './viewMemory';
 import { searchMarks, searchHighlight, applyHighlight, clearHighlight, takePendingJump } from './searchMarks';
-import { getCached, setText, subscribe, hasFile, state, updateDocLang } from '../core/store';
-import { openFile, pushViz, pushPlugin, type Entry } from '../ui/nav';
+import { getCached, setText, subscribe, state, updateDocLang } from '../core/store';
+import { pushViz, pushPlugin, type Entry } from '../ui/nav';
 import { targetAt, type EnterTarget } from './enterTarget';
 import { isPluginTag } from '../core/registry';
-import { resolveLink, join, dirname, stem } from '../core/paths';
+import { stem } from '../core/paths';
 import { pageDir } from '../core/start';
 import { embedLine, createViz } from '../core/ops';
 import { useCommands, commandKeys, shortcut } from '../core/commands';
@@ -170,8 +171,8 @@ onMounted(() => {
   else if (pendingLine !== null) gotoLine(pendingLine);
   // Back from a diagram (Esc, breadcrumbs): continue where one was
   else restoreView(props.entry.id, ed.view);
-  window.addEventListener('sd-plugins-changed', onPlugins);
 });
+useEventListener(window, 'sd-plugins-changed', onPlugins);
 function showHighlight() {
   if (ed) applyHighlight(ed.view, searchHighlight.file === file ? searchHighlight.find : null);
 }
@@ -179,12 +180,13 @@ watch(() => searchHighlight.seq, showHighlight);
 // Show images and attachments again when files appear or disappear (e.g. dropped from outside)
 watch(() => state.files, () => ed?.view.dispatch({ effects: refreshBlocks.of(null) }));
 function onPlugins() { ed?.view.dispatch({ effects: refreshBlocks.of(null) }); }
-onBeforeUnmount(() => { if (ed) rememberView(props.entry.id, ed.view); unsub?.(); ed?.destroy(); window.removeEventListener('sd-plugins-changed', onPlugins); document.removeEventListener('pointerdown', closeMoreOutside, true); });
+onBeforeUnmount(() => { if (ed) rememberView(props.entry.id, ed.view); unsub?.(); ed?.destroy(); document.removeEventListener('pointerdown', closeMoreOutside, true); });
 
 function setMode(m: ViewMode) {
   moreMenu.value = false;
   setViewMode(m);
-  if (m !== 'read') ed?.view.focus();
+  // After the reconfiguration: only then is the read view focusable
+  void nextTick(() => ed?.view.focus());
 }
 // Reconfigure on every change, also when it comes from the settings dialog
 watch(viewMode, () => {
@@ -227,6 +229,14 @@ function cmd(fn: (v: EditorView) => void) {
   };
 }
 
+/**
+ * Read mode has no visible cursor: arrows and j/k scroll the page by a line instead of moving it. Only with the focus
+ * in the page itself, not in the find bar or a diagram.
+ */
+function scrollCmd(dir: 1 | -1) {
+  return { run: () => ed?.view.scrollDOM.scrollBy({ top: dir * 40 }), enabled: () => viewMode.value === 'read' && !!ed?.view.hasFocus };
+}
+
 // Definitions and shortcuts: core/commandDefs.ts
 useCommands({
   'md.bold': cmd((v) => toggleWrap(v, '**')),
@@ -256,6 +266,8 @@ useCommands({
   'md.width.wide': widthCmd('wide'),
   'md.width.full': widthCmd('full'),
   'md.gotoLine': (n) => gotoLine(Number(n)),
+  'md.scrollDown': scrollCmd(1),
+  'md.scrollUp': scrollCmd(-1),
   'md.clearSearch': { run: clearHighlight, enabled: () => searchHighlight.file === file && !!searchHighlight.find },
   // Without a target Ctrl+Enter stays with CodeMirror (insert blank line)
   'md.enter': { run: enter, enabled: () => !!enterTarget() },

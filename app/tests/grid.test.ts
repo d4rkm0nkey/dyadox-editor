@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import { parseStoryMap, parseJourney, parseMatrix, parseDecisions, parseCond, NO_RELEASE, rowTone } from '../src/plugins/grid/model';
+import { parseStoryMap, parseKanban, parseJourney, parseMatrix, parseDecisions, parseCond, NO_RELEASE, rowTone, moveStory, moveKanbanCard, setMatrixValues } from '../src/plugins/grid/model';
 import { setLocale } from '../src/core/i18n/index';
-import { setDocLang } from '../src/core/i18n/docLang';
-import { parseNumber } from '../src/plugins/charts';
+import { setDocLang, parseNumber } from '../src/core/i18n/docLang';
 import { placeLabels, riskLevel } from '../src/plugins/grid/grid';
 
 // The German part is the proof that existing German docs keep working (German messages and labels).
@@ -31,6 +30,24 @@ assert.equal(sm.activities[0].steps[0].stories[1].release, 'r2');
 const sm2 = parseStoryMap('A:\n  S\n    x [r2]\n    y [mvp]', { releases: 'mvp=Erste Version, r2=Später' });
 assert.deepEqual(sm2.releases, [{ key: 'mvp', label: 'Erste Version' }, { key: 'r2', label: 'Später' }]);
 assert.match(parseStoryMap('  nur eingerückt\nA:').errors[0]?.message ?? '', /Aktivität/);
+// Dragging a story: another release swaps its release tag, another step moves the line behind that step's stories
+const smText = 'Finden:\n  Suchen\n    Volltextsuche [mvp]\n    Filter [r2, risiko]: später\n  Stöbern\n    Kategorien [mvp, fertig]\nKaufen:\n  Bezahlen';
+assert.equal(moveStory(smText, {}, 3, 1, 'mvp'), smText.replace('Filter [r2, risiko]', 'Filter [mvp, risiko]'));
+assert.equal(moveStory(smText, {}, 2, 1, NO_RELEASE), smText.replace('Volltextsuche [mvp]', 'Volltextsuche'));
+assert.equal(moveStory(smText, {}, 2, 7, 'r2'), 'Finden:\n  Suchen\n    Filter [r2, risiko]: später\n  Stöbern\n    Kategorien [mvp, fertig]\nKaufen:\n  Bezahlen\n    Volltextsuche [r2]');
+assert.equal(moveStory(smText, {}, 5, 1, NO_RELEASE), 'Finden:\n  Suchen\n    Volltextsuche [mvp]\n    Filter [r2, risiko]: später\n    Kategorien [fertig]\n  Stöbern\nKaufen:\n  Bezahlen');
+
+// Kanban: the status tag is the column (moving a card changes one tag in one line), @name the assignees,
+// columns="…" sets order and empty columns, cards without a known status go to the first column
+const kb = parseKanban('Plan [offen]\nTests [in-arbeit, risiko] @anna @ben: wartet\nSo @carl\nMail an a@b.de [fertig]', { columns: 'offen=Offen, in-arbeit=In Arbeit, review=Review, fertig=Fertig' });
+assert.deepEqual(kb.map((c) => [c.label, c.cards.map((k) => k.name)]), [['Offen', ['Plan', 'So']], ['In Arbeit', ['Tests']], ['Review', []], ['Fertig', ['Mail an a@b.de']]]);
+assert.deepEqual(kb[1].cards[0], { name: 'Tests', desc: 'wartet', tags: ['in-arbeit', 'risiko'], who: ['anna', 'ben'], column: 'in-arbeit', line: 1 });
+assert.deepEqual(parseKanban('a [doing]\nb [todo]\nc').map((c) => [c.key, c.cards.map((k) => k.name)]), [['doing', ['a', 'c']], ['todo', ['b']]]);
+// Dragging a card changes only its status tag; a card without one gets it in front
+const cols = { columns: 'offen, in-arbeit, fertig' };
+assert.equal(moveKanbanCard('Plan [offen]\nTests [in-arbeit, risiko] @anna: wartet', cols, 1, 'fertig'), 'Plan [offen]\nTests [fertig, risiko] @anna: wartet');
+assert.equal(moveKanbanCard('So @carl: x', cols, 0, 'in-arbeit'), 'So @carl [in-arbeit]: x');
+assert.equal(moveKanbanCard('Neu [idee]', cols, 0, 'fertig'), 'Neu [fertig, idee]');
 
 // Journey: rows in order, number row detected, tone from the row name
 const j = parseJourney(`
@@ -54,6 +71,9 @@ assert.equal(m.items[0].note, 'schnell gebaut');
 assert.deepEqual(m.items[1].tags, ['r2']);
 assert.equal(m.errors.length, 2);
 assert.equal(parseMatrix('Halb: 2,5; 7,5').items[0].x, 2.5);
+// Dragging a point writes the two numbers in the document language, separator, note and kind stay
+assert.equal(setMatrixValues('A: 1\nB [r2]: 3, 8 – schnell [x]', 1, 4.5, 10), 'A: 1\nB [r2]: 4,5, 10 – schnell [x]');
+assert.equal(setMatrixValues('Halb: 2,5; 7,5', 0, 3, 0), 'Halb: 3; 0');
 // Risk matrix: values are rounded to five levels; the former scale 0–10 counts two points per level
 assert.deepEqual([1, 2.4, 2.6, 5].map((v) => riskLevel(v, 5)), [1, 2, 3, 5]);
 assert.deepEqual([0, 2, 3, 6, 8, 9, 10].map((v) => riskLevel(v, 10)), [1, 1, 2, 3, 4, 5, 5]);

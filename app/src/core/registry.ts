@@ -19,7 +19,7 @@ export interface PluginCtx {
   outerStart: number;             // absolute position of "<" in the file (-1 = unknown)
   innerStart: number;             // absolute position of the content
   layoutKey: string;
-  layoutFile: string | null;      // viz file whose layout.json applies (null = inline in .md)
+  layoutFile: string | null;      // page or view whose layout.json applies (null = not in a file)
   positions: Positions | undefined;
   editable: boolean;              // in an editor context (shows edit buttons)
   depth: number;
@@ -67,7 +67,7 @@ export interface PluginDef {
    * Checks the shorthand without drawing (also in Node, for `dyadox check`).
    * `line` counts from 0 in `raw` (line 0 = rest of the line with the opening tag).
    */
-  validate?(raw: string, attrs: Record<string, string>): { line: number; message: string }[];
+  validate?(raw: string, attrs: Record<string, string>): { line: number; message: string; severity?: 'warning' }[];
 }
 
 /** Converts error texts "Line 3: …" (counting from 1, in any UI language) into { line, message }. */

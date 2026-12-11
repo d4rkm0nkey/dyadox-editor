@@ -6,7 +6,7 @@
 //   File names:  suggestion from the nearest heading above (gutschrift-ablauf.png instead of image.png)
 //   Duplicates:  same bytes (SHA-256) in the page folder → link the existing file
 //   Location:    GPS data in JPEGs is removed before saving (stripJpegGps)
-import { companionDir, ext, stem, basename, dirname, relativeFrom, encodeLinkPath } from './paths';
+import { ext, stem, basename, dirname, relativeFrom, encodeLinkPath } from './paths';
 import { pageDir } from './start';
 import { t, translate, type MessageKey } from './i18n';
 import { docLang, formatNumber } from './i18n/docLang';

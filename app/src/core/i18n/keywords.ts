@@ -27,6 +27,12 @@ export const KEYWORDS = {
     idea: { de: ['idee'] },
     open: { de: ['offen'] },
   },
+  /** Timeline: attribute `scale`, the division of the axis. */
+  timelineScale: {
+    month: { de: ['monat'] },
+    quarter: { de: ['quartal'] },
+    year: { de: ['jahr'] },
+  },
   /** Timeline: short month names. Identical forms (Jan, Feb …) have no alias. */
   month: {
     Jan: {}, Feb: {}, Mar: { de: ['Mär', 'Mrz'] }, Apr: {}, May: { de: ['Mai'] }, Jun: {},
@@ -52,6 +58,10 @@ export const KEYWORDS = {
     clear: { de: ['klar'] },
     mono: { de: ['einfarbig'] },
     sketch: { de: ['skizze'] },
+  },
+  /** Graph diagrams: a line `variant: To-be` starts a variant of the diagram (model.ts, variantSections). */
+  graphVariant: {
+    variant: { de: ['variante'] },
   },
   /** Vertical alignment of columns of different height, `<columns align="center">` */
   columnsAlign: {
@@ -81,6 +91,11 @@ export const KEYWORDS = {
   sequenceKind: {
     person: {}, external: { de: ['extern'] }, queue: {}, db: {},
   },
+  /** Sequence diagram: frames `alt: label` … `else: label` … `end`; the frame shows the UML operator (alt, opt, loop, par). */
+  sequenceBlock: {
+    alt: { de: ['alternative'] }, opt: { de: ['optional'] }, loop: { de: ['schleife'] }, par: { de: ['parallel'] },
+    else: { de: ['sonst'] }, end: { de: ['ende'] },
+  },
   /** Pipeline: kinds of steps with an icon `Step [ai]`. */
   pipelineTag: {
     external: { de: ['extern'] },
@@ -93,6 +108,8 @@ export const KEYWORDS = {
   barsForm: {
     bars: { de: ['balken'] },
     columns: { de: ['säulen', 'saeulen'] },
+    line: { de: ['linie'] },
+    area: { de: ['fläche', 'flaeche'] },
   },
   /** Bar chart: attribute `scale`. */
   barsScale: {
@@ -120,6 +137,7 @@ export const KEYWORDS = {
     arrow: { de: ['pfeil'] },
     lower: { de: ['klein'] },
     upper: { de: ['gross'] },
+    sparkline: { de: ['verlauf'] },
     number: { de: ['zahl'] },
     slug: {},
   },

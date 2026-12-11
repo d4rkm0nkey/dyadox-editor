@@ -1,14 +1,15 @@
 // Grid views: reading the shorthand without DOM (testable, also for `dyadox check`).
 //   <story-map>  activity → step → story, releases as rows
+//   <kanban>     cards by status in columns, status and assignees in the text
 //   <journey>    phases as columns, any rows, number rows as mood curve
 //   <matrix>     items with two values on two axes with four quadrants
 //   <decisions>  decision table with a check for overlaps and gaps
 // Keywords (story status, journey row names, words in conditions) are accepted in every language,
 // see core/i18n/keywords.ts. Messages come in the UI language, labels in the diagram in the document language.
-import { parseNumber } from '../charts';
 import { t, translate } from '../../core/i18n';
-import { docLang, formatNumber } from '../../core/i18n/docLang';
+import { docLang, formatNumber, parseNumber } from '../../core/i18n/docLang';
 import { canonicalKeyword, allKeywordForms } from '../../core/i18n/keywords';
+import type { Change } from '../../core/mdTable';
 
 export interface Line { text: string; indent: number; line: number }
 export interface Problem { line: number; message: string }
@@ -24,6 +25,21 @@ export function splitTags(s: string): { text: string; tags: string[] } {
   const m = TAGS_RE.exec(s);
   if (!m) return { text: s.trim(), tags: [] };
   return { text: s.slice(0, m.index).trim(), tags: m[1].split(',').map((t) => t.trim()).filter(Boolean) };
+}
+
+/**
+ * Swaps the tag `from` for `to` in the last tag list `[…]` before the colon of a line ('' as `from` adds `to` in
+ * front, '' as `to` removes `from`); without a list one is added. The rest of the line stays as written.
+ */
+function retag(line: string, from: string, to: string): string {
+  const ci = line.indexOf(':');
+  const head = ci >= 0 ? line.slice(0, ci) : line;
+  const m = [...head.matchAll(/\s*\[([^\]]*)\]/g)].pop();
+  const tags = m ? m[1].split(',').map((x) => x.trim()).filter(Boolean) : [];
+  const i = from ? tags.indexOf(from) : -1;
+  if (i >= 0) { if (to) tags[i] = to; else tags.splice(i, 1); } else if (to) tags.unshift(to);
+  const list = tags.length ? ` [${tags.join(', ')}]` : '';
+  return (m ? head.slice(0, m.index) + list + head.slice(m.index! + m[0].length) : head.trimEnd() + list) + (ci >= 0 ? line.slice(ci) : '');
 }
 
 /** "Name [tags]: description" */
@@ -90,6 +106,65 @@ export function parseStoryMap(raw: string, attrs: Record<string, string> = {}): 
   return map;
 }
 
+/**
+ * Moves the story in `line` to the step in `stepLine` and into `release`: its release tag changes and, for another
+ * step, the line moves behind the last story of that step.
+ */
+export function moveStory(raw: string, attrs: Record<string, string>, line: number, stepLine: number, release: string): string {
+  const steps = parseStoryMap(raw, attrs).activities.flatMap((a) => a.steps);
+  const story = steps.flatMap((s) => s.stories).find((s) => s.line === line);
+  const step = steps.find((s) => s.line === stepLine);
+  if (!story || !step) return raw;
+  const lines = raw.split('\n');
+  const text = retag(lines[line], story.release, release);
+  if (step.stories.includes(story)) { lines[line] = text; return lines.join('\n'); }
+  const after = (step.stories[step.stories.length - 1] ?? step).line;
+  lines.splice(after + 1, 0, text);
+  lines.splice(line > after ? line + 1 : line, 1);
+  return lines.join('\n');
+}
+
+// ---------------------------------------------------------------------------------------------
+// Kanban
+
+export interface KanbanCard { name: string; desc: string; tags: string[]; who: string[]; column: string; line: number }
+export interface KanbanColumn { key: string; label: string; cards: KanbanCard[] }
+
+const WHO_RE = /(?:^|\s)@([^\s@[\]:,]+)/gu;
+
+/**
+ * One card per line: "Card [status] @who: description". The status picks the column, so moving a card changes
+ * only its tag. `columns="…"` sets order and names; without it the columns follow the text. Cards without a
+ * known status go to the first column.
+ */
+export function parseKanban(raw: string, attrs: Record<string, string> = {}): KanbanColumn[] {
+  const declared = parseKeyList(attrs.columns);
+  const known = new Set(declared.map((c) => c.key));
+  const cards: KanbanCard[] = [];
+  for (const l of contentLines(raw)) {
+    const ci = l.text.indexOf(':');
+    const head = ci >= 0 ? l.text.slice(0, ci) : l.text;
+    const who = [...head.matchAll(WHO_RE)].map((m) => m[1]);
+    const e = splitTags(head.replace(WHO_RE, ''));
+    const column = e.tags.find((x) => !known.size || known.has(x)) ?? '';
+    cards.push({ name: e.text, desc: ci >= 0 ? l.text.slice(ci + 1).trim() : '', tags: e.tags, who, column, line: l.line });
+  }
+  const seen = [...new Set(cards.map((c) => c.column))].filter((k) => k && !known.has(k));
+  const columns: KanbanColumn[] = [...declared, ...seen.map((k) => parseKeyList(k)[0])].map((c) => ({ ...c, cards: [] }));
+  if (!columns.length) columns.push({ key: '', label: '', cards: [] });
+  for (const c of cards) (columns.find((x) => x.key === c.column) ?? columns[0]).cards.push(c);
+  return columns;
+}
+
+/** Moves the card in `line` to the column `column`: only its status tag changes. */
+export function moveKanbanCard(raw: string, attrs: Record<string, string>, line: number, column: string): string {
+  const card = parseKanban(raw, attrs).flatMap((c) => c.cards).find((c) => c.line === line);
+  if (!card) return raw;
+  const lines = raw.split('\n');
+  lines[line] = retag(lines[line], card.column, column);
+  return lines.join('\n');
+}
+
 // ---------------------------------------------------------------------------------------------
 // Customer Journey
 
@@ -153,6 +228,15 @@ export function parseMatrix(raw: string, attrs: Record<string, string> = {}): Ma
   return m;
 }
 
+/** Writes new values into the line of an entry: only the two numbers change, separator, note and kinds stay. */
+export function setMatrixValues(raw: string, line: number, x: number, y: number): string {
+  const lines = raw.split('\n');
+  const l = lines[line], ci = l.lastIndexOf(':');
+  const f = (v: number) => formatNumber(v, { maximumFractionDigits: 3, useGrouping: false });
+  lines[line] = l.slice(0, ci + 1) + l.slice(ci + 1).replace(/^(\s*)[-+−]?[\d.,]*\d(\s*(?:[;/]|,\s)\s*)[-+−]?\d(?:[\d.,]*\d)?/, (_, a, sep) => a + f(x) + sep + f(y));
+  return lines.join('\n');
+}
+
 // ---------------------------------------------------------------------------------------------
 // Decision table
 
@@ -164,6 +248,8 @@ export type Cond =
 
 export interface DecisionRule { cells: string[]; conds: Cond[]; outputs: string[]; line: number; no: number }
 export interface DecisionTable {
+  /** line of the header row (-1 without a table) */
+  headLine: number;
   inputs: string[]; outputs: string[]; numeric: boolean[];
   rules: DecisionRule[];
   errors: Problem[];
@@ -266,7 +352,7 @@ export function parseDecisions(raw: string, attrs: Record<string, string> = {}):
   const rows = contentLines(raw).filter((l) => l.text.startsWith('|'));
   const cellsOf = (t: string) => t.replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map((c) => c.trim());
   const policy = attrs.policy === 'first' ? 'first' : 'unique';
-  const tbl: DecisionTable = { inputs: [], outputs: [], numeric: [], rules: [], errors: [], findings: [], policy };
+  const tbl: DecisionTable = { headLine: rows[0]?.line ?? -1, inputs: [], outputs: [], numeric: [], rules: [], errors: [], findings: [], policy };
   if (!rows.length) { tbl.errors.push({ line: 0, message: t('views.decisionsEmpty') }); return tbl; }
   const head = cellsOf(rows[0].text);
   const outAt = head.findIndex((h) => OUT_RE.test(h));
@@ -274,7 +360,8 @@ export function parseDecisions(raw: string, attrs: Record<string, string> = {}):
   if (head.slice(outAt).some((h) => !OUT_RE.test(h))) tbl.errors.push({ line: rows[0].line, message: t('views.decisionsOrder') });
   tbl.inputs = head.slice(0, outAt);
   tbl.outputs = head.slice(outAt).map((h) => h.replace(OUT_RE, ''));
-  const body = rows.slice(1).filter((r) => !/^\|[\s:|-]+\|?$/.test(r.text));   // skip the separator row |---|
+  // skip the separator row |---| under the header (a later row of only "-" and spaces is a rule)
+  const body = rows.slice(/^\|[\s:|-]+\|?$/.test(rows[1]?.text ?? '') ? 2 : 1);
   const cells = body.map((r) => cellsOf(r.text));
   body.forEach((r, i) => { if (cells[i].length !== head.length) tbl.errors.push({ line: r.line, message: t('views.decisionsColumnCount', { found: cells[i].length, expected: head.length }) }); });
   // a column is numeric if all filled cells look like numbers
@@ -294,6 +381,21 @@ export function parseDecisions(raw: string, attrs: Record<string, string> = {}):
   });
   if (!tbl.errors.length) check(tbl);
   return tbl;
+}
+
+/**
+ * Changes the table of a decision table with steps of core/mdTable. Rows are counted as lines from the header; other
+ * lines in between (comments) are left out of the steps and stay where they are, like the text around the table.
+ */
+export function editDecisions(raw: string, ...steps: ((table: string) => Change[])[]): string {
+  const rows = contentLines(raw).filter((l) => l.text.startsWith('|'));
+  if (!rows.length) return raw;
+  const lines = raw.split('\n'), first = rows[0].line, n = rows[rows.length - 1].line - first + 1;
+  const other = new Map<number, string>();
+  const table = lines.slice(first, first + n).map((l, i) => (l.trim().startsWith('|') ? l : (other.set(i, l), ''))).join('\n');
+  const out = steps.reduce((tb, step) => step(tb).sort((x, y) => y.from - x.from).reduce((acc, c) => acc.slice(0, c.from) + c.insert + acc.slice(c.to), tb), table);
+  lines.splice(first, n, ...out.split('\n').map((l, i) => other.get(i) ?? l));
+  return lines.join('\n');
 }
 
 function check(tbl: DecisionTable) {

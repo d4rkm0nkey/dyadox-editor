@@ -170,6 +170,7 @@
       "name": "kpi",
       "file": "components/zahlen/kpi.plugin.yaml",
       "attributes": [
+        "history",
         "label",
         "note",
         "status",
@@ -286,6 +287,7 @@
       "file": "components/planung/timeline.plugin.yaml",
       "attributes": [
         "from",
+        "scale",
         "to",
         "today",
         "year"
