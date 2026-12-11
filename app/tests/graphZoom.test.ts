@@ -106,7 +106,9 @@ try {
   const mb = (await minimap.boundingBox())!;
   const scroll = () => canvas.evaluate((c) => [c.scrollLeft, c.scrollTop, c.scrollWidth - c.clientWidth, c.scrollHeight - c.clientHeight]);
   await page.mouse.click(mb.x + mb.width - 1, mb.y + mb.height - 1);
-  let [sl, st, maxL, maxT] = await scroll();
+  const end = await scroll();
+  const [, , maxL, maxT] = end;
+  let [sl, st] = end;
   assert.ok(sl >= maxL - 1 && st >= maxT - 1, `map click scrolled to the end (${sl},${st} of ${maxL},${maxT})`);
   await page.mouse.click(mb.x + 1, mb.y + 1);
   [sl, st] = await scroll();

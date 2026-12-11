@@ -672,7 +672,7 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-bar button.with-text': { display: 'inline-flex', gap: '6px', width: 'auto', padding: '0 10px' },
   '.cm-lp-bar button.primary': { background: 'var(--ui-accent)', color: 'var(--ui-on-accent)' },
   '.cm-lp-bar button.primary:hover': { background: 'var(--ui-accent)', color: 'var(--ui-on-accent)', filter: 'brightness(1.08)' },
-  // sd-column: diagrams wider than the column shrink to fit (GRAPH_CSS in plugins/graph/draw.ts)
+  // sd-column: diagrams wider than the column shrink to fit (GRAPH_CSS in plugins/graph/css.ts)
   '.cm-lp-body': { fontSize: 'var(--doc-font-size)', lineHeight: '1.55', overflowX: 'auto', container: 'sd-column / inline-size' },
   // The fade covers the body's right edge; the button sits on the block's bottom edge, below the drawing, so it covers no node
   '.cm-lp-more': { position: 'absolute', top: '12px', right: 'calc(var(--sd-outdent) - 1px)', bottom: '12px', width: '72px', pointerEvents: 'none', zIndex: '30',

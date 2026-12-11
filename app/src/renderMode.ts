@@ -17,6 +17,7 @@
 // is set (front matter `lang`, then dyadox.yaml, then detected from the text), so that number and date
 // formats, sorting and the `lang` attribute match the page.
 import './plugins';
+import './ui/uiHost';
 import { setupElements, mount, docSheet, openAllDetails } from './core/render';
 import { state, loadFiles, loadAllTexts, getText, hasFile, getCached } from './core/store';
 import { loadComponents } from './core/components';

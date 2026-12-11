@@ -229,7 +229,7 @@ export function editableTable(view: EditorView, box: HTMLElement, root: ShadowRo
   box.addEventListener('mouseleave', () => { if (!editing) rowBtn.hidden = colBtn.hidden = true; });
   box.querySelector('.cm-lp-tablewrap')!.addEventListener('scroll', () => { if (!rowBtn.hidden) place(at.row, at.col); });
 
-  /** Menu for the row and/or column of a cell (core/commands.ts picker). */
+  /** Menu for the row and/or column of a cell (picker of core/commands). */
   const menu = (row: number, col: number, rowItems: boolean, colItems: boolean) => {
     const n = cols(), last = table.rows.length - 1, body = row > 0;
     const v = finish();

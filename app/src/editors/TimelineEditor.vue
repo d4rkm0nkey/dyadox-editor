@@ -2,8 +2,11 @@
 import Icon from '../ui/Icon.vue';
 // Timeline editor: move bars and change their length, drag them into other areas,
 // add by dragging over a period or by double-click. Every change only touches the affected lines in the text.
-import { onMounted, onBeforeUnmount, ref, computed, watch, nextTick } from 'vue';
+import { onMounted, onBeforeUnmount, ref, computed, watch } from 'vue';
 import { usePluginEntry } from './usePluginEntry';
+import { usePointerDrag } from '../composables/usePointerDrag';
+import { arrowSelect } from './arrowSelect';
+import { uniqueName } from '../core/uniqueName';
 import { renderTimeline, type TlLayout } from '../plugins/timeline/timeline';
 import * as T from '../plugins/timeline/model';
 import { docSheet, applyFileCss } from '../core/render';
@@ -13,12 +16,13 @@ import SourcePane from './SourcePane.vue';
 import JumpHint from './JumpHint.vue';
 import CmdButton from '../ui/CmdButton.vue';
 import { useCommands } from '../core/commands';
-import { nearest, boxesOf, type Dir } from '../core/spatial';
+import { boxesOf } from '../core/spatial';
 import { t, translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
 
 const props = defineProps<{ entry: Entry }>();
 const p = usePluginEntry(props.entry);
+const startDrag = usePointerDrag();
 const attrs = computed(() => p.attrMap.value);
 const baseYear = computed(() => T.defaultBaseYear(attrs.value));
 const model = computed(() => T.parseTimeline(p.raw.value, baseYear.value));
@@ -197,9 +201,7 @@ function onPointerDown(ev: PointerEvent) {
       wrap.querySelectorAll<HTMLElement>('.lane').forEach((x) => x.classList.toggle('drop', +x.dataset.lane! === lane && lane !== it.lane));
     }
   };
-  const up = () => {
-    window.removeEventListener('pointermove', move);
-    window.removeEventListener('pointerup', up);
+  const end = () => {
     toCanvas();
     wrap.classList.remove('dragging');
     info.remove();
@@ -210,8 +212,9 @@ function onPointerDown(ev: PointerEvent) {
     if (raw === p.raw.value) { render(); return; }
     commit(raw, sameAs(it));
   };
-  window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', up);
+  // Cancelled: the drawing goes back to the saved state
+  const cancel = () => { wrap.classList.remove('dragging'); info.remove(); render(); };
+  startDrag(ev, null, { move, end, cancel });
 }
 
 /** Month position (fractional) under `x` in a lane's track. */
@@ -243,15 +246,11 @@ function drawBar(ev: PointerEvent, lane: number) {
     ghost.textContent = T.describeRange(s, e);
     tr.appendChild(ghost);
   };
-  const up = () => {
-    window.removeEventListener('pointermove', move);
-    window.removeEventListener('pointerup', up);
-    toCanvas();
-    ghost.remove();
-    if (moved) addBar(lane, s, e);
-  };
-  window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', up);
+  startDrag(ev, null, {
+    move,
+    end: () => { toCanvas(); ghost.remove(); if (moved) addBar(lane, s, e); },
+    cancel: () => ghost.remove(),
+  });
 }
 
 function onDblClick(ev: MouseEvent) {
@@ -271,12 +270,10 @@ const toCanvas = () => canvas.value?.focus({ preventScroll: true });
 /** Focuses the name field as soon as the panel shows the new entry. */
 function focusName() { setTimeout(() => { nameInput.value?.focus(); nameInput.value?.select(); }, 60); }
 
-function uniqueName(base: string) {
+/** Name for a new entry: `base`, numbered if an entry has it already. */
+function newItemName(base: string) {
   const names = new Set(model.value.items.map((x) => x.name));
-  if (!names.has(base)) return base;
-  let n = 2;
-  while (names.has(`${base} ${n}`)) n++;
-  return `${base} ${n}`;
+  return uniqueName(base, (n) => names.has(n));
 }
 
 function defaultLane() {
@@ -288,7 +285,7 @@ function defaultLane() {
 function addBar(lane = defaultLane(), start?: number, end?: number) {
   const now = new Date();
   const s = start ?? Math.max(L?.first ?? 0, now.getFullYear() * 12 + now.getMonth());
-  const name = uniqueName(translate(docLang(), 'diagramEditor.docNewBar'));
+  const name = newItemName(translate(docLang(), 'diagramEditor.docNewBar'));
   const { raw } = T.addItem(p.raw.value, model.value, lane, { kind: 'bar', name, tags: [T.spellStatus(model.value, 'planned')], start: s, end: end ?? s + 1 });
   commit(raw, (m) => m.items.findIndex((x) => x.name === name));
   selLane.value = null;
@@ -298,7 +295,7 @@ function addBar(lane = defaultLane(), start?: number, end?: number) {
 function addMilestone(lane = defaultLane(), start?: number) {
   const now = new Date();
   const s = start ?? Math.max(L?.first ?? 0, now.getFullYear() * 12 + now.getMonth());
-  const name = uniqueName(translate(docLang(), 'diagramEditor.docMilestone'));
+  const name = newItemName(translate(docLang(), 'diagramEditor.docMilestone'));
   const { raw } = T.addItem(p.raw.value, model.value, lane, { kind: 'milestone', name, start: s, end: s + 1 });
   commit(raw, (m) => m.items.findIndex((x) => x.name === name));
   selLane.value = null;
@@ -308,8 +305,7 @@ function addMilestone(lane = defaultLane(), start?: number) {
 function addLane() {
   const names = new Set(model.value.lanes.map((l) => l.name));
   const base = translate(docLang(), 'diagramEditor.docNewLane');
-  let name = base, n = 2;
-  while (names.has(name)) name = `${base} ${n++}`;
+  const name = uniqueName(base, (n) => names.has(n));
   const raw = T.addLane(p.raw.value, model.value, name);
   p.setRaw(raw);
   sel.value = null;
@@ -401,15 +397,12 @@ function shiftSel(d: -1 | 1, ev: unknown, endOnly: boolean) {
 
 const hasItem = () => !!item.value;
 
-function selectDir(dir: Dir) {
-  if (!sr) return;
-  const boxes = boxesOf(sr, '.bar[data-i], .ms[data-i]', (el) => el.dataset.i!);
-  const next = nearest(boxes, sel.value !== null ? String(sel.value) : undefined, dir);
-  if (next === undefined) return;
-  selLane.value = null;
-  sel.value = +next;
-  nextTick(() => sr?.querySelector(`.bar[data-i="${next}"], .ms[data-i="${next}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
-}
+const selectDir = arrowSelect({
+  boxes: () => (sr ? boxesOf(sr, '.bar[data-i], .ms[data-i]', (el) => el.dataset.i!) : []),
+  from: () => (sel.value !== null ? String(sel.value) : undefined),
+  select: (id) => { selLane.value = null; sel.value = +id; },
+  element: (id) => sr?.querySelector(`.bar[data-i="${id}"], .ms[data-i="${id}"]`),
+});
 
 // --- Selection ↔ source ------------------------------------------------------------------------
 const source = ref<InstanceType<typeof SourcePane> | null>(null);

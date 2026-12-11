@@ -363,7 +363,6 @@ export function mount(container: ShadowRoot | HTMLElement, text: string, ctx: Re
         createElement: (t: string) => document.createElement(t),
         createElementNS: (ns: string, t: string) => document.createElementNS(ns, t),
       };
-      // eslint-disable-next-line @typescript-eslint/no-implied-eval
       new Function('root', 'document', code)(root, doc);
     } catch (e) {
       const err = document.createElement('div');

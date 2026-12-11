@@ -3,6 +3,7 @@
 // at the selected element ("jumps here"), or at the top left of the canvas when nothing is selected.
 // Counterpart of the hint above the source (SourcePane.vue) while the focus is on the canvas.
 import { onMounted, onBeforeUnmount, ref } from 'vue';
+import { useEventListener } from '../composables/useEventListener';
 import Kbd from '../ui/Kbd.vue';
 import { t } from '../core/i18n';
 
@@ -56,18 +57,12 @@ function observe(root: ShadowRoot | null) {
   observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'transform'] });
 }
 
-onMounted(() => {
-  document.addEventListener('focusin', schedule);
-  document.addEventListener('focusout', schedule);
-  document.addEventListener('scroll', schedule, true);
-  window.addEventListener('resize', schedule);
-  schedule();
-});
+onMounted(schedule);
+useEventListener(document, 'focusin', schedule);
+useEventListener(document, 'focusout', schedule);
+useEventListener(document, 'scroll', schedule, true);
+useEventListener(window, 'resize', schedule);
 onBeforeUnmount(() => {
-  document.removeEventListener('focusin', schedule);
-  document.removeEventListener('focusout', schedule);
-  document.removeEventListener('scroll', schedule, true);
-  window.removeEventListener('resize', schedule);
   observer?.disconnect();
   cancelAnimationFrame(frame);
 });

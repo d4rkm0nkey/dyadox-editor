@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import Icon from '../ui/Icon.vue';
 // Shared graph editor for all graph plugins (C4, classes, flow).
-import { onMounted, onBeforeUnmount, ref, computed, watch, nextTick } from 'vue';
+import { onMounted, ref, computed, watch, nextTick } from 'vue';
 import { usePluginEntry } from './usePluginEntry';
+import { usePointerDrag } from '../composables/usePointerDrag';
+import { useEventListener } from '../composables/useEventListener';
+import { arrowSelect } from './arrowSelect';
+import { uniqueName } from '../core/uniqueName';
 import { graphPlugins } from '../plugins';
 import { parseGraph, nodePart, isRef } from '../plugins/graph/model';
-import { drawGraph, type Selection } from '../plugins/graph/draw';
+import { drawGraph } from '../plugins/graph/draw';
+import type { Selection } from '../plugins/graph/drawTypes';
 import * as G from '../plugins/graph/edit';
 import { isStepOnly } from '../plugins/graph/steps';
 import { mount, docSheet, dedentMap, applyFileCss } from '../core/render';
@@ -16,7 +21,7 @@ import JumpHint from './JumpHint.vue';
 import CmdButton from '../ui/CmdButton.vue';
 import Kbd from '../ui/Kbd.vue';
 import { useCommands, openPicker, showNotice } from '../core/commands';
-import { nearest, boxesOf, type Dir } from '../core/spatial';
+import { boxesOf } from '../core/spatial';
 import { arrange, type Arrange } from '../core/snap';
 import { takePendingNode } from './searchMarks';
 import { t, translate } from '../core/i18n';
@@ -25,9 +30,9 @@ import { docLang } from '../core/i18n/docLang';
 const props = defineProps<{ entry: Entry }>();
 const p = usePluginEntry(props.entry);
 const pluginVersion = ref(0);
+const startDrag = usePointerDrag();
 const bumpPlugins = () => { pluginVersion.value++; };
-window.addEventListener('sd-plugins-changed', bumpPlugins);
-onBeforeUnmount(() => window.removeEventListener('sd-plugins-changed', bumpPlugins));
+useEventListener(window, 'sd-plugins-changed', bumpPlugins);
 const gdef = computed(() => { void pluginVersion.value; return graphPlugins.get(p.def.value.name)!; });
 const dialect = computed(() => gdef.value.dialect);
 const model = computed(() => parseGraph(p.raw.value, dialect.value));
@@ -185,8 +190,7 @@ function onWheel(e: WheelEvent) {
 let spaceDown = false;
 const panning = ref(false);
 const spaceUp = (e: KeyboardEvent) => { if (e.code === 'Space') spaceDown = false; };
-window.addEventListener('keyup', spaceUp);
-onBeforeUnmount(() => window.removeEventListener('keyup', spaceUp));
+useEventListener(window, 'keyup', spaceUp);
 
 function onPanStart(e: PointerEvent) {
   if (e.button !== 1 && !(e.button === 0 && spaceDown)) return;
@@ -195,11 +199,12 @@ function onPanStart(e: PointerEvent) {
   const c = canvas.value!;
   let x = e.clientX, y = e.clientY;
   panning.value = true;
-  c.setPointerCapture(e.pointerId);
-  const move = (m: PointerEvent) => { c.scrollLeft -= m.clientX - x; c.scrollTop -= m.clientY - y; x = m.clientX; y = m.clientY; };
-  const up = () => { panning.value = false; c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); };
-  c.addEventListener('pointermove', move);
-  c.addEventListener('pointerup', up);
+  const stop = () => { panning.value = false; };
+  startDrag(e, c, {
+    move: (m) => { c.scrollLeft -= m.clientX - x; c.scrollTop -= m.clientY - y; x = m.clientX; y = m.clientY; },
+    end: stop,
+    cancel: stop,
+  });
 }
 
 /**
@@ -246,10 +251,9 @@ function mapTo(e: PointerEvent) {
 // ---------------------------------------------------------------------------------------------
 // Actions
 
-function uniqueName(base: string) {
-  let n = base, i = 2;
-  while (model.value.nodes.has(n) || model.value.groups.has(n)) n = `${base} ${i++}`;
-  return n;
+/** Name for a new element: `base`, numbered if an element or group has it already. */
+function newNodeName(base: string) {
+  return uniqueName(base, (n) => model.value.nodes.has(n) || model.value.groups.has(n));
 }
 
 /**
@@ -257,7 +261,7 @@ function uniqueName(base: string) {
  * `at`: double-click on the canvas or a handle dropped there (connected to `from`), pinned there.
  */
 function addNode(at?: { pos: { x: number; y: number }; group: string | undefined; from?: string }) {
-  const id = uniqueName(translate(docLang(), 'diagramEditor.docNewElement'));
+  const id = newNodeName(translate(docLang(), 'diagramEditor.docNewElement'));
   const from = at?.from ?? selNode.value?.id;
   const group = at ? at.group : selGroup.value?.id ?? selNode.value?.group;
   let raw = G.addNode(p.raw.value, dialect.value, id, group);
@@ -393,16 +397,12 @@ function anchor(): string | undefined {
   return nodesSel.value[nodesSel.value.length - 1] ?? selEdge.value?.from ?? edgeAnchor;
 }
 
-function selectDir(dir: Dir, e?: unknown) {
-  if (!sr) return;
-  const boxes = boxesOf(sr, '.sd-node[data-id]', (el) => el.dataset.id!);
-  const next = nearest(boxes, anchor(), dir);
-  if (!next) return;
-  const extend = (e as KeyboardEvent | undefined)?.shiftKey;
-  if (extend) selectNodes([...nodesSel.value.filter((x) => x !== next), next]);
-  else selectNodes([next]);
-  nextTick(() => sr?.querySelector(`.sd-node[data-id="${CSS.escape(next)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
-}
+const selectDir = arrowSelect({
+  boxes: () => (sr ? boxesOf(sr, '.sd-node[data-id]', (el) => el.dataset.id!) : []),
+  from: anchor,
+  select: (id, extend) => selectNodes(extend ? [...nodesSel.value.filter((x) => x !== id), id] : [id]),
+  element: (id) => sr?.querySelector(`.sd-node[data-id="${CSS.escape(id)}"]`),
+});
 
 const nudgeBy = (dx: number, dy: number) => ({
   run: (e?: unknown) => { const f = (e as KeyboardEvent | undefined)?.shiftKey ? 4 : 1; nudge(dx * f, dy * f); },

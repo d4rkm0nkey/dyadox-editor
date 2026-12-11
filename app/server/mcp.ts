@@ -316,6 +316,7 @@ function instructions(readOnly: boolean): string {
   ].join('\n');
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON-RPC messages of any MCP client
 type Json = Record<string, any>;
 
 /** Answers one JSON-RPC message; returns null for notifications. */

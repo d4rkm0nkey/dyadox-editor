@@ -29,7 +29,7 @@ try {
   await patchPrefs(f, { 'vim.enabled': true, 'editor.mode': 'raw' });
   await patchPrefs(f, { 'editor.mode': null, 'tips.enabled': false });
   assert.deepEqual(await readPrefs(f), { 'tips.enabled': false, 'vim.enabled': true });
-  assert.match(await fs.readFile(f, 'utf8'), /^\{\n  "tips\.enabled": false,\n  "vim\.enabled": true\n\}\n$/);
+  assert.match(await fs.readFile(f, 'utf8'), /^\{\n {2}"tips\.enabled": false,\n {2}"vim\.enabled": true\n\}\n$/);
 
   // many simultaneous patches do not get lost (two windows)
   await Promise.all(Array.from({ length: 20 }, (_, i) => patchPrefs(f, { [`k${i}`]: i })));

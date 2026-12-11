@@ -3,7 +3,10 @@
 // arrows, example. Parser, layout, drawing and editor come from the graph base.
 import { registerPlugin, type PluginCtx, type PluginDef } from '../../core/registry';
 import { parseGraph, isRef, splitColumn, keyRow, variantSections, variantText, type Dialect, type GNode, type GraphModel } from './model';
-import { drawGraph, GRAPH_CSS, type GraphLayout, type GraphStyle, type Interaction } from './draw';
+import { drawGraph } from './draw';
+import { GRAPH_CSS } from './css';
+import type { GraphStyle, Interaction } from './drawTypes';
+import type { GraphLayout } from './spec';
 import { GRAPH_LAYOUTS, graphDialect, graphAttributes, graphSyntax, graphTemplate, fillHtml, textIn, type GraphLook, type GraphSpec, type LookSpec } from './spec';
 // Reading and checking descriptions lives in spec.ts (no DOM, also for the command line)
 export * from './spec';
@@ -11,7 +14,7 @@ import * as G from './edit';
 import { nextStepLabel, edgeSteps } from './steps';
 import { addStepPlayer, addTagFilter, addVariantSwitch, SPOTLIGHT_CSS } from '../spotlight';
 import type { bindCommand } from '../../core/commands';
-import { openNodeDialog } from '../../ui/nodeDialog';
+import { openNodeDialog } from '../../core/nodeDialog';
 import { setHtml } from '../../core/trust';
 import { t } from '../../core/i18n';
 import { docLang } from '../../core/i18n/docLang';

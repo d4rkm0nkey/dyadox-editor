@@ -1,9 +1,9 @@
-// Legend below a graph (plugins/graph/draw.ts): which arrows and kinds count, their names in the document
+// Legend below a graph (plugins/graph/legend.ts): which arrows and kinds count, their names in the document
 // language, and the attribute legend="no".
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseSpec, buildGraphPlugin } from '../src/plugins/graph/plugins';
-import { legendEntries } from '../src/plugins/graph/draw';
+import { legendEntries } from '../src/plugins/graph/legend';
 import { parseGraph } from '../src/plugins/graph/model';
 import { setLocale } from '../src/core/i18n/index';
 import { setDocLang } from '../src/core/i18n/docLang';

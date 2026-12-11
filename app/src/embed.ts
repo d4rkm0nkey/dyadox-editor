@@ -10,6 +10,7 @@
 // Drawn with the same mount() as the app, so step player and tag chips work. A link to a page of the docs leads to
 // that page in the built site (dyadox build: page.md → page.html), relative to the .viz file.
 import './plugins';
+import './ui/uiHost';
 import themeCss from './theme/theme-default.css?inline';
 import { setupElements, mount, docSheet } from './core/render';
 import { loadExampleTypes } from './core/components';

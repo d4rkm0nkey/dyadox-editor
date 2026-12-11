@@ -684,7 +684,7 @@ export function makePattern(find: string, opts: FindOptions = {}): RegExp | null
   try {
     return new RegExp(src, `gmu${opts.caseSensitive ? '' : 'i'}`);
   } catch (e) {
-    throw new Error(t('content.searchInvalidPattern', { message: (e as Error).message.replace(/^Invalid regular expression: /, '') }));
+    throw new Error(t('content.searchInvalidPattern', { message: (e as Error).message.replace(/^Invalid regular expression: /, '') }), { cause: e });
   }
 }
 

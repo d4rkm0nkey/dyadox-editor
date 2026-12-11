@@ -203,7 +203,7 @@ export function buildPageList(input: PageListInput): PageList {
   });
 
   const order = (d: string) => input.orderOf?.(d) ?? null;
-  let rows = metas.filter(passes).map((m) => {
+  const rows = metas.filter(passes).map((m) => {
     const cells: Record<string, Cell> = {};
     for (const c of columns) cells[c.key] = cellFor(c.key, m);
     for (const s of [...splitList(attrs.sort), group].map((x) => x.replace(/^-/, '')).filter(Boolean)) if (!cells[s]) cells[s] = cellFor(s, m);
@@ -245,7 +245,6 @@ export function buildPageList(input: PageListInput): PageList {
     }
     for (const [labelText, list] of by) groups.push({ label: labelText || translate(docLang(), 'views.pageListNoValue'), rows: list });
   } else groups.push({ label: '', rows: rows.map((r) => r.row) });
-  rows = [];
 
   return {
     dirs, columns, groups, view, problems, keys,

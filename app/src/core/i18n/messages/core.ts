@@ -297,7 +297,7 @@ export const en = {
   cmdFullscreenExportPng: 'Export as PNG',
   cmdFullscreenExportJpg: 'Export as JPG',
 
-  // --- commands.ts ---
+  // --- commands/ ---
   keysSaveFailed: 'Saving the keyboard shortcuts failed ({status})',
   tipShortcut: 'Tip: “{title}” also works with {keys}. All shortcuts: {all}',
 

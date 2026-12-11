@@ -2,6 +2,7 @@
 // because many modules read their settings at load time.
 import { createApp } from 'vue';
 import './plugins';
+import './ui/uiHost';
 import { bindPreviewCommands } from './plugins/graph/plugins';
 import { bindStepCommands } from './plugins/spotlight';
 import { bindCommand, focusedElement } from './core/commands';

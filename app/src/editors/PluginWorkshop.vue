@@ -3,6 +3,7 @@ import Icon from '../ui/Icon.vue';
 // Workshop for diagram types: on the left the description (YAML), on the right preview, try-out,
 // cheat sheet and field help. Every change takes effect immediately in the whole documentation.
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { useEventListener } from '../composables/useEventListener';
 import { EditorView, Decoration, type DecorationSet } from '@codemirror/view';
 import { StateField, StateEffect } from '@codemirror/state';
 import { codeEditor } from './cm';
@@ -15,7 +16,7 @@ import { graphPlugins } from '../plugins';
 import { pluginFor } from '../core/registry';
 import { mount, docSheet } from '../core/render';
 import type { Entry } from '../ui/nav';
-import { DIAGRAM_ICONS } from '../ui/diagramIcons';
+import { DIAGRAM_ICONS } from '../core/diagramIcons';
 import { usagesOf } from '../core/usageIndex';
 import { usageContext, type Usage } from '../core/usages';
 import { openAt } from '../ui/searchJump';
@@ -172,14 +173,13 @@ onMounted(() => {
     // Graph: the text is the content of the diagram; otherwise the whole markup with tag
     extensions: [diagramCompletion(isGraph.value ? () => pluginFor(name.value) : undefined)] });
   renderSample();
-  window.addEventListener('sd-plugins-changed', onPlugins);
   if (err.value?.line) ed.view.dispatch({ effects: setErrLine.of(err.value.line) });
 });
+useEventListener(window, 'sd-plugins-changed', onPlugins);
 onBeforeUnmount(() => {
   unsubs.forEach((u) => u());
   ed?.destroy();
   sample?.destroy();
-  window.removeEventListener('sd-plugins-changed', onPlugins);
 });
 
 const ICON_HELP: [string, string] = ['icon', t('diagramEditor.wsIconHelp', { icons: Object.keys(DIAGRAM_ICONS).join(', ') })];

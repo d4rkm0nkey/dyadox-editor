@@ -13,9 +13,11 @@ import { docLang, formatNumber, parseNumber } from '../core/i18n/docLang';
 import { canonicalKeyword, spellKeyword, allKeywordForms, type KeywordGroupName } from '../core/i18n/keywords';
 import { labelSize, LABEL_FONT, FONT } from './graph/route';
 import { stepLead, STEP_CSS } from './graph/steps';
-import { fitToColumn, ARROW_MARKERS } from './graph/draw';
-import { symbolSvg } from '../ui/diagramIcons';
+import { fitToColumn } from './graph/css';
+import { ARROW_MARKERS } from './graph/look';
+import { symbolSvg } from '../core/diagramIcons';
 import { addStepPlayer, SPOTLIGHT_CSS } from './spotlight';
+import { trackPointer } from '../core/pointerDrag';
 
 // ---------------------------------------------------------------------------------------------
 // Shared helpers
@@ -478,14 +480,12 @@ function editSequence(wrap: HTMLElement, edit: NonNullable<PluginCtx['editRaw']>
       d = (axis === 'x' ? m.clientX - ev.clientX : m.clientY - ev.clientY) * k;
       els.forEach((x) => x.setAttribute('transform', axis === 'x' ? `translate(${d} 0)` : `translate(0 ${d})`));
     };
-    const up = (u: PointerEvent) => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      els.forEach((x) => x.removeAttribute('transform'));
-      if (Math.abs(d) >= 4) drop((axis === 'x' ? u.clientX - box.left : u.clientY - box.top) * k);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
+    const clear = () => els.forEach((x) => x.removeAttribute('transform'));
+    trackPointer(ev, null, {
+      move,
+      end: (u) => { clear(); if (Math.abs(d) >= 4) drop((axis === 'x' ? u.clientX - box.left : u.clientY - box.top) * k); },
+      cancel: clear,
+    });
   }));
   // frames closed only at the end of the text repeat the line of their start: no place of their own
   const seen = new Set<number>();

@@ -135,7 +135,7 @@ function offerItems(): Item[] {
 // --- Commands ------------------------------------------------------------------------------
 function cmdItems(): Item[] {
   const defs = allCommands().filter((d) => d.palette !== false && hasHandler(d.id) && p.scopes.includes(d.scope ?? 'global') && canRun(d.id));
-  let sorted = defs;
+  let sorted: typeof defs;
   if (!q.value) {
     const r = recent.commands;
     sorted = [...defs].sort((a, b) => {

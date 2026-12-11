@@ -2,7 +2,8 @@
 // Narrow line at the bottom with the shortcuts that fit right now (as in nano or Helix).
 // Appears only in keyboard mode: after Tab or an F key; a mouse click hides it again.
 // Which ones these are is listed per scope in HINTS (core/commandDefs.ts). Can be turned off via the palette.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { useEventListener } from '../composables/useEventListener';
 import { HINTS } from '../core/commandDefs';
 import { activeScopes, bindingsOf, canRun, commandDef, hasHandler, modalOpen, ui, useCommands } from '../core/commands';
 import { nav } from './nav';
@@ -19,15 +20,9 @@ useCommands({
 const scopes = ref<string[]>(['global']);
 const refresh = () => { if (!modalOpen.value) scopes.value = activeScopes(); };
 const later = () => setTimeout(refresh, 0);
-onMounted(() => {
-  document.addEventListener('focusin', refresh);
-  document.addEventListener('focusout', later);
-  refresh();
-});
-onBeforeUnmount(() => {
-  document.removeEventListener('focusin', refresh);
-  document.removeEventListener('focusout', later);
-});
+onMounted(refresh);
+useEventListener(document, 'focusin', refresh);
+useEventListener(document, 'focusout', later);
 
 const hints = computed(() => {
   void nav.stack.length; // "Back one level" depends on the stack

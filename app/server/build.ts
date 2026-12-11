@@ -181,7 +181,7 @@ main { padding: 24px 32px 64px; min-width: 0; }
 .sd-md a, .sd-md button { font: inherit; color: var(--doc-muted); background: none; border: 1px solid var(--doc-border, #8884); border-radius: 6px; padding: 2px 8px; cursor: pointer; text-decoration: none; }
 .sd-md a:hover, .sd-md button:hover { color: var(--doc-text); }
 /* Text column and wider area for tables and diagrams as in the editor's readable width (src/editors/MarkdownEditor.vue).
-   sd-column: diagrams wider than the area shrink to fit (GRAPH_CSS in src/plugins/graph/draw.ts).
+   sd-column: diagrams wider than the area shrink to fit (GRAPH_CSS in src/plugins/graph/css.ts).
    --sd-static-min: no script redraws here, so drawings that follow the width (timeline) scroll below the text column */
 .sd-doc { max-width: 1080px; overflow-x: auto; container: sd-column / inline-size; --sd-static-min: 660px; }
 .sd-doc > div > :not(table, [data-sd-wide]) { max-width: 660px; }

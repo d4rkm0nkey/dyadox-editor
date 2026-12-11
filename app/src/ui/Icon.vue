@@ -4,7 +4,7 @@
 // Unknown characters are shown as text so that custom plugins lose nothing; unknown names get a neutral icon.
 // Own icons for diagram types (diagramIcons.ts) in the same style take precedence over Lucide.
 import type { Component } from 'vue';
-import { DIAGRAM_ICONS } from './diagramIcons';
+import { DIAGRAM_ICONS } from '../core/diagramIcons';
 import {
   FileText, Folder, ChartColumn, Image, Paperclip, Blocks, Diamond, Boxes, Compass, StickyNote, ArrowLeftRight,
   Workflow, Columns3, CalendarRange, TrendingUp, GitBranch, PanelTop, Square, House, Search, Link, Pencil, Trash2,
@@ -72,8 +72,9 @@ const comp = computed(() => (own.value ? null : iconFor(props.name) ?? (/^[a-z][
 </script>
 
 <template>
-  <svg v-if="own" class="sd-icon" :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" :stroke-width="1.75"
-    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="own" />
+  <!-- eslint-disable-next-line vue/no-v-html -- own is one of the built-in diagram icons (core/diagramIcons.ts), never user content -->
+  <svg v-if="own" v-html="own" class="sd-icon" :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    :stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" />
   <component :is="comp" v-else-if="comp" class="sd-icon" :size="size" :stroke-width="1.75" aria-hidden="true" />
   <span v-else-if="name" class="sd-icon sd-icon-text" :style="{ fontSize: `${size * 0.85}px`, width: `${size}px` }" aria-hidden="true">{{ name }}</span>
 </template>

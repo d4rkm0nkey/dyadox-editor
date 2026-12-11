@@ -6,6 +6,7 @@
 // Opening an editor puts the focus here: keyboard users write code rather than drag boxes, and a mouse
 // user clicks wherever they want anyway. `toSource` (Mod+J) switches between canvas and source, Esc goes back.
 import { onMounted, onBeforeUnmount, ref, watch, nextTick } from 'vue';
+import { useEventListener } from '../composables/useEventListener';
 import { Annotation, StateEffect, StateField, RangeSetBuilder } from '@codemirror/state';
 import { EditorView, Decoration, type DecorationSet } from '@codemirror/view';
 import { codeEditor } from './cm';
@@ -95,14 +96,8 @@ function trackFocus() {
   const editor = root.value?.parentElement?.closest('[data-scope^="editor."]');
   canvasFocused.value = !!props.toSource && !!a && !!editor && editor.contains(a) && !!a.closest('[data-focus-default]');
 }
-onMounted(() => {
-  document.addEventListener('focusin', trackFocus);
-  document.addEventListener('focusout', trackFocus);
-});
-onBeforeUnmount(() => {
-  document.removeEventListener('focusin', trackFocus);
-  document.removeEventListener('focusout', trackFocus);
-});
+useEventListener(document, 'focusin', trackFocus);
+useEventListener(document, 'focusout', trackFocus);
 watch(() => props.value, (v) => { sv = dedentSource(v, sv.indent); ed?.set(sv.text); applyHighlight(); });
 watch(() => props.highlight, applyHighlight);
 watch(open, (v) => setPref('state', 'sourcePane.open', v));

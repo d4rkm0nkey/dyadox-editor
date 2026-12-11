@@ -8,11 +8,13 @@ import path from 'node:path';
 import type { Readable, Writable } from 'node:stream';
 import { t } from '../src/core/i18n/index';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- answers of the DevTools protocol are untyped JSON
 type Pending = { resolve: (v: any) => void; reject: (e: Error) => void; method: string };
 
 export class Cdp {
   private id = 0;
   private pending = new Map<number, Pending>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- event parameters of the DevTools protocol are untyped JSON
   private listeners = new Set<(method: string, params: any, sessionId?: string) => void>();
   private buffer = '';
   private profile: string;
@@ -83,11 +85,12 @@ export class Cdp {
       await cdp.send('Browser.getVersion', {}, undefined, 15000);
     } catch (e) {
       cdp.close();
-      throw new Error(t('cli.browserNoAnswer', { exe: executable, error: stderr.split('\n').find((l) => /error|fatal/i.test(l)) ?? (e as Error).message }));
+      throw new Error(t('cli.browserNoAnswer', { exe: executable, error: stderr.split('\n').find((l) => /error|fatal/i.test(l)) ?? (e as Error).message }), { cause: e });
     }
     return cdp;
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- callers name the answer type; without one it is untyped JSON
   send<T = any>(method: string, params: object = {}, sessionId?: string, timeout = 60000): Promise<T> {
     if (this.closed) return Promise.reject(new Error(t('cli.browserClosed')));
     const id = ++this.id;
@@ -103,6 +106,7 @@ export class Cdp {
   }
 
   /** Reports events; the return value unsubscribes again. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- event parameters of the DevTools protocol are untyped JSON
   on(fn: (method: string, params: any, sessionId?: string) => void): () => void { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; }
 
   close() {

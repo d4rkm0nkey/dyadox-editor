@@ -3,8 +3,10 @@ import { iconEl } from '../ui/iconDom';
 import Icon from '../ui/Icon.vue';
 import { OTHER, groupOf, groupLabel, comparePlugins } from '../ui/pluginGroups';
 // Board editor: move elements freely, resize them, add them from the palette.
-import { onMounted, onBeforeUnmount, ref, watch, computed } from 'vue';
+import { onMounted, ref, watch, computed } from 'vue';
 import { usePluginEntry } from './usePluginEntry';
+import { usePointerDrag } from '../composables/usePointerDrag';
+import { arrowSelect } from './arrowSelect';
 import { renderBoardItems, boardItems, BOARD_DEFAULT_W } from '../plugins/basic';
 import { mount, docSheet, dedentMap, applyFileCss } from '../core/render';
 import { getCached } from '../core/store';
@@ -15,13 +17,13 @@ import type { Positions } from '../core/store';
 import SourcePane from './SourcePane.vue';
 import JumpHint from './JumpHint.vue';
 import { useCommands } from '../core/commands';
-import { nearest, type Dir } from '../core/spatial';
 import { snapToNeighbours } from '../core/snap';
 import { t, translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
 
 const props = defineProps<{ entry: Entry }>();
 const p = usePluginEntry(props.entry);
+const startDrag = usePointerDrag();
 const canvas = ref<HTMLElement | null>(null);
 let sr: ShadowRoot | null = null;
 let boardEl: HTMLElement | null = null;
@@ -69,16 +71,13 @@ function render() {
     const band = document.createElement('div');
     band.className = 'rubber';
     let active = false;
-    try { board.setPointerCapture(ev.pointerId); } catch { /* synthetic events */ }
     const move = (e: PointerEvent) => {
       const x = e.clientX - br.left, y = e.clientY - br.top;
       if (!active && Math.hypot(x - sx, y - sy) < 4) return;
       if (!active) { active = true; board.appendChild(band); }
       Object.assign(band.style, { left: `${Math.min(sx, x)}px`, top: `${Math.min(sy, y)}px`, width: `${Math.abs(x - sx)}px`, height: `${Math.abs(y - sy)}px` });
     };
-    const up = (e: PointerEvent) => {
-      board.removeEventListener('pointermove', move);
-      board.removeEventListener('pointerup', up);
+    const end = (e: PointerEvent) => {
       band.remove();
       const next = new Set(additive ? selected.value : []);
       if (active) {
@@ -91,8 +90,7 @@ function render() {
       selected.value = next;
       markSelection();
     };
-    board.addEventListener('pointermove', move);
-    board.addEventListener('pointerup', up);
+    startDrag(ev, board, { move, end, cancel: () => band.remove() });
   });
 
   items.forEach((it, i) => {
@@ -136,7 +134,6 @@ function drag(handle: HTMLElement, el: HTMLElement, mode: 'move' | 'resize', _re
     if (mode === 'move' && (ev.shiftKey || ev.ctrlKey || ev.metaKey)) return; // only select
     ev.preventDefault();
     ev.stopPropagation();
-    try { handle.setPointerCapture(ev.pointerId); } catch { /* synthetic events */ }
     const sx = ev.clientX, sy = ev.clientY;
     const key = el.dataset.key!;
     // Moving moves all selected elements if this one is among them
@@ -167,16 +164,17 @@ function drag(handle: HTMLElement, el: HTMLElement, mode: 'move' | 'resize', _re
         el.style.width = `${Math.max(80, snap(ow + dx))}px`; el.style.height = `${Math.max(40, snap(oh + dy))}px`;
       }
     };
-    const up = () => {
-      handle.removeEventListener('pointermove', move);
-      handle.removeEventListener('pointerup', up);
+    const finish = () => {
       group.forEach((g) => g.classList.remove('dragging'));
       el.classList.remove('dragging');
       guides.forEach((g) => g.remove());
-      if (moved) saveAll(mode === 'resize' ? el : null);
     };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', up);
+    startDrag(ev, handle, {
+      move,
+      end: () => { finish(); if (moved) saveAll(mode === 'resize' ? el : null); },
+      // Cancelled: the tiles go back to their saved places and sizes
+      cancel: () => { finish(); if (moved) render(); },
+    });
   });
   void _relayout;
 }
@@ -215,20 +213,19 @@ function removeSelected() {
 const hasSel = () => selected.value.size > 0;
 let anchorKey: string | undefined;
 
-function selectDir(dir: Dir, e?: unknown) {
-  const boxes = itemEls.map(({ key, el }) => {
+const selectDir = arrowSelect({
+  boxes: () => itemEls.map(({ key, el }) => {
     const r = el.getBoundingClientRect();
     return { id: key, x: r.left, y: r.top, w: r.width, h: r.height };
-  });
-  const from = anchorKey && selected.value.has(anchorKey) ? anchorKey : [...selected.value].pop();
-  const next = nearest(boxes, from, dir);
-  if (!next) return;
-  const extend = (e as KeyboardEvent | undefined)?.shiftKey;
-  selected.value = extend ? new Set([...selected.value, next]) : new Set([next]);
-  anchorKey = next;
-  markSelection();
-  itemEls.find((x) => x.key === next)?.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-}
+  }),
+  from: () => (anchorKey && selected.value.has(anchorKey) ? anchorKey : [...selected.value].pop()),
+  select: (id, extend) => {
+    selected.value = extend ? new Set([...selected.value, id]) : new Set([id]);
+    anchorKey = id;
+    markSelection();
+  },
+  element: (id) => itemEls.find((x) => x.key === id)?.el,
+});
 
 const nudgeBy = (dx: number, dy: number) => ({
   run: (e?: unknown) => { const f = (e as KeyboardEvent | undefined)?.shiftKey ? 4 : 1; nudge(dx * f, dy * f); },

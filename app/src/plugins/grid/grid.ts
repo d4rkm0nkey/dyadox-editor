@@ -12,8 +12,9 @@ import { docLang, formatNumber, parseNumber } from '../../core/i18n/docLang';
 import { parseStoryMap, parseKanban, parseJourney, parseMatrix, parseDecisions, parseKeyList, storyStatus, moveStory, moveKanbanCard, setMatrixValues, editDecisions, NO_RELEASE, type Problem, type DecisionTable, type MatrixItem } from './model';
 import { textWidth, editTable, removeLine, TABLE_EDIT_CSS } from '../charts';
 import { setCell, insertRow, insertColumn, deleteColumn } from '../../core/mdTable';
-import { symbolSvg } from '../../ui/diagramIcons';
-import { MIN_FIT_SCALE } from '../graph/draw';
+import { symbolSvg } from '../../core/diagramIcons';
+import { MIN_FIT_SCALE } from '../graph/css';
+import { trackPointer } from '../../core/pointerDrag';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const fmt = (n: number) => formatNumber(n, { maximumFractionDigits: 1 });
@@ -29,7 +30,7 @@ const BASE_CSS = `
 .scroll { overflow-x: auto; padding-bottom: 4px; }
 `;
 
-// Story map and journey: wider than the column, they shrink like graphs (fitToColumn in graph/draw.ts), down to
+// Story map and journey: wider than the column, they shrink like graphs (fitToColumn in graph/css.ts), down to
 // MIN_FIT_SCALE; beyond that the block around them scrolls and fades (editor: .cm-lp-more, built page: build.ts),
 // with the first column standing still. zoom instead of transform: the grid lays out its text again anyway, and
 // zoom also shrinks the space it takes. --sd-w is the natural width (fixed first column and minimum columns).
@@ -119,17 +120,16 @@ function dragCards(ctx: PluginCtx, change: (raw: string, line: number, target: H
         target = hit === home ? null : hit;
         target?.classList.add('drop');
       };
-      const up = () => {
-        window.removeEventListener('pointermove', move);
-        window.removeEventListener('pointerup', up);
+      const clear = () => {
         el.classList.remove('moving');
         el.style.transform = '';
         target?.classList.remove('drop');
-        const to = target;
-        if (to) edit((raw) => change(raw, +el.dataset.line!, to));
       };
-      window.addEventListener('pointermove', move);
-      window.addEventListener('pointerup', up);
+      trackPointer(ev, null, {
+        move,
+        end: () => { clear(); const to = target; if (to) edit((raw) => change(raw, +el.dataset.line!, to)); },
+        cancel: clear,
+      });
     });
   });
 }
@@ -445,19 +445,19 @@ function renderMatrix(root: ShadowRoot, raw: string, attrs: Record<string, strin
       ev.preventDefault();
       const k = W / root.querySelector('svg')!.getBoundingClientRect().width;
       let x = it.x, y = it.y;
+      const text = label.textContent;
       const move = (e: PointerEvent) => {
         x = value(it.x, (e.clientX - ev.clientX) * k, pw);
         y = value(it.y, (ev.clientY - e.clientY) * k, ph);
         g.setAttribute('transform', `translate(${X(x) - X(it.x)} ${Y(y) - Y(it.y)})`);
         label.textContent = `${it.name} (${fmt(x)}; ${fmt(y)})`;
       };
-      const up = () => {
-        window.removeEventListener('pointermove', move);
-        window.removeEventListener('pointerup', up);
-        if (x !== it.x || y !== it.y) edit((r) => setMatrixValues(r, it.line, x, y));
-      };
-      window.addEventListener('pointermove', move);
-      window.addEventListener('pointerup', up);
+      trackPointer(ev, null, {
+        move,
+        end: () => { if (x !== it.x || y !== it.y) edit((r) => setMatrixValues(r, it.line, x, y)); },
+        // Cancelled: the point and its label go back
+        cancel: () => { g.removeAttribute('transform'); label.textContent = text; },
+      });
     });
   });
 }

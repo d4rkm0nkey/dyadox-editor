@@ -344,7 +344,7 @@ export async function exportImage(source: Element, title: string, format: ImageF
       const security = e instanceof DOMException && e.name === 'SecurityError';
       throw new Error(security
         ? t('tools.exportBlocked')
-        : t('tools.exportFailed', { format: format.toUpperCase(), message: String((e as Error).message ?? e) }));
+        : t('tools.exportFailed', { format: format.toUpperCase(), message: String((e as Error).message ?? e) }), { cause: e });
     }
   }
   download(blob, fileName(title, format));

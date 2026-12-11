@@ -6,7 +6,7 @@ import { parseColor, readableOn, contrastRatio } from '../../core/contrast';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang } from '../../core/i18n/docLang';
 import { canonicalKeyword, spellKeyword } from '../../core/i18n/keywords';
-import { ARROW_MARKERS } from '../graph/draw';
+import { ARROW_MARKERS } from '../graph/look';
 import { parseTimeline, visibleRange, defaultBaseYear, describeRange, monthName, yearOf, timelineStatus, STATUS_CHOICES, type TlModel, type TlItem } from './model';
 
 /** Text inside the diagram: in the document language, like the rest of the page. */
