@@ -1,5 +1,4 @@
 ---
-width: wide
 ---
 
 # Architektur
@@ -7,7 +6,6 @@ width: wide
 Der Lumora-Shop besteht aus einem Web-Shop, einem Bestellservice und einem Lager-System. Bezahlung und Versand übernehmen externe Partner.
 
 ![Systemkontext](Architektur/systemkontext.viz)
-
 ## Grundsätze
 
 1. Der **Bestellservice** ist die einzige Quelle für den Bestellstatus.
@@ -15,7 +13,6 @@ Der Lumora-Shop besteht aus einem Web-Shop, einem Bestellservice und einem Lager
 3. Jeder Dienst hat seine eigene Datenbank.
 
 ## Dienste
-
 | Dienst | Aufgabe | Team |
 |---|---|---|
 | Web-Shop | Katalog, Warenkorb, Kasse | Frontend |
