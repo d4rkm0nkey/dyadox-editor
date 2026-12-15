@@ -115,7 +115,7 @@ Weil alles normale Dateien sind, funktioniert die Doku auch in deinen anderen We
   </card>
   <card title="Eher nicht, wenn …">
   <ul>
-    <li>du Besprechungsnotizen oder ein Team-Handbuch suchst – dafür ist ein Wiki gemacht,</li>
+    <li>du Besprechungsnotizen oder ein Team-Handbuch suchst – dafür ist ein Wiki wie <b>dyadox Hub</b> gemacht,</li>
     <li>mehrere Leute gleichzeitig in derselben Seite schreiben sollen,</li>
     <li>du frei zeichnen willst, ohne Text als Quelle.</li>
   </ul>
