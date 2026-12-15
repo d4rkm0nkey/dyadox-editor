@@ -6,7 +6,7 @@
 //   settings  deliberate settings, editable by hand (~/.config/dyadox/settings.json)
 //   state     what the app remembers across projects (recently used commands, shown tips)
 //   project   what the app remembers per documentation folder (expanded folders, recently opened files)
-import { api } from './base';
+import { api, HUB_SPACE } from './base';
 import { t } from './i18n';
 import { reactive } from 'vue';
 
@@ -24,7 +24,29 @@ export const prefsInfo = reactive({
   loaded: false,
 });
 
+/**
+ * In the hub there is no file in the user's home: the browser keeps the preferences (localStorage) until the hub
+ * stores them per person (UserSettings). `project` is kept per space.
+ */
+const hubKey = (kind: PrefKind) => `dyadox-hub:prefs:${kind}${kind === 'project' ? `:${HUB_SPACE}` : ''}`;
+
+function readHubPrefs() {
+  for (const k of KINDS) {
+    try {
+      const v = JSON.parse(localStorage.getItem(hubKey(k)) ?? '{}') as unknown;
+      data[k] = v && typeof v === 'object' && !Array.isArray(v) ? v as Prefs : {};
+    } catch {
+      data[k] = {};
+    }
+  }
+}
+
 export async function loadPrefs() {
+  if (HUB_SPACE != null) {
+    readHubPrefs();
+    prefsInfo.loaded = true;
+    return;
+  }
   try {
     const r = await fetch(api('/api/prefs'));
     if (!r.ok) throw new Error(t('core.prefsUnreadable', { status: r.status }));
@@ -78,6 +100,10 @@ export async function flushPrefs(): Promise<boolean> {
     const patch = pending[kind];
     if (!Object.keys(patch).length) continue;
     pending[kind] = {};
+    if (HUB_SPACE != null) {
+      localStorage.setItem(hubKey(kind), JSON.stringify(data[kind]));
+      continue;
+    }
     try {
       const r = await fetch(api(`/api/prefs?kind=${kind}`), { method: 'POST', body: JSON.stringify(patch) });
       if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? t('core.prefsError', { status: r.status }));
@@ -96,6 +122,10 @@ export async function flushPrefs(): Promise<boolean> {
 if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => {
     if (timer) { clearTimeout(timer); timer = null; }
+    if (HUB_SPACE != null) {
+      void flushPrefs();
+      return;
+    }
     for (const kind of KINDS) {
       if (!Object.keys(pending[kind]).length) continue;
       navigator.sendBeacon(api(`/api/prefs?kind=${kind}`), new Blob([JSON.stringify(pending[kind])], { type: 'application/json' }));

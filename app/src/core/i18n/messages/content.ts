@@ -68,6 +68,9 @@ export const en = {
   searchInvalidPattern: 'Invalid expression: {message}',
   // store.ts
   storeSaveFailed: 'Saving failed: {path}: {message}',
+  storeConflict: 'Someone else changed {path} in the meantime. Your version is not saved yet.',
+  storeConflictOverwrite: 'Save mine anyway',
+  storeSpaceUnavailable: 'The space cannot be opened: {message}',
   storeRenameFailed: 'Renaming failed: {message}',
   storeChangedOutside: '{path} was changed outside and reloaded.',
   storeChangedOutsideOthers: { one: '{path} was changed outside and reloaded.', other: '{n} files were changed outside and reloaded.' },
@@ -139,6 +142,9 @@ export const de: Translation<typeof en> = {
   searchInvalidPattern: 'Ungültiger Ausdruck: {message}',
   // store.ts
   storeSaveFailed: 'Speichern fehlgeschlagen: {path}: {message}',
+  storeConflict: 'Jemand anderes hat {path} inzwischen geändert. Deine Fassung ist noch nicht gespeichert.',
+  storeConflictOverwrite: 'Meine trotzdem speichern',
+  storeSpaceUnavailable: 'Der Space lässt sich nicht öffnen: {message}',
   storeRenameFailed: 'Umbenennen fehlgeschlagen: {message}',
   storeChangedOutside: '{path} wurde außerhalb geändert und neu geladen.',
   storeChangedOutsideOthers: { one: '{path} wurde außerhalb geändert und neu geladen.', other: '{n} Dateien wurden außerhalb geändert und neu geladen.' },

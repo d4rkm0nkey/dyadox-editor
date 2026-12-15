@@ -1,7 +1,7 @@
 // Which keys run a command: keyboard layout, preset (standard / Vim), the user's own bindings, and how a shortcut
 // is shown (tooltips, overview). Also the tips that point to a shortcut after repeated mouse use.
 import { reactive } from 'vue';
-import { api } from '../base';
+import { api, HUB_SPACE } from '../base';
 import { getPref, setPref } from '../prefs';
 import { getSetting, onSetting, setSetting } from '../settings';
 import { showNotice } from '../notice';
@@ -78,7 +78,20 @@ export function setVimDeleteToClipboard(on: boolean) {
 export interface UserBinding { key: string; command: string }
 export const userKeys = reactive({ list: [] as UserBinding[], path: '', loaded: false, error: '' });
 
+/** In the hub the browser keeps the own shortcuts until the hub stores them per person. */
+const HUB_KEYS = 'dyadox-hub:keybindings';
+
 export async function loadUserKeys() {
+  if (HUB_SPACE != null) {
+    try {
+      const v = JSON.parse(localStorage.getItem(HUB_KEYS) ?? '[]') as unknown;
+      userKeys.list = Array.isArray(v) ? v.filter((b) => b && typeof b.command === 'string' && typeof b.key === 'string') : [];
+    } catch {
+      userKeys.list = [];
+    }
+    userKeys.loaded = true;
+    return;
+  }
   try {
     const r = await fetch(api('/api/keybindings'));
     const j = await r.json() as { path: string; bindings: UserBinding[]; error?: string };
@@ -93,6 +106,10 @@ export async function loadUserKeys() {
 
 export async function saveUserKeys(list: UserBinding[]) {
   userKeys.list = list;
+  if (HUB_SPACE != null) {
+    localStorage.setItem(HUB_KEYS, JSON.stringify(list));
+    return;
+  }
   const r = await fetch(api('/api/keybindings'), { method: 'PUT', body: JSON.stringify(list, null, 2) });
   if (!r.ok) throw new Error(t('core.keysSaveFailed', { status: r.status }));
 }
