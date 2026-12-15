@@ -455,7 +455,7 @@ export function connectEvents(isOpen: (path: string) => boolean) {
   let listTimer = 0;
   const others = new Set<string>();
   let othersNotice = '';
-  const onEvent = async ({ event, path, own }: { event: string; path: string; own: boolean }) => {
+  const onEvent = async ({ event, path, own, etag }: { event: string; path: string; own: boolean; etag?: string }) => {
     for (const l of fsListeners) l(event, path, own);
     if (event === 'unlink' && !own) deletedOutside.add(path);
     else deletedOutside.delete(path);
@@ -470,6 +470,8 @@ export function connectEvents(isOpen: (path: string) => boolean) {
       state.version++;
       return;
     }
+    // The hub sends the new etag: if it is the one already loaded, there is nothing to fetch.
+    if (etag != null && etags.get(path) === etag) return;
     if ((event === 'change' || event === 'add') && texts.has(path) && !saveTimers.has(path)) {
       const r = await fetch(api(`/api/file?path=${encodeURIComponent(path)}`));
       if (!r.ok) return;
@@ -490,16 +492,16 @@ export function connectEvents(isOpen: (path: string) => boolean) {
     }
   };
   // In the dev server via the HMR WebSocket (does not occupy a separate HTTP connection per tab),
-  // otherwise via server-sent events. The hub names its events (`file`, `nav`) and ends a stream every few
-  // minutes without replaying what happened in between, so the file list is loaded again after a reconnect.
+  // otherwise via server-sent events. The hub names its events (`file`, `nav`, `reset`) and gives each an id: after a
+  // reconnect the browser sends the last one and gets what it missed. Only `reset` (the gap was too long) means that
+  // the file list and the loaded files must be read again.
   if (HUB_SPACE != null) {
     const source = new EventSource(api('/api/events'));
-    let opened = false;
-    source.onopen = () => {
-      if (opened) void loadFiles();
-      opened = true;
-    };
     source.addEventListener('file', (ev) => void onEvent(JSON.parse((ev as MessageEvent<string>).data)));
+    source.addEventListener('reset', () => {
+      void loadFiles();
+      for (const path of [...texts.keys()]) void onEvent({ event: 'change', path, own: false });
+    });
   } else if (import.meta.hot) import.meta.hot.on('dyadox:fs', onEvent);
   else new EventSource(api('/api/events')).onmessage = (ev) => onEvent(JSON.parse(ev.data));
 }
