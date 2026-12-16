@@ -1,12 +1,14 @@
 ---
 description: Doku an Code-Änderungen anpassen (seit Ziel-Branch oder angegebenem Stand)
-argument-hint: "[git-ref, Standard: origin/main]"
+argument-hint: "[git-ref oder --all, Standard: origin/main]"
 allowed-tools: Bash(dyadox:*), Bash(git diff:*), Bash(git log:*), Bash(git merge-base:*), Read, Write, Edit, Glob, Grep
 ---
 
 Bring die Dyadox-Doku auf den Stand des Codes. Vergleichsstand: $ARGUMENTS (leer = `origin/main`).
 
 Das ist der Kern von „die KI pflegt die Doku im selben MR wie den Code“.
+
+**Mit `--all`** geht es um alles, was bisher übersehen wurde: `dyadox drift <doku-ordner> --all` statt der Schritte 1 und 2. Hinter jeder Seite steht der Commit ihrer letzten Änderung. `git diff <commit> -- <datei>` zeigt, was die Seite noch nicht weiß. `--fix` erst am Ende, denn jede Änderung an einer Seite zählt danach als geprüft. Stimmt ein Text noch, nur melden. In den Schritten 5 bis 7 als Vergleichsstand `HEAD` nehmen.
 
 1. **Änderungen sammeln:** `git diff --stat $(git merge-base <ref> HEAD)` und für die relevanten Dateien den Diff lesen. Reine Formatierung, Tests und Abhängigkeits-Updates ignorieren.
 2. **Betroffene Seiten finden:**

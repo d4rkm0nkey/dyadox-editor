@@ -151,7 +151,8 @@ export function compareDocs(
   return out;
 }
 
-const git = (cwd: string, args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+// quotepath off: otherwise Git writes "Ver\303\266ffentlichen.md" and no path with an umlaut matches
+const git = (cwd: string, args: string[]) => execFileSync('git', ['-c', 'core.quotepath=off', ...args], { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
 /** Unpack the docs folder at `commit` into `dest`; null if it did not exist there yet. */
 export function checkoutDocs(root: string, commit: string, dest: string): string | null {

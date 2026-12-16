@@ -71,6 +71,9 @@ export const en = {
                       or changed in content. Exit code 1 only for references to deleted
                       files.
       --base <ref>    base (default: target branch of the MR, otherwise origin/main)
+      --all           instead of one base: compare each page with the code as it was when
+                      the page was last changed. Also finds what was overlooked in
+                      earlier MRs. Needs the full Git history.
       --fix           correct shifted line ranges (lines="…") right away
       --strict        exit code 1 for every finding
       --format <f>    text (default), json, gitlab, sarif, junit
@@ -414,17 +417,26 @@ This folder is Dyadox documentation: Markdown with embedded diagrams that follow
 
   // drift.ts
   driftNeedsGit: 'dyadox drift needs a Git repo.',
-  driftDeleted: '{file} was deleted or renamed in the MR, {page} still refers to it',
-  driftMoved: '{file} was renamed or moved to {now} in the MR',
+  driftDeleted: '{file} was deleted or renamed {when}, {page} still refers to it',
+  driftMoved: '{file} was renamed or moved to {now} {when}',
   driftLinesShifted: 'Lines {lines} in {file} have shifted, the same code is now at {now}',
-  driftCodeChanged: 'The embedded code ({file}, lines {lines}) changed in the MR, the page did not. Check the text next to it',
+  driftCodeChanged: 'The embedded code ({file}, lines {lines}) changed {when}, the page did not. Check the text next to it',
   driftIsNew: 'is new',
   driftHasChanged: 'has changed',
   driftCovered: 'falls under “covers: {pattern}”',
   driftLinked: 'is linked',
   driftEmbedded: 'is embedded',
   driftStillValid: 'does the decision still apply (status “{status}”)? Otherwise create a new one that supersedes it with “supersedes”',
-  driftNotAdjusted: 'the page was not adjusted in the MR',
+  driftNotAdjusted: 'the page was not adjusted {when}',
+  driftInMr: 'in the MR',
+  driftSince: 'since {date}',
+  driftPageSince: 'last changed {date}, {commit}',
+  driftCoveredMany: '{n} files under “covers: {pattern}” are new or have changed ({files}), {todo}',
+  driftAllOrBase: '--all and --base exclude each other: with --all every page is compared with its own last change.',
+  driftShallow: 'dyadox drift --all needs the full Git history, but this is a shallow clone. In GitLab CI set GIT_DEPTH: 0, in GitHub Actions fetch-depth: 0.',
+  driftSummaryAll: { one: 'Check 1 place (compared with the last change of each page).', other: 'Check {n} places (compared with the last change of each page).' },
+  driftAllGoodAll: 'All good: no page refers to code that changed after the page.',
+  driftWithRefs: '{n} of {pages} pages and visualizations refer to code. The others are not compared.',
   driftFile: '{file} {what} and {why}, {todo}',
   driftLabelError: 'Error',
   driftLabelCheck: 'check',
@@ -620,6 +632,9 @@ export const de: Translation<typeof en> = {
                       oder inhaltlich geändert. Rückgabewert 1 nur bei Verweisen auf gelöschte
                       Dateien.
       --base <ref>    Vergleichsstand (Standard: Ziel-Branch des MR, sonst origin/main)
+      --all           statt eines Vergleichsstands: jede Seite mit dem Code vergleichen, wie
+                      er bei der letzten Änderung der Seite war. Findet auch, was in
+                      früheren MRs übersehen wurde. Braucht die volle Git-Historie.
       --fix           verrutschte Zeilenbereiche (lines="…") gleich korrigieren
       --strict        Rückgabewert 1 bei jeder Fundstelle
       --format <f>    text (Standard), json, gitlab, sarif, junit
@@ -935,17 +950,26 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
 
   // drift.ts
   driftNeedsGit: 'dyadox drift braucht ein Git-Repo.',
-  driftDeleted: '{file} wurde im MR gelöscht oder umbenannt, {page} verweist noch darauf',
-  driftMoved: '{file} wurde im MR nach {now} umbenannt oder verschoben',
+  driftDeleted: '{file} wurde {when} gelöscht oder umbenannt, {page} verweist noch darauf',
+  driftMoved: '{file} wurde {when} nach {now} umbenannt oder verschoben',
   driftLinesShifted: 'Zeilen {lines} in {file} sind verrutscht, derselbe Code steht jetzt in {now}',
-  driftCodeChanged: 'Der eingebundene Code ({file}, Zeilen {lines}) hat sich im MR geändert, die Seite nicht. Text daneben prüfen',
+  driftCodeChanged: 'Der eingebundene Code ({file}, Zeilen {lines}) hat sich {when} geändert, die Seite nicht. Text daneben prüfen',
   driftIsNew: 'ist neu',
   driftHasChanged: 'hat sich geändert',
   driftCovered: 'fällt unter „covers: {pattern}“',
   driftLinked: 'ist verlinkt',
   driftEmbedded: 'ist eingebunden',
   driftStillValid: 'gilt die Entscheidung noch (Status „{status}“)? Sonst eine neue anlegen, die sie mit „supersedes“ ablöst',
-  driftNotAdjusted: 'die Seite wurde im MR nicht angepasst',
+  driftNotAdjusted: 'die Seite wurde {when} nicht angepasst',
+  driftInMr: 'im MR',
+  driftSince: 'seit dem {date}',
+  driftPageSince: 'zuletzt geändert {date}, {commit}',
+  driftCoveredMany: '{n} Dateien unter „covers: {pattern}“ sind neu oder geändert ({files}), {todo}',
+  driftAllOrBase: '--all und --base schließen sich aus: Mit --all wird jede Seite mit ihrer eigenen letzten Änderung verglichen.',
+  driftShallow: 'dyadox drift --all braucht die volle Git-Historie, aber der Klon ist flach. In GitLab CI GIT_DEPTH: 0 setzen, in GitHub Actions fetch-depth: 0.',
+  driftSummaryAll: '{n} Stelle(n) prüfen (Vergleich mit der letzten Änderung jeder Seite).',
+  driftAllGoodAll: 'Alles passt: keine Seite verweist auf Code, der sich nach der Seite geändert hat.',
+  driftWithRefs: '{n} von {pages} Seiten und Visualisierungen verweisen auf Code. Die übrigen werden nicht verglichen.',
   driftFile: '{file} {what} und {why}, {todo}',
   driftLabelError: 'Fehler',
   driftLabelCheck: 'prüfen',

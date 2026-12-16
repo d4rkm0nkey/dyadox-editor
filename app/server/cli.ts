@@ -8,7 +8,7 @@
 //   dyadox init [folder] [--lang de]                         set up docs (diagram types, theme, AGENTS.md)
 //   dyadox render <file> [--block n] [--theme dark] …        page or diagram as PNG, with layout findings
 //   dyadox diff [folder] [--base ref] [--out folder] …       diagram changes since the target branch, with images
-//   dyadox drift [folder] [--base ref] [--fix] …             pages whose code changed without the page being adjusted
+//   dyadox drift [folder] [--base ref | --all] [--fix] …     pages whose code changed without the page being adjusted
 //   dyadox build [folder] [--out folder] [--no-html] …       static site and llms.txt
 //   dyadox new <template> "Title" [--folder …] [--json]      create a page from templates/<template>.md
 //   dyadox adr import <folder> [--write]                     take over ADRs from adr-tools (add front matter)
@@ -28,7 +28,7 @@ import { initServerLocale, stateDir } from './prefs';
 import { gitRoot } from './storage/fsStorage';
 import { runCheck, readTypes, formatText, formatJson, errorCount } from './check';
 import { FORMATS, formatGitlab, formatSarif, formatJunit, type Format } from './report';
-import { resolveBase, changedSince, selectChanged, gitRoot as gitTop } from './changed';
+import { resolveBase, changedSince, selectChanged, gitRoot as gitTop, isShallow } from './changed';
 import { writeAgents, generateSection, readTemplatesIn, projectDocLang, typesInLang } from './agentDocs';
 import { initDocs } from './init';
 import { CATALOG, fileTexts, typeStatuses, updateTypes, keepTypes, addType } from './types';
@@ -477,22 +477,24 @@ async function render(argv: string[]) {
   process.exitCode = result.errors.length || result.pending.length || result.broken.length ? 1 : 0;
 }
 
-/** `dyadox drift [folder] [--base ref] [--fix] [--strict] [--format f] [--output file]` */
+/** `dyadox drift [folder] [--base ref | --all] [--fix] [--strict] [--format f] [--output file]` */
 function drift(argv: string[]) {
-  const { opts, rest } = parseOpts(argv, ['base', 'format', 'output'], ['fix', 'strict', 'json']);
+  const { opts, rest } = parseOpts(argv, ['base', 'format', 'output'], ['all', 'fix', 'strict', 'json']);
   const format = (opts.json ? 'json' : (opts.format as string | undefined) ?? 'text') as Format;
   if (!FORMATS.includes(format)) fail(t('cli.formatValues', { formats: FORMATS.join(', ') }));
   const { root, file } = target(rest);
   if (file) fail(t('cli.driftNeedsFolder'));
   const top = gitTop(root);
   if (!top) fail(t('cli.driftNoGit', { path: path.relative(process.cwd(), root) || '.' }));
-  const base = resolveBase(root, opts.base as string | undefined);
-  const result = runDrift(root, { commit: base.commit, base: base.ref, fix: !!opts.fix });
+  if (opts.all && opts.base) fail(t('cli.driftAllOrBase'));
+  if (opts.all && isShallow(root)) fail(t('cli.driftShallow'));
+  const base = opts.all ? { commit: 'HEAD', ref: 'HEAD' } : resolveBase(root, opts.base as string | undefined);
+  const result = runDrift(root, { commit: base.commit, base: base.ref, fix: !!opts.fix, all: !!opts.all });
   const prefix = path.relative(top!, root).split(path.sep).join('/');
   const report = format === 'gitlab' ? formatGitlab(result, prefix)
     : format === 'sarif' ? formatSarif(result, prefix, VERSION)
     : format === 'junit' ? formatJunit(result, prefix)
-    : format === 'json' ? JSON.stringify({ base: result.base, commit: result.commit, issues: result.issues, adjusted: result.adjusted, fixed: result.fixed }, null, 2) + '\n'
+    : format === 'json' ? JSON.stringify({ base: result.base, commit: result.commit, issues: result.issues, adjusted: result.adjusted, fixed: result.fixed, all: result.all }, null, 2) + '\n'
     : formatDrift(result);
   if (opts.output) {
     writeFileSync(path.resolve(opts.output as string), report);
