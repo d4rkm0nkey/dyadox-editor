@@ -102,4 +102,48 @@ assert.deepEqual(hunks.get('src/weg.cs'), [h(1, 3, 0, 0)]);
   fs.rmSync(repo, { recursive: true, force: true });
 }
 
+// --all: every page against its own last change; also a page with an umlaut in its name
+{
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'sd-drift-all-'));
+  const g = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
+  const put = (p: string, t: string) => { fs.mkdirSync(path.dirname(path.join(repo, p)), { recursive: true }); fs.writeFileSync(path.join(repo, p), t); };
+  const commit = (msg: string) => { g('add', '-A'); g('-c', 'user.email=t@x', '-c', 'user.name=t', 'commit', '-qm', msg); };
+  const page = (t: string) => `# ${t}\n\nSiehe [A](../src/A.cs).\n`;
+  g('init', '-q', '-b', 'main');
+  put('src/A.cs', 'a\n');
+  put('docs/Alt.md', page('Alt'));
+  put('docs/Prüfung.md', page('Prüfung'));
+  put('docs/Ohne.md', '# Ohne\n');
+  put('docs/Muster.md', '---\ncovers: src/neu/**\n---\n# Muster\n');
+  put('docs/Zug.md', page('Zug'));
+  commit('1');
+  const first = g('rev-parse', 'HEAD').trim();
+  put('src/A.cs', 'b\n');
+  put('docs/Prüfung.md', page('Prüfung neu'));   // adjusted together with the code
+  for (let i = 0; i < 7; i++) put(`src/neu/${i}.cs`, 'x\n');
+  commit('2');
+  g('mv', 'docs/Zug.md', 'docs/Umzug.md');         // only moved: still describes the old code
+  commit('3');
+
+  const root = path.join(repo, 'docs');
+  // Compared with the last commit nothing is left to report; --all still knows
+  assert.equal(runDrift(root, { commit: 'HEAD', base: 'HEAD' }).issues.length, 0);
+  const r = runDrift(root, { commit: 'HEAD', base: 'HEAD', all: true });
+  assert.deepEqual(r.issues.map((i) => `${i.file} ${i.code}`), ['Alt.md drift-file-changed', 'Muster.md drift-file-changed', 'Umzug.md drift-file-changed']);
+  assert.equal(r.all!.since['Alt.md'].commit, first);
+  assert.equal(r.all!.since['Umzug.md'].commit, first);
+  assert.match(r.issues[1].message, /^7 Dateien .*src\/neu\/4\.cs, …\)/);
+  assert.match(formatDrift(r), /^Alt\.md {2}\(zuletzt geändert \d{4}-\d\d-\d\d, [0-9a-f]{8}\)$/m);
+  assert.match(formatDrift(r), /4 von 5 Seiten/);
+
+  // A page that is being edited counts as adjusted
+  put('docs/Alt.md', page('Alt neu'));
+  assert.ok(!runDrift(root, { commit: 'HEAD', base: 'HEAD', all: true }).issues.some((i) => i.file === 'Alt.md'));
+  // Umlauts also in the comparison with a base
+  const m = runDrift(root, { commit: first, base: first });
+  assert.ok(!m.issues.some((i) => i.file === 'Prüfung.md'));
+  assert.ok(m.adjusted.some((a) => a.page === 'Prüfung.md'));
+  fs.rmSync(repo, { recursive: true, force: true });
+}
+
 console.log('drift: ok');

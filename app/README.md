@@ -60,6 +60,7 @@ dyadox adr import <ordner> [--write]  # ADRs von adr-tools: Status und Datum in 
 dyadox render <datei> [--block n]  # Seite oder Diagramm als PNG, mit Befunden: Überlappung, abgeschnitten, zu breit, Kontrast
 dyadox diff [ordner] [--base ref]  # Diagramme vorher/nachher seit dem Ziel-Branch, Liste und Bilder für den MR
 dyadox drift [ordner] [--fix]      # Seiten, deren Code sich geändert hat, ohne dass die Seite angepasst wurde
+dyadox drift [ordner] --all        # jede Seite mit ihrer eigenen letzten Änderung vergleichen: findet, was in früheren MRs übersehen wurde
 dyadox build [ordner] --out public # statische Seite mit Navigation, dazu llms.txt und llms-full.txt
 dyadox mcp [ordner] [--read-only] # MCP-Server für KI-Clients (stdio)
 dyadox convert [ordner|datei] [--write]  # Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow, sequenceDiagram → sequence, pie und xychart → bars)

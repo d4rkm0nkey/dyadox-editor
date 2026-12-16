@@ -6,12 +6,16 @@ import path from 'node:path';
 import { isSpecFile } from '../src/core/typePaths';
 import { t } from '../src/core/i18n/index';
 
+// quotepath off: otherwise Git writes "Ver\303\266ffentlichen.md" and no path with an umlaut matches
 const git = (cwd: string, args: string[]) =>
-  execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  execFileSync('git', ['-c', 'core.quotepath=off', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 export function gitRoot(dir: string): string | null {
   try { return git(dir, ['rev-parse', '--show-toplevel']); } catch { return null; }
 }
+
+/** A clone without the full history, as CI makes it by default. */
+export const isShallow = (dir: string) => git(dir, ['rev-parse', '--is-shallow-repository']) === 'true';
 
 const exists = (cwd: string, ref: string) => {
   try { git(cwd, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]); return true; } catch { return false; }
