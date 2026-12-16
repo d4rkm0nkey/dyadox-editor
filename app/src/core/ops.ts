@@ -1,6 +1,6 @@
 // File operations with link adjustment: rename, move, delete, extract.
 import {
-  state, hasFile, hasDir, getText, getCached, setText, replaceRange, loadAllTexts, renamePath, removePath,
+  state, hasFile, hasDir, getText, getCached, replaceRange, loadAllTexts, moveWithTexts, removePath,
   createFile, flushAll, saveNow, clearHistory, ensureLayoutLoaded, readLayout, writeLayout,
 } from './store';
 import { mover, planRelinks, isLinkSource, type Move } from './linkCheck';
@@ -22,12 +22,9 @@ export async function relocate(moves: Move[]) {
   const entries = state.files.filter((f) => f.type === 'file' && isLinkSource(f.path))
     .map((f) => ({ at: f.path, now: map(f.path), text: getCached(f.path) ?? '' }));
   const updates = planRelinks(entries, moves); // new path → new text
+  const baseOf = new Map(entries.map((e) => [e.now, e.at]));
 
-  for (const m of moves) await renamePath(m.from, m.to);
-  for (const [file, text] of updates) {
-    setText(file, text, 'relocate');
-    await saveNow(file);
-  }
+  await moveWithTexts(moves, [...updates].map(([path, text]) => ({ path, base: baseOf.get(path) ?? path, text })));
   clearHistory();
 }
 

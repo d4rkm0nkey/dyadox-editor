@@ -32,7 +32,7 @@ import { setHost, type HostFrame, type HostSearchHit } from './ui/host';
  */
 export const EDITOR_API = 1;
 
-export type { Backend, FileEvent, TextFile, WriteBase, WriteResult, PrefKind, Prefs, PrefsStore, KeyBinding, KeyBindingStore } from './core/backend';
+export type { Backend, Change, PathText, FileEvent, TextFile, WriteBase, WriteResult, PrefKind, Prefs, PrefsStore, KeyBinding, KeyBindingStore } from './core/backend';
 export type { FileEntry } from './core/store';
 export type { HostFrame as EditorFrame, HostSearchHit as EditorSearchHit } from './ui/host';
 

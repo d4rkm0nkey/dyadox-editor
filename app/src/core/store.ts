@@ -1,7 +1,7 @@
 // File store: holds the file list and texts, saves with a delay, distributes changes
 // and shifts registered text ranges (RangeRef) when a file changes.
 // Also keeps the document language of the open page (state.docLang, see updateDocLang()).
-import { backend, serviceUrl, type FileEvent } from './backend';
+import { backend, serviceUrl, type Change, type FileEvent } from './backend';
 import { reactive } from 'vue';
 import { ext, dirname, isOutside } from './paths';
 import { parseLineRange } from './codeInfo';
@@ -114,7 +114,19 @@ export async function getText(path: string): Promise<string> {
 
 /** Loads all Markdown and viz texts (for the link index, renaming). */
 export async function loadAllTexts() {
-  await Promise.all(state.files.filter((f) => f.type === 'file' && (ext(f.path) === '.md' || ext(f.path) === '.viz')).map((f) => getText(f.path)));
+  const wanted = state.files.filter((f) => f.type === 'file' && (ext(f.path) === '.md' || ext(f.path) === '.viz') && !texts.has(f.path));
+  const b = backend();
+  // Many files at once: one request if the backend can (the texts it sends that are not loaded yet are kept)
+  if (wanted.length > 1 && b.readTexts) {
+    try {
+      for (const file of await b.readTexts()) {
+        if (texts.has(file.path) || loading.has(file.path)) continue;
+        texts.set(file.path, file.text);
+        keepVersion(file.path, file.version);
+      }
+    } catch { /* falls back to reading file by file */ }
+  }
+  await Promise.all(wanted.map((f) => getText(f.path)));
   state.version++;
 }
 
@@ -256,6 +268,43 @@ export async function removePath(path: string) {
 export async function renamePath(from: string, to: string) {
   await flushAll();
   await backend().rename(from, to);
+  moveLoaded(from, to);
+  await loadFiles();
+  state.version++;
+}
+
+/**
+ * Renames and rewritten texts as one step (ops.ts relocate): with Backend.apply in one call, all or none, otherwise
+ * rename by rename and file by file. `updates`: new path → new text; `base`: the path the text was loaded under.
+ */
+export async function moveWithTexts(moves: { from: string; to: string }[], updates: { path: string; base: string; text: string }[]) {
+  const b = backend();
+  if (!b.apply) {
+    for (const m of moves) await renamePath(m.from, m.to);
+    for (const u of updates) {
+      setText(u.path, u.text, 'relocate');
+      await saveNow(u.path);
+    }
+    return;
+  }
+  await flushAll();
+  const changes: Change[] = [
+    ...moves.map((m) => ({ op: 'rename' as const, ...m })),
+    ...updates.map((u) => ({ op: 'write' as const, path: u.path, text: u.text, version: versions.get(u.base) })),
+  ];
+  const { versions: written } = await b.apply(changes);
+  for (const m of moves) moveLoaded(m.from, m.to);
+  for (const u of updates) {
+    texts.set(u.path, u.text);
+    keepVersion(u.path, written[u.path]);
+    notify(u.path, 'relocate');
+  }
+  await loadFiles();
+  state.version++;
+}
+
+/** Texts, versions and tracked ranges of a renamed file or folder follow it. */
+function moveLoaded(from: string, to: string) {
   for (const k of [...texts.keys()]) {
     if (k === from || k.startsWith(from + '/')) {
       const nk = to + k.slice(from.length);
@@ -268,8 +317,6 @@ export async function renamePath(from: string, to: string) {
     }
   }
   for (const r of ranges) if (r.file === from) r.file = to;
-  await loadFiles();
-  state.version++;
 }
 
 /** Removes the folder `dir` and its parents as long as they are empty. */

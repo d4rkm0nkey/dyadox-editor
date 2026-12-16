@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Backend, FileEvent, WriteBase } from '../src/core/backend';
+import type { Backend, Change, FileEvent, WriteBase } from '../src/core/backend';
 
 (globalThis as { window?: unknown }).window ??= globalThis;
 
@@ -103,6 +103,56 @@ await store.resetStore();
 assert.deepEqual(store.state.files, []);
 assert.equal(store.getCached('Start.md'), undefined);
 assert.equal(store.state.canUndo, false);
+
+// A backend that applies several changes at once: renaming with links is one call, all or none, and all texts come
+// in one request
+{
+  const { relocate } = await import('../src/core/ops');
+  const applied: Change[][] = [];
+  let textReads = 0;
+  const batch = memoryBackend();
+  batch.backend.apply = async (changes) => {
+    applied.push(changes);
+    const versions: Record<string, string> = {};
+    for (const c of changes) {
+      if (c.op === 'rename') {
+        const f = batch.files.get(c.from)!;
+        batch.files.delete(c.from);
+        batch.files.set(c.to, f);
+      } else {
+        if (batch.files.get(c.path)?.version !== c.version) throw new Error('conflict');
+        versions[c.path] = batch.put(c.path, c.text);
+      }
+    }
+    return { versions };
+  };
+  batch.backend.readTexts = async () => { textReads++; return [...batch.files].map(([p, f]) => ({ path: p, ...f })); };
+  setBackend(batch.backend);
+  batch.put('Ablauf.md', '# Ablauf\n');
+  const startVersion = batch.put('Start.md', 'See [Ablauf](Ablauf.md).\n');
+  batch.put('Other.md', 'No links.\n');
+  await store.loadFiles();
+  const readsBefore = batch.reads();
+
+  await relocate([{ from: 'Ablauf.md', to: 'Prozess/Ablauf.md' }]);
+
+  assert.equal(textReads, 1, 'all texts in one request');
+  assert.equal(batch.reads(), readsBefore, 'no request per file');
+  assert.equal(applied.length, 1, 'one call');
+  assert.deepEqual(applied[0], [
+    { op: 'rename', from: 'Ablauf.md', to: 'Prozess/Ablauf.md' },
+    { op: 'write', path: 'Start.md', text: 'See [Ablauf](Prozess/Ablauf.md).\n', version: startVersion },
+  ]);
+  assert.equal(store.getCached('Start.md'), 'See [Ablauf](Prozess/Ablauf.md).\n');
+  assert.equal(store.getCached('Prozess/Ablauf.md'), '# Ablauf\n');
+  assert.equal(batch.writes.length, 0, 'nothing saved file by file');
+
+  // The next save is based on the version the batch returned
+  store.setText('Start.md', 'Changed.\n', 'test');
+  await store.saveNow('Start.md');
+  assert.equal(batch.files.get('Start.md')!.text, 'Changed.\n', 'saved without conflict');
+  await store.resetStore();
+}
 
 // No particular server in the source: hosts bring their backend (src/lib.ts)
 const offenders: string[] = [];

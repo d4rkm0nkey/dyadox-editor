@@ -36,6 +36,17 @@ export type WriteResult =
   /** Someone else changed or created the file. `current`: their version, to save over it on purpose. */
   | { ok: false; conflict: true; current?: string; message: string };
 
+/**
+ * One change of Backend.apply: rename a file or folder, or write a text file based on `version` (as WriteBase; without
+ * one the file must be new).
+ */
+export type Change =
+  | { op: 'rename'; from: string; to: string }
+  | { op: 'write'; path: string; text: string; version?: string };
+
+/** A text file of Backend.readTexts. */
+export interface PathText extends TextFile { path: string }
+
 export type PrefKind = 'settings' | 'state' | 'project';
 export type Prefs = Record<string, unknown>;
 
@@ -70,6 +81,14 @@ export interface Backend {
   remove(path: string): Promise<void>;
   rename(from: string, to: string): Promise<void>;
   mkdir(path: string): Promise<void>;
+  /**
+   * Optional: several changes in one step, all or none, e.g. a rename together with the pages whose links point to the
+   * renamed file. Returns the new version of every written file by path. Throws with a message the editor shows if any
+   * change fails (a conflict included); then nothing has changed. Without it the editor changes file by file.
+   */
+  apply?(changes: Change[]): Promise<{ versions: Record<string, string> }>;
+  /** Optional: all text files at once, instead of one request per file (link index, renaming). */
+  readTexts?(): Promise<PathText[]>;
   /**
    * Follows changes from outside. `reset`: changes were missed, so the file list and all loaded texts must be read
    * again. Returns a function that stops following.
