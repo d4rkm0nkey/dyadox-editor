@@ -1,5 +1,5 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { state, hasFile, getCached, createFile } from '../../core/store';
+import { state, hasFile, getCached, getText, createFile } from '../../core/store';
 import { nav, openFile, pushViz, pushPlugin, popTo } from '../nav';
 import { START_FILE } from '../../core/start';
 import { stem } from '../../core/paths';
@@ -21,7 +21,10 @@ export function useNavigation() {
   function routeFromHash() {
     const p = decodeURI(location.hash.replace(/^#\/?/, ''));
     nav.missing = null;
+    // #/path#anchor opens a section (a hit of a search); a file name with # in it still wins
+    const cut = p.lastIndexOf('#');
     if (p && hasFile(p)) openFile(p);
+    else if (cut > 0 && hasFile(p.slice(0, cut))) void getText(p.slice(0, cut)).then(() => openSection(p.slice(0, cut), p.slice(cut + 1)));
     else if (p) { popTo(-1); nav.missing = { file: p, deleted: false }; }
     else if (hasFile(START_FILE)) openFile(START_FILE);
   }

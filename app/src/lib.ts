@@ -30,11 +30,11 @@ import { setHost, type HostFrame, type HostSearchHit } from './ui/host';
  * Version of this interface (mountEditor, Backend, EditorCommand). It counts up with every change a page has to
  * follow; a page checks it before mounting and keeps its own copy of the types for exactly this version.
  */
-export const EDITOR_API = 1;
+export const EDITOR_API = 2;
 
 export type { Backend, Change, PathText, FileEvent, TextFile, WriteBase, WriteResult, PrefKind, Prefs, PrefsStore, KeyBinding, KeyBindingStore } from './core/backend';
 export type { FileEntry } from './core/store';
-export type { HostFrame as EditorFrame, HostSearchHit as EditorSearchHit } from './ui/host';
+export type { HostFrame as EditorFrame, HostSearchHit as EditorSearchHit, HostSearch as EditorSearch } from './ui/host';
 
 /** A command of the page, offered in the command palette next to the editor's own. */
 export interface EditorCommand {
@@ -54,8 +54,9 @@ export interface MountOptions {
   /** UI language ('de', 'en'); without it the editor's setting, then the browser's language. */
   locale?: string;
   commands?: EditorCommand[];
-  /** Hits of the page in the search, for a query that is not empty. Called on every keystroke: keep it fast. */
-  search?(query: string): HostSearchHit[];
+  /** Hits of the page in the search, for a query that is not empty. A synchronous search runs on every keystroke
+   *  (keep it fast); a promise is asked for after a short pause in typing, and an answer to an older query is dropped. */
+  search?(query: string): HostSearchHit[] | Promise<HostSearchHit[]>;
   /** Elements of the page in the editor's frame. */
   frame?: HostFrame;
   /** A file was opened (path in the backend), e.g. for a list of recently opened pages. */

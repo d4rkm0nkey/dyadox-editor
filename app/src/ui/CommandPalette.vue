@@ -5,7 +5,7 @@ import StatusDot from './StatusDot.vue';
 //   text  → open pages and views, below them hits in the text (full-text search, core/search.ts)
 //   >     → commands
 //   @     → headings of the current page
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { ui, allCommands, hasHandler, canRun, runCommand, bindingsOf, pushModal, recent, recentFiles, mac } from '../core/commands';
 import { SCOPE_NAMES } from '../core/commandDefs';
 import { fuzzyScore } from '../core/keys';
@@ -16,7 +16,7 @@ import { ext, stem } from '../core/paths';
 import { liveIndex } from '../core/liveSearch';
 import { parseQuery, inSubtree, type Hit } from '../core/search';
 import { openHit, specFinder } from './searchJump';
-import { host } from './host';
+import { host, type HostSearchHit } from './host';
 import Kbd from './Kbd.vue';
 import { t, getLocale } from '../core/i18n';
 import { compareText } from '../core/i18n/docLang';
@@ -89,10 +89,37 @@ function fileItems(): Item[] {
 }
 
 // --- Hits of the embedding page (ui/host.ts), e.g. other documentations -----------------------
+// A synchronous search answers at once; a promise (a search on a server) is asked for after a pause in typing, and
+// only the answer to the latest query counts.
+const HOST_PAUSE_MS = 120;
+const hostHits = shallowRef<HostSearchHit[]>([]);
+const hostPending = ref(false);
+/** Whether the page's search answered with a promise: then the next queries wait for a pause in typing */
+let hostAsync = false;
+let hostAsked = 0;
+let hostTimer: ReturnType<typeof setTimeout> | undefined;
+function takeHost(ask: number, answer: HostSearchHit[] | Promise<HostSearchHit[]>): void {
+  if (!(answer instanceof Promise)) { hostHits.value = answer; hostPending.value = false; return; }
+  hostAsync = true;
+  answer
+    .then((hits) => { if (ask === hostAsked) hostHits.value = hits; }, () => { if (ask === hostAsked) hostHits.value = []; })
+    .finally(() => { if (ask === hostAsked) hostPending.value = false; });
+}
+function askHost(text: string): void {
+  clearTimeout(hostTimer);
+  const ask = ++hostAsked;
+  const search = host.search;
+  if (!text || !search || mode.value !== 'file') { hostHits.value = []; hostPending.value = false; return; }
+  if (!hostAsync) { takeHost(ask, search(text)); return; }
+  hostPending.value = true;
+  hostTimer = setTimeout(() => takeHost(ask, search(text)), HOST_PAUSE_MS);
+}
+watch(q, (text) => askHost(text), { immediate: true });
+onBeforeUnmount(() => { clearTimeout(hostTimer); hostAsked++; });
 function hostItems(): Item[] {
-  if (!q.value || !host.search) return [];
-  return host.search(q.value).slice(0, 8).map((h) => ({
-    key: `host:${h.id}`, label: h.label, detail: h.detail, icon: h.icon ?? 'arrow-up-right', opens: true, section: h.section, run: async () => { await h.run(); },
+  if (!q.value) return [];
+  return hostHits.value.slice(0, 8).map((h) => ({
+    key: `host:${h.id}`, label: h.label, detail: h.detail, icon: h.icon ?? 'arrow-up-right', opens: true, section: h.section, excerpt: h.excerpt, run: async () => { await h.run(); },
   }));
 }
 
@@ -202,7 +229,7 @@ const found = computed<Item[]>(() => {
   }
 });
 /** Search without hits: offers instead, and the query syntax below them */
-const noHits = computed(() => mode.value === 'file' && !!q.value && !found.value.length);
+const noHits = computed(() => mode.value === 'file' && !!q.value && !found.value.length && !hostPending.value);
 const items = computed(() => (noHits.value && nameQuery.value ? offerItems() : found.value));
 watch(query, () => { active.value = 0; });
 watch(active, async () => {

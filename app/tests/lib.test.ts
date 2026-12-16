@@ -59,7 +59,10 @@ window.mount = async (set) => {
   window.editor = await lib.mountEditor(document.getElementById('host'), {
     backend: memory(set), locale: 'en',
     commands: [{ id: 'page.hello', title: 'Hello from the page', category: 'Page', run: () => window.ran.push('hello') }],
-    search: (q) => 'other set'.includes(q.toLowerCase()) ? [{ id: 'b', label: 'Other set', section: 'Sets', icon: 'book', run: () => window.ran.push('set') }] : [],
+    search: set === 'a'
+      ? (q) => 'other set'.includes(q.toLowerCase()) ? [{ id: 'b', label: 'Other set', section: 'Sets', icon: 'book', run: () => window.ran.push('set') }] : []
+      // A search on a server: the answer to an older query comes last and must not win
+      : (q) => new Promise((r) => setTimeout(() => r([{ id: q, label: 'Hub ' + q, section: 'Hub', excerpt: [['the ', false], [q, true]], run: () => window.ran.push('hub ' + q) }]), q.length === 1 ? 400 : 20)),
     onOpen: (p) => window.opened.push(set + ':' + p),
     frame: { rail: part('rail', 'Rail ' + set), railWidth: 48, sideHeader: part('head', 'Head ' + set), sideFooter: part('foot', 'Foot ' + set) },
   });
@@ -85,7 +88,7 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${origin}/space/a`);
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready);
-  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 1, 'interface version');
+  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 2, 'interface version');
   const content = page.locator('main .cm-content');
   await content.waitFor();
   assert.ok((await content.innerText()).includes('Hello.'), 'shows the start page of the backend');
@@ -135,6 +138,17 @@ try {
   assert.ok(!(await page.locator('#host').innerText()).includes('Start A'), 'nothing of the first files remains');
   assert.equal(await page.locator('#host #head').innerText(), 'Head b', 'the frame of the new mount');
   assert.equal(await page.locator('#host #rail').count(), 1);
+
+  // A search that answers with a promise: hits with excerpt, only the latest query counts
+  assert.equal(await page.evaluate(() => (window as unknown as { editor: { run(c: string): boolean } }).editor.run('app.quickOpen')), true);
+  await page.keyboard.type('far', { delay: 30 });
+  const latest = page.getByRole('option', { name: /Hub far/ });
+  await latest.waitFor();
+  assert.equal(await latest.locator('mark').first().innerText(), 'far', 'the excerpt marks the match');
+  await page.waitForTimeout(500);
+  assert.equal(await page.getByRole('option', { name: /Hub f\b/ }).count(), 0, 'the late answer to "f" is dropped');
+  await latest.click();
+  assert.deepEqual(await page.evaluate(() => (window as unknown as { ran: string[] }).ran), ['hello', 'set', 'hub far']);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

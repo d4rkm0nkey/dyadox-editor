@@ -12,8 +12,13 @@ export interface HostSearchHit {
   icon?: string;
   /** Heading of the group in the results. */
   section?: string;
+  /** Excerpt with marked matches, as parts `[text, marked?]`. */
+  excerpt?: [string, boolean][];
   run(): unknown;
 }
+
+/** The page's search: synchronous, or a promise for a search on a server (the palette waits a moment between keystrokes). */
+export type HostSearch = (query: string) => HostSearchHit[] | Promise<HostSearchHit[]>;
 
 export interface HostFrame {
   /** A narrow column left of the sidebar, e.g. the page's own navigation. Stays when the sidebar is hidden; on
@@ -27,9 +32,9 @@ export interface HostFrame {
   sideFooter?: HTMLElement;
 }
 
-export const host = shallowReactive<HostFrame & { search: ((query: string) => HostSearchHit[]) | null }>({ search: null });
+export const host = shallowReactive<HostFrame & { search: HostSearch | null }>({ search: null });
 
-export function setHost(frame: HostFrame | undefined, search: ((query: string) => HostSearchHit[]) | undefined): void {
+export function setHost(frame: HostFrame | undefined, search: HostSearch | undefined): void {
   host.rail = frame?.rail;
   host.railWidth = frame?.railWidth;
   host.sideHeader = frame?.sideHeader;
