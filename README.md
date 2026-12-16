@@ -25,7 +25,7 @@ Diese Befehle sind für Menschen, Pipelines und Agenten gleich:
 
 | Befehl | Was er tut |
 |---|---|
-| `dyadox check` | findet kaputte Links, unbekannte Komponenten, falsche Attribute und Fehler in der Kurzschreibweise, mit Zeile und Vorschlag |
+| `dyadox check` | findet kaputte Links, unbekannte Komponenten, falsche Attribute und Fehler in der Kurzschreibweise, mit Zeile und Vorschlag; weist auf Seiten hin, die Code nur im Text nennen und deshalb für `drift` unsichtbar sind |
 | `dyadox render` | zeigt Seite oder Diagramm als Bild und meldet Überlappungen, abgeschnittene Teile und zu schwachen Kontrast |
 | `dyadox diff` | zeigt Diagramme vorher und nachher, als Liste und Bilder für den MR; Neues, Geändertes und Entferntes farbig markiert |
 | `dyadox drift` | meldet Seiten, deren Code sich geändert hat, ohne dass die Seite angepasst wurde; mit `--all` auch, was in früheren MRs übersehen wurde |

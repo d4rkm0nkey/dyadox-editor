@@ -405,6 +405,7 @@ This folder is Dyadox documentation: Markdown with embedded diagrams that follow
   attributeNotNumber: '“{name}” of <{tag}> should be a number, but is “{value}”',
 
   // checkPages.ts
+  coversMissing: 'Names {n} code files only as text (first {file}), so dyadox drift cannot report when this code changes. If the page describes them, add "covers:" to the front matter; if it only mentions them, "covers: []"',
   frontmatterYaml: 'Front matter is not valid YAML: {error}',
   pageWidthUnknown: 'Unknown page width "{value}": use readable, wide or full',
   templateWithoutKey: 'Page in templates/ without “template:” in the front matter – it does not appear as a template. Pages of the docs do not belong in templates/',
@@ -938,6 +939,7 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
   attributeNotNumber: '„{name}“ von <{tag}> soll eine Zahl sein, ist aber „{value}“',
 
   // checkPages.ts
+  coversMissing: 'Nennt {n} Code-Dateien nur als Text (zuerst {file}), dyadox drift kann deshalb nicht melden, wenn sich dieser Code ändert. Beschreibt die Seite sie, „covers:“ in den Seitenkopf setzen; erwähnt sie sie nur, „covers: []“',
   frontmatterYaml: 'Seitenkopf ist kein gültiges YAML: {error}',
   pageWidthUnknown: 'Unbekannte Seitenbreite „{value}“: erlaubt sind readable, wide oder full',
   templateWithoutKey: 'Seite in templates/ ohne „template:“ im Seitenkopf – sie erscheint nicht als Vorlage. Seiten der Doku gehören nicht nach templates/',
