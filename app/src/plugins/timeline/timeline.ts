@@ -19,7 +19,7 @@ let measureCtx: CanvasRenderingContext2D | null = null;
 function textWidth(text: string, size: number, weight = 400): number {
   if (!measureCtx && typeof document !== 'undefined') measureCtx = document.createElement('canvas').getContext('2d');
   if (!measureCtx) return text.length * size * 0.56;
-  measureCtx.font = `${weight} ${size}px Inter, system-ui, -apple-system, "Segoe UI", sans-serif`;
+  measureCtx.font = `${weight} ${size}px Barlow, system-ui, -apple-system, "Segoe UI", sans-serif`;
   return measureCtx.measureText(text).width;
 }
 

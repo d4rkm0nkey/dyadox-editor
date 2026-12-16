@@ -549,21 +549,24 @@ const segs = (text: string) => text.split(/(\{\w+\})/).filter(Boolean);
 
 <style scoped>
 .te { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.att { display: flex; gap: 5px; align-items: center; font-size: 12.5px; color: var(--ui-muted); }
+.att { display: flex; gap: 5px; align-items: center; font-size: 13px; color: var(--ui-muted); }
 .att input { width: 82px; }
 .body { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; }
 .canvas { overflow: auto; background: var(--doc-bg); padding: 24px; }
-.panel { border-left: 1px solid var(--ui-border); padding: 12px 14px; overflow: auto; background: var(--ui-side); }
+.panel { padding: 12px 14px; overflow: auto; background: var(--ui-side); }
 .lbl { display: block; font-size: 12px; color: var(--ui-muted); margin-bottom: 4px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .two label { min-width: 0; }
 .two input { width: 100%; min-width: 0; box-sizing: border-box; }
 .two label span { display: block; font-size: 12px; color: var(--ui-muted); margin-bottom: 3px; }
-.chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.chip { border: 1px solid var(--ui-border); background: var(--ui-bg); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; cursor: pointer; }
-.chip.on { background: var(--ui-accent); color: #fff; border-color: transparent; }
-.chip.on.st-risk { background: var(--doc-danger-fill); color: var(--doc-danger-ink); }
-.chip.on.st-done { background: var(--doc-success-fill); color: var(--doc-success-ink); }
+/* Choices: calm wells; the chosen one in the text color, weight 600, with the bar 3 px below (room for it in the row gap) */
+.chips { display: flex; flex-wrap: wrap; gap: 10px 4px; padding-bottom: 6px; }
+.chip { position: relative; border: 0; background: var(--ui-well); color: var(--ui-muted); border-radius: var(--ui-r-m); padding: 3px 10px; font-size: 13px; cursor: pointer; }
+.chip:hover { color: var(--ui-text); }
+.chip.on { color: var(--ui-text); font-weight: 600; }
+.chip.on::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 16px; height: 4px; margin-left: -8px; border-radius: 2px; background: var(--ui-accent); }
+.chip.on.st-risk { color: color-mix(in srgb, var(--ui-danger) 75%, var(--ui-text)); }
+.chip.on.st-done { color: color-mix(in srgb, var(--ui-success) 75%, var(--ui-text)); }
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
 .row.end { justify-content: flex-end; margin-top: 12px; }
 .err { color: var(--doc-danger); white-space: pre-wrap; }

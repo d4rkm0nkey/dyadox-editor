@@ -292,7 +292,7 @@ async function renderGraphPlugin(def: GraphPluginDef, ctx: PluginCtx) {
 function markTags(root: ParentNode, model: GraphModel, kinds: Record<string, unknown>, free: Set<string>) {
   root.querySelectorAll<HTMLElement>('.sd-node[data-id]').forEach((el) => {
     const tags = model.nodes.get(el.dataset.id!)?.tags.filter((tag) => !(tag in kinds)) ?? [];
-    if (tags.length) el.dataset.tags = tags.join(','); // no empty attribute: the HTML stays as before for untagged diagrams
+    if (tags.length) { el.dataset.tags = tags.join(','); styleLast(el); } // no empty attribute: the HTML stays as before for untagged diagrams
     tags.forEach((tag) => free.add(tag));
   });
 }
@@ -310,7 +310,18 @@ function markSteps(root: ParentNode, model: GraphModel, inOrder: boolean) {
     if (n === undefined) g.dataset.steps = '';
     else g.dataset.step = String(n);
   });
-  root.querySelectorAll<HTMLElement>('.sd-node[data-id]').forEach((el) => { el.dataset.steps = [...byNode.get(el.dataset.id!) ?? []].join(' '); });
+  root.querySelectorAll<HTMLElement>('.sd-node[data-id]').forEach((el) => { el.dataset.steps = [...byNode.get(el.dataset.id!) ?? []].join(' '); styleLast(el); });
+}
+
+/**
+ * Moves the style attribute behind the data attributes just set, so the written HTML has one attribute order
+ * whether the drawing placed the element before or after the marking (`dyadox build` must give the same file twice).
+ */
+function styleLast(el: Element) {
+  const style = el.getAttribute('style');
+  if (style === null) return;
+  el.removeAttribute('style');
+  el.setAttribute('style', style);
 }
 
 // ---------------------------------------------------------------------------------------------

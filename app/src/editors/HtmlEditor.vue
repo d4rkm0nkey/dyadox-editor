@@ -10,6 +10,7 @@ import { isPluginTag } from '../core/registry';
 import { mount, docSheet, dedentMap, applyFileCss } from '../core/render';
 import type { Entry } from '../ui/nav';
 import { t } from '../core/i18n';
+import { vGlideBar } from '../ui/motion';
 
 const props = defineProps<{ entry: Entry }>();
 const isViz = props.entry.kind === 'viz';
@@ -133,11 +134,13 @@ onBeforeUnmount(() => {
       <div class="code">
         <div class="tabs">
           <span v-if="isViz" class="pvl">{{ t('diagramEditor.htmlFileTitle', { file: file.split('/').pop() ?? file }) }}</span>
-          <button :class="{ on: tab === 'html' }" @click="tab = 'html'">HTML</button>
-          <template v-if="isViz">
-            <button :class="{ on: tab === 'css' }" @click="tab = 'css'">CSS <span v-if="counts.css" class="dot" /></button>
-            <button :class="{ on: tab === 'js' }" @click="tab = 'js'">JS <span v-if="counts.js" class="dot" /></button>
-          </template>
+          <span v-glide-bar class="btn-group switch">
+            <button :class="{ on: tab === 'html' }" :aria-pressed="tab === 'html'" @click="tab = 'html'">HTML</button>
+            <template v-if="isViz">
+              <button :class="{ on: tab === 'css' }" :aria-pressed="tab === 'css'" @click="tab = 'css'">CSS <span v-if="counts.css" class="dot" /></button>
+              <button :class="{ on: tab === 'js' }" :aria-pressed="tab === 'js'" @click="tab = 'js'">JS <span v-if="counts.js" class="dot" /></button>
+            </template>
+          </span>
           <span class="spacer" />
           <span class="hint">{{ t('diagramEditor.htmlMixHint') }}</span>
         </div>
@@ -152,15 +155,14 @@ onBeforeUnmount(() => {
 <style scoped>
 .he { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .cols { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.code { display: flex; flex-direction: column; border-top: 1px solid var(--ui-border); height: 40%; min-height: 160px; }
-.tabs { display: flex; align-items: center; gap: 2px; padding: 6px 10px; border-bottom: 1px solid var(--ui-border); min-height: 38px; }
-.tabs button { border: 0; background: none; padding: 4px 10px; border-radius: var(--ui-r-s); cursor: pointer; color: var(--ui-muted); font-weight: 600; font-size: 12.5px; }
-.tabs button.on { background: var(--ui-active); color: var(--ui-text); }
+.code { display: flex; flex-direction: column; height: 40%; min-height: 160px; }
+/* Head of each pane: a surface step instead of lines; the code tabs are a joined switch (.btn-group.switch, app.css) */
+.tabs { display: flex; align-items: center; gap: 2px; padding: 6px 10px 10px; min-height: 42px; background: var(--ui-surface); }
 .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-accent); vertical-align: middle; }
 .spacer { flex: 1; }
 .pane { flex: 1; min-height: 0; overflow: hidden; }
 .pane :deep(.cm-editor) { height: 100%; }
 .pv-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.pvl { font-weight: 600; font-size: 12.5px; color: var(--ui-muted); padding: 4px 4px; }
+.pvl { font-weight: 600; font-size: 13px; color: var(--ui-muted); padding: 4px 4px; }
 .pv-host { flex: 1; overflow: auto; padding: 20px 24px; background: var(--doc-bg); }
 </style>

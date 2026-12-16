@@ -16,6 +16,7 @@ import { backlinksOf } from '../core/backlinks';
 import { TREE_KEY, type RowApi, takeRevealKey } from './treeContext';
 import { getPref, setPref } from '../core/prefs';
 import { t } from '../core/i18n';
+import { vGlideBar } from './motion';
 
 const tree = computed(() => { void state.files; void state.version; return buildTree(); });
 // Pages on top, tool entries (diagram types) set apart at the bottom
@@ -340,7 +341,7 @@ function onType(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div ref="el" class="tree" role="tree" :aria-label="t('ui.treePages')" data-scope="tree" @dragover.prevent @drop.self.prevent="dropRoot"
+  <div ref="el" v-glide-bar="{ active: ':is(.row, .start).sel', axis: 'y' }" class="tree" role="tree" :aria-label="t('ui.treePages')" data-scope="tree" @dragover.prevent @drop.self.prevent="dropRoot"
     @keydown="onType" @keydown.esc="onEsc">
     <div v-if="hasFile(START_FILE)" class="item" role="none">
       <div class="start" role="treeitem" :data-key="START" :data-name="t('ui.treeStart')" :tabindex="focusKey === START ? 0 : -1"
@@ -369,19 +370,35 @@ function onType(e: KeyboardEvent) {
 </template>
 
 <style scoped>
-.tree { flex: 1; overflow: auto; padding: 0 0 8px; display: flex; flex-direction: column; margin: 0 -2px; padding-inline: 2px; }
-.start { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-radius: var(--ui-r-s); cursor: pointer; color: var(--ui-muted);
-  transition: background var(--ui-fast), color var(--ui-fast); }
-.start .sd-icon { color: var(--ui-faint); }
+/* The tree reaches to the right edge of the sidebar (--tree-bleed, App.vue), so the active entry can meet the sheet. Its
+   scroll bar sits on the left (rtl container, ltr content): on the right it would stand between entry and sheet. */
+.tree { flex: 1; overflow: auto; display: flex; flex-direction: column; direction: rtl;
+  margin: 0 calc(-1 * var(--tree-bleed, 0px)) 0 -2px; padding: 0 var(--tree-bleed, 0px) 8px 2px; }
+.tree > * { direction: ltr; }
+/* Rows: 8 px corners like every control; the active one has the color of the sheet, a bar before it and reaches into
+   the sheet with inward rounded corners above and below (::after) */
+.start { display: flex; gap: 8px; align-items: center; height: 32px; padding: 0 8px 0 10px; border-radius: var(--ui-r-m); cursor: pointer; color: var(--ui-text);
+  position: relative; transition: background var(--ui-fast), color var(--ui-fast); }
+.start .sd-icon { color: var(--ui-muted); }
 .start:hover { background: var(--ui-hover); color: var(--ui-text); }
-.start.sel { background: var(--ui-active); color: var(--ui-text); font-weight: 500; }
-.start.sel .sd-icon { color: var(--ui-accent); }
+.start.sel { background: var(--ui-sheet); color: var(--ui-text); font-weight: 600; z-index: 1; transition: none;
+  margin-right: calc(-1 * var(--tree-bleed, 0px)); border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.start.sel .sd-icon { color: var(--ui-text); }
+.start.sel::before { content: ''; position: absolute; left: 2px; top: 50%; width: 4px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--ui-accent); }
+/* One bar glides to the active entry instead (v-glide-bar, ui/motion.ts) */
+.tree[data-glide] .start.sel::before { content: none; }
+.start.sel::after { content: ''; display: var(--tree-corners, none); position: absolute; right: 0; top: -10px; bottom: -10px; width: 10px; pointer-events: none;
+  background: radial-gradient(circle at 0 0, transparent 9.5px, var(--ui-sheet) 10px) top / 10px 10px no-repeat,
+    radial-gradient(circle at 0 100%, transparent 9.5px, var(--ui-sheet) 10px) bottom / 10px 10px no-repeat; }
 .start:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
-.sec { display: flex; align-items: center; justify-content: space-between; padding: 14px 4px 4px 8px; font-size: 12px; font-weight: 500; color: var(--ui-muted); }
+/* Section head: 12 px capitals */
+.sec { display: flex; align-items: center; justify-content: space-between; padding: 14px 4px 4px 8px; font-size: 12px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); }
 .sec-actions { display: flex; gap: 2px; opacity: .7; transition: opacity var(--ui-fast); }
 .sec:hover .sec-actions { opacity: 1; }
 .icon-btn.sm { width: 24px; height: 24px; }
-.tools { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--ui-border); }
-.empty-tree { padding: 8px; font-size: 12.5px; color: var(--ui-muted); }
+/* Tools below the pages: set apart by space, not by a line */
+.tools { margin-top: auto; padding-top: 16px; }
+.empty-tree { padding: 8px; font-size: 13px; color: var(--ui-muted); }
 .link { border: 0; background: none; padding: 0; color: var(--ui-accent); cursor: pointer; }
 </style>

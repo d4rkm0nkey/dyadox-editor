@@ -7,8 +7,6 @@ Enthaltene Software von Dritten (im gebauten Frontend, unverändert):
 
 - elkjs (Eclipse Layout Kernel), Eclipse Public License 2.0
   https://github.com/kieler/elkjs
-- Inter, SIL Open Font License 1.1 (über @fontsource-variable/inter)
-  https://github.com/rsms/inter
 - Barlow, SIL Open Font License 1.1 (über @fontsource/barlow)
   https://github.com/jpt/barlow
 - JetBrains Mono, SIL Open Font License 1.1 (über @fontsource-variable/jetbrains-mono)

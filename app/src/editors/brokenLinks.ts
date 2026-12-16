@@ -123,7 +123,7 @@ const theme = EditorView.theme({
   '.cm-tooltip.cm-tooltip-hover:has(.cm-broken-tip)': { border: '0', background: 'transparent' },
   '.cm-broken-tip': { display: 'flex', flexDirection: 'column', gap: '2px', padding: '6px', minWidth: '220px', maxWidth: '420px',
     background: 'var(--ui-raised)', color: 'var(--ui-text)', borderRadius: 'var(--ui-r-l)', boxShadow: 'var(--ui-shadow-2)', font: '13px var(--ui-font)' },
-  '.cm-broken-head': { display: 'flex', alignItems: 'center', gap: '6px', padding: '3px 6px 5px', color: 'var(--ui-danger)', fontWeight: '500' },
+  '.cm-broken-head': { display: 'flex', alignItems: 'center', gap: '6px', padding: '3px 6px 5px', color: 'var(--ui-danger)', fontWeight: '600' },
   '.cm-broken-tip button': { display: 'flex', alignItems: 'center', gap: '8px', border: '0', background: 'none', color: 'inherit', textAlign: 'left',
     padding: '5px 8px', borderRadius: 'var(--ui-r-s)', cursor: 'pointer', font: 'inherit' },
   '.cm-broken-tip button:hover': { background: 'var(--ui-hover)' },

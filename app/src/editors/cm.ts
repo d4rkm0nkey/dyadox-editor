@@ -46,7 +46,7 @@ export const highlight = HighlightStyle.define([
 ]);
 
 export const baseTheme = EditorView.theme({
-  '&': { height: '100%', fontSize: '13.5px', backgroundColor: 'var(--ui-editor-bg)', color: 'var(--ui-text)' },
+  '&': { height: '100%', fontSize: '13px', backgroundColor: 'var(--ui-editor-bg)', color: 'var(--ui-text)' },
   // No ligatures: in code "->" should look the way it was typed
   '.cm-scroller': { fontFamily: 'var(--doc-font-mono)', lineHeight: '1.6', fontVariantLigatures: 'none' },
   '.cm-content': { caretColor: 'var(--ui-accent)', padding: '10px 0' },
@@ -63,15 +63,15 @@ export const baseTheme = EditorView.theme({
   },
   '.cm-tooltip.cm-tooltip-autocomplete > ul': { fontFamily: 'var(--ui-font)', fontSize: '13px', maxHeight: '18em' },
   '.cm-tooltip-autocomplete > ul > li': { padding: '4px 8px !important', color: 'var(--ui-text)', borderRadius: 'var(--ui-r-s)' },
-  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--ui-active)', color: 'var(--ui-text)' },
+  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--ui-well)', color: 'var(--ui-text)' },
   '.cm-completionDetail': { color: 'var(--ui-muted)', marginLeft: '8px' },
   '.cm-tooltip-autocomplete > ul > li[aria-selected] .cm-completionDetail': { color: 'var(--ui-muted)' },
   '.cm-completionMatchedText': { textDecoration: 'none', fontWeight: '700', color: 'var(--ui-accent)' },
   'li[aria-selected] .cm-completionMatchedText': { color: 'var(--ui-accent)' },
-  '.cm-completionInfo': { padding: '6px 10px', whiteSpace: 'pre-wrap', fontSize: '12.5px', maxWidth: '420px' },
+  '.cm-completionInfo': { padding: '6px 10px', whiteSpace: 'pre-wrap', fontSize: '13px', maxWidth: '420px' },
   '.cm-tooltip.cm-tooltip-autocomplete > ul > completion-section': {
-    display: 'block', border: 'none', opacity: '1', padding: '10px 8px 4px', fontSize: '11px', fontWeight: '600',
-    textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--ui-muted)',
+    display: 'block', border: 'none', opacity: '1', padding: '10px 8px 4px', fontSize: '12px', fontWeight: '600',
+    textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--ui-muted)',
   },
   // Rows with an icon (slash menu): icon tile, name, description, as in the diagram picker; about nine rows high
   '.cm-tooltip-autocomplete > ul:has(> li.sd-icon-option)': { width: '360px', maxHeight: '420px' },

@@ -19,6 +19,7 @@ import { isTemplateFile } from '../core/templates';
 import { typeStatuses } from '../core/components';
 import { isUpdate } from '../core/catalog';
 import { t } from '../core/i18n';
+import { leaveInert } from './motion';
 
 const props = defineProps<{ node: TreeNode; depth: number; expanded: Set<string>; current: string; referenced: Set<string>; currentPage: string; toggledElements: Set<string> }>();
 const ctx = inject(TREE_KEY)!;
@@ -215,7 +216,7 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
       :aria-expanded="hasChildren ? open : undefined"
       :aria-selected="selected"
       :class="{ sel: selected, dim: unreferenced, drop: dropHover, cut: ctx.cutKey.value === node.key }"
-      :style="{ paddingLeft: `${4 + depth * 16}px` }"
+      :style="{ paddingLeft: `${8 + depth * 16}px`, '--bar-x': `${2 + depth * 16}px` }"
       draggable="true"
       @focus="ctx.setFocus(node.key)"
       @dragstart="dragStart"
@@ -226,7 +227,7 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
       @dblclick="elements.length && toggleElements()"
       @contextmenu.prevent="openMenu($event)"
     >
-      <span class="chev" :class="{ open, hidden: !hasChildren }" @click.stop="toggle"><Icon name="chevron-right" :size="13" /></span>
+      <span class="chev sd-travel" :class="{ open, hidden: !hasChildren }" @click.stop="toggle"><Icon name="chevron-right" :size="13" /></span>
       <span class="ic"><Icon :name="icon" /></span>
       <StatusDot v-if="page?.status" :status="page.status" />
       <span class="name" :title="page ? node.file!.split('/').pop() : unreferenced && node.kind === 'file' ? t('ui.treeAttachmentUnused') : undefined">{{ page?.label ?? node.name }}</span>
@@ -243,6 +244,7 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
       <button v-else class="more" tabindex="-1" :title="t('ui.treeActions', { key: shortcut('tree.menu') })" @click.stop="menu ? closeMenu(false) : openMenu()"><Icon name="more" :size="15" /></button>
     </div>
     <Teleport to="body">
+    <Transition name="sd-out" @before-leave="leaveInert">
     <div v-if="menu" ref="menuEl" class="menu" role="menu" data-scope="tree" :style="{ left: `${menuPos.x}px`, top: `${menuPos.y}px` }"
       @mouseleave="menu = false" @keydown="onMenuKey" @focusout="onMenuFocusOut">
       <template v-if="node.special === 'templates'">
@@ -268,37 +270,51 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
         <button role="menuitem" class="danger" @click="action('delete')"><span><Icon name="trash" />{{ t('common.delete') }}</span> <Kbd cmd="tree.delete" /></button>
       </template>
     </div>
-    </Teleport>
-    <Transition name="els">
-      <div v-if="showElements" class="els" role="group">
-        <div class="els-inner" :style="{ marginLeft: `${22 + depth * 16}px` }">
-          <TreeItem v-for="c in elements" :key="c.key" :node="c" :depth="0" :expanded="expanded" :current="current" :referenced="referenced" :current-page="currentPage" :toggled-elements="toggledElements" />
-        </div>
-      </div>
     </Transition>
-    <div v-if="open && hasChildren" role="group">
+    </Teleport>
+    <div v-if="showElements" class="els" role="group">
+      <div class="els-inner" :style="{ marginLeft: `${22 + depth * 16}px` }">
+        <TreeItem v-for="c in elements" :key="c.key" :node="c" :depth="0" :expanded="expanded" :current="current" :referenced="referenced" :current-page="currentPage" :toggled-elements="toggledElements" />
+      </div>
+    </div>
+    <div v-if="open && hasChildren" class="kids" role="group">
       <TreeItem v-for="c in node.children" :key="c.key" :node="c" :depth="depth + 1" :expanded="expanded" :current="current" :referenced="referenced" :current-page="currentPage" :toggled-elements="toggledElements" />
     </div>
   </div>
 </template>
 
 <style scoped>
-.row { display: flex; align-items: center; gap: 6px; height: 30px; padding-right: 4px; border-radius: var(--ui-r-s); cursor: pointer; user-select: none;
-  position: relative; color: var(--ui-muted); transition: background var(--ui-fast), color var(--ui-fast); }
+/* Rows of the sidebar: 32 px, text in the text color, icons muted */
+.row { display: flex; align-items: center; gap: 6px; height: 32px; padding-right: 4px; border-radius: var(--ui-r-m); cursor: pointer; user-select: none;
+  position: relative; color: var(--ui-text); transition: background var(--ui-fast), color var(--ui-fast); }
 .row:hover { background: var(--ui-hover); color: var(--ui-text); }
-.row.sel { background: var(--ui-active); color: var(--ui-text); font-weight: 500; }
-.row.sel .ic { color: var(--ui-accent); }
+/* Active entry: the color of the sheet, a bar before it (at its indent), reaching to the sheet (--tree-bleed, App.vue)
+   with inward rounded corners above and below where it meets the sheet (::after, only beside the sheet) */
+.row.sel { background: var(--ui-sheet); color: var(--ui-text); font-weight: 600; z-index: 1; transition: none;
+  margin-right: calc(-1 * var(--tree-bleed, 0px)); padding-right: calc(4px + var(--tree-bleed, 0px)); border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.row.sel .ic { color: var(--ui-text); }
+.row.sel::before { content: ''; position: absolute; left: var(--bar-x); top: 50%; width: 4px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--ui-accent); }
+/* The tree has one gliding bar (v-glide-bar in FileTree.vue, ui/motion.ts) that stands in for this one */
+[data-glide] .row.sel::before { content: none; }
+.row.sel::after { content: ''; display: var(--tree-corners, none); position: absolute; right: 0; top: -10px; bottom: -10px; width: 10px; pointer-events: none;
+  background: radial-gradient(circle at 0 0, transparent 9.5px, var(--ui-sheet) 10px) top / 10px 10px no-repeat,
+    radial-gradient(circle at 0 100%, transparent 9.5px, var(--ui-sheet) 10px) bottom / 10px 10px no-repeat; }
+/* Page elements sit in a clipped, indented group: an active one there keeps its place and its bar */
+.els-inner .row.sel { margin-right: 0; padding-right: 4px; border-radius: var(--ui-r-m); }
+.els-inner .row.sel::after { display: none; }
 .row.dim .name { opacity: .55; }
 .row.drop { outline: 2px dashed var(--ui-accent); outline-offset: -2px; }
-.chev { width: 14px; display: grid; place-items: center; color: var(--ui-faint); transition: transform var(--ui-fast); flex: none; }
+/* The chevron turns efficiently; the children are there at once and only fade in (.kids, .els) */
+.chev { width: 14px; display: grid; place-items: center; color: var(--ui-muted); transition: transform var(--ui-fast); flex: none; }
 .chev.open { transform: rotate(90deg); }
 .chev.hidden { visibility: hidden; }
-.ic { display: grid; place-items: center; color: var(--ui-faint); flex: none; }
+.ic { display: grid; place-items: center; color: var(--ui-muted); flex: none; }
 .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.tag { font-size: 10.5px; color: var(--ui-warn); background: color-mix(in srgb, var(--ui-warn) 10%, transparent); border-radius: 99px; padding: 0 6px;
-  white-space: nowrap; font-weight: 500; }
+/* Status marks are things: 6 px corners, not pills. On a tint the text mixes with the text color, so it stays readable */
+.tag { font-size: 12px; color: color-mix(in srgb, var(--ui-warn) 75%, var(--ui-text)); background: color-mix(in srgb, var(--ui-warn) 12%, transparent); border-radius: var(--ui-r-s); padding: 0 6px;
+  white-space: nowrap; font-weight: 600; }
 .warn { color: var(--ui-warn); display: grid; place-items: center; }
-.tag.upd { color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 12%, transparent); border: 0; font: inherit; font-size: 10.5px; font-weight: 500; cursor: pointer; }
+.tag.upd { color: color-mix(in srgb, var(--ui-accent) 85%, var(--ui-text)); background: color-mix(in srgb, var(--ui-accent) 12%, transparent); border: 0; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .more { border: 0; background: none; opacity: 0; cursor: pointer; padding: 0; width: 22px; height: 22px; border-radius: var(--ui-r-s); display: grid; place-items: center;
   color: var(--ui-muted); transition: opacity var(--ui-fast), background var(--ui-fast); }
 .row:hover .more, .row:focus-visible .more { opacity: 1; }
@@ -307,27 +323,23 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
 .row:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
 .row.cut { opacity: .5; outline: 1px dashed var(--ui-muted); outline-offset: -1px; }
 .more:hover { background: var(--ui-border-strong); color: var(--ui-text); }
-.els-count { border: 0; background: none; font-size: 11.5px; color: var(--ui-faint); padding: 0 6px; height: 20px; border-radius: 99px; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; position: relative; font-weight: 500; font-variant-numeric: tabular-nums; }
+.els-count { border: 0; background: none; font-size: 12px; color: var(--ui-muted); padding: 0 6px; height: 20px; border-radius: var(--ui-r-s); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; position: relative; font-weight: 600; font-variant-numeric: tabular-nums; }
 .els-count:hover { background: var(--ui-border-strong); color: var(--ui-text); }
 .els-count.zero { opacity: .55; }
-.els-count.on { color: var(--ui-accent); background: var(--ui-active); }
+.els-count.on { color: var(--ui-text); background: var(--ui-well); }
 .els-count.dot::after { content: ''; position: absolute; top: 1px; right: 1px; width: 5px; height: 5px; border-radius: 50%; background: var(--ui-warn); }
-/* Page elements: own, slightly smaller group with a line on the left; expands animated */
-.els { display: grid; grid-template-rows: 1fr; }
-.els-inner { min-height: 0; overflow: hidden; border-left: 1px solid var(--ui-border-strong); padding-left: 4px; margin-top: 1px; margin-bottom: 3px; font-size: 13px; }
-.els-enter-active, .els-leave-active { transition: grid-template-rows .2s ease, opacity .2s ease; }
-.els-enter-active .els-inner, .els-leave-active .els-inner { transition: transform .2s ease; }
-.els-enter-from, .els-leave-to { grid-template-rows: 0fr; opacity: 0; }
-.els-enter-from .els-inner, .els-leave-to .els-inner { transform: translateY(-6px); }
-@media (prefers-reduced-motion: reduce) { .els-enter-active, .els-leave-active, .els-enter-active .els-inner, .els-leave-active .els-inner { transition: none; } }
+/* Page elements: own, slightly smaller and indented group, set apart by space */
+.els-inner { overflow: hidden; padding-left: 4px; margin-top: 2px; margin-bottom: 6px; font-size: 13px; }
+/* Opened groups are there at once and fade in; nothing slides open */
+.els, .kids { animation: sd-fade var(--ui-dur-quick) var(--ui-ease-snap); }
 .menu { display: flex; flex-direction: column; background: var(--ui-raised); border-radius: var(--ui-r-l); padding: 4px;
-  box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-med); position: fixed; z-index: 950; }
-.menu button { border: 0; background: none; text-align: left; padding: 6px 8px; border-radius: var(--ui-r-s); cursor: pointer; font-size: 13px;
+  box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-dur-base) var(--ui-ease-snap); transform-origin: top left; position: fixed; z-index: 950; }
+.menu button { border: 0; background: none; text-align: left; padding: 6px 8px; border-radius: var(--ui-r-m); cursor: pointer; font-size: 14px;
   display: flex; justify-content: space-between; gap: 16px; align-items: center; white-space: nowrap; }
 .menu button > span { display: inline-flex; align-items: center; gap: 8px; }
 .menu button .sd-icon { color: var(--ui-muted); }
-.menu button:focus-visible { background: var(--ui-active); outline: none; }
+.menu button:focus-visible { background: var(--ui-well); }
 .menu button:hover { background: var(--ui-hover); }
 .menu .danger, .menu .danger .sd-icon { color: var(--ui-danger); }
 .menu hr { border: 0; border-top: 1px solid var(--ui-border); margin: 4px 0; width: 100%; }

@@ -50,6 +50,7 @@ import { warmUp } from '../core/liveSearch';
 import { getPref, setPref } from '../core/prefs';
 import { getSetting, setSetting } from '../core/settings';
 import { t } from '../core/i18n';
+import { leaveInert, useLate } from './motion';
 
 /** Saves the UI language and reloads the window: texts are resolved once at load time (see core/i18n). */
 function setUiLanguage(lang: 'auto' | 'en' | 'de') {
@@ -75,6 +76,8 @@ const fileLevel = computed(() => {
 });
 
 const { narrow, sideOpen, treeWidth, treeOff, treeShown, toggleTree, showTree, closeSide, onGripDown, onGripKey } = useSidebar();
+/** "saving …" only once saving takes a moment (ui/motion.ts) */
+const savingShown = useLate(() => state.saving > 0);
 // Opening a page closes the drawer, so the page is visible right away
 watch(() => current.value?.id, () => { sideOpen.value = false; });
 // So does opening a side panel, which would otherwise open below the scrim. Closing it shows the page again
@@ -217,11 +220,11 @@ onBeforeUnmount(() => {
 <template>
   <div class="app" v-bind="frame" v-if="ready">
     <div v-if="narrow && sideOpen" class="scrim" aria-hidden="true" @click="closeSide" />
-    <div v-if="host.rail" class="rail"><HostSlot :el="host.rail" /></div>
-    <aside id="sd-side" class="side" data-region="tree" :aria-label="t('ui.sidebarLabel')" @keydown.esc="narrow && sideOpen && (closeSide(), $event.stopPropagation())">
+    <div v-if="host.rail" class="rail sd-travel"><HostSlot :el="host.rail" /></div>
+    <aside id="sd-side" class="side sd-travel" data-region="tree" :aria-label="t('ui.sidebarLabel')" @keydown.esc="narrow && sideOpen && (closeSide(), $event.stopPropagation())">
       <HostSlot v-if="host.sideHeader" :el="host.sideHeader" />
       <div v-else class="brand" :title="state.root">
-        <span class="mark" aria-hidden="true"><svg width="18" height="12" viewBox="0 0 720 480" fill="currentColor"><rect width="336" height="72" rx="24"/><rect x="36" y="180" width="264" height="264" rx="48" fill="none" stroke="currentColor" stroke-width="72"/><path d="M468 0H696a24 24 0 0 1 24 24V48a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V192a12 12 0 0 0 12 12H648a24 24 0 0 1 24 24V252a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V396a12 12 0 0 0 12 12H696a24 24 0 0 1 24 24V456a24 24 0 0 1-24 24H468a84 84 0 0 1-84-84V84a84 84 0 0 1 84-84Z"/></svg></span>
+        <span class="mark" aria-hidden="true"><svg width="27" height="18" viewBox="0 0 720 480" fill="currentColor"><rect width="336" height="72" rx="24"/><rect x="36" y="180" width="264" height="264" rx="48" fill="none" stroke="currentColor" stroke-width="72"/><path d="M468 0H696a24 24 0 0 1 24 24V48a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V192a12 12 0 0 0 12 12H648a24 24 0 0 1 24 24V252a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V396a12 12 0 0 0 12 12H696a24 24 0 0 1 24 24V456a24 24 0 0 1-24 24H468a84 84 0 0 1-84-84V84a84 84 0 0 1 84-84Z"/></svg></span>
         <span class="brand-text"><b>{{ docName }}</b><small>Dyadox</small></span>
       </div>
       <button class="search" :title="tip('app.quickOpen')" @click="openPalette('')">
@@ -255,7 +258,7 @@ onBeforeUnmount(() => {
           </template>
         </div>
         <span class="spacer" />
-        <span class="save" :class="{ busy: state.saving > 0 }" role="status">{{ state.saving > 0 ? t('ui.saving') : t('ui.saved') }}</span>
+        <span class="save" :class="{ busy: savingShown }" role="status"><span :key="String(savingShown)" class="save-text">{{ savingShown ? t('ui.saving') : t('ui.saved') }}</span></span>
         <CmdButton cmd="app.undo" class="icon-btn phone-moved"><Icon name="undo" /></CmdButton>
         <CmdButton cmd="app.redo" class="icon-btn phone-moved"><Icon name="redo" /></CmdButton>
         <div id="sd-bar-tools" class="bar-tools" />
@@ -329,14 +332,14 @@ onBeforeUnmount(() => {
     <DialogHost />
     <TemplateDialog />
     <NodeDialog />
-    <CommandPalette v-if="ui.palette" :key="ui.palette.id" />
+    <Transition name="sd-out" @before-leave="leaveInert"><CommandPalette v-if="ui.palette" :key="ui.palette.id" /></Transition>
     <JumpOverlay v-if="ui.jump" />
     <div v-if="ui.pending" class="which" role="status" aria-live="polite">
       <div class="which-head"><kbd>{{ ui.pending.prefix }}</kbd> {{ t('ui.whichContinue') }}</div>
       <div v-for="it in ui.pending.items" :key="it.keys" class="which-row"><Kbd :binding="it.keys" /> {{ it.title }}</div>
     </div>
-    <ShortcutsOverlay v-if="ui.shortcuts" />
-    <SettingsDialog v-if="ui.settings" />
+    <Transition name="sd-out-flow" @before-leave="leaveInert"><ShortcutsOverlay v-if="ui.shortcuts" /></Transition>
+    <Transition name="sd-out-flow" @before-leave="leaveInert"><SettingsDialog v-if="ui.settings" /></Transition>
   </div>
   <!-- While loading: the frame with placeholders in the shape of tree and page -->
   <div v-else class="app" v-bind="frame" aria-busy="true">
@@ -347,7 +350,9 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.app { display: grid; grid-template-columns: var(--tree-w) 1fr; height: 100%; }
+/* Frame and sheet (docs/34-gestaltung.md): rail, sidebar, header bar and side panels lie on the frame; the page is the
+   sheet, rounded, 10 px from the right and bottom window edge, without lines between them */
+.app { display: grid; grid-template-columns: var(--tree-w) 1fr; height: 100%; background: var(--ui-frame); }
 /* The page column never gets narrower than 420px; below that the window scrolls instead of squeezing it */
 /* A wide tree gives way first, so the three columns fit from 1100px on (420 + 320 for page and panel) */
 .app.with-chat { grid-template-columns: min(var(--tree-w), 100vw - 740px) minmax(420px, 1fr) minmax(320px, 400px); }
@@ -361,41 +366,48 @@ onBeforeUnmount(() => {
 .rail { min-height: 0; display: flex; flex-direction: column; }
 .grip { position: absolute; top: 0; bottom: 0; right: -4px; width: 7px; z-index: 5; cursor: col-resize; touch-action: none; }
 .grip:hover, .grip:focus-visible, .grip:active { background: var(--ui-accent); opacity: .5; outline: none; }
-.icon-btn.on { background: var(--ui-active); color: var(--ui-accent); }
-.side { position: relative; background: var(--ui-side); border-right: 1px solid var(--ui-border); display: flex; flex-direction: column; min-height: 0; padding: 10px 8px 8px; }
+/* --tree-bleed: how far the active tree entry reaches past the tree to the edge of the sheet (FileTree.vue, TreeItem.vue);
+   --tree-corners: the inward rounded corners where it meets the sheet */
+.side { position: relative; background: var(--ui-frame); display: flex; flex-direction: column; min-height: 0; padding: 10px 8px 8px;
+  --tree-bleed: 8px; --tree-corners: block; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 10px; min-width: 0; }
-.mark { width: 26px; height: 26px; border-radius: var(--ui-r-m); background: var(--ui-accent); color: var(--ui-on-accent); display: grid; place-items: center; flex: none;
-  box-shadow: inset 0 -1px 0 rgba(0,0,0,.15); }
+/* The Dyadox mark in the text color, straight on the frame (as in the rail of the hub) */
+.mark { color: var(--ui-text); display: grid; place-items: center; flex: none; }
 .brand-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .brand-text b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.brand-text small { font-size: 11.5px; color: var(--ui-faint); }
-.search { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 6px 9px; border: 1px solid var(--ui-border); border-radius: var(--ui-r-m);
-  background: var(--ui-raised); color: var(--ui-faint); cursor: pointer; text-align: left; box-shadow: var(--ui-shadow-1); transition: border-color var(--ui-fast), color var(--ui-fast); }
-.search:hover { border-color: var(--ui-border-strong); color: var(--ui-muted); }
+.brand-text small { font-size: 13px; color: var(--ui-muted); }
+.search { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 6px 9px; border: 0; border-radius: var(--ui-r-m);
+  background: var(--ui-well); color: var(--ui-muted); cursor: pointer; text-align: left; transition: background var(--ui-fast), color var(--ui-fast); }
+.search:hover { background: color-mix(in srgb, var(--ui-text) 6%, var(--ui-well)); color: var(--ui-text); }
 .search-label { flex: 1; }
-.broken { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 7px 8px; font-size: 12.5px; color: var(--ui-warn); border: 0; background: none;
-  border-radius: var(--ui-r-s); cursor: pointer; text-align: left; }
-.broken:hover, .broken.on { background: var(--ui-hover); }
+@media (prefers-contrast: more) { .search { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-text) 40%, transparent); } }
+/* The key on the well: a key cap in the color of the sheet, so its muted text stays readable */
+.search :deep(kbd) { background: var(--ui-sheet); }
+.broken { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 7px 8px; font-size: 13px; color: var(--ui-warn); border: 0; background: none;
+  border-radius: var(--ui-r-m); cursor: pointer; text-align: left; }
+.broken:hover { background: var(--ui-hover); }
+.broken.on { background: var(--ui-well); }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.crumbs { display: flex; align-items: center; gap: 2px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--ui-border); height: 46px; flex: none;
+.crumbs { display: flex; align-items: center; gap: 2px; padding: 0 10px 0 14px; height: 46px; flex: none;
   min-width: 0; overflow-x: clip; container: sd-bar / inline-size; }
-.trail { display: flex; align-items: center; gap: 0; min-width: 0; overflow: hidden; white-space: nowrap; }
+/* Padding and the same negative margin: room for the focus ring of a crumb inside the clipping */
+.trail { display: flex; align-items: center; gap: 0; min-width: 0; overflow: hidden; white-space: nowrap; padding: 4px; margin: -4px; }
 .trail > .crumb { flex: 0 1 auto; min-width: 2.5em; }
 /* Ancestors give way first, the current page only when they are as short as they get */
 .trail > .crumb.anc { flex-shrink: 1000; }
-.crumb { border: 0; background: none; padding: 4px 6px; border-radius: var(--ui-r-s); cursor: pointer; color: var(--ui-muted); max-width: 220px;
+.crumb { border: 0; background: none; padding: 4px 6px; border-radius: var(--ui-r-m); cursor: pointer; color: var(--ui-muted); max-width: 220px;
   overflow: hidden; text-overflow: ellipsis; transition: background var(--ui-fast), color var(--ui-fast); }
 .crumb:hover { background: var(--ui-hover); color: var(--ui-text); }
-.crumb.cur { color: var(--ui-text); font-weight: 500; }
-.crumb.folder { color: var(--ui-faint); }
-.crumb:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
-.sep { color: var(--ui-faint); padding: 0 1px; }
+.crumb.cur { color: var(--ui-text); font-weight: 600; }
+.crumb.folder { color: var(--ui-muted); }
+.sep { color: var(--ui-muted); padding: 0 1px; }
 .spacer { flex: 1; }
-.save { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; font-size: 12px; color: var(--ui-faint); white-space: nowrap; }
+.save { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; font-size: 13px; color: var(--ui-muted); white-space: nowrap; }
 .save::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-success); transition: background var(--ui-fast); }
 .save.busy { color: var(--ui-muted); }
-.save.busy::before { background: var(--ui-accent); animation: pulse 1s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: .3; } }
+.save.busy::before { background: var(--ui-accent); }
+/* "saved" and "saving …" cross over quickly; "saving …" only shows once saving takes longer than 200 ms (savingShown) */
+.save-text { animation: sd-fade var(--ui-dur-quick) var(--ui-ease-snap); }
 .bar-tools { display: contents; }
 .app-tools { display: flex; align-items: center; gap: 2px; margin-left: 12px; }
 /* Tight bar (window with a side panel, not phones): the save state keeps only its dot, only the current page stays in
@@ -407,34 +419,39 @@ onBeforeUnmount(() => {
     .crumbs:has(.more-wrap) :is(.shortcuts-btn, .settings-btn) { display: none; }
   }
 }
+/* The sheet: the editor and the empty and missing views. `clip`, not `hidden`: rounds the content without a scroll container */
+.editor, .empty, .ph-page { background: var(--ui-sheet); border-radius: var(--ui-r-xl); margin: 0 var(--ui-sheet-gap) var(--ui-sheet-gap) 0; overflow: clip; }
+/* Without a sidebar beside it (hidden tree, phones) the sheet keeps the gap on the left as well */
+.app.tree-off .main > :is(.editor, .empty, .ph-page), .app.narrow .main > :is(.editor, .empty) { margin-left: var(--ui-sheet-gap); }
 .editor { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .editor > * { min-height: 0; }
-.file-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 4px 12px; font-size: 12.5px; color: var(--ui-muted); background: var(--ui-side); border-bottom: 1px solid var(--ui-border); }
-.file-bar .btn { padding: 2px 10px; font-size: 12.5px; }
+.file-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 4px 12px; font-size: 13px; color: var(--ui-muted); background: var(--ui-surface); }
+.file-bar .btn { padding: 2px 10px; font-size: 13px; }
 .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ui-muted); text-align: center; padding: 40px; }
 .empty h2 { margin: 10px 0 2px; font-size: 17px; font-weight: 600; color: var(--ui-text); }
 .empty p { margin: 2px 0; }
 .empty a { color: var(--ui-accent); }
 .empty .actions { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
-.ph { display: block; height: 12px; margin: 12px 8px; border-radius: var(--ui-r-s); background: var(--ui-hover); }
-.ph-page { width: min(660px, 100% - 64px); margin: 40px auto; }
+/* Placeholders while loading: only after 200 ms (.sd-late in app.css), so a fast start does not flicker */
+.ph { display: block; height: 12px; margin: 12px 8px; border-radius: var(--ui-r-s); background: var(--ui-hover); animation: sd-fade var(--ui-dur-quick) var(--ui-ease-snap) 200ms both; }
+.ph-page { flex: 1; padding: 40px max(32px, 50% - 330px); }
 .ph-page .ph { margin: 0 0 16px; }
 .ph-page .ph.title { width: 45%; height: 32px; margin-bottom: 40px; }
 .toasts { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 940; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: min(560px, 90vw); padding: 8px 8px 8px 14px; border-radius: var(--ui-r-l);
   background: var(--ui-text); color: var(--ui-bg); box-shadow: var(--ui-shadow-3); font-size: 13px; cursor: pointer; }
-.toast.err { background: var(--ui-danger); color: #fff; }
+.toast.err { background: var(--ui-danger); color: var(--ui-on-accent); }
 .toast.offer { cursor: default; }
-.toast .act { border: 0; border-radius: var(--ui-r-s); background: var(--ui-accent); color: var(--ui-on-accent); padding: 4px 10px; cursor: pointer; font: inherit; font-weight: 500; white-space: nowrap; }
-.toast .act { border: 1px solid currentColor; background: none; color: inherit; border-radius: var(--ui-r-s); padding: 2px 10px; cursor: pointer; font: inherit; white-space: nowrap; }
+.toast .act { border: 1px solid currentColor; background: none; color: inherit; border-radius: var(--ui-r-m); padding: 2px 10px; cursor: pointer; font: inherit; font-weight: 600; white-space: nowrap; }
 .toast .act:hover { background: rgba(255,255,255,.15); }
 .toast .x { width: 24px; height: 24px; color: inherit; opacity: .7; }
 .toast .x:hover { background: rgba(255,255,255,.15); color: inherit; opacity: 1; }
-.toast-enter-active, .toast-leave-active { transition: opacity var(--ui-med), transform var(--ui-med); }
-.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(8px); }
+/* Toasts rise 8 px from below, flowing, and leave by fading (docs/34-gestaltung.md) */
+.toast-enter-active { animation: sd-rise var(--ui-dur-flow) var(--ui-ease-flow); }
+.toast-leave-active { animation: sd-fade-out calc(var(--ui-dur-flow) * 2 / 3) var(--ui-ease-exit) forwards; pointer-events: none; }
 .which { position: fixed; bottom: 40px; right: 20px; z-index: 950; background: var(--ui-raised); border-radius: var(--ui-r-l);
-  box-shadow: var(--ui-shadow-2); padding: 10px 12px; font-size: 13px; min-width: 220px; animation: sd-pop var(--ui-med); }
-.which-head { color: var(--ui-muted); font-size: 12px; margin-bottom: 6px; }
+  box-shadow: var(--ui-shadow-2); padding: 10px 12px; font-size: 13px; min-width: 220px; animation: sd-pop-up var(--ui-dur-base) var(--ui-ease-snap); transform-origin: bottom right; }
+.which-head { color: var(--ui-muted); font-size: 13px; margin-bottom: 6px; }
 .which-row { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
 
 /* Medium windows (761–1099px, the threshold lives only here; the phone one is narrowQuery): no room for three columns,
@@ -449,14 +466,16 @@ onBeforeUnmount(() => {
 .app.narrow, .app.narrow.with-chat { grid-template-columns: minmax(0, 1fr); }
 /* The rail opens with the drawer, at its left */
 .app.narrow .rail { position: fixed; z-index: 901; top: 0; bottom: 0; left: 0; width: var(--rail-w); transform: translateX(-102%); visibility: hidden;
-  transition: transform var(--ui-med), visibility 0s linear 180ms; }
-.app.narrow.side-open .rail { transform: none; visibility: visible; transition: transform var(--ui-med); }
+  transition: transform calc(var(--ui-dur-flow) * 2 / 3) var(--ui-ease-exit), visibility 0s linear calc(var(--ui-dur-flow) * 2 / 3); }
+.app.narrow.side-open .rail { transform: none; visibility: visible; transition: transform var(--ui-dur-flow) var(--ui-ease-flow); }
 .app.narrow.has-rail .side { left: var(--rail-w); width: min(300px, 86vw - var(--rail-w)); }
 .app.narrow.has-rail:not(.side-open) .side { transform: translateX(calc(-102% - var(--rail-w))); }
+/* The drawer lies over the page: the active entry keeps its bar but does not reach into the sheet */
+.app.narrow .side { --tree-bleed: 0px; --tree-corners: none; }
 .app.narrow .side { position: fixed; z-index: 900; top: 0; bottom: 0; left: 0; width: min(300px, 86vw); box-shadow: var(--ui-shadow-3);
-  transform: translateX(-102%); visibility: hidden; transition: transform var(--ui-med), visibility 0s linear 180ms; }
-.app.narrow.side-open .side { transform: none; visibility: visible; transition: transform var(--ui-med); }
-.scrim { position: fixed; inset: 0; z-index: 899; background: var(--ui-scrim); animation: sd-fade var(--ui-med); }
+  transform: translateX(-102%); visibility: hidden; transition: transform calc(var(--ui-dur-flow) * 2 / 3) var(--ui-ease-exit), visibility 0s linear calc(var(--ui-dur-flow) * 2 / 3); }
+.app.narrow.side-open .side { transform: none; visibility: visible; transition: transform var(--ui-dur-flow) var(--ui-ease-flow); }
+.scrim { position: fixed; inset: 0; z-index: 899; background: var(--ui-scrim); animation: sd-fade var(--ui-dur-flow) var(--ui-ease-flow); }
 .app.narrow.with-chat > .main { display: none; }
 .app.narrow .crumbs { padding: 0 4px; gap: 0; overflow-x: auto; scrollbar-width: none; }
 .app.narrow .crumbs .anc, .app.narrow .crumbs .anc + .sep { display: none; }

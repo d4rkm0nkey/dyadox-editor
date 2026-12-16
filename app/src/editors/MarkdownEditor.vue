@@ -36,6 +36,8 @@ import { readFrontmatter, frontmatterEdit, frontmatterRemoveEdit, frontmatterRan
 import { headingsOf } from '../core/linkCheck';
 import { pageWidth, type PageWidth } from '../core/properties';
 import { t } from '../core/i18n';
+import { landedHighlight, markLanded } from './landed';
+import { leaveInert, vGlideBar } from '../ui/motion';
 
 /** What is at the cursor that can be opened? */
 function enterTarget(): EnterTarget | null {
@@ -85,8 +87,8 @@ const picker = ref(false);
 const headMenu = ref(false);
 // Page column (text plus --sd-gutter on each side, livePreview.ts) and, for readable, how far tables and diagrams may stick out
 const WIDTHS: Record<PageWidth, { page: string; wide?: string }> = { readable: { page: '740px', wide: '1160px' }, wide: { page: '1120px' }, full: { page: '100%' } };
-// With an outline, wide renderings stick out only up to it (2 × its 200 px in the margins, see .outline)
-const OUTLINE_WIDE = 'min(1160px, calc(100cqw - 400px))';
+// With an outline, wide renderings stick out only up to it (2 × its 195 px in the margins, see .outline)
+const OUTLINE_WIDE = 'min(1160px, calc(100cqw - 390px))';
 const WIDTH_LABEL: Record<PageWidth, string> = { readable: t('editor.widthReadable'), wide: t('editor.widthWide'), full: t('editor.widthFull') };
 const pageText = shallowRef('');
 // `width:` in the front matter of this page wins over the setting; reading always gets the readable width unless the page says otherwise
@@ -151,7 +153,7 @@ onMounted(() => {
     lineNumbers: 'page',
     placeholder: t('editor.placeholder'),
     onChange: (doc) => { setText(file, doc, ORIGIN); pageText.value = doc; },
-    extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), attachments(file), langAttr.of(langExt())],
+    extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), landedHighlight(), attachments(file), langAttr.of(langExt())],
   });
   setLineNumbers(ed.view, numbersKind());
   pageText.value = ed.view.state.doc.toString();
@@ -207,6 +209,8 @@ function gotoLine(n: number) {
   const line = doc.line(Math.max(1, Math.min(doc.lines, n)));
   ed.view.dispatch({ selection: { anchor: line.from }, effects: EditorView.scrollIntoView(line.from, { y: 'start', yMargin: 40 }) });
   ed.view.focus();
+  // Instant, no smooth scrolling; a heading shows briefly where one landed
+  if (/^#{1,6}\s/.test(line.text)) markLanded(ed.view, line.from);
   // Right after opening the editor is often not measured yet and diagrams above it only grow
   // while drawing: repeat the jump after layout as long as the cursor is still there.
   const at = line.from;
@@ -306,7 +310,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
   <div class="md" :class="{ reading: viewMode === 'read' }" data-scope="editor.md">
     <Teleport to="#sd-bar-tools">
       <CmdButton cmd="md.diagram" class="icon-btn labeled insert-btn" :label="t('editor.insertView')" keep-focus><Icon name="plus" /><span>{{ t('editor.insert') }}</span></CmdButton>
-      <div class="modes" role="group" :aria-label="t('editor.viewModes')">
+      <div v-glide-bar class="modes btn-group switch" role="group" :aria-label="t('editor.viewModes')">
         <CmdButton cmd="md.mode.edit" :label="t('common.edit')" :class="{ on: viewMode === 'edit' }" :aria-pressed="viewMode === 'edit'">{{ t('common.edit') }}</CmdButton>
         <CmdButton cmd="md.mode.read" :label="t('editor.modeRead')" :class="{ on: viewMode === 'read' }" :aria-pressed="viewMode === 'read'">{{ t('editor.modeRead') }}</CmdButton>
         <CmdButton cmd="md.mode.raw" :label="t('editor.modeRawLabel')" :class="{ on: viewMode === 'raw' }" :aria-pressed="viewMode === 'raw'">{{ t('editor.modeRaw') }}</CmdButton>
@@ -315,6 +319,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
       <CmdButton cmd="app.print" class="icon-btn print-btn" :label="t('editor.print')"><Icon name="printer" /></CmdButton>
       <div ref="moreWrap" class="more-wrap" @keydown.esc.stop="moreMenu = false" @focusout="onMoreFocusOut">
         <button class="icon-btn" :class="{ on: moreMenu }" :title="t('editor.moreSettings')" aria-haspopup="menu" :aria-expanded="moreMenu" @click="moreMenu = !moreMenu"><Icon name="more" /></button>
+        <Transition name="sd-out" @before-leave="leaveInert">
         <div v-if="moreMenu" class="more-menu" role="menu">
           <div class="mm-title">{{ t('editor.pageWidth') }}</div>
           <button role="menuitemradio" :aria-checked="!ownWidth" :disabled="viewMode === 'read'" @click="setWidth(undefined)">
@@ -330,6 +335,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
           <hr class="moved" />
           <CmdButton v-for="c in MOVED_TO_MENU" :key="c" :cmd="c" :class="PHONE_MOVED.includes(c) ? 'phone-only' : 'moved'" role="menuitem" kbd @ran="moreMenu = false" />
         </div>
+        </Transition>
       </div>
     </Teleport>
     <div v-if="showToolbar && viewMode !== 'read'" class="fmt">
@@ -337,12 +343,14 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
         <button class="tb wide" :title="t('editor.headingMenuTitle', { from: shortcut('md.paragraph'), to: shortcut('md.h3') })" @mousedown.prevent @click="headMenu = !headMenu">
           <Icon name="type" :size="15" /> {{ t('editor.paragraph') }} <Icon name="chevron-down" :size="13" />
         </button>
-        <div v-if="headMenu" class="menu" @mouseleave="headMenu = false">
-          <CmdButton cmd="md.paragraph" keep-focus kbd />
-          <CmdButton cmd="md.h1" class="h1" keep-focus kbd />
-          <CmdButton cmd="md.h2" class="h2" keep-focus kbd />
-          <CmdButton cmd="md.h3" class="h3" keep-focus kbd />
-        </div>
+        <Transition name="sd-out" @before-leave="leaveInert">
+          <div v-if="headMenu" class="menu" @mouseleave="headMenu = false">
+            <CmdButton cmd="md.paragraph" keep-focus kbd />
+            <CmdButton cmd="md.h1" class="h1" keep-focus kbd />
+            <CmdButton cmd="md.h2" class="h2" keep-focus kbd />
+            <CmdButton cmd="md.h3" class="h3" keep-focus kbd />
+          </div>
+        </Transition>
       </div>
       <span class="div" />
       <CmdButton cmd="md.bold" class="tb" keep-focus><Icon name="bold" /></CmdButton>
@@ -362,12 +370,14 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
     </div>
     <div class="page">
       <div ref="host" class="host" :style="{ '--sd-page-width': WIDTHS[width].page, '--sd-wide-width': outline.length ? OUTLINE_WIDE : WIDTHS[width].wide }" />
-      <nav v-if="outline.length" class="outline" :aria-label="t('editor.outline')">
+      <nav v-if="outline.length" v-glide-bar="{ active: 'button[aria-current]', axis: 'y' }" class="outline" :aria-label="t('editor.outline')">
         <div class="ol-title" aria-hidden="true">{{ t('editor.outline') }}</div>
         <button v-for="(h, i) in outline" :key="h.from" :class="`h${h.level}`" :aria-current="i === currentSection ? 'location' : undefined" @click="gotoLine(h.line)">{{ h.text }}</button>
       </nav>
     </div>
-    <DiagramPicker v-if="picker" :modes="['inline', 'file']" :hint="t('editor.pickerHint', { dir: pageDir(file) })" @choose="onPick" @close="picker = false; ed?.view.focus()" />
+    <Transition name="sd-out-flow" @before-leave="leaveInert">
+      <DiagramPicker v-if="picker" :modes="['inline', 'file']" :hint="t('editor.pickerHint', { dir: pageDir(file) })" @choose="onPick" @close="picker = false; ed?.view.focus()" />
+    </Transition>
   </div>
 </template>
 
@@ -376,45 +386,50 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 .page { flex: 1; min-height: 0; display: flex; container-type: inline-size; position: relative; }
 .host { flex: 1; min-width: 0; overflow: hidden; container-type: inline-size; }
 .host :deep(.cm-editor) { height: 100%; }
-.fmt { display: flex; align-items: center; gap: 1px; padding: 4px 12px; border-bottom: 1px solid var(--ui-border); flex-wrap: wrap; animation: sd-fade var(--ui-med); }
+/* No fade: the bar belongs to the page, which stands at once when it opens */
+.fmt { display: flex; align-items: center; gap: 1px; padding: 4px 12px 8px; flex-wrap: wrap; }
 .div { width: 1px; height: 18px; background: var(--ui-border-strong); margin: 0 6px; }
-.tb { display: inline-grid; place-items: center; border: 0; background: none; width: 30px; height: 30px; border-radius: var(--ui-r-s); cursor: pointer;
+.tb { display: inline-grid; place-items: center; border: 0; background: none; width: 30px; height: 30px; border-radius: var(--ui-r-m); cursor: pointer;
   color: var(--ui-muted); transition: background var(--ui-fast), color var(--ui-fast); }
-.tb.wide { display: inline-flex; gap: 6px; width: auto; padding: 0 8px; font-size: 13px; }
+.tb.wide { display: inline-flex; gap: 6px; width: auto; padding: 0 8px; font-size: 14px; }
 .tb:hover { background: var(--ui-hover); color: var(--ui-text); }
 .dd { position: relative; }
 .menu { position: absolute; top: 100%; left: 0; z-index: 30; display: flex; flex-direction: column; background: var(--ui-raised); border-radius: var(--ui-r-l);
-  padding: 4px; margin-top: 4px; width: 240px; box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-med); }
-.menu button { border: 0; background: none; text-align: left; padding: 6px 8px; border-radius: var(--ui-r-s); cursor: pointer; display: flex;
+  padding: 4px; margin-top: 4px; width: 240px; box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-dur-base) var(--ui-ease-snap); transform-origin: top left; }
+.menu button { border: 0; background: none; text-align: left; padding: 6px 8px; border-radius: var(--ui-r-m); cursor: pointer; display: flex;
   justify-content: space-between; align-items: center; gap: 12px; }
 .menu button:hover { background: var(--ui-hover); }
-.menu .h1 { font-size: 18px; font-weight: 700; } .menu .h2 { font-size: 16px; font-weight: 650; } .menu .h3 { font-size: 14px; font-weight: 650; }
-/* Outline in the free margin right of the page column (200 px with the gap to the scroll bar), so the column stays where it
-   is in the other views; only where that margin is wide enough: 740 px column + 2 × 200 px */
-.outline { position: absolute; top: 0; bottom: 0; right: 12px; width: 188px; overflow: auto; padding: 40px 4px 24px 0; display: flex; flex-direction: column; font-size: 13px; }
-@container (max-width: 1139px) { .outline { display: none; } }
-.ol-title { font-size: 11.5px; font-weight: 500; color: var(--ui-faint); padding: 0 8px 6px; }
-.outline button { border: 0; background: none; text-align: left; padding: 4px 8px; border-radius: var(--ui-r-s); color: var(--ui-muted); line-height: 1.4; cursor: pointer;
+.menu .h1 { font-size: 18px; font-weight: 700; } .menu .h2 { font-size: 16px; font-weight: 600; } .menu .h3 { font-size: 14px; font-weight: 600; }
+/* Outline in the free margin right of the page column (195 px with the gap to the scroll bar), so the column stays where it
+   is in the other views; only where that margin is wide enough: 740 px column + 2 × 195 px (the sheet is 10 px narrower
+   than the column of the window, so a window of 1400 px with the default tree still has it) */
+.outline { position: absolute; top: 0; bottom: 0; right: 12px; width: 183px; overflow: auto; padding: 40px 4px 24px 0; display: flex; flex-direction: column; font-size: 13px; }
+@container (max-width: 1129px) { .outline { display: none; } }
+.ol-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); padding: 0 8px 6px 10px; }
+.outline button { position: relative; border: 0; background: none; text-align: left; padding: 4px 8px 4px 10px; border-radius: var(--ui-r-m); color: var(--ui-muted); line-height: 1.4; cursor: pointer;
   transition: background var(--ui-fast), color var(--ui-fast); }
-.outline button.h3 { padding-left: 20px; }
+.outline button.h3 { padding-left: 22px; }
 .outline button:hover { background: var(--ui-hover); color: var(--ui-text); }
-.outline button[aria-current] { background: var(--ui-active); color: var(--ui-text); font-weight: 500; }
+/* Current section: a bar before it, as in the tree; no tint */
+.outline button[aria-current] { color: var(--ui-text); font-weight: 600; }
+.outline button[aria-current]::before { content: ''; position: absolute; left: var(--bar-x); top: 50%; width: 4px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--ui-accent); }
+.outline button { --bar-x: 2px; }
+.outline button.h3 { --bar-x: 14px; }
+/* One bar glides from section to section instead (v-glide-bar, ui/motion.ts) */
+.outline[data-glide] button[aria-current]::before { content: none; }
 /* Parts in the header bar (via teleport) */
 /* The bar is grouped Edit | View | App (App.vue); the mode switch opens the View group */
-.modes { display: flex; background: var(--ui-hover); border-radius: var(--ui-r-m); padding: 2px; margin: 0 4px 0 12px; }
-.modes button { border: 0; background: none; padding: 3px 10px; border-radius: var(--ui-r-s); color: var(--ui-muted); font-size: 12.5px; cursor: pointer;
-  transition: background var(--ui-fast), color var(--ui-fast); }
-.modes button:hover { color: var(--ui-text); }
-.modes button.on { background: var(--ui-raised); color: var(--ui-text); font-weight: 500; box-shadow: var(--ui-shadow-1); }
+/* The mode switch is a joined group (.btn-group.switch, app.css): the active mode sheet colored with a bar below it */
+.modes { margin: 0 4px 0 12px; }
 .more-wrap { position: relative; }
 .more-menu { position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 50; min-width: 220px; white-space: nowrap; display: flex; flex-direction: column; background: var(--ui-raised);
-  border-radius: var(--ui-r-l); padding: 4px; box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-med); }
-.more-menu button { border: 0; background: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: var(--ui-r-s);
+  border-radius: var(--ui-r-l); padding: 4px; box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-dur-base) var(--ui-ease-snap); transform-origin: top right; }
+.more-menu button { border: 0; background: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: var(--ui-r-m);
   cursor: pointer; text-align: left; }
 .more-menu button:hover:not(:disabled) { background: var(--ui-hover); }
 .more-menu button:disabled { color: var(--ui-faint); cursor: default; }
 .more-menu .sd-icon { color: var(--ui-accent); }
-.mm-title { font-size: 11.5px; font-weight: 500; color: var(--ui-faint); padding: 6px 8px 2px; }
+.mm-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); padding: 6px 8px 2px; }
 /* Tight bar (App.vue, not phones): the commands in MOVED_TO_MENU but not in PHONE_MOVED move from the bar into this menu, the mode switch gets narrower */
 .more-menu :is(.moved, .phone-only), .mode-btn { display: none; }
 @container sd-bar (max-width: 600px) {

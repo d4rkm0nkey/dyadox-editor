@@ -2,6 +2,7 @@
 // Name and description of a diagram element (create and edit in the preview).
 // Enter saves, Esc cancels. While the dialog is open, the app dispatcher rests (class .backdrop).
 import { computed, nextTick, ref, watch } from 'vue';
+import { leaveInert } from './motion';
 import { nodeDialog, closeNodeDialog } from '../core/nodeDialog';
 
 const req = computed(() => nodeDialog.req);
@@ -42,6 +43,7 @@ function remove() {
 </script>
 
 <template>
+  <Transition name="sd-out-flow" @before-leave="leaveInert">
   <div v-if="req" class="backdrop" @mousedown.self="closeNodeDialog" @keydown.esc.stop="closeNodeDialog">
     <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="sd-node-dialog-title" @submit.prevent="submit">
       <h3 id="sd-node-dialog-title">{{ req.title }}</h3>
@@ -57,13 +59,14 @@ function remove() {
       </div>
     </form>
   </div>
+  </Transition>
 </template>
 
 <style scoped>
-.backdrop { position: fixed; inset: 0; background: var(--ui-scrim); display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 100; animation: sd-fade var(--ui-fast); }
-.dialog { background: var(--ui-raised); border-radius: var(--ui-r-xl); padding: 20px 22px; width: min(440px, 92vw); box-shadow: var(--ui-shadow-3); animation: sd-pop var(--ui-med); }
-h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
-.err { margin: -6px 0 10px; color: var(--ui-danger); font-size: 12.5px; }
+.backdrop { position: fixed; inset: 0; background: var(--ui-scrim); display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 100; animation: sd-fade var(--ui-dur-flow) var(--ui-ease-flow); }
+.dialog { background: var(--ui-raised); border-radius: var(--ui-r-l); padding: 20px 22px; width: min(440px, 92vw); box-shadow: var(--ui-shadow-2); animation: sd-grow var(--ui-dur-flow) var(--ui-ease-flow); }
+h3 { margin: 0 0 12px; font-size: 16px; font-weight: 700; }
+.err { margin: -6px 0 10px; color: var(--ui-danger); font-size: 13px; }
 .actions { display: flex; gap: 8px; align-items: center; margin-top: 18px; }
 .spacer { flex: 1; }
 </style>

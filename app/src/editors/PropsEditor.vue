@@ -75,7 +75,7 @@ onMounted(() => {
 <style scoped>
 .pe { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .body { flex: 1; display: grid; grid-template-columns: 320px 1fr; min-height: 0; }
-.panel { border-right: 1px solid var(--ui-border); padding: 14px; overflow: auto; background: var(--ui-side); }
+.panel { padding: 14px; overflow: auto; background: var(--ui-side); }
 .pv { padding: 32px; overflow: auto; background: var(--doc-bg); }
 .pv > div { max-width: 520px; }
 .pv.wide > div { max-width: none; }

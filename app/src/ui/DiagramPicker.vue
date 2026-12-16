@@ -154,34 +154,38 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.backdrop { position: fixed; inset: 0; background: var(--ui-scrim); display: flex; align-items: center; justify-content: center; z-index: 100; animation: sd-fade var(--ui-fast); }
-.picker { background: var(--ui-raised); border-radius: var(--ui-r-xl); width: min(1000px, 94vw); height: min(680px, 88vh); display: flex; flex-direction: column; box-shadow: var(--ui-shadow-3); overflow: hidden; animation: sd-pop var(--ui-med); }
-.head { display: flex; gap: 16px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--ui-border); }
-.head h3 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+.backdrop { position: fixed; inset: 0; background: var(--ui-scrim); display: flex; align-items: center; justify-content: center; z-index: 100; animation: sd-fade var(--ui-dur-flow) var(--ui-ease-flow); }
+.picker { background: var(--ui-raised); border-radius: var(--ui-r-l); width: min(1000px, 94vw); height: min(680px, 88vh); display: flex; flex-direction: column; box-shadow: var(--ui-shadow-2); overflow: hidden; animation: sd-grow var(--ui-dur-flow) var(--ui-ease-flow); }
+.head { display: flex; gap: 16px; align-items: center; padding: 14px 18px; }
+.head h3 { margin: 0; font-size: 16px; font-weight: 700; white-space: nowrap; }
 .body { flex: 1; display: grid; grid-template-columns: 300px 1fr; min-height: 0; }
 .list { list-style: none; margin: 0; padding: 8px; overflow: auto; background: var(--ui-side); }
-.list li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: var(--ui-r-m); cursor: pointer; font-size: 13px; }
+.list li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: var(--ui-r-m); cursor: pointer; font-size: 14px; position: relative; }
 .list li b { font-weight: 600; }
 .list li:hover { background: var(--ui-hover); }
-.list li.on { background: var(--ui-active); }
-.list li.on .ic { background: var(--ui-accent); color: var(--ui-on-accent); }
-.ic { width: 32px; height: 32px; border-radius: var(--ui-r-m); background: var(--ui-hover); color: var(--ui-muted); display: grid; place-items: center; flex: none; }
+/* Chosen entry: a well and a bar before it, as in every list */
+.list li.on { background: var(--ui-well); }
+.list li.on::before { content: ''; position: absolute; left: 2px; top: 50%; width: 4px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--ui-accent); }
+/* Icon tiles: a well with the icon in the text color; on the chosen (well) row the tile takes the sheet color */
+.list li.on .ic { background: var(--ui-raised); }
+.ic { width: 32px; height: 32px; border-radius: var(--ui-r-m); background: var(--ui-well); color: var(--ui-text); display: grid; place-items: center; flex: none; }
 .detail { padding: 16px 20px; overflow: auto; }
 .use-row { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
 .use { margin: 0; font-size: 14px; flex: 1; }
 .pv { border: 1px solid var(--ui-border); border-radius: var(--ui-r-l); padding: 14px; margin-bottom: 16px; background: var(--doc-bg); overflow: auto; max-height: 300px; }
-.syntax { border-collapse: collapse; width: 100%; font-size: 12.5px; margin-bottom: 10px; }
+.syntax { border-collapse: collapse; width: 100%; font-size: 13px; margin-bottom: 10px; }
 .syntax td { border-bottom: 1px solid var(--ui-border); padding: 5px 8px; vertical-align: top; }
 .syntax td:first-child { width: 45%; }
 .syntax code { white-space: pre; font-size: 12px; }
 .foot { display: flex; gap: 8px; align-items: center; padding: 12px 18px; background: var(--ui-side); flex-wrap: wrap; }
-.nm { display: flex; gap: 6px; align-items: center; font-size: 13px; white-space: nowrap; }
+.nm { display: flex; gap: 6px; align-items: center; font-size: 14px; white-space: nowrap; }
 .foot > .hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
 .nm input { width: 150px; }
 .spacer { flex: 1; }
-.list li.group { display: block; cursor: default; padding: 12px 10px 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ui-muted); }
+.list li.group { display: block; cursor: default; padding: 12px 10px 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); }
 .list li.group:first-child { padding-top: 4px; }
 .list li.group:hover { background: none; }
+.list li.group::before { display: none; }
 .back { display: none; margin-bottom: 12px; }
 @media (max-width: 760px) {
   .body { grid-template-columns: minmax(0, 1fr); }

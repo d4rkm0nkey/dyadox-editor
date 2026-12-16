@@ -376,7 +376,7 @@ const EDIT_CSS = `
 .guide { position: absolute; z-index: 40; pointer-events: none; background: var(--doc-primary); }
 .guide.gx { top: 0; bottom: 0; width: 1px; }
 .guide.gy { left: 0; right: 0; height: 1px; }
-.rubber { position: absolute; border: 1.5px solid var(--doc-primary); background: color-mix(in srgb, var(--doc-primary) 10%, transparent); border-radius: 3px; z-index: 40; pointer-events: none; }
+.rubber { position: absolute; border: 1.5px solid var(--doc-primary); background: color-mix(in srgb, var(--doc-primary) 10%, transparent); border-radius: 6px; z-index: 40; pointer-events: none; }
 `;
 </script>
 
@@ -405,9 +405,9 @@ const EDIT_CSS = `
 .be { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .work { flex: 1; display: flex; min-height: 0; }
 .canvas { flex: 1; overflow: auto; padding-top: 24px; background: var(--doc-bg); }
-.palette { width: 200px; flex: none; overflow: auto; padding: 8px; border-right: 1px solid var(--ui-border); background: var(--ui-side); display: flex; flex-direction: column; gap: 1px; }
+.palette { width: 200px; flex: none; overflow: auto; padding: 8px; background: var(--ui-side); display: flex; flex-direction: column; gap: 1px; }
 .palette input { width: 100%; box-sizing: border-box; margin-bottom: 4px; }
-.group { padding: 10px 8px 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ui-muted); }
+.group { padding: 10px 8px 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); }
 .item { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border: 0; border-radius: var(--ui-r-m); background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .item:hover, .item:focus-visible { background: var(--ui-hover); }
 .item .sd-icon { flex: none; color: var(--ui-muted); }

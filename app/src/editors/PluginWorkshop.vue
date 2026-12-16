@@ -23,6 +23,7 @@ import { openAt } from '../ui/searchJump';
 import UsagePreview from '../ui/UsagePreview.vue';
 import TypeUpdate from './TypeUpdate.vue';
 import { t } from '../core/i18n';
+import { flashLanded } from '../ui/motion';
 
 const props = defineProps<{ entry: Entry }>();
 const file = (props.entry as { file: string }).file;
@@ -61,7 +62,7 @@ const errField = StateField.define<DecorationSet>({
   },
   provide: (f) => EditorView.decorations.from(f),
 });
-const errTheme = EditorView.theme({ '.cm-err-line': { background: 'color-mix(in srgb, #c62828 16%, transparent)' } });
+const errTheme = EditorView.theme({ '.cm-err-line': { background: 'color-mix(in srgb, var(--ui-danger) 16%, transparent)' } });
 
 watch(err, (e) => ed?.view.dispatch({ effects: setErrLine.of(e?.line ?? null) }));
 
@@ -133,16 +134,14 @@ function toggleAll() {
   else pageRows.value.forEach((r) => shown.add(r.key));
 }
 const usesEl = ref<HTMLElement | null>(null);
-const flash = ref(false);
-/** Chip at the top: jump to the list and highlight it briefly (even if it is already visible) */
+/** Chip at the top: jump to the list at once and highlight it briefly (even if it is already visible) */
 function showUsages() {
-  usesEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  flash.value = false;
-  requestAnimationFrame(() => { flash.value = true; setTimeout(() => { flash.value = false; }, 1200); });
+  usesEl.value?.scrollIntoView({ block: 'start' });
+  if (usesEl.value) flashLanded(usesEl.value);
 }
 function asPreview(k: string) {
   previewKey.value = k;
-  pvEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  pvEl.value?.scrollIntoView({ block: 'start' });
 }
 const pvEl = ref<HTMLElement | null>(null);
 
@@ -279,7 +278,7 @@ const KIND_LABEL: Record<string, string> = { graph: t('diagramEditor.wsKindGraph
           <div class="panel-title">{{ t('diagramEditor.wsCheatSheet') }}</div>
           <table class="tbl"><tr v-for="s in def.syntax" :key="s.code"><td><code>{{ s.code }}</code></td><td>{{ s.text }}</td></tr></table>
         </section>
-        <section ref="usesEl" :class="{ flash }">
+        <section ref="usesEl">
           <div class="panel-title">{{ t('diagramEditor.wsUsages', { n: rows.length }) }}
             <button v-if="rows.length" class="btn small" @click="toggleAll">{{ allShown ? t('diagramEditor.wsCollapseAll') : pages > 1 ? t('diagramEditor.wsShowPage') : t('diagramEditor.wsShowAll') }}</button>
           </div>
@@ -312,26 +311,27 @@ const KIND_LABEL: Record<string, string> = { graph: t('diagramEditor.wsKindGraph
 .ws { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .big { font-size: 20px; }
 .tag { font-size: 12px; color: var(--ui-muted); }
-.chip { font-size: 12px; border-radius: 999px; padding: 2px 10px; }
+.chip { font-size: 12px; border-radius: var(--ui-r-m); padding: 2px 10px; }
 .chip.kind { background: var(--ui-hover); color: var(--ui-muted); }
-.chip.ok { background: color-mix(in srgb, #2e7d32 15%, var(--ui-bg)); }
-.chip.bad { background: color-mix(in srgb, #c62828 18%, var(--ui-bg)); cursor: pointer; }
+.chip.ok { background: color-mix(in srgb, var(--ui-success) 12%, transparent); color: color-mix(in srgb, var(--ui-success) 75%, var(--ui-text)); }
+.chip.bad { background: color-mix(in srgb, var(--ui-danger) 12%, transparent); color: color-mix(in srgb, var(--ui-danger) 75%, var(--ui-text)); cursor: pointer; }
 .spacer { flex: 1; }
-.banner.err { background: color-mix(in srgb, #c62828 14%, var(--ui-bg)); cursor: pointer; }
+.banner.err { background: color-mix(in srgb, var(--ui-danger) 12%, var(--ui-bg)); cursor: pointer; }
 .cols { flex: 1; display: grid; grid-template-columns: minmax(380px, 1fr) minmax(420px, 1.2fr); min-height: 0; }
-.left { border-right: 1px solid var(--ui-border); min-height: 0; display: flex; }
+.left { min-height: 0; display: flex; }
 .pane { flex: 1; min-height: 0; overflow: hidden; }
 .pane :deep(.cm-editor) { height: 100%; }
-.right { overflow: auto; padding: 12px 18px 40px; }
+/* The help column is a surface step beside the code, not a line */
+.right { overflow: auto; padding: 12px 18px 40px; background: var(--ui-side); }
 section { margin-bottom: 18px; }
 .panel-title { display: flex; align-items: center; gap: 8px; }
-.pick { font: inherit; font-size: 12.5px; max-width: 360px; padding: 2px 6px; border: 1px solid var(--ui-border); border-radius: var(--ui-r-s); background: var(--ui-bg); color: var(--ui-text); }
+.pick { font: inherit; font-size: 13px; max-width: 360px; padding: 2px 6px; border: 1px solid var(--ui-border); border-radius: var(--ui-r-s); background: var(--ui-bg); color: var(--ui-text); }
 button.chip.uses { border: 0; cursor: pointer; background: var(--ui-hover); color: var(--ui-text); font: inherit; font-size: 12px; }
-section.flash { animation: sd-flash 1.2s ease-out; border-radius: var(--ui-r-l); }
-@keyframes sd-flash { 0%, 30% { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--ui-accent) 14%, transparent); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
-.pager { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; font-size: 12.5px; color: var(--ui-muted); }
+/* Landed after the jump from the chip (.sd-landed, app.css): with room around it */
+section.sd-landed { border-radius: var(--ui-r-l); }
+.pager { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--ui-muted); }
 ul.uses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.use-row { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.use-row { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .tw { border: 0; background: none; color: var(--ui-muted); cursor: pointer; padding: 2px; border-radius: var(--ui-r-s); display: grid; place-items: center; }
 .tw:hover { background: var(--ui-hover); }
 .where { flex: 1; min-width: 0; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -342,7 +342,7 @@ ul.uses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction
 .try { display: grid; grid-template-columns: minmax(200px, 1fr) 1.4fr; gap: 10px; }
 .sample { border: 1px solid var(--ui-border); border-radius: var(--ui-r-l); overflow: hidden; min-height: 160px; }
 .sample :deep(.cm-editor) { height: 100%; }
-.tbl { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.tbl { border-collapse: collapse; width: 100%; font-size: 13px; }
 .tbl td { border-bottom: 1px solid var(--ui-border); padding: 5px 8px; vertical-align: top; }
 .tbl td:first-child { width: 36%; }
 .tbl code { white-space: pre; font-size: 12px; }

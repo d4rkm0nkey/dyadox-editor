@@ -155,7 +155,7 @@ const bubbleField = StateField.define<readonly Tooltip[]>({
 
 const bubbleTheme = EditorView.theme({
   '& .cm-sd-bubble': { display: 'flex', gap: '1px', alignItems: 'center', background: 'var(--ui-raised)', borderRadius: 'var(--ui-r-l)', padding: '4px',
-    boxShadow: 'var(--ui-shadow-2)', marginBottom: '8px', animation: 'sd-pop var(--ui-med)' },
+    boxShadow: 'var(--ui-shadow-2)', marginBottom: '8px', animation: 'sd-pop-up var(--ui-dur-base) var(--ui-ease-snap)', transformOrigin: 'bottom' },
   '& .cm-sd-bubble button': { border: '0', background: 'transparent', color: 'var(--ui-muted)', width: '28px', height: '28px', borderRadius: 'var(--ui-r-s)',
     cursor: 'pointer', display: 'grid', placeItems: 'center', padding: '0', transition: 'background var(--ui-fast), color var(--ui-fast)' },
   '& .cm-sd-bubble button:hover': { background: 'var(--ui-hover)', color: 'var(--ui-text)' },

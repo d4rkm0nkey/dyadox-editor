@@ -700,23 +700,26 @@ const ALIGN: Record<string, string> = {
 
 <style scoped>
 .ge { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.dir { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ui-muted); }
+.dir { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--ui-muted); }
 .dir select { width: auto; }
 .body { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; }
 .canvas { overflow: auto; user-select: none; background: var(--doc-bg); background-image: radial-gradient(var(--ui-border) 1px, transparent 1px); background-size: 16px 16px; }
 .canvas.panning { cursor: grabbing; }
 /* canvas and overview map share the first cell, the map at its bottom right */
 .canvas, .minimap { grid-area: 1 / 1; }
-.minimap { position: relative; z-index: 1; align-self: end; justify-self: end; margin: 0 14px 14px 0; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 4px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.15); cursor: pointer; touch-action: none; }
+.minimap { position: relative; z-index: 1; align-self: end; justify-self: end; margin: 0 14px 14px 0; background: var(--ui-raised); border-radius: var(--ui-r-m); box-shadow: var(--ui-shadow-2); cursor: pointer; touch-action: none; }
 .minimap .box { fill: var(--ui-muted); opacity: 0.45; }
 .minimap .view { fill: var(--ui-accent); fill-opacity: 0.12; stroke: var(--ui-accent); stroke-width: 1.5; }
 .zoom { min-width: 60px; justify-content: center; font-variant-numeric: tabular-nums; }
-.panel { border-left: 1px solid var(--ui-border); padding: 12px 14px; overflow: auto; background: var(--ui-side); }
+.panel { padding: 12px 14px; overflow: auto; background: var(--ui-side); }
 .lbl { display: block; font-size: 12px; color: var(--ui-muted); margin-bottom: 4px; }
-.chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.chip { border: 1px solid var(--ui-border); background: var(--ui-bg); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; cursor: pointer; }
-.chip.on { background: var(--ui-accent); color: #fff; border-color: transparent; }
+/* Choices: calm wells; the chosen one in the text color, weight 600, with the bar 3 px below (room for it in the row gap) */
+.chips { display: flex; flex-wrap: wrap; gap: 10px 4px; padding-bottom: 6px; }
+.chip { position: relative; border: 0; background: var(--ui-well); color: var(--ui-muted); border-radius: var(--ui-r-m); padding: 3px 10px; font-size: 13px; cursor: pointer; }
+.chip:hover { color: var(--ui-text); }
+.chip.on { color: var(--ui-text); font-weight: 600; }
+.chip.on::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 16px; height: 4px; margin-left: -8px; border-radius: 2px; background: var(--ui-accent); }
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
 .row.end { justify-content: flex-end; margin-top: 12px; }
-code { font-size: 11.5px; }
+code { font-size: 12px; }
 </style>

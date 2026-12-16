@@ -22,5 +22,5 @@ const steps = computed(() => {
 
 <style scoped>
 .keys { display: inline-flex; gap: 2px; white-space: nowrap; align-items: center; }
-.then { font-size: 10.5px; color: var(--ui-muted); margin: 0 2px; }
+.then { font-size: 11px; color: var(--ui-muted); margin: 0 2px; }
 </style>

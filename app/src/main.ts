@@ -1,10 +1,9 @@
 // Ship fonts locally (no CDN, also works on-prem and offline)
-import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
-// Doc font: static weights, only those the doc styles use (650 falls on 700, 550 on 600)
+// Barlow, the font of the interface and of the docs: only the weights of the design rules (400, 600, 700, 400 italic;
+// 700 italic for bold italic text); other weights in doc styles fall on the nearest of them
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/400-italic.css';
-import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
 import '@fontsource/barlow/700.css';
 import '@fontsource/barlow/700-italic.css';

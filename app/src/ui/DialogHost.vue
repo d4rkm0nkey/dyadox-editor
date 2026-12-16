@@ -21,6 +21,7 @@ import { dirname, join, stem } from '../core/paths';
 import { START_FILE } from '../core/start';
 import { TEMPLATES_DIR, templateStarter } from '../core/templates';
 import { t, translate } from '../core/i18n';
+import { leaveInert } from './motion';
 import { docLang } from '../core/i18n/docLang';
 
 const d = computed(() => nav.dialog);
@@ -246,6 +247,7 @@ void uniquePath; void stem;
 </script>
 
 <template>
+  <Transition name="sd-out-flow" @before-leave="leaveInert">
   <DiagramPicker v-if="d && d.kind === 'newViz'" :modes="['file']" :title="t('ui.dialogNewViz')"
     :hint="node?.kind === 'page' ? t('ui.dialogVizEmbedHint', { name: node.name }) : ''" @choose="pickViz" @close="close" />
   <div v-else-if="d && d.kind !== 'fromTemplate'" class="backdrop" @mousedown.self="close" @keydown.esc.stop="close">
@@ -371,33 +373,37 @@ void uniquePath; void stem;
       </template>
     </form>
   </div>
+  </Transition>
 </template>
 
 <style scoped>
-.backdrop { position: fixed; inset: 0; background: var(--ui-scrim); display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 100; animation: sd-fade var(--ui-fast); }
-.dialog { background: var(--ui-raised); border-radius: var(--ui-r-xl); padding: 20px 22px; width: min(560px, 92vw); box-shadow: var(--ui-shadow-3); max-height: 76vh; overflow: auto; animation: sd-pop var(--ui-med); }
-h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.backdrop { position: fixed; inset: 0; background: var(--ui-scrim); display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 100; animation: sd-fade var(--ui-dur-flow) var(--ui-ease-flow); }
+.dialog { background: var(--ui-raised); border-radius: var(--ui-r-l); padding: 20px 22px; width: min(560px, 92vw); box-shadow: var(--ui-shadow-2); max-height: 76vh; overflow: auto; animation: sd-grow var(--ui-dur-flow) var(--ui-ease-flow); }
+h3 { margin: 0 0 12px; font-size: 16px; font-weight: 700; }
 .text { margin: 0 0 14px; }
 .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
 .types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.type { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--ui-border-strong); border-radius: var(--ui-r-l); padding: 10px; cursor: pointer; font-size: 13px;
-  transition: border-color var(--ui-fast), background var(--ui-fast); }
+.type { position: relative; display: flex; gap: 10px; align-items: flex-start; background: var(--ui-surface); border-radius: var(--ui-r-l); padding: 10px 10px 10px 14px; cursor: pointer; font-size: 14px;
+  transition: background var(--ui-fast); }
 .type:hover { background: var(--ui-hover); }
-.type.on { border-color: var(--ui-accent); background: var(--ui-active); box-shadow: 0 0 0 1px var(--ui-accent); }
-.type.on .ti { background: var(--ui-accent); color: var(--ui-on-accent); }
+/* Chosen: a well with a bar before it; no accent area, no colored frame */
+.type.on { background: var(--ui-well); }
+.type.on::before { content: ''; position: absolute; left: 2px; top: 50%; width: 4px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--ui-accent); }
+.type.on .ti { background: var(--ui-raised); }
 .type input { display: none; }
-.ti { width: 32px; height: 32px; border-radius: var(--ui-r-m); background: var(--ui-hover); color: var(--ui-muted); display: grid; place-items: center; flex: none; }
+/* Icon tiles: a well with the icon in the text color */
+.ti { width: 32px; height: 32px; border-radius: var(--ui-r-m); background: var(--ui-well); color: var(--ui-text); display: grid; place-items: center; flex: none; }
 .type.wide { grid-column: 1 / -1; }
-.examples { display: flex; flex-direction: column; gap: 2px; max-height: 280px; overflow: auto; margin: 8px 0; border: 1px solid var(--ui-border-strong); border-radius: var(--ui-r-l); padding: 4px; }
-.ex-group { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ui-muted); padding: 8px 6px 2px; }
+.examples { display: flex; flex-direction: column; gap: 2px; max-height: 280px; overflow: auto; margin: 8px 0; background: var(--ui-surface); border-radius: var(--ui-r-l); padding: 4px; }
+.ex-group { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); padding: 8px 6px 2px; }
 .ex-group:first-child { padding-top: 2px; }
-.ex { display: flex; gap: 8px; align-items: flex-start; padding: 6px; border-radius: var(--ui-r-s); cursor: pointer; font-size: 13px; }
+.ex { display: flex; gap: 8px; align-items: flex-start; padding: 6px; border-radius: var(--ui-r-m); cursor: pointer; font-size: 14px; }
 .ex:hover { background: var(--ui-hover); }
 .ex input { width: auto; margin-top: 3px; }
-.ex code { font-size: 11px; color: var(--ui-muted); }
+.ex code { font-size: 12px; color: var(--ui-muted); }
 .danger-bg { background: var(--ui-danger); }
-.new { font-size: 10.5px; font-weight: 600; color: var(--ui-on-accent); background: var(--ui-accent); border-radius: 99px; padding: 0 6px; margin-left: 6px; }
-.ver { font-size: 11px; color: var(--ui-muted); margin-left: 6px; }
+.new { font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--ui-accent) 85%, var(--ui-text)); background: color-mix(in srgb, var(--ui-accent) 12%, transparent); border-radius: var(--ui-r-s); padding: 0 6px; margin-left: 6px; }
+.ver { font-size: 12px; color: var(--ui-muted); margin-left: 6px; }
 .ex .grow { flex: 1; }
 .ex .btn { align-self: center; }
 .bad { color: var(--ui-danger); }

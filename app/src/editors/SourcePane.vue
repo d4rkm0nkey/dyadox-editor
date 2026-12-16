@@ -168,16 +168,17 @@ defineExpose({ reveal, toggle });
 </template>
 
 <style scoped>
-.src { border-top: 1px solid var(--ui-border); display: flex; flex-direction: column; }
+/* Set apart from the view above by the surface of its head, not by a line */
+.src { display: flex; flex-direction: column; }
 .src.open { height: 34%; min-height: 140px; }
-.head { border: 0; background: var(--ui-side); text-align: left; padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: 12.5px; }
+.head { border: 0; background: var(--ui-side); text-align: left; padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: 13px; }
 .chev { display: inline-block; width: 12px; }
 .body { flex: 1; min-height: 0; overflow: hidden; position: relative; }
 .cm-host { height: 100%; }
 .cm-host :deep(.cm-editor) { height: 100%; }
 .jump-hint {
   position: absolute; top: 6px; right: 14px; z-index: 5; pointer-events: none; display: inline-flex; align-items: center; gap: 4px;
-  padding: 2px 7px; border-radius: 6px; font-size: 11.5px; white-space: nowrap;
-  background: var(--ui-raised); color: var(--ui-text); border: 1px solid var(--ui-accent); box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
+  padding: 2px 7px; border-radius: var(--ui-r-s); font-size: 12px; white-space: nowrap;
+  background: var(--ui-raised); color: var(--ui-text); box-shadow: var(--ui-shadow-2);
 }
 </style>

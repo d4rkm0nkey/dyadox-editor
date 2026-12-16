@@ -42,7 +42,8 @@ const hints = computed(() => {
 </template>
 
 <style scoped>
-.hints { display: flex; gap: 18px; padding: 5px 14px; border-top: 1px solid var(--ui-border); background: var(--ui-side); font-size: 11.5px; color: var(--ui-muted);
-  overflow: hidden; white-space: nowrap; flex: none; animation: sd-fade var(--ui-med); }
+/* On the frame below the sheet */
+.hints { display: flex; gap: 18px; padding: 0 14px 6px; margin-top: -4px; background: var(--ui-frame); font-size: 13px; color: var(--ui-muted);
+  overflow: hidden; white-space: nowrap; flex: none; animation: sd-fade var(--ui-dur-base) var(--ui-ease-snap); }
 .h { display: inline-flex; gap: 5px; align-items: center; }
 </style>

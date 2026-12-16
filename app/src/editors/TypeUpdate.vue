@@ -184,7 +184,7 @@ function keep() { if (status.value) void run(() => keepTypeVersion(status.value!
 .banner.upd.retired, .banner.upd.clash { background: var(--doc-warning-bg); }
 .banner .msg { flex: 1; min-width: 200px; }
 .bad { color: var(--ui-danger); }
-.ok { color: var(--ui-success, #2e7d32); display: flex; align-items: center; gap: 4px; }
+.ok { color: var(--ui-success); display: flex; align-items: center; gap: 4px; }
 .cmp { margin: 0 14px 10px; padding: 10px 12px; border: 1px solid var(--ui-border-strong); border-radius: var(--ui-r-l); background: var(--ui-raised); max-height: 55vh; overflow: auto; }
 .panel-title { display: flex; align-items: center; gap: 8px; }
 .spacer { flex: 1; }
@@ -192,16 +192,18 @@ function keep() { if (status.value) void run(() => keepTypeVersion(status.value!
 .h { padding: 2px 8px; position: relative; }
 .h pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: inherit; }
 .h.same { color: var(--ui-muted); }
-.fold { font: 11px var(--ui-font, inherit); color: var(--ui-faint); padding: 1px 0; }
+.fold { font: 12px var(--ui-font, inherit); color: var(--ui-faint); padding: 1px 0; }
 .h.merged.local { background: color-mix(in srgb, var(--ui-accent) 9%, transparent); }
-.h.merged.theirs, .h.merged.both { background: color-mix(in srgb, #2e7d32 10%, transparent); }
-.who { float: right; font: 10.5px var(--ui-font, inherit); color: var(--ui-muted); text-transform: uppercase; letter-spacing: .04em; }
+.h.merged.theirs, .h.merged.both { background: color-mix(in srgb, var(--ui-success) 10%, transparent); }
+.who { float: right; font: 600 12px var(--ui-font, inherit); color: var(--ui-muted); text-transform: uppercase; letter-spacing: .06em; }
 .gone { font-style: italic; color: var(--ui-faint); }
 .h.conflict { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 8px; background: color-mix(in srgb, var(--ui-warn) 9%, transparent); }
-.side { border: 1px solid var(--ui-border-strong); border-radius: var(--ui-r-s); padding: 4px 6px; cursor: pointer; background: var(--ui-bg); }
-.side.on { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+/* The chosen side: a well with a bar before it, no colored frame */
+.side { position: relative; border-radius: var(--ui-r-s); padding: 4px 6px 4px 12px; cursor: pointer; background: var(--ui-bg); }
+.side.on { background: var(--ui-well); }
+.side.on::before { content: ''; position: absolute; left: 2px; top: 50%; width: 4px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--ui-accent); }
 .side input { margin: 0 4px 0 0; }
-.check { margin-top: 8px; font-size: 12.5px; }
+.check { margin-top: 8px; font-size: 13px; }
 .check p { margin: 4px 0; }
 .broken { margin: 4px 0; padding-left: 18px; font-size: 12px; }
 .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }

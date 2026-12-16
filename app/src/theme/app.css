@@ -1,32 +1,45 @@
-/* App interface (not part of the documentation theme).
+/* App interface (not part of the documentation theme), after docs/34-gestaltung.md.
    One accent color (indigo) for selection, focus and the main action; otherwise grays.
-   Surfaces before lines: areas are separated by background and spacing. 4 px grid. */
+   Surfaces before lines: areas are separated by background and spacing. 4 px grid.
+   Frame and sheet: rail, sidebar and header bar share one surface (--ui-frame); the page lies in it as the sheet
+   (--ui-sheet, 16 px radius). Radii only 6, 8, 12 and 16 px; pills only for people; markers are bars. */
 
 /* Bleed of wide renderings beside the text column (editors/livePreview.ts): a length, so it is computed once at the editor */
 @property --sd-bleed { syntax: '<length>'; inherits: true; initial-value: 0px; }
 :root {
-  --ui-font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-font: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
   --ui-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   /* Inputs and grays as in theme-default.css: tint (OKLCH hue), accent, contrast (0 normal, 1 high) */
   --ui-hue: 270; --ui-accent: #485dcd; --ui-contrast: 0;
-  --ui-bg: #ffffff; --ui-raised: var(--ui-bg); --ui-editor-bg: var(--ui-bg); --ui-on-accent: var(--ui-bg);
-  --ui-text: oklch(calc(.21 - .21 * var(--ui-contrast)) .01 var(--ui-hue));
+  /* The surfaces sit a little further toward violet than the text (hue + 15), as in the design rules */
+  --ui-hue-surface: calc(var(--ui-hue) + 15);
+  /* Frame (rail, sidebar, header bar), well (search field, calm buttons on the frame), sheet (the page, the active
+     tree entry) and surface in the sheet (side columns, table heads, cards) */
+  --ui-frame: oklch(.9445 .0067 var(--ui-hue-surface));
+  --ui-well: oklch(.9087 .0094 var(--ui-hue-surface));
+  /* The sheet is the document background: a theme that changes --doc-bg moves the sheet with it */
+  --ui-sheet: var(--doc-bg, #ffffff);
+  --ui-surface: oklch(.971 .004 var(--ui-hue-surface));
+  --ui-bg: var(--ui-sheet); --ui-raised: var(--ui-bg); --ui-editor-bg: var(--ui-sheet); --ui-on-accent: #ffffff;
+  /* Text #16181d and muted #5d6270 at the default hue; high contrast: black and #3f4350 */
+  --ui-text: oklch(calc(.21 - .21 * var(--ui-contrast)) calc(.01 - .01 * var(--ui-contrast)) var(--ui-hue));
   --ui-tone: oklch(from var(--ui-text) l calc(c * 5) var(--ui-hue));
-  /* Navigation and side panels step back behind the page: a few steps darker in both schemes */
-  --ui-side: color-mix(in srgb, var(--ui-tone) 6%, var(--ui-bg));
-  --ui-muted: color-mix(in srgb, var(--ui-tone) 68%, var(--ui-bg));
+  /* Side columns and panels inside the sheet and in dialogs */
+  --ui-side: var(--ui-surface);
+  --ui-muted: oklch(calc(.4968 - .1125 * var(--ui-contrast)) calc(.0232 - .0005 * var(--ui-contrast)) var(--ui-hue));
   --ui-faint: color-mix(in srgb, var(--ui-tone) 64%, var(--ui-bg));
   /* Lines, hover and accent tints translucent, so they work on every surface */
-  --ui-border: color-mix(in srgb, var(--ui-text) 6%, transparent);
-  --ui-border-strong: color-mix(in srgb, var(--ui-text) 14%, transparent);
+  /* High contrast doubles the lines */
+  --ui-border: color-mix(in srgb, var(--ui-text) calc(6% + 6% * var(--ui-contrast)), transparent);
+  --ui-border-strong: color-mix(in srgb, var(--ui-text) calc(14% + 14% * var(--ui-contrast)), transparent);
   --ui-hover: color-mix(in srgb, var(--ui-text) 6%, transparent);
   --ui-active: color-mix(in srgb, var(--ui-accent) 12%, transparent);
   --ui-active-line: color-mix(in srgb, var(--ui-accent) 4%, transparent);
   --ui-selection: color-mix(in srgb, var(--ui-accent) 20%, transparent);
   --ui-warn: #b45309;
   --ui-danger: #c42b1c;
-  --ui-success: #0f8a55;
+  --ui-success: #2e7d32;
   --ui-badge: #fff3c4;
 
   --ui-shadow-1: 0 1px 2px rgba(16, 18, 24, .06);
@@ -34,25 +47,44 @@
   --ui-shadow-3: 0 24px 48px -12px rgba(16, 18, 24, .28), 0 0 0 1px rgba(16, 18, 24, .05);
   --ui-scrim: rgba(16, 18, 24, .28);
 
+  /* The only radii: small parts (keys, badges, inline code), controls, cards and dialogs, the sheet */
   --ui-r-s: 6px;
   --ui-r-m: 8px;
   --ui-r-l: 12px;
   --ui-r-xl: 16px;
+  /* Inner corners of joined buttons, and the gap between the sheet and the window edge */
+  --ui-r-join: 3px;
+  --ui-sheet-gap: 10px;
 
-  --ui-fast: 120ms cubic-bezier(.2, 0, 0, 1);
-  --ui-med: 180ms cubic-bezier(.2, 0, 0, 1);
+  /* Motion (docs/34-gestaltung.md, "Bewegung"): quick for hover, press and color; base for menus, popovers, the palette
+     and the chevron; flow for bars, dialogs, the drawer, toasts and presence. Snap is the efficient curve (angular things),
+     flow a damped spring without overshoot (round things and bars), exit for leaving. Leaving takes about 2/3 of the time. */
+  --ui-dur-quick: 90ms;
+  --ui-dur-base: 150ms;
+  --ui-dur-flow: 220ms;
+  --ui-ease-snap: cubic-bezier(.2, 0, 0, 1);
+  --ui-ease-flow: linear(0, .1 4%, .35 12%, .6 22%, .78 33%, .9 46%, .96 60%, .99 78%, 1);
+  --ui-ease-exit: cubic-bezier(.4, 0, 1, 1);
+  /* Shorthand for feedback on hover, press and color changes */
+  --ui-fast: var(--ui-dur-quick) var(--ui-ease-snap);
 
   --code-tag: #6d3fd8; --code-attr: #b45309; --code-string: #0f766e; --code-number: #be185d;
   color-scheme: light dark;
 }
+/* Dark is no inversion: the frame is darker than the sheet, so the page stays in front in both schemes */
 @media (prefers-color-scheme: dark) {
   :root {
-    --ui-bg: oklch(.17 .006 var(--ui-hue));
-    --ui-text: oklch(calc(.93 + .07 * var(--ui-contrast)) .006 var(--ui-hue));
+    --ui-frame: oklch(.1795 .0082 var(--ui-hue-surface));
+    --ui-well: oklch(.2679 .0148 var(--ui-hue-surface));
+    --ui-sheet: var(--doc-bg, oklch(.2248 .0116 var(--ui-hue-surface)));
+    --ui-surface: oklch(.2508 .0131 var(--ui-hue-surface));
+    /* Text #e8e9ec and muted #9aa0ad at the default hue; high contrast: white and #c4c8d2 */
+    --ui-text: oklch(calc(.9341 + .0659 * var(--ui-contrast)) calc(.0042 - .0042 * var(--ui-contrast)) var(--ui-hue));
+    --ui-muted: oklch(calc(.7051 + .1276 * var(--ui-contrast)) calc(.0201 - .0055 * var(--ui-contrast)) calc(var(--ui-hue) - 5 + 3 * var(--ui-contrast)));
     --ui-raised: color-mix(in srgb, var(--ui-tone) 8%, var(--ui-bg));
-    --ui-side: oklch(from var(--ui-bg) calc(l - .03) c h);
+    --ui-on-accent: #0e0f12;
     --ui-accent: #8192ee;
-    --ui-warn: #f5b453; --ui-danger: #f87171; --ui-success: #34d399; --ui-badge: #3a3110;
+    --ui-warn: #f5b453; --ui-danger: #f87171; --ui-success: #5cc466; --ui-badge: #3a3110;
     --ui-shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
     /* Shadows hardly show on dark ground: a light top edge (as if lit from above) lifts popovers and dialogs */
     --ui-shadow-2: inset 0 1px 0 rgba(255, 255, 255, .08), 0 6px 20px -4px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06);
@@ -65,8 +97,8 @@
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; margin: 0; }
 body {
-  background: var(--ui-bg); color: var(--ui-text); font: 13.5px/1.5 var(--ui-font);
-  font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  background: var(--ui-bg); color: var(--ui-text); font: 14px/1.5 var(--ui-font);
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
 button { font: inherit; color: inherit; }
 ::selection { background: var(--ui-selection); }
@@ -77,62 +109,129 @@ button { font: inherit; color: inherit; }
 .sd-icon { flex: none; display: inline-block; vertical-align: middle; }
 .sd-icon-text { text-align: center; line-height: 1; }
 
-/* Buttons: default (calm), primary (accent color), ghost (icon/text only), danger */
-.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--ui-border-strong); background: var(--ui-raised);
-  border-radius: var(--ui-r-m); padding: 5px 11px; cursor: pointer; white-space: nowrap; font-weight: 500; box-shadow: var(--ui-shadow-1);
-  transition: background var(--ui-fast), border-color var(--ui-fast), filter var(--ui-fast); }
-.btn:hover { background: var(--ui-hover); }
+/* Buttons: default (calm, a well without a line), primary (accent color), ghost (icon/text only), danger */
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; background: var(--ui-well);
+  border-radius: var(--ui-r-m); padding: 5px 12px; cursor: pointer; white-space: nowrap; font-weight: 600;
+  transition: background var(--ui-fast), border-color var(--ui-fast); }
+.btn:hover { background: color-mix(in srgb, var(--ui-text) 8%, var(--ui-well)); }
 .btn.primary { background: var(--ui-accent); color: var(--ui-on-accent); border-color: transparent; }
-.btn.primary:hover { filter: brightness(1.08); }
+.btn.primary:hover { background: color-mix(in srgb, var(--ui-text) 12%, var(--ui-accent)); }
 .btn.ghost { border-color: transparent; background: none; box-shadow: none; color: var(--ui-muted); }
 .btn.ghost:hover { background: var(--ui-hover); color: var(--ui-text); }
 .btn.danger { color: var(--ui-danger); }
-.btn.primary.danger { background: var(--ui-danger); color: #fff; }
-.btn.small { padding: 3px 9px; font-size: 12.5px; }
-/* Disabled: flat neutral gray for every kind, so a main action that is not possible yet does not look like a pale accent button */
-.btn:disabled, .btn.primary:disabled, .btn:disabled:hover { background: var(--ui-hover); color: var(--ui-faint); border-color: transparent; box-shadow: none; filter: none; cursor: default; }
+.btn.primary.danger { background: var(--ui-danger); color: var(--ui-on-accent); }
+.btn.primary.danger:hover { background: color-mix(in srgb, var(--ui-text) 12%, var(--ui-danger)); }
+.btn.small { padding: 3px 10px; font-size: 13px; }
+/* Disabled: a well with muted text for every kind, not translucent, so a main action that is not possible yet does not look like a pale accent button */
+.btn:disabled, .btn.primary:disabled, .btn:disabled:hover { background: var(--ui-well); color: var(--ui-muted); border-color: transparent; box-shadow: none; cursor: default; }
 .btn.ghost:disabled { background: none; }
-.icon-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 0; background: none; border-radius: var(--ui-r-s);
+/* High contrast: calm buttons and the search field get an edge in the text color at 40 %, a slight tint is not enough there */
+@media (prefers-contrast: more) {
+  .btn:not(.primary, .ghost, :disabled) { border-color: color-mix(in srgb, var(--ui-text) 40%, transparent); }
+  .btn-group.switch > :where(button, label) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-text) 40%, transparent); }
+}
+.icon-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 0; background: none; border-radius: var(--ui-r-m);
   color: var(--ui-muted); cursor: pointer; padding: 0; transition: background var(--ui-fast), color var(--ui-fast); }
 .icon-btn:hover:not(:disabled) { background: var(--ui-hover); color: var(--ui-text); }
-.icon-btn.on { background: var(--ui-hover); color: var(--ui-text); }
+/* Switched on (panel open, sidebar shown): a well with the icon in the text color; a bar only where the button marks a place */
+.icon-btn.on, .icon-btn.on:hover:not(:disabled) { background: var(--ui-well); color: var(--ui-text); }
 .icon-btn:disabled { opacity: .35; cursor: default; }
 /* Icon with a word; in a narrow header bar (App.vue) only the icon is left */
-.icon-btn.labeled { display: inline-flex; gap: 5px; width: auto; padding: 0 8px 0 6px; font-size: 12.5px; }
+.icon-btn.labeled { display: inline-flex; gap: 5px; width: auto; padding: 0 8px 0 6px; font-size: 13px; }
 @container sd-bar (max-width: 800px) { .icon-btn.labeled { width: 30px; padding: 0; justify-content: center; } .icon-btn.labeled > span { display: none; } }
+/* Buttons that belong together stand 2 px apart: outer corners as usual (8 px), inner ones 3 px, no wrapping.
+   As a switch, the chosen part (.on or aria-pressed / aria-checked) is sheet colored, weight 600, with a bar 3 px below */
+.btn-group { display: inline-flex; gap: 2px; flex-wrap: nowrap; white-space: nowrap; }
+.btn-group > :not(.sd-glide-bar) { border-radius: var(--ui-r-m); }
+/* (the gliding bar of a switch, ui/motion.ts, is a child too but no part) */
+.btn-group > :not(:nth-child(1 of :not(.sd-glide-bar)), .sd-glide-bar) { border-top-left-radius: var(--ui-r-join); border-bottom-left-radius: var(--ui-r-join); }
+.btn-group > :not(:nth-last-child(1 of :not(.sd-glide-bar)), .sd-glide-bar) { border-top-right-radius: var(--ui-r-join); border-bottom-right-radius: var(--ui-r-join); }
+/* A switch (view modes, chat mode, settings): calm wells without a line */
+.btn-group.switch > :where(button, label) { position: relative; border: 0; background: var(--ui-well); color: var(--ui-muted); padding: 4px 10px; font-size: 13px;
+  cursor: pointer; transition: background var(--ui-fast), color var(--ui-fast); }
+.btn-group.switch > :where(button, label):hover { color: var(--ui-text); }
+.btn-group > :is(.on, [aria-pressed="true"], [aria-checked="true"]) { position: relative; background: var(--ui-sheet); color: var(--ui-text); font-weight: 600; }
+.btn-group > :is(.on, [aria-pressed="true"], [aria-checked="true"])::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 16px; height: 4px;
+  margin-left: -8px; border-radius: 2px; background: var(--ui-accent); pointer-events: none; }
+/* With v-glide-bar (ui/motion.ts) one bar glides under the parts instead */
+.btn-group[data-glide] > :is(.on, [aria-pressed="true"], [aria-checked="true"])::after { content: none; }
 
 input, select, textarea { font: inherit; color: inherit; background: var(--ui-raised); border: 1px solid var(--ui-border-strong);
-  border-radius: var(--ui-r-m); padding: 6px 9px; width: 100%; box-shadow: var(--ui-shadow-1); transition: border-color var(--ui-fast), box-shadow var(--ui-fast); }
+  border-radius: var(--ui-r-m); padding: 6px 9px; width: 100%; transition: border-color var(--ui-fast), box-shadow var(--ui-fast); }
 input[type=checkbox], input[type=radio] { width: auto; box-shadow: none; accent-color: var(--ui-accent); }
-textarea { font-family: var(--ui-font-mono); font-size: 12.5px; resize: vertical; }
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ui-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-accent) 18%, transparent); }
+textarea { font-family: var(--ui-font-mono); font-size: 13px; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 label.field { display: block; margin-bottom: 12px; }
-label.field > span { display: block; font-size: 12px; font-weight: 500; color: var(--ui-muted); margin-bottom: 4px; }
-.hint { font-size: 12px; color: var(--ui-muted); }
-.toolbar { display: flex; gap: 6px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--ui-border); flex-wrap: wrap; min-height: 46px; }
+label.field > span { display: block; font-size: 13px; font-weight: 600; color: var(--ui-muted); margin-bottom: 4px; }
+.hint { font-size: 13px; color: var(--ui-muted); }
+.toolbar { display: flex; gap: 6px; align-items: center; padding: 8px 14px; flex-wrap: wrap; min-height: 46px; }
 .toolbar .spacer { flex: 1; }
 .banner { margin: 8px 14px; padding: 9px 12px; border-radius: var(--ui-r-m); background: var(--doc-warning-bg); color: var(--ui-text);
   display: flex; gap: 10px; align-items: center; font-size: 13px; }
-.panel-title { font-size: 12px; color: var(--ui-muted); margin: 4px 0 10px; font-weight: 600; }
-kbd { font: 500 11px/1.5 var(--ui-font); color: var(--ui-muted); background: var(--ui-hover); border-radius: var(--ui-r-s); padding: 0 5px; min-width: 18px;
+/* Section heads: 12 px capitals with a little spacing */
+.panel-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); margin: 4px 0 10px; }
+kbd { font: 400 11px/1.6 var(--ui-font-mono); color: var(--ui-muted); background: var(--ui-hover); border-radius: var(--ui-r-s); padding: 0 5px; min-width: 18px;
   display: inline-block; text-align: center; }
 /* Show focus only for keyboard use; surfaces focused by click (tabindex="-1") without outline */
 [tabindex="-1"]:focus { outline: none; }
-button:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+/* Focus ring: 2 px in the accent color, 2 px away, the same everywhere */
+:is(button, a, summary, [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 /* Holding Ctrl: shortcut badges on buttons (CmdButton) */
 .cmd-btn { position: relative; }
 .cmd-badge { position: absolute; left: 50%; top: 100%; transform: translate(-50%, -35%); z-index: 60; pointer-events: none; font-weight: 600;
-  background: var(--ui-text); color: var(--ui-bg); font-size: 10.5px; white-space: nowrap; box-shadow: var(--ui-shadow-2); }
+  background: var(--ui-text); color: var(--ui-bg); font-size: 11px; white-space: nowrap; box-shadow: var(--ui-shadow-2); }
 /* Tooltip of a CmdButton: name and keys */
 .cmd-tip { position: fixed; z-index: 2100; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: var(--ui-r-m);
   background: var(--ui-raised); color: var(--ui-text); box-shadow: var(--ui-shadow-2); font-size: 12px; white-space: nowrap; pointer-events: none; animation: sd-fade var(--ui-fast); }
 
 /* Floating surfaces (menus, popovers) uniform */
 .sd-popover { background: var(--ui-raised); border-radius: var(--ui-r-l); box-shadow: var(--ui-shadow-2); padding: 4px; }
-@keyframes sd-pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
-@keyframes sd-fade { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; } }
+
+/* ------------------------------------------------------------------------------------------- motion
+   (docs/34-gestaltung.md, "Bewegung"). Appearing: popovers 4 px from their trigger (sd-pop from above, sd-pop-up from
+   below) and from .98 in --ui-dur-base; dialogs grow from .98 (sd-grow), toasts rise 8 px (sd-rise), both flowing.
+   Leaving is a fade only, in about 2/3 of the time: <Transition name="sd-out"> (popovers) or "sd-out-flow" (dialogs),
+   with @before-leave="leaveInert" (ui/motion.ts) so the fading element takes no input. */
+@keyframes sd-pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@keyframes sd-pop-up { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+@keyframes sd-grow { from { opacity: 0; transform: scale(.98); } }
+@keyframes sd-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes sd-fade { from { opacity: 0; } }
+@keyframes sd-fade-out { to { opacity: 0; } }
+/* A popover: rises from its trigger (transform-origin toward it, top by default) */
+.sd-pops { animation: sd-pop var(--ui-dur-base) var(--ui-ease-snap); transform-origin: top; }
+.sd-pops-up { animation: sd-pop-up var(--ui-dur-base) var(--ui-ease-snap); transform-origin: bottom; }
+/* A dialog and the scrim behind it */
+.sd-grows { animation: sd-grow var(--ui-dur-flow) var(--ui-ease-flow); }
+.sd-scrim-in { animation: sd-fade var(--ui-dur-flow) var(--ui-ease-flow); }
+.sd-out-leave-active { animation: sd-fade-out calc(var(--ui-dur-base) * 2 / 3) var(--ui-ease-exit) forwards !important; pointer-events: none; }
+.sd-out-flow-leave-active { animation: sd-fade-out calc(var(--ui-dur-flow) * 2 / 3) var(--ui-ease-exit) forwards !important; pointer-events: none; }
+/* Inside a leaving dialog nothing plays its entrance again */
+:is(.sd-out-leave-active, .sd-out-flow-leave-active) * { animation: none !important; }
+/* Hints of running work (loading, "working …"): only after 200 ms, so fast answers do not flicker */
+.sd-late { animation: sd-fade var(--ui-dur-quick) var(--ui-ease-snap) 200ms both; }
+/* Where a jump landed (a heading from the outline or a #link): a short tint that fades over 600 ms (flashLanded, ui/motion.ts) */
+/* (an inset shadow, not the background: the editor's active line keeps its background transparent with !important) */
+@keyframes sd-landed { from { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--ui-accent) 18%, transparent); } to { box-shadow: inset 0 0 0 100vmax transparent; } }
+.sd-landed { animation: sd-landed 600ms var(--ui-ease-exit); border-radius: var(--ui-r-s); }
+/* The gliding marker bar (glideBar / v-glide-bar, ui/motion.ts): one per list, moved by transform alone */
+.sd-glide-bar { position: absolute; left: 0; top: 0; z-index: 2; width: 4px; height: 16px; border-radius: 2px; background: var(--ui-accent); pointer-events: none;
+  transition: transform var(--ui-dur-flow) var(--ui-ease-flow), opacity var(--ui-dur-quick) var(--ui-ease-snap); }
+.sd-glide-bar.sd-glide-x { width: 16px; height: 4px; }
+.sd-glide-bar.sd-glide-off { opacity: 0; }
+/* Switching the color scheme (core/colorScheme.ts) is instant, without color transitions */
+.sd-scheme-switch *, .sd-scheme-switch *::before, .sd-scheme-switch *::after { transition: none !important; }
+/* Little motion wanted: whatever travels (bars, the drawer, toasts, popovers, dialogs, the chevron) jumps; what is
+   left are fades in --ui-dur-quick, so changes of state still show. Elements that move by a transition carry
+   .sd-travel (or are a .sd-glide-bar); entrances by keyframes become fades here. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --ui-dur-base: var(--ui-dur-quick); --ui-dur-flow: var(--ui-dur-quick); }
+  @keyframes sd-pop { from { opacity: 0; } }
+  @keyframes sd-pop-up { from { opacity: 0; } }
+  @keyframes sd-grow { from { opacity: 0; } }
+  @keyframes sd-rise { from { opacity: 0; } }
+  .sd-glide-bar, .sd-travel, .sd-travel::before, .sd-travel::after { transition-property: opacity !important; }
+}
 
 /* Thin scrollbars */
 * { scrollbar-width: thin; scrollbar-color: var(--ui-border-strong) transparent; }

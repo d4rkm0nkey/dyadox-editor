@@ -8,6 +8,7 @@ import { pushModal, ui, useCommands } from '../core/commands';
 import { SECTIONS, getSetting, isDefault, resetSetting, setSetting, settingDef, settingDefault, settingKeys, type SettingKey, type SettingSection } from '../core/settings';
 import { prefsInfo } from '../core/prefs';
 import { hasMessage, t, type MessageKey } from '../core/i18n';
+import { vGlideBar } from './motion';
 import { DOC_LANGUAGES } from '../core/i18n/docLang';
 import { projectDocLang, setProjectDocLang } from '../core/store';
 
@@ -95,13 +96,13 @@ onMounted(() => {
               @click="resetSetting(key)">{{ msg('reset') }}</button>
             <span v-if="hint(key)" :id="`sd-hint-${key}`" class="hint">{{ hint(key) }}</span>
             <div class="ctl">
-              <div v-if="settingDef(key).kind === 'choice'" class="seg">
+              <div v-if="settingDef(key).kind === 'choice'" v-glide-bar class="seg btn-group switch">
                 <label v-for="o in options(key)" :key="o" :class="{ on: value(key) === o }">
                   <input type="radio" :name="key" :value="o" :checked="value(key) === o" @change="set(key, o)" />
                   <span>{{ optionLabel(key, o) }}</span>
                 </label>
               </div>
-              <input v-else :id="`sd-set-${key}`" class="switch" type="checkbox" role="switch" :checked="value(key) === true"
+              <input v-else :id="`sd-set-${key}`" class="switch sd-travel" type="checkbox" role="switch" :checked="value(key) === true"
                 :aria-describedby="hint(key) ? `sd-hint-${key}` : undefined"
                 @change="set(key, ($event.target as HTMLInputElement).checked)" />
             </div>
@@ -114,7 +115,7 @@ onMounted(() => {
             <legend class="lbl">{{ msg('projectLangLabel') }}</legend>
             <span id="sd-hint-project-lang" class="hint">{{ msg('projectLangHint') }}</span>
             <div class="ctl">
-              <div class="seg">
+              <div v-glide-bar class="seg btn-group switch">
                 <label v-for="l in projectLangs" :key="l" :class="{ on: projectLang === l }">
                   <input type="radio" name="project.lang" :value="l" :checked="projectLang === l" @change="setProjectDocLang(l || null)" />
                   <span>{{ projectLangLabel(l) }}</span>
@@ -132,42 +133,41 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.sd-overlay { position: fixed; inset: 0; z-index: 900; background: var(--ui-scrim, rgba(15, 20, 30, .25)); display: flex; justify-content: center; align-items: flex-start; padding: 6vh 16px; }
-.st { width: min(720px, 100%); max-height: 88vh; background: var(--ui-raised); border: 1px solid var(--ui-border); border-radius: var(--ui-r-l); box-shadow: var(--ui-shadow-3, 0 20px 60px rgba(0,0,0,.3)); display: flex; flex-direction: column; overflow: hidden; animation: sd-pop var(--ui-med); }
-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--ui-border); }
-h2 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
+.sd-overlay { position: fixed; inset: 0; z-index: 900; background: var(--ui-scrim, rgba(15, 20, 30, .25)); display: flex; justify-content: center; align-items: flex-start; padding: 6vh 16px; animation: sd-fade var(--ui-dur-flow) var(--ui-ease-flow); }
+.st { width: min(720px, 100%); max-height: 88vh; background: var(--ui-raised); border-radius: var(--ui-r-l); box-shadow: var(--ui-shadow-2); display: flex; flex-direction: column; overflow: hidden; animation: sd-grow var(--ui-dur-flow) var(--ui-ease-flow); }
+header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; }
+h2 { font-size: 16px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; }
 .body { overflow: auto; padding: 4px 20px 16px;
   /* Shadow above the footer while there is more below (darker surface, so it shows in dark mode too): the cover
      scrolls with the content and hides it at the end */
   background: linear-gradient(transparent, var(--ui-raised) 60%) bottom / 100% 32px no-repeat local,
     radial-gradient(farthest-side at 50% 100%, oklch(from var(--ui-raised) calc(l - .14) c h), transparent) bottom / 100% 12px no-repeat scroll; }
-h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); margin: 18px 0 4px; }
-.note { margin: 0; font-size: 12px; color: var(--ui-muted); }
+h3 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); margin: 18px 0 4px; }
+.note { margin: 0; font-size: 13px; color: var(--ui-muted); }
 .row { display: grid; grid-template: 'lbl reset ctl' 'hint hint ctl' / auto 1fr auto; gap: 2px 8px; align-items: center; padding: 10px 0; border: 0; margin: 0; min-width: 0; }
 /* A legend does not take part in the grid: float takes it into the row */
 legend.lbl { float: left; padding: 0; }
-.lbl { grid-area: lbl; font-size: 13.5px; }
-.hint { grid-area: hint; font-size: 12px; color: var(--ui-muted); }
+.lbl { grid-area: lbl; font-size: 14px; }
+.hint { grid-area: hint; font-size: 13px; color: var(--ui-muted); }
 .ctl { grid-area: ctl; display: flex; justify-content: flex-end; margin-left: 8px; }
 /* On the phone the segments go below the label and the hint gets the full width */
 @media (max-width: 760px) {
   fieldset.row { grid-template: 'lbl reset' 'hint hint' 'ctl ctl' / auto 1fr; }
   fieldset.row .ctl { justify-content: flex-start; margin: 6px 0 0; }
 }
-.seg { display: inline-flex; background: var(--ui-hover); border-radius: var(--ui-r-m, 8px); padding: 2px; gap: 2px; flex-wrap: wrap; }
-.seg label { position: relative; padding: 4px 10px; border-radius: var(--ui-r-s, 6px); font-size: 12.5px; color: var(--ui-muted); cursor: pointer; white-space: nowrap; }
-.seg label.on { background: var(--ui-raised); color: var(--ui-text); font-weight: 500; box-shadow: var(--ui-shadow-1); }
+/* Choices are a joined switch (.btn-group.switch, app.css); the radio input covers its label unseen */
 .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.seg label:has(input:focus-visible) { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
-.switch { appearance: none; width: 34px; height: 20px; border-radius: 999px; background: var(--ui-border-strong); position: relative; cursor: pointer; margin: 0; border: 0; transition: background var(--ui-fast); }
-.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform var(--ui-fast); }
-.switch:checked { background: var(--ui-accent); }
-.switch:checked::after { transform: translateX(14px); }
-.switch:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-.reset { grid-area: reset; justify-self: start; padding: 0 2px; border: 0; background: none; color: var(--ui-accent); font: inherit; font-size: 11.5px; cursor: pointer; border-radius: 3px; }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+/* A switch is a thing, not a person: rounded square track and knob instead of a pill */
+input.switch { appearance: none; width: 34px; height: 20px; border-radius: var(--ui-r-m); background: var(--ui-border-strong); position: relative; cursor: pointer; margin: 0; border: 0; transition: background var(--ui-fast); }
+input.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: var(--ui-r-s); background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform var(--ui-dur-base) var(--ui-ease-snap); }
+input.switch:checked { background: var(--ui-accent); }
+input.switch:checked::after { transform: translateX(14px); }
+input.switch:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.reset { grid-area: reset; justify-self: start; padding: 0 2px; border: 0; background: none; color: var(--ui-accent); font: inherit; font-size: 13px; cursor: pointer; border-radius: var(--ui-r-s); }
 .reset:hover { text-decoration: underline; }
-.reset:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
-.err { margin: 0; padding: 8px 16px; color: var(--ui-danger, #c62828); border-bottom: 1px solid var(--ui-border); font-size: 12.5px; }
-footer { background: var(--ui-side); padding: 8px 16px; font-size: 12px; color: var(--ui-muted); }
-footer code { font-size: 11.5px; }
+.reset:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.err { margin: 0; padding: 8px 16px; color: var(--ui-danger); font-size: 13px; }
+footer { background: var(--ui-surface); padding: 8px 16px; font-size: 13px; color: var(--ui-muted); }
+footer code { font-size: 12px; }
 </style>

@@ -222,44 +222,47 @@ onMounted(() => { focusFind(); compute(); });
 </template>
 
 <style scoped>
-.srp { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--ui-border); background: var(--ui-side); font-size: 13px; }
-.head { display: flex; align-items: center; gap: 4px; padding: 8px 10px 8px 12px; border-bottom: 1px solid var(--ui-border); min-height: 40px; }
+/* A side panel lies on the frame beside the sheet, without a line */
+.srp { display: flex; flex-direction: column; min-height: 0; background: var(--ui-frame); font-size: 13px; }
+.head { display: flex; align-items: center; gap: 4px; padding: 8px 10px 8px 12px; min-height: 46px; }
 .title { font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
 .spacer { flex: 1; }
-.icon { border: 0; background: none; cursor: pointer; color: var(--ui-muted); border-radius: var(--ui-r-s); width: 26px; height: 26px; display: grid; place-items: center; flex: none; }
+.icon { border: 0; background: none; cursor: pointer; color: var(--ui-muted); border-radius: var(--ui-r-m); width: 26px; height: 26px; display: grid; place-items: center; flex: none; }
 .icon:hover { background: var(--ui-hover); color: var(--ui-text); }
-.form { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--ui-border); }
+.form { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 14px; }
 .form input { font-size: 13px; }
-.form input.small { font-size: 12px; }
+.form input.small { font-size: 13px; }
 .line { display: flex; gap: 4px; align-items: center; }
 .line input { flex: 1; min-width: 0; }
 .opts { display: flex; gap: 2px; }
-.opts button { border: 1px solid transparent; background: none; border-radius: var(--ui-r-s); padding: 2px 5px; font-size: 12px; cursor: pointer; color: var(--ui-muted); font-family: var(--ui-font-mono); }
+.opts button { border: 0; background: none; border-radius: var(--ui-r-m); padding: 2px 5px; font-size: 12px; cursor: pointer; color: var(--ui-muted); font-family: var(--ui-font-mono); }
 .opts button:hover { background: var(--ui-hover); }
-.opts button.on { background: var(--ui-active); color: var(--ui-accent); border-color: color-mix(in srgb, var(--ui-accent) 30%, transparent); }
-.sum { display: flex; align-items: center; gap: 6px; color: var(--ui-muted); font-size: 12px; }
-.primary { border: 0; background: var(--ui-accent); color: var(--ui-on-accent); border-radius: var(--ui-r-s); padding: 4px 10px; cursor: pointer; font-size: 12.5px; }
-.primary:disabled { background: var(--ui-hover); color: var(--ui-muted); cursor: default; }
-.err { color: var(--ui-danger); font-size: 12px; }
+/* Switched on: a well with the text color */
+.opts button.on { background: var(--ui-well); color: var(--ui-text); font-weight: 600; }
+.sum { display: flex; align-items: center; gap: 6px; color: var(--ui-muted); font-size: 13px; }
+.primary { border: 0; background: var(--ui-accent); color: var(--ui-on-accent); border-radius: var(--ui-r-m); padding: 4px 10px; cursor: pointer; font-size: 13px; font-weight: 600; }
+.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-text) 12%, var(--ui-accent)); }
+.primary:disabled { background: var(--ui-well); color: var(--ui-muted); cursor: default; }
+.err { color: var(--ui-danger); font-size: 13px; }
 .list { flex: 1; overflow: auto; padding: 4px 6px 12px; }
 .page { margin-top: 6px; }
 .ph { display: flex; align-items: center; gap: 4px; padding: 2px 4px; }
 .ph input, .m input { width: auto; margin: 0; flex: none; }
 .tog { display: flex; align-items: center; gap: 4px; border: 0; background: none; cursor: pointer; padding: 2px; min-width: 0; flex: 1; text-align: left; color: var(--ui-text); }
 .tog b { font-weight: 600; white-space: nowrap; }
-.dir { color: var(--ui-faint); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cnt { background: var(--ui-hover); border-radius: var(--ui-r-m); padding: 0 6px; font-size: 11px; color: var(--ui-muted); }
-.mini { border: 0; background: none; color: var(--ui-accent); cursor: pointer; font-size: 11.5px; padding: 2px 4px; border-radius: var(--ui-r-s); }
+.dir { color: var(--ui-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cnt { background: var(--ui-well); border-radius: var(--ui-r-s); padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--ui-muted); }
+.mini { border: 0; background: none; color: var(--ui-accent); cursor: pointer; font-size: 12px; font-weight: 600; padding: 2px 4px; border-radius: var(--ui-r-m); }
 .mini:hover:not(:disabled) { background: var(--ui-hover); }
-.mini:disabled { opacity: .4; cursor: default; }
+.mini:disabled { color: var(--ui-muted); cursor: default; }
 .m { display: flex; align-items: flex-start; gap: 4px; padding: 0 4px 0 22px; }
 .m.dim .ctx { opacity: .45; }
-.txt { display: flex; gap: 6px; border: 0; background: none; cursor: pointer; text-align: left; padding: 3px 4px; border-radius: var(--ui-r-s); min-width: 0; flex: 1; color: var(--ui-text); }
+.txt { display: flex; gap: 6px; border: 0; background: none; cursor: pointer; text-align: left; padding: 3px 4px; border-radius: var(--ui-r-m); min-width: 0; flex: 1; color: var(--ui-text); }
 .txt:hover { background: var(--ui-hover); }
-.ln { color: var(--ui-faint); font-size: 11px; min-width: 22px; text-align: right; font-variant-numeric: tabular-nums; padding-top: 1px; }
-.ctx { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ln { color: var(--ui-muted); font-size: 12px; font-family: var(--ui-font-mono); min-width: 22px; text-align: right; font-variant-numeric: tabular-nums; padding-top: 1px; }
+.ctx { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 del { background: color-mix(in srgb, var(--ui-danger) 16%, transparent); text-decoration: line-through; color: var(--ui-text); }
 ins { background: color-mix(in srgb, var(--ui-success) 18%, transparent); text-decoration: none; }
-mark { background: var(--ui-badge); color: var(--ui-text); border-radius: 2px; }
-.none { color: var(--ui-muted); padding: 8px; font-size: 12.5px; }
+mark { background: var(--ui-badge); color: var(--ui-text); }
+.none { color: var(--ui-muted); padding: 8px; font-size: 13px; }
 </style>

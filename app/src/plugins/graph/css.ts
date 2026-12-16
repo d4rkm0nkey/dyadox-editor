@@ -37,7 +37,7 @@ ${fitToColumn('.sd-graph')}
 .sd-graph-move .sd-edge-label, .sd-graph-edit .sd-edge-label { pointer-events: auto; cursor: pointer; }
 .sd-graph-move { outline: none; margin-top: 30px; }
 .sd-add { position: absolute; left: 0; top: -30px; z-index: 9; border: 1px solid var(--doc-border); background: var(--doc-bg); color: var(--doc-muted);
-  font: 500 12px var(--doc-font); padding: 3px 9px; border-radius: 7px; cursor: pointer; opacity: .75; }
+  font: 600 12px var(--doc-font); padding: 3px 9px; border-radius: 8px; cursor: pointer; opacity: .75; }
 .sd-add:hover { opacity: 1; color: var(--doc-primary); border-color: var(--doc-primary); }
 .sd-node { position: absolute; box-sizing: border-box; border-radius: var(--doc-node-radius);
   border: var(--doc-node-line-width) solid var(--doc-border); background: var(--doc-bg); padding: 9px 14px;
@@ -115,7 +115,7 @@ a.sd-link:focus-visible { outline: 2px solid var(--doc-primary); outline-offset:
 .sd-guide { position: absolute; z-index: 8; pointer-events: none; background: var(--doc-primary); }
 .sd-guide-x { top: 0; bottom: 0; width: 1px; }
 .sd-guide-y { left: 0; right: 0; height: 1px; }
-.sd-rubber { position: absolute; border: 1.5px solid var(--doc-primary); background: color-mix(in srgb, var(--doc-primary) 10%, transparent); border-radius: 3px; z-index: 8; pointer-events: none; }
+.sd-rubber { position: absolute; border: 1.5px solid var(--doc-primary); background: color-mix(in srgb, var(--doc-primary) 10%, transparent); border-radius: 6px; z-index: 8; pointer-events: none; }
 .sd-connect-line { stroke: var(--doc-primary); stroke-width: 2; stroke-dasharray: 4 3; }
 /* Looks. Mono: the theme colours become the text colour, so kinds stay apart by fill, line style and shape */
 :is(.sd-graph, .sd-legend).sd-look-mono { --doc-primary: var(--doc-text); --doc-person: var(--doc-text); --doc-system: var(--doc-text);

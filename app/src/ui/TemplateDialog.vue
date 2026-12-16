@@ -15,6 +15,7 @@ import { serviceUrl } from '../core/backend';
 import { requestFocus } from './regions';
 import { intlLocale, parseProjectConfig, PROJECT_CONFIG_FILE } from '../core/i18n/docLang';
 import { translate } from '../core/i18n';
+import { leaveInert } from './motion';
 
 const d = computed(() => (nav.dialog?.kind === 'fromTemplate' ? nav.dialog : null));
 /** Document language of the project (dyadox.yaml, else the current one): `dyadox init` names the template file in it. */
@@ -110,6 +111,7 @@ async function submit() {
 </script>
 
 <template>
+  <Transition name="sd-out-flow" @before-leave="leaveInert">
   <div v-if="d" class="backdrop" @mousedown.self="close" @keydown.esc.stop="close">
     <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="sd-template-dialog-title" @submit.prevent="submit">
       <h3 id="sd-template-dialog-title">{{ t('ui.templateTitle') }}</h3>
@@ -145,20 +147,23 @@ async function submit() {
       </div>
     </form>
   </div>
+  </Transition>
 </template>
 
 <style scoped>
-.backdrop { position: fixed; inset: 0; background: var(--ui-scrim); display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 100; animation: sd-fade var(--ui-fast); }
-.dialog { background: var(--ui-raised); border-radius: var(--ui-r-xl); padding: 20px 22px; width: min(560px, 92vw); box-shadow: var(--ui-shadow-3); max-height: 76vh; overflow: auto; animation: sd-pop var(--ui-med); }
-h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.backdrop { position: fixed; inset: 0; background: var(--ui-scrim); display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 100; animation: sd-fade var(--ui-dur-flow) var(--ui-ease-flow); }
+.dialog { background: var(--ui-raised); border-radius: var(--ui-r-l); padding: 20px 22px; width: min(560px, 92vw); box-shadow: var(--ui-shadow-2); max-height: 76vh; overflow: auto; animation: sd-grow var(--ui-dur-flow) var(--ui-ease-flow); }
+h3 { margin: 0 0 12px; font-size: 16px; font-weight: 700; }
 .text { margin: 0 0 14px; }
 .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
 .tpls { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-.tpl { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--ui-border-strong); border-radius: var(--ui-r-l); padding: 8px 10px; cursor: pointer; font-size: 13px; }
+.tpl { display: flex; gap: 10px; align-items: flex-start; background: var(--ui-surface); border-radius: var(--ui-r-l); padding: 8px 10px 8px 14px; cursor: pointer; font-size: 14px; position: relative; }
 .tpl:hover { background: var(--ui-hover); }
-.tpl.on { border-color: var(--ui-accent); background: var(--ui-active); box-shadow: 0 0 0 1px var(--ui-accent); }
+/* Chosen: a well with a bar before it, no accent area and no colored frame */
+.tpl.on { background: var(--ui-well); }
+.tpl.on::before { content: ''; position: absolute; left: 2px; top: 50%; width: 4px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--ui-accent); }
 .tpl input { display: none; }
-.check { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 6px 0; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 6px 0; }
 .check input { width: auto; }
 .err { color: var(--ui-danger); font-size: 13px; }
 select { width: 100%; }

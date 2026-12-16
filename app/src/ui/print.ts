@@ -116,7 +116,7 @@ function sheetText(s: CSSStyleSheet): string {
   return t;
 }
 
-/** @font-face rules of the app (Inter, Barlow, JetBrains Mono) with absolute addresses, so the iframe can load them. */
+/** @font-face rules of the app (Barlow, JetBrains Mono) with absolute addresses, so the iframe can load them. */
 function fontFaces(): string {
   const out: string[] = [];
   for (const s of Array.from(document.styleSheets)) {

@@ -6,6 +6,11 @@
 - Zeilenweise bleiben, was zeilenweise gemeint ist: Codeblöcke, Tabellen, Diagramm-Kurzschreibweise in Komponenten-Tags (`<flow>`, `<c4-context>` …), YAML und Listen.
 - Nach jeder Änderung an einer Doku `node app/dist-cli/dyadox.mjs check <ordner>` ausführen (oder `dyadox check`, wenn verlinkt). Die Warnung „Zeilenumbruch mitten im Satz“ zeigt vergessene Umbrüche.
 
+## Oberfläche gestalten
+
+- Editor, Hub und Webseite folgen [docs/34-gestaltung.md](docs/34-gestaltung.md). Nur Radien 6, 8, 12 und 16 px; Pillen nur für Menschen; Markierungen als Balken; Farben nur über die `--ui-*`-Variablen in `app/src/theme/app.css`.
+- Die Dyadox-Schrift nie im Inhalt einer Doku und nie unter 32 px. Inhalt folgt dem Theme (`theme-default.css`), nicht diesen Regeln.
+
 ## Code schreiben
 
 - **Alles im Code ist Englisch:** Kommentare, Bezeichner, Testnamen, Meldungen für Entwickler. Deutsch steht nur in den Sprachdateien unter `app/src/core/i18n/`.

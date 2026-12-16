@@ -92,6 +92,12 @@ ci/                       CI-Vorlagen und pre-commit, kommen ins Paket
 
 **Andere Darstellungen** (Kennzahl, Karte, Board …) sind Code: `registerPlugin({...})`, siehe `src/plugins/basic.ts`. Code-Plugins aus `components/*.js` der Doku sind der nächste Schritt.
 
+## Oberfläche gestalten
+
+Editor, Dyadox Hub und Webseite folgen denselben Designregeln: Dinge sind Quadrate mit runden Ecken, Markierungen sind Balken, Menschen sind rund, Rahmen und Blatt fließen ineinander. Farben, Radien und Schriften stehen als Variablen in `src/theme/app.css`. Die Regeln mit allen Werten: [docs/34-gestaltung.md](../docs/34-gestaltung.md). Sie gelten für die Bedienung, nicht für den Inhalt einer Doku, der folgt dem Theme.
+
+Bewegung nur über die Variablen `--ui-dur-*` und `--ui-ease-*` in `src/theme/app.css` und die Helfer in `src/ui/motion.ts`. Ein Markierungsbalken in einer Liste oder einem Umschalter kommt von `v-glide-bar` (`glideBar`): ein einziger Balken, der zum aktiven Eintrag gleitet und bei schnellen Folgen springt; die Liste zeichnet dann keinen eigenen Balken (`[data-glide]`). Menüs und Popover erscheinen mit `animation: sd-pop` (von oben) oder `sd-pop-up` (von unten) in `--ui-dur-base`, Dialoge mit `sd-grow` in `--ui-dur-flow`; zum Verschwinden `<Transition name="sd-out">` (Dialoge `sd-out-flow`) mit `@before-leave="leaveInert"`. Was einen Weg zurücklegt und per `transition` bewegt wird, trägt die Klasse `sd-travel`, damit es bei `prefers-reduced-motion` springt. Hinweise auf laufende Arbeit erst nach 200 ms (`useLate`, Klasse `sd-late`), die Stelle nach einem Sprung mit `flashLanded`. Den Inhalt einer neuen Seite nie ein- oder herschieben: Er steht im selben Bild da (`tests/motion.test.ts`).
+
 ## Dateiformat
 
 Das Format ist in [FORMAT.md](FORMAT.md) festgeschrieben. `tests/format.test.ts` liest die Musterdoku `fixtures/format-1/` und vergleicht das Ergebnis mit `tests/format-1.lesart.json`. Schlägt der Test fehl, liest der Code vorhandene Dateien anders als vorher. Das ist ein Formatbruch und braucht eine neue Formatversion. Neue Regeln gehören in FORMAT.md und als Beispiel in die Musterdoku, danach den Soll-Stand mit `UPDATE=1 npx tsx tests/format.test.ts` neu schreiben. Vorhandene Teile der Musterdoku nie ändern.

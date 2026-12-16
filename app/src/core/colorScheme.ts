@@ -67,8 +67,18 @@ function watch() {
 }
 
 export function applyTheme(theme: Theme) {
+  const changed = theme !== current;
   current = theme;
   watch();
+  // A new scheme shows at once: color transitions (hover feedback) would otherwise fade every surface over (app.css)
+  const root = document.documentElement;
+  if (changed) root.classList.add('sd-scheme-switch');
   applyAll();
+  if (changed) {
+    // Compute the new colors while transitions are off; with them on again nothing is left to fade
+    void getComputedStyle(root).color;
+    void root.offsetWidth;
+    root.classList.remove('sd-scheme-switch');
+  }
 }
 

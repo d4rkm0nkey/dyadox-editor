@@ -286,25 +286,27 @@ onMounted(() => { input.value?.focus(); });
 </template>
 
 <style scoped>
-.sd-overlay { position: fixed; inset: 0; z-index: 900; background: var(--ui-scrim); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; animation: sd-fade var(--ui-fast); }
-.pal { width: min(640px, calc(100vw - 32px)); background: var(--ui-raised); border-radius: var(--ui-r-xl); box-shadow: var(--ui-shadow-3); animation: sd-pop var(--ui-med); display: flex; flex-direction: column; max-height: 70vh; overflow: hidden; }
-.q { border: 0; border-bottom: 1px solid var(--ui-border); border-radius: 0; padding: 14px 18px; font-size: 15px; box-shadow: none; background: transparent; }
+.sd-overlay { position: fixed; inset: 0; z-index: 900; background: var(--ui-scrim); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; animation: sd-fade var(--ui-dur-base) var(--ui-ease-snap); }
+.pal { width: min(640px, calc(100vw - 32px)); background: var(--ui-raised); border-radius: var(--ui-r-l); box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-dur-base) var(--ui-ease-snap); transform-origin: top; display: flex; flex-direction: column; max-height: 70vh; overflow: hidden; }
+.q { border: 0; border-bottom: 1px solid var(--ui-border); border-radius: 0; padding: 14px 18px; font-size: 16px; box-shadow: none; background: transparent; }
 .q:focus { outline: none; box-shadow: none; }
 .list { list-style: none; margin: 0; padding: 6px; overflow: auto; flex: 1; }
 .list li { display: flex; flex-direction: column; justify-content: center; padding: 6px 10px; border-radius: var(--ui-r-m); cursor: pointer; min-height: 34px; position: relative; }
-.list li.on { background: var(--ui-active); }
+/* Chosen entry: a well with a bar before it */
+.list li.on { background: var(--ui-well); }
+.list li.on::before { content: ''; position: absolute; left: 2px; top: 50%; width: 4px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--ui-accent); }
 .row { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.list li.grp { font-size: 11.5px; font-weight: 600; color: var(--ui-faint); min-height: 0; padding: 8px 10px 4px; cursor: default; }
-.ex { margin-left: 30px; margin-top: 2px; font-size: 12.5px; color: var(--ui-muted); line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.ex mark { background: var(--ui-badge); color: var(--ui-text); border-radius: 2px; padding: 0 1px; }
-.list li.syn { color: var(--ui-faint); font-size: 12px; min-height: 0; padding-top: 10px; }
-.ic { width: 20px; display: grid; place-items: center; font-size: 11px; color: var(--ui-faint); font-weight: 600; flex: none; }
-.list li.on .ic { color: var(--ui-accent); }
+.list li.grp { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); min-height: 0; padding: 8px 10px 4px; cursor: default; }
+.ex { margin-left: 30px; margin-top: 2px; font-size: 13px; color: var(--ui-muted); line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ex mark { background: var(--ui-badge); color: var(--ui-text); padding: 0 1px; }
+.list li.syn { color: var(--ui-muted); font-size: 13px; min-height: 0; padding-top: 10px; }
+.ic { width: 20px; display: grid; place-items: center; font-size: 12px; color: var(--ui-muted); font-weight: 600; flex: none; }
+.list li.on .ic { color: var(--ui-text); }
 .lbl { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
-.det { color: var(--ui-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.det { color: var(--ui-muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sp { flex: 1; }
 .none { color: var(--ui-muted); cursor: default !important; }
-.foot { display: flex; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--ui-border); background: var(--ui-side); font-size: 11.5px; color: var(--ui-muted); white-space: nowrap; overflow: hidden; }
+.foot { flex: none; display: flex; gap: 14px; padding: 8px 14px; background: var(--ui-surface); font-size: 13px; color: var(--ui-muted); white-space: nowrap; overflow: hidden; }
 .foot .on { color: var(--ui-text); font-weight: 600; }
 .foot kbd { margin-right: 2px; }
 </style>

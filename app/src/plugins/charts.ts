@@ -43,7 +43,7 @@ function splitTags(s: string): { text: string; tags: string[] } {
 
 let measureCtx: CanvasRenderingContext2D | null = null;
 /** Text width in px (canvas); estimated roughly without a canvas. */
-export function textWidth(text: string, size: number, weight = 400, family = 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif'): number {
+export function textWidth(text: string, size: number, weight = 400, family = 'Barlow, system-ui, -apple-system, "Segoe UI", sans-serif'): number {
   if (!measureCtx && typeof document !== 'undefined') measureCtx = document.createElement('canvas').getContext('2d');
   if (!measureCtx) return text.length * size * 0.56;
   measureCtx.font = `${weight} ${size}px ${family}`;

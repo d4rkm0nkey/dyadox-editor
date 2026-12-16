@@ -79,7 +79,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .jump-hint {
   position: fixed; z-index: 20; pointer-events: none; display: inline-flex; align-items: center; gap: 4px;
-  padding: 2px 7px; border-radius: 6px; font-size: 11.5px; white-space: nowrap;
-  background: var(--ui-raised); color: var(--ui-text); border: 1px solid var(--ui-accent); box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
+  padding: 2px 7px; border-radius: var(--ui-r-s); font-size: 12px; white-space: nowrap;
+  background: var(--ui-raised); color: var(--ui-text); box-shadow: var(--ui-shadow-2);
 }
 </style>

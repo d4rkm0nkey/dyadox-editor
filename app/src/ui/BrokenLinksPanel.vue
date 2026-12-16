@@ -83,29 +83,30 @@ onMounted(focusFirst);
 </template>
 
 <style scoped>
-.blp { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--ui-border); background: var(--ui-side); font-size: 13px; }
-.head { display: flex; align-items: center; gap: 6px; padding: 8px 10px 8px 12px; border-bottom: 1px solid var(--ui-border); min-height: 40px; }
+/* A side panel lies on the frame beside the sheet, without a line */
+.blp { display: flex; flex-direction: column; min-height: 0; background: var(--ui-frame); font-size: 13px; }
+.head { display: flex; align-items: center; gap: 6px; padding: 8px 10px 8px 12px; min-height: 46px; }
 .title { font-weight: 600; display: inline-flex; align-items: center; gap: 6px; color: var(--ui-warn); }
 .spacer { flex: 1; }
-.icon { border: 0; background: none; cursor: pointer; color: var(--ui-muted); border-radius: var(--ui-r-s); width: 26px; height: 26px; display: grid; place-items: center; flex: none; }
+.icon { border: 0; background: none; cursor: pointer; color: var(--ui-muted); border-radius: var(--ui-r-m); width: 26px; height: 26px; display: grid; place-items: center; flex: none; }
 .icon:hover { background: var(--ui-hover); color: var(--ui-text); }
-.cnt { background: var(--ui-hover); border-radius: var(--ui-r-m); padding: 0 6px; font-size: 11px; color: var(--ui-muted); }
+.cnt { background: var(--ui-well); border-radius: var(--ui-r-s); padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--ui-muted); }
 .list { flex: 1; overflow: auto; padding: 4px 6px 12px; }
 .page { margin-top: 8px; }
 .ph { display: flex; align-items: center; gap: 5px; padding: 2px 6px; }
 .ph b { font-weight: 600; white-space: nowrap; }
-.dir { color: var(--ui-faint); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dir { color: var(--ui-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .m { padding: 2px 4px 4px 18px; }
-.txt { display: flex; gap: 6px; border: 0; background: none; cursor: pointer; text-align: left; padding: 3px 4px; border-radius: var(--ui-r-s); width: 100%; color: var(--ui-text); }
+.txt { display: flex; gap: 6px; border: 0; background: none; cursor: pointer; text-align: left; padding: 3px 4px; border-radius: var(--ui-r-m); width: 100%; color: var(--ui-text); }
 .txt:hover, .txt:focus-visible { background: var(--ui-hover); }
-.ln { color: var(--ui-faint); font-size: 11px; min-width: 34px; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.ln { color: var(--ui-muted); font-size: 12px; font-family: var(--ui-font-mono); min-width: 34px; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; padding-top: 2px; }
 .body { display: flex; flex-direction: column; min-width: 0; }
-.body code { font-size: 12px; text-decoration: line-through wavy var(--ui-danger); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.why { font-size: 11.5px; color: var(--ui-muted); }
+.body code { font-family: var(--ui-font-mono); font-size: 12px; text-decoration: line-through wavy var(--ui-danger); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.why { font-size: 13px; color: var(--ui-muted); }
 .fixes { display: flex; flex-wrap: wrap; gap: 2px 4px; padding-left: 44px; }
-.fix { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--ui-muted); cursor: pointer; font-size: 11.5px; padding: 2px 5px; border-radius: var(--ui-r-s); }
+.fix { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--ui-muted); cursor: pointer; font-size: 13px; padding: 2px 5px; border-radius: var(--ui-r-m); }
 .fix:hover { background: var(--ui-hover); color: var(--ui-text); }
-.fix.suggest { color: var(--ui-accent); font-weight: 500; }
-.none { color: var(--ui-muted); padding: 8px; font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
-.none.small { font-size: 11.5px; color: var(--ui-faint); }
+.fix.suggest { color: var(--ui-accent); font-weight: 600; }
+.none { color: var(--ui-muted); padding: 8px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.none.small { font-size: 13px; color: var(--ui-muted); }
 </style>

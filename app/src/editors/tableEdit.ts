@@ -66,7 +66,7 @@ const starters = new WeakMap<HTMLElement, (last: boolean) => void>();
 
 let cellSheet: CSSStyleSheet | null = null;
 const CELL_CSS = `td.sd-editing, th.sd-editing { padding: 0; }
-.sd-editing input { font: inherit; color: inherit; background: var(--doc-bg); border: 0; border-radius: 2px; padding: 8px 12px;
+.sd-editing input { font: inherit; color: inherit; background: var(--doc-bg); border: 0; border-radius: var(--doc-radius-s, 6px); padding: 8px 12px;
   margin: 0; width: 100%; box-sizing: border-box; field-sizing: content; outline: 2px solid var(--ui-accent, var(--doc-primary)); outline-offset: -2px; }`;
 
 export function editableTable(view: EditorView, box: HTMLElement, root: ShadowRoot, text: string) {

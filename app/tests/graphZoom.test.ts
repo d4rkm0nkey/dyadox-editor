@@ -105,12 +105,13 @@ try {
   // Zoomed in, the overview map appears; a click at its bottom right scrolls to the end, one at its top left back
   const mb = (await minimap.boundingBox())!;
   const scroll = () => canvas.evaluate((c) => [c.scrollLeft, c.scrollTop, c.scrollWidth - c.clientWidth, c.scrollHeight - c.clientHeight]);
-  await page.mouse.click(mb.x + mb.width - 1, mb.y + mb.height - 1);
+  // A few pixels inside: the map has rounded corners, its very corner pixel belongs to the canvas below
+  await page.mouse.click(mb.x + mb.width - 4, mb.y + mb.height - 4);
   const end = await scroll();
   const [, , maxL, maxT] = end;
   let [sl, st] = end;
   assert.ok(sl >= maxL - 1 && st >= maxT - 1, `map click scrolled to the end (${sl},${st} of ${maxL},${maxT})`);
-  await page.mouse.click(mb.x + 1, mb.y + 1);
+  await page.mouse.click(mb.x + 4, mb.y + 4);
   [sl, st] = await scroll();
   assert.ok(sl <= 1 && st <= 1, `map click scrolled back (${sl},${st})`);
   assert.equal(await minimap.locator('.box').count(), 4, 'one box per element');
