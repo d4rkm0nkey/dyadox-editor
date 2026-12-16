@@ -9,6 +9,7 @@ export const en = {
   // assistant (src/ai/assistant.ts)
   abortedAfterRounds: 'Stopped after {n} steps without an answer.',
   stopped: 'Stopped.',
+  unavailable: 'No AI connection is available here.',
 
   // tool calls as shown in the chat (src/ai/tools.ts)
   callListPages: 'Read the page tree',
@@ -41,6 +42,7 @@ export const en = {
 export const de: Translation<typeof en> = {
   abortedAfterRounds: 'Abgebrochen nach {n} Schritten ohne Antwort.',
   stopped: 'Angehalten.',
+  unavailable: 'Hier ist keine KI-Verbindung verfügbar.',
 
   callListPages: 'Seitenbaum gelesen',
   callSearch: 'Gesucht: „{query}“',

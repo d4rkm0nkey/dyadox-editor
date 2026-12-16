@@ -1,6 +1,6 @@
 // Connection to the user's own AI (OpenAI compatible), via the local server (server/aiApi.ts).
 // Dyadox does not ship a model itself.
-import { api } from '../core/base';
+import { serviceUrl } from '../core/backend';
 import { reactive } from 'vue';
 import { t } from '../core/i18n';
 
@@ -34,6 +34,13 @@ export function connected(): boolean {
   return !!conn.baseUrl && !!conn.model;
 }
 
+/** Address of the AI service of the local server; without one (e.g. an embedding page without AI) AI is off. */
+function aiUrl(path: string): string {
+  const url = serviceUrl(path);
+  if (!url) throw new Error(t('ai.unavailable'));
+  return url;
+}
+
 async function json<T>(r: Response): Promise<T> {
   const j = await r.json().catch(() => ({ error: `${r.status} ${r.statusText}` }));
   if (!r.ok) throw new Error(j.error ?? `${r.status} ${r.statusText}`);
@@ -41,19 +48,19 @@ async function json<T>(r: Response): Promise<T> {
 }
 
 export async function loadConfig() {
-  const j = await json<{ baseUrl: string; model: string; hasKey: boolean; path: string }>(await fetch(api('/api/ai/config')));
+  const j = await json<{ baseUrl: string; model: string; hasKey: boolean; path: string }>(await fetch(aiUrl('/api/ai/config')));
   Object.assign(conn, j, { loaded: true });
 }
 
 /** apiKey: undefined = leave unchanged, '' = delete */
 export async function saveConfig(c: { baseUrl: string; model: string; apiKey?: string }) {
   const j = await json<{ baseUrl: string; model: string; hasKey: boolean; path: string }>(
-    await fetch(api('/api/ai/config'), { method: 'PUT', body: JSON.stringify(c) }));
+    await fetch(aiUrl('/api/ai/config'), { method: 'PUT', body: JSON.stringify(c) }));
   Object.assign(conn, j, { loaded: true });
 }
 
 export async function listModels(): Promise<string[]> {
-  return (await json<{ models: string[] }>(await fetch(api('/api/ai/models')))).models;
+  return (await json<{ models: string[] }>(await fetch(aiUrl('/api/ai/models')))).models;
 }
 
 let ctrl: AbortController | null = null;
@@ -72,7 +79,7 @@ export async function chatCompletion(messages: ChatMessage[], tools: ToolSpec[],
   ctrl = new AbortController();
   conn.generating = true;
   try {
-    const r = await fetch(api('/api/ai/chat'), {
+    const r = await fetch(aiUrl('/api/ai/chat'), {
       method: 'POST',
       body: JSON.stringify({ messages, tools, stream: true, temperature: 0.2 }),
       signal: ctrl.signal,

@@ -23,6 +23,8 @@ import SettingsDialog from './SettingsDialog.vue';
 import HintBar from './HintBar.vue';
 import { focusRegion, cycleRegion, canFocusRegion, currentRegion, keepFocusInEditor } from './regions';
 import FileTree from './FileTree.vue';
+import HostSlot from './HostSlot.vue';
+import { host } from './host';
 import DialogHost from './DialogHost.vue';
 import TemplateDialog from './TemplateDialog.vue';
 import NodeDialog from './NodeDialog.vue';
@@ -83,8 +85,8 @@ watch(() => [chatOpen.value, linkPanel.open, replacePanel.open, replacePanel.seq
 });
 /** Columns of the app, also for the placeholder while loading */
 const frame = computed(() => ({
-  class: { 'with-chat': chatOpen.value || replacePanel.open || linkPanel.open, narrow: narrow.value, 'side-open': sideOpen.value, 'tree-off': treeOff.value },
-  style: { '--tree-w': treeOff.value ? '0px' : treeWidth.value + 'px' },
+  class: { 'with-chat': chatOpen.value || replacePanel.open || linkPanel.open, narrow: narrow.value, 'side-open': sideOpen.value, 'tree-off': treeOff.value, 'has-rail': !!host.rail },
+  style: { '--tree-w': treeOff.value ? '0px' : treeWidth.value + 'px', '--rail-w': host.rail ? `${host.railWidth ?? 52}px` : '0px' },
 }));
 const { start: startNavigation, missingView, missingSimilar, createMissing } = useNavigation();
 const { trail, onCrumbKey, goCrumb, goAncestor, crumbTitle } = useBreadcrumbs({ showTree });
@@ -188,6 +190,8 @@ useCommands({
   },
 });
 let uninstallKeys: (() => void) | null = null;
+let stopEvents: (() => void) | null = null;
+const flushOnUnload = () => { void flushAll(); };
 setTipSink((text) => { state.notice = text; });
 
 onMounted(async () => {
@@ -196,21 +200,27 @@ onMounted(async () => {
   await loadComponents();
   warmUp();   // build the search index in the background
   await loadTheme();
-  connectEvents((p) => nav.stack.some((e) => entryFile(e) === p));
+  stopEvents = connectEvents((p) => nav.stack.some((e) => entryFile(e) === p));
   installLinkWatch();
   ready.value = true;
   startNavigation();
   uninstallKeys = installKeyDispatcher();
-  window.addEventListener('beforeunload', () => { flushAll(); });
+  window.addEventListener('beforeunload', flushOnUnload);
 });
-onBeforeUnmount(() => uninstallKeys?.());
+onBeforeUnmount(() => {
+  uninstallKeys?.();
+  stopEvents?.();
+  window.removeEventListener('beforeunload', flushOnUnload);
+});
 </script>
 
 <template>
   <div class="app" v-bind="frame" v-if="ready">
     <div v-if="narrow && sideOpen" class="scrim" aria-hidden="true" @click="closeSide" />
+    <div v-if="host.rail" class="rail"><HostSlot :el="host.rail" /></div>
     <aside id="sd-side" class="side" data-region="tree" :aria-label="t('ui.sidebarLabel')" @keydown.esc="narrow && sideOpen && (closeSide(), $event.stopPropagation())">
-      <div class="brand" :title="state.root">
+      <HostSlot v-if="host.sideHeader" :el="host.sideHeader" />
+      <div v-else class="brand" :title="state.root">
         <span class="mark" aria-hidden="true"><svg width="18" height="12" viewBox="0 0 720 480" fill="currentColor"><rect width="336" height="72" rx="24"/><rect x="36" y="180" width="264" height="264" rx="48" fill="none" stroke="currentColor" stroke-width="72"/><path d="M468 0H696a24 24 0 0 1 24 24V48a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V192a12 12 0 0 0 12 12H648a24 24 0 0 1 24 24V252a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V396a12 12 0 0 0 12 12H696a24 24 0 0 1 24 24V456a24 24 0 0 1-24 24H468a84 84 0 0 1-84-84V84a84 84 0 0 1 84-84Z"/></svg></span>
         <span class="brand-text"><b>{{ docName }}</b><small>Dyadox</small></span>
       </div>
@@ -220,6 +230,7 @@ onBeforeUnmount(() => uninstallKeys?.());
         <Kbd cmd="app.quickOpen" class="search-key" />
       </button>
       <FileTree />
+      <HostSlot v-if="host.sideFooter" :el="host.sideFooter" />
       <button v-if="broken.length" class="broken" :class="{ on: linkPanel.open }" :title="broken.slice(0, 30).map((b) => `${b.from} → ${b.raw}: ${problemText(b)}`).join('\n') + '\n\n' + t('ui.brokenLinksClickHint')" @click="toggleLinkPanel()">
         <Icon name="warn" :size="15" />
         {{ t('ui.brokenLinks', { n: broken.length }) }}
@@ -329,7 +340,8 @@ onBeforeUnmount(() => uninstallKeys?.());
   </div>
   <!-- While loading: the frame with placeholders in the shape of tree and page -->
   <div v-else class="app" v-bind="frame" aria-busy="true">
-    <div class="side"><span v-for="w in [70, 55, 80, 60, 75, 50]" :key="w" class="ph" :style="{ width: `${w}%` }" /></div>
+    <div v-if="host.rail" class="rail"><HostSlot :el="host.rail" /></div>
+    <div class="side"><HostSlot v-if="host.sideHeader" :el="host.sideHeader" /><span v-for="w in [70, 55, 80, 60, 75, 50]" :key="w" class="ph" :style="{ width: `${w}%` }" /></div>
     <div class="main"><div class="crumbs" /><div class="ph-page"><span class="ph title" /><span v-for="w in [100, 96, 100, 70]" :key="w" class="ph" :style="{ width: `${w}%` }" /></div></div>
   </div>
 </template>
@@ -342,6 +354,11 @@ onBeforeUnmount(() => uninstallKeys?.());
 /* Hidden tree: its column shrinks to nothing (--tree-w is 0), the page and the panel keep their columns */
 .app.tree-off > .side { display: none; }
 .app.tree-off > .main { grid-column: 2; }
+/* A rail of the embedding page (ui/host.ts): a column of its own left of the tree, it stays when the tree is hidden */
+.app.has-rail { grid-template-columns: var(--rail-w) var(--tree-w) 1fr; }
+.app.has-rail.with-chat { grid-template-columns: var(--rail-w) min(var(--tree-w), 100vw - 740px - var(--rail-w)) minmax(420px, 1fr) minmax(320px, 400px); }
+.app.has-rail.tree-off > .main { grid-column: 3; }
+.rail { min-height: 0; display: flex; flex-direction: column; }
 .grip { position: absolute; top: 0; bottom: 0; right: -4px; width: 7px; z-index: 5; cursor: col-resize; touch-action: none; }
 .grip:hover, .grip:focus-visible, .grip:active { background: var(--ui-accent); opacity: .5; outline: none; }
 .icon-btn.on { background: var(--ui-active); color: var(--ui-accent); }
@@ -430,6 +447,12 @@ onBeforeUnmount(() => uninstallKeys?.());
 /* Phones: one column. The sidebar is a drawer (hidden, so it takes no focus while closed), a side panel
    (chat, search and replace, broken links) takes the place of the page, the bar keeps only what fits. */
 .app.narrow, .app.narrow.with-chat { grid-template-columns: minmax(0, 1fr); }
+/* The rail opens with the drawer, at its left */
+.app.narrow .rail { position: fixed; z-index: 901; top: 0; bottom: 0; left: 0; width: var(--rail-w); transform: translateX(-102%); visibility: hidden;
+  transition: transform var(--ui-med), visibility 0s linear 180ms; }
+.app.narrow.side-open .rail { transform: none; visibility: visible; transition: transform var(--ui-med); }
+.app.narrow.has-rail .side { left: var(--rail-w); width: min(300px, 86vw - var(--rail-w)); }
+.app.narrow.has-rail:not(.side-open) .side { transform: translateX(calc(-102% - var(--rail-w))); }
 .app.narrow .side { position: fixed; z-index: 900; top: 0; bottom: 0; left: 0; width: min(300px, 86vw); box-shadow: var(--ui-shadow-3);
   transform: translateX(-102%); visibility: hidden; transition: transform var(--ui-med), visibility 0s linear 180ms; }
 .app.narrow.side-open .side { transform: none; visibility: visible; transition: transform var(--ui-med); }

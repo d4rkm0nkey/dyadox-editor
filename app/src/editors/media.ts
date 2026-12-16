@@ -26,7 +26,7 @@ import { docSheet } from '../core/render';
 import { cleanupEmpty } from '../core/ops';
 import { runCommand } from '../core/commands';
 import { getSetting } from '../core/settings';
-import { api, HUB_SPACE, writeHeaders } from '../core/base';
+import { backend } from '../core/backend';
 import { showFullscreen } from '../ui/fullscreen';
 import { engagedChanged, isEngaged } from './engaged';
 import { spaced } from './blockSpace';
@@ -43,12 +43,9 @@ function notice(text: string, action?: { label: string; run: () => void }) {
 // ---------------------------------------------------------------------------------------------
 // Server
 
-async function writeRaw(path: string, bytes: Uint8Array): Promise<void> {
-  const headers = writeHeaders();
-  // The hub replaces an existing file only with If-Match; attachments are replaced without a version check, like locally.
-  if (HUB_SPACE != null) headers[hasFile(path) ? 'If-Match' : 'If-None-Match'] = '*';
-  const r = await fetch(api(`/api/raw?path=${encodeURIComponent(path)}`), { method: 'PUT', body: bytes as BodyInit, headers });
-  if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? t('editor.httpError', { status: r.status }));
+/** Attachments are replaced without a version check (core/backend.ts, writeRaw). */
+function writeRaw(path: string, bytes: Uint8Array): Promise<void> {
+  return backend().writeRaw(path, bytes, hasFile(path));
 }
 
 async function readRaw(path: string): Promise<Uint8Array | null> {

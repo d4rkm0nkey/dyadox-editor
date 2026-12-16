@@ -11,7 +11,7 @@ import { supersededWord, isClosedStatus } from '../core/status';
 import { pageTitle } from '../core/printDoc';
 import { pageLabel } from '../core/properties';
 import { relativeFrom, dirname } from '../core/paths';
-import { api } from '../core/base';
+import { serviceUrl } from '../core/backend';
 import { requestFocus } from './regions';
 import { intlLocale, parseProjectConfig, PROJECT_CONFIG_FILE } from '../core/i18n/docLang';
 import { translate } from '../core/i18n';
@@ -62,8 +62,9 @@ watch(d, async (v, before) => {
   markOld.value = true;
   busy.value = false;
   applyFolder(node);
-  if (!author.value) {
-    fetch(api('/api/git-user')).then((r) => r.json()).then((j: { name?: string }) => { author.value = j.name ?? ''; }).catch(() => {});
+  const gitUser = serviceUrl('/api/git-user');
+  if (!author.value && gitUser) {
+    fetch(gitUser).then((r) => r.json()).then((j: { name?: string }) => { author.value = j.name ?? ''; }).catch(() => {});
   }
   await nextTick();
   input.value?.focus();

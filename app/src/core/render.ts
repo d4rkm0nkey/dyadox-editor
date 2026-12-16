@@ -1,5 +1,4 @@
 // Rendering pipeline: Markdown + HTML + plugin tags → DOM.
-import { api } from './base';
 import MarkdownIt from 'markdown-it';
 import { segment, findElements, readOpenTag, readElement, escapeAttr, findParts } from './scan';
 import { pluginFor, isPluginTag, isWide, onPluginRegistered, typeRestore, type PluginCtx } from './registry';
@@ -7,7 +6,7 @@ import { resolveLink, ext, dirname, isOutside } from './paths';
 import { state, getText, getCached, subscribe, readLayout, ensureLayoutLoaded, layoutPath, writeLayout, replaceRange, hasFile, hasDir, hasLayout } from './store';
 import { headingSlug, headingsOf, lineAnchor } from './linkCheck';
 import { pageTitle } from './printDoc';
-import { mediaFor, mediaCards } from './mediaRender';
+import { mediaFor, mediaCards, fileUrl } from './mediaRender';
 import { parseMediaTitle } from './media';
 import { parseVideoUrl, embedHtml, pageUrl, providerName } from './videoEmbed';
 import { ensureId } from './ops';
@@ -265,7 +264,7 @@ function rewriteUrls(root: ParentNode, file: string) {
     if (el.localName === 'code-file' || el.localName === 'sd-code-file') return;
     for (const a of ['src', 'href']) {
       const v = el.getAttribute(a);
-      if (!v || el.hasAttribute('data-sd-link') || v.startsWith('#') || v.startsWith(api('/files/'))) continue;
+      if (!v || el.hasAttribute('data-sd-link') || v.startsWith('#') || v.startsWith(fileUrl(''))) continue;
       const target = resolveLink(file, v);
       if (!target) continue;
       if (a === 'href' && ext(target) === '.md') {
@@ -273,7 +272,7 @@ function rewriteUrls(root: ParentNode, file: string) {
         el.setAttribute('href', `#/${encodeURI(target)}`);
         if (missing(target)) { el.classList.add('sd-broken'); el.setAttribute('title', t('content.renderTargetMissing', { path: target })); }
       } else {
-        el.setAttribute(a, api(`/files/${encodeURI(target)}`));
+        el.setAttribute(a, fileUrl(target));
       }
     }
   });

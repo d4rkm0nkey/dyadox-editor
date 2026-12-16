@@ -4,7 +4,7 @@ import { onMounted, onBeforeUnmount, ref } from 'vue';
 import { codeEditor, type Lang } from './cm';
 import { getText, setText, subscribe } from '../core/store';
 import { ext } from '../core/paths';
-import { api } from '../core/base';
+import { fileUrl } from '../core/mediaRender';
 import type { Entry } from '../ui/nav';
 
 const props = defineProps<{ entry: Entry }>();
@@ -28,7 +28,7 @@ onBeforeUnmount(() => { ed?.destroy(); unsub?.(); });
 
 <template>
   <div class="fv">
-    <div v-if="isImage" class="img"><img :src="api(`/files/${encodeURI(file)}`) + `?v=${Date.now()}`" :alt="file" /></div>
+    <div v-if="isImage" class="img"><img :src="fileUrl(file) + `?v=${Date.now()}`" :alt="file" /></div>
     <div v-else-if="isText" ref="host" class="host" />
     <div v-else class="hint pad">{{ t('diagramEditor.fileNoPreview') }}</div>
   </div>

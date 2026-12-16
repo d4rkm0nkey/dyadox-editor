@@ -27,7 +27,7 @@ import { mount, docSheet, openAllDetails } from '../core/render';
 import { whenRendered, type RenderReport } from '../core/ready';
 import { findFences, parseInfo } from '../core/codeInfo';
 import { ensureLanguage, languageFor } from '../core/codeHighlight';
-import { api } from '../core/base';
+import { fileUrl } from '../core/mediaRender';
 import { basename, stem } from '../core/paths';
 import { isStart, START_FILE, START_TITLE } from '../core/start';
 import { contentBox } from './exportImage';
@@ -247,7 +247,7 @@ function deepLinks(root: ParentNode): HTMLAnchorElement[] {
 }
 
 function rewriteLinks(sec: Section, pages: Map<string, { anchor: string; ids: Set<string> }>) {
-  const filesPrefix = api('/files/');
+  const filesPrefix = fileUrl('');
   for (const a of deepLinks(sec.el)) {
     const href = a.getAttribute('href') ?? '';
     const target = a.getAttribute('data-sd-link');

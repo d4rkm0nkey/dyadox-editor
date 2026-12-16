@@ -1,7 +1,7 @@
 // File store: holds the file list and texts, saves with a delay, distributes changes
 // and shifts registered text ranges (RangeRef) when a file changes.
 // Also keeps the document language of the open page (state.docLang, see updateDocLang()).
-import { api, HUB_SPACE, writeHeaders } from './base';
+import { backend, serviceUrl, type FileEvent } from './backend';
 import { reactive } from 'vue';
 import { ext, dirname, isOutside } from './paths';
 import { parseLineRange } from './codeInfo';
@@ -53,34 +53,25 @@ const saveTimers = new Map<string, number>();
 /** Files deleted outside the app: saving does not write them again until they come back or are created anew (createFile). */
 const deletedOutside = new Set<string>();
 /**
- * ETag of the version each text was loaded or last saved in (hub only). A save sends it as If-Match, so a change by
- * someone else in between ends in 409 instead of being overwritten.
+ * Version of each text as it was loaded or last saved, if the backend has versions (core/backend.ts). A save passes it
+ * on, so a change by someone else in between ends in a conflict instead of being overwritten.
  */
-const etags = new Map<string, string>();
+const versions = new Map<string, string>();
 
-/** Remembers the ETag of a response, if the server sends one (the hub does, the local server not). */
-function keepEtag(path: string, r: Response) {
-  const etag = r.headers.get('ETag');
-  if (etag) etags.set(path, etag);
-}
-
-/** Error text of a failed response: the local server sends { error }, the hub ProblemDetails with a title. */
-async function errorOf(r: Response): Promise<string> {
-  const j = await r.json().catch(() => ({})) as { error?: string; title?: string };
-  return j.error ?? j.title ?? `HTTP ${r.status}`;
+function keepVersion(path: string, version: string | undefined) {
+  if (version) versions.set(path, version);
 }
 
 export const TEXT_EXT = new Set(['.md', '.viz', '.css', '.json', '.txt', '.html', '.js']);
 
 export async function loadFiles() {
-  const r = await fetch(api('/api/files'));
-  if (HUB_SPACE != null && !r.ok) {
-    // Signed out (session over): the hub's sign-in page brings the person back here.
-    if (r.status === 401) location.href = `/login?returnUrl=${encodeURIComponent(location.pathname + location.hash)}`;
-    else state.error = t('content.storeSpaceUnavailable', { message: await errorOf(r) });
+  let j: { root: string; files: FileEntry[] };
+  try {
+    j = await backend().listFiles();
+  } catch (e) {
+    state.error = t('content.storeFilesUnavailable', { message: (e as Error).message });
     return;
   }
-  const j = await r.json();
   state.root = j.root;
   state.files = j.files;
   // Project settings (dyadox.yaml in the documentation folder): load once, then kept up to date like any text
@@ -109,11 +100,10 @@ export function cacheText(path: string, text: string) {
 export async function getText(path: string): Promise<string> {
   if (texts.has(path)) return texts.get(path)!;
   if (loading.has(path)) return loading.get(path)!;
-  const p = fetch(api(`/api/file?path=${encodeURIComponent(path)}`)).then(async (r) => {
-    const body = r.ok ? await r.text() : '';
+  const p = backend().readText(path).catch(() => null).then((file) => {
     if (!texts.has(path)) {
-      texts.set(path, body);
-      if (r.ok) keepEtag(path, r);
+      texts.set(path, file?.text ?? '');
+      keepVersion(path, file?.version);
     }
     loading.delete(path);
     return texts.get(path)!;
@@ -208,21 +198,13 @@ export async function saveNow(path: string, overwrite?: string) {
   if (body === undefined || deletedOutside.has(path)) return;
   state.saving++;
   try {
-    const headers = writeHeaders();
-    if (HUB_SPACE != null) {
-      // The hub needs the version the change is based on.
-      const etag = overwrite ?? etags.get(path);
-      // A file it does not know yet may only be created; one that exists but was never read (no ETag) is replaced.
-      if (etag) headers['If-Match'] = etag;
-      else headers[hasFile(path) ? 'If-Match' : 'If-None-Match'] = '*';
-    }
-    const r = await fetch(api(`/api/file?path=${encodeURIComponent(path)}`), { method: 'PUT', body, headers });
-    if (r.status === 409 && HUB_SPACE != null) {
-      showConflict(path, await r.json().catch(() => ({})) as { currentEtag?: string; type?: string; title?: string });
+    // The version the change is based on; `overwrite` is the other version after a conflict, saved over on purpose.
+    const result = await backend().writeText(path, body, { version: overwrite ?? versions.get(path), exists: hasFile(path) });
+    if (!result.ok) {
+      showConflict(path, result);
       return;
     }
-    if (!r.ok) throw new Error(await errorOf(r));
-    keepEtag(path, r);
+    keepVersion(path, result.version);
     if (!state.files.some((f) => f.path === path)) await loadFiles();
   } catch (e) {
     state.error = t('content.storeSaveFailed', { path, message: (e as Error).message });
@@ -232,17 +214,17 @@ export async function saveNow(path: string, overwrite?: string) {
 }
 
 /**
- * Someone else changed the file since it was loaded (409 edit-conflict) or created it in the meantime (409 exists).
+ * Someone else changed the file since it was loaded or created it in the meantime.
  * The own text stays in the editor; the button saves it over the other version.
  */
-function showConflict(path: string, problem: { currentEtag?: string; type?: string; title?: string }) {
+function showConflict(path: string, conflict: { current?: string; message: string }) {
   const text = t('content.storeConflict', { path });
-  const current = problem.currentEtag;
+  const current = conflict.current;
   state.notice = text;
   state.noticeAction = current
     ? { text, label: t('content.storeConflictOverwrite'), run: () => { void saveNow(path, current); } }
     : null;
-  if (!current) state.error = t('content.storeSaveFailed', { path, message: problem.title ?? 'HTTP 409' });
+  if (!current) state.error = t('content.storeSaveFailed', { path, message: conflict.message });
 }
 
 export async function flushAll() {
@@ -260,11 +242,11 @@ export async function createFile(path: string, text: string) {
 
 export async function removePath(path: string) {
   await flushAll();
-  await fetch(api(`/api/file?path=${encodeURIComponent(path)}`), { method: 'DELETE', headers: writeHeaders() });
+  await backend().remove(path);
   for (const k of [...texts.keys()]) {
     if (k === path || k.startsWith(path + '/')) {
       texts.delete(k);
-      etags.delete(k);
+      versions.delete(k);
     }
   }
   await loadFiles();
@@ -273,17 +255,16 @@ export async function removePath(path: string) {
 
 export async function renamePath(from: string, to: string) {
   await flushAll();
-  const r = await fetch(api('/api/rename'), { method: 'POST', body: JSON.stringify({ from, to }), headers: writeHeaders(true) });
-  if (!r.ok) throw new Error(await errorOf(r));
+  await backend().rename(from, to);
   for (const k of [...texts.keys()]) {
     if (k === from || k.startsWith(from + '/')) {
       const nk = to + k.slice(from.length);
       texts.set(nk, texts.get(k)!);
       texts.delete(k);
-      // Same content, so the same ETag (the hub's ETag is the hash of the content)
-      const etag = etags.get(k);
-      etags.delete(k);
-      if (etag) etags.set(nk, etag);
+      // Same content: the version moves along (a backend whose version depends on the path sends a new one in its event)
+      const version = versions.get(k);
+      versions.delete(k);
+      if (version) versions.set(nk, version);
     }
   }
   for (const r of ranges) if (r.file === from) r.file = to;
@@ -297,7 +278,7 @@ async function removeEmptyDirs(dir: string) {
 }
 
 export async function makeDir(path: string) {
-  await fetch(api('/api/mkdir'), { method: 'POST', body: JSON.stringify({ path }), headers: writeHeaders(true) });
+  await backend().mkdir(path);
   await loadFiles();
 }
 
@@ -450,12 +431,15 @@ export function onFsEvent(fn: FsListener): () => void {
   return () => fsListeners.delete(fn);
 }
 
-/** `isOpen`: whether the file is shown right now; changes to other files are counted in one notice. */
-export function connectEvents(isOpen: (path: string) => boolean) {
+/**
+ * Follows changes from outside (core/backend.ts, subscribe). `isOpen`: whether the file is shown right now; changes to
+ * other files are counted in one notice. Returns a function that stops following.
+ */
+export function connectEvents(isOpen: (path: string) => boolean): () => void {
   let listTimer = 0;
   const others = new Set<string>();
   let othersNotice = '';
-  const onEvent = async ({ event, path, own, etag }: { event: string; path: string; own: boolean; etag?: string }) => {
+  const onEvent = async ({ event, path, own, version }: FileEvent) => {
     for (const l of fsListeners) l(event, path, own);
     if (event === 'unlink' && !own) deletedOutside.add(path);
     else deletedOutside.delete(path);
@@ -470,13 +454,13 @@ export function connectEvents(isOpen: (path: string) => boolean) {
       state.version++;
       return;
     }
-    // The hub sends the new etag: if it is the one already loaded, there is nothing to fetch.
-    if (etag != null && etags.get(path) === etag) return;
+    // The event names the new version: if it is the one already loaded, there is nothing to fetch.
+    if (version != null && versions.get(path) === version) return;
     if ((event === 'change' || event === 'add') && texts.has(path) && !saveTimers.has(path)) {
-      const r = await fetch(api(`/api/file?path=${encodeURIComponent(path)}`));
-      if (!r.ok) return;
-      const fresh = await r.text();
-      keepEtag(path, r);
+      const file = await backend().readText(path).catch(() => null);
+      if (!file) return;
+      const fresh = file.text;
+      keepVersion(path, file.version);
       if (fresh !== texts.get(path)) {
         for (const rr of ranges) if (rr.file === path) rr.valid = false;
         clearHistory();
@@ -491,19 +475,18 @@ export function connectEvents(isOpen: (path: string) => boolean) {
       }
     }
   };
-  // In the dev server via the HMR WebSocket (does not occupy a separate HTTP connection per tab),
-  // otherwise via server-sent events. The hub names its events (`file`, `nav`, `reset`) and gives each an id: after a
-  // reconnect the browser sends the last one and gets what it missed. Only `reset` (the gap was too long) means that
-  // the file list and the loaded files must be read again.
-  if (HUB_SPACE != null) {
-    const source = new EventSource(api('/api/events'));
-    source.addEventListener('file', (ev) => void onEvent(JSON.parse((ev as MessageEvent<string>).data)));
-    source.addEventListener('reset', () => {
+  // `reset`: the backend missed changes, so the file list and every loaded text are read again.
+  const stop = backend().subscribe({
+    file: (e) => void onEvent(e),
+    reset: () => {
       void loadFiles();
       for (const path of [...texts.keys()]) void onEvent({ event: 'change', path, own: false });
-    });
-  } else if (import.meta.hot) import.meta.hot.on('dyadox:fs', onEvent);
-  else new EventSource(api('/api/events')).onmessage = (ev) => onEvent(JSON.parse(ev.data));
+    },
+  });
+  return () => {
+    clearTimeout(listTimer);
+    stop();
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -569,7 +552,9 @@ function noteCodeStatus(path: string, lines: number | null) {
 /** Reads embedded code (path relative to the space, may start with "../"). */
 export async function readCodeFile(path: string): Promise<CodeFileResult> {
   try {
-    const r = await fetch(api(`/api/code-file?path=${encodeURIComponent(path)}`));
+    const url = serviceUrl(`/api/code-file?path=${encodeURIComponent(path)}`);
+    if (!url) return { ok: false, missing: false, error: t('content.storeCodeFileUnavailable') };
+    const r = await fetch(url);
     if (r.ok) {
       const text = await r.text();
       noteCodeStatus(path, countLines(text));
@@ -696,3 +681,25 @@ export function updateDocLang(path: string | null): string {
 // Module with state (registrations, custom elements): reload the whole page on changes,
 // otherwise an open tab shows types as "unknown".
 if (import.meta.hot) import.meta.hot.accept(() => location.reload());
+
+// ---------------------------------------------------------------------------------------------
+// Another set of files (src/lib.ts: the page mounts the editor again for another space)
+
+/**
+ * Forgets everything loaded: file list, texts, versions, history, ranges and checked code. Saves pending changes
+ * first. Listeners stay: modules register them once at load time and follow the new files the same way.
+ */
+export async function resetStore() {
+  await flushAll();
+  texts.clear();
+  loading.clear();
+  versions.clear();
+  deletedOutside.clear();
+  for (const r of ranges) r.valid = false;
+  ranges.clear();
+  codeStatus.clear();
+  spaceCache = null;
+  clearHistory();
+  Object.assign(state, { root: '', files: [], error: '', notice: '', noticeAction: null, docLang: DEFAULT_DOC_LANG });
+  state.version++;
+}

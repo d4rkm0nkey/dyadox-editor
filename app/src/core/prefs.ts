@@ -6,14 +6,12 @@
 //   settings  deliberate settings, editable by hand (~/.config/dyadox/settings.json)
 //   state     what the app remembers across projects (recently used commands, shown tips)
 //   project   what the app remembers per documentation folder (expanded folders, recently opened files)
-import { api, HUB_SPACE } from './base';
-import { t } from './i18n';
+import { backend, type PrefKind, type Prefs } from './backend';
 import { reactive } from 'vue';
 
-export type PrefKind = 'settings' | 'state' | 'project';
+export type { PrefKind } from './backend';
 const KINDS: PrefKind[] = ['settings', 'state', 'project'];
 
-type Prefs = Record<string, unknown>;
 const data: Record<PrefKind, Prefs> = { settings: {}, state: {}, project: {} };
 const pending: Record<PrefKind, Prefs> = { settings: {}, state: {}, project: {} };
 
@@ -24,34 +22,13 @@ export const prefsInfo = reactive({
   loaded: false,
 });
 
-/**
- * In the hub there is no file in the user's home: the browser keeps the preferences (localStorage) until the hub
- * stores them per person (UserSettings). `project` is kept per space.
- */
-const hubKey = (kind: PrefKind) => `dyadox-hub:prefs:${kind}${kind === 'project' ? `:${HUB_SPACE}` : ''}`;
+const isPrefs = (v: unknown): v is Prefs => !!v && typeof v === 'object' && !Array.isArray(v);
 
-function readHubPrefs() {
-  for (const k of KINDS) {
-    try {
-      const v = JSON.parse(localStorage.getItem(hubKey(k)) ?? '{}') as unknown;
-      data[k] = v && typeof v === 'object' && !Array.isArray(v) ? v as Prefs : {};
-    } catch {
-      data[k] = {};
-    }
-  }
-}
-
+/** Reads the preferences from the backend (core/backend.ts); runs before the app starts. */
 export async function loadPrefs() {
-  if (HUB_SPACE != null) {
-    readHubPrefs();
-    prefsInfo.loaded = true;
-    return;
-  }
   try {
-    const r = await fetch(api('/api/prefs'));
-    if (!r.ok) throw new Error(t('core.prefsUnreadable', { status: r.status }));
-    const j = await r.json() as Record<PrefKind, Prefs> & { paths: Record<PrefKind, string>; errors: Record<PrefKind, string> };
-    for (const k of KINDS) data[k] = j[k] ?? {};
+    const j = await backend().prefs.load();
+    for (const k of KINDS) data[k] = isPrefs(j.data[k]) ? j.data[k] : {};
     prefsInfo.paths = j.paths ?? {};
     prefsInfo.errors = j.errors ?? {};
   } catch (e) {
@@ -100,13 +77,8 @@ export async function flushPrefs(): Promise<boolean> {
     const patch = pending[kind];
     if (!Object.keys(patch).length) continue;
     pending[kind] = {};
-    if (HUB_SPACE != null) {
-      localStorage.setItem(hubKey(kind), JSON.stringify(data[kind]));
-      continue;
-    }
     try {
-      const r = await fetch(api(`/api/prefs?kind=${kind}`), { method: 'POST', body: JSON.stringify(patch) });
-      if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? t('core.prefsError', { status: r.status }));
+      await backend().prefs.save(kind, patch, data[kind]);
       delete prefsInfo.errors[kind];
     } catch (e) {
       ok = false;
@@ -122,13 +94,9 @@ export async function flushPrefs(): Promise<boolean> {
 if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => {
     if (timer) { clearTimeout(timer); timer = null; }
-    if (HUB_SPACE != null) {
-      void flushPrefs();
-      return;
-    }
     for (const kind of KINDS) {
       if (!Object.keys(pending[kind]).length) continue;
-      navigator.sendBeacon(api(`/api/prefs?kind=${kind}`), new Blob([JSON.stringify(pending[kind])], { type: 'application/json' }));
+      backend().prefs.saveOnExit(kind, pending[kind], data[kind]);
       pending[kind] = {};
     }
   });

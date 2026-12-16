@@ -135,9 +135,14 @@ function takeBehaviors() {
   }
 }
 
+let checking = false;
+
+/** Loads the types of the docs and follows changes; again after the files were replaced (another space, src/lib.ts). */
 export async function loadComponents() {
   takeBehaviors();
   await syncDocFiles();
+  if (checking) return;
+  checking = true;
   // new/deleted files in components/
   let lastList = '';
   const check = () => {

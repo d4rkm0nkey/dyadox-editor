@@ -1,0 +1,130 @@
+// Library entry (`npm run build:lib` → dist-lib/dyadox-editor.js): another page mounts the whole editor into an
+// element and brings its own backend (core/backend.ts), e.g. a server that keeps the docs in a database.
+//
+//   const { mountEditor } = await import('/editor/dyadox-editor.js');
+//   const editor = await mountEditor(el, { backend, commands: [{ id: 'host.home', title: 'Home', run: () => … }] });
+//   …
+//   await editor.unmount();          // saves pending changes; mount again with another backend for other files
+//
+// The editor brings its own Vue, fonts and styles; they load with the first mount. It navigates with
+// the hash of the address (#/page.md), the page keeps its path. One editor per page at a time.
+//
+// Extension points: `commands` appear in the command palette (Ctrl+K) and may have a shortcut. `search` adds the
+// page's hits to the search (Ctrl+K). `frame` takes elements the page renders into itself (e.g. with a Vue Teleport):
+// a rail left of the sidebar, a header on top of the sidebar (in place of the editor's name) and a part below the file
+// tree. `onOpen` tells the page which file is open. `run` on the mounted editor runs one of its commands, e.g. `app.quickOpen` from a search button of the page.
+// Further points (side panels, assistant) follow as hosts need them; anything a single host needs stays with it.
+//
+// Fonts and theme as in main.ts (src/libStyles.ts). The page may use the same variables (--ui-*, --doc-*) for its frame.
+import { setBackend, type Backend } from './core/backend';
+import { loadPrefs, flushPrefs } from './core/prefs';
+import { initTrust } from './core/trustPrefs';
+import { resolveLocale, setLocale, getLocale } from './core/i18n/index';
+import { getSetting, initSettings, onSetting } from './core/settings';
+import { applyTheme } from './core/colorScheme';
+import type { KeySpec } from './core/keys';
+import { watch } from 'vue';
+import { setHost, type HostFrame, type HostSearchHit } from './ui/host';
+
+/**
+ * Version of this interface (mountEditor, Backend, EditorCommand). It counts up with every change a page has to
+ * follow; a page checks it before mounting and keeps its own copy of the types for exactly this version.
+ */
+export const EDITOR_API = 1;
+
+export type { Backend, FileEvent, TextFile, WriteBase, WriteResult, PrefKind, Prefs, PrefsStore, KeyBinding, KeyBindingStore } from './core/backend';
+export type { FileEntry } from './core/store';
+export type { HostFrame as EditorFrame, HostSearchHit as EditorSearchHit } from './ui/host';
+
+/** A command of the page, offered in the command palette next to the editor's own. */
+export interface EditorCommand {
+  /** Unique, with a prefix of the page, e.g. `hub.home`. */
+  id: string;
+  title: string;
+  /** Group in the palette and the shortcut overview. */
+  category?: string;
+  keys?: KeySpec;
+  hint?: string;
+  run(): unknown;
+  enabled?(): boolean;
+}
+
+export interface MountOptions {
+  backend: Backend;
+  /** UI language ('de', 'en'); without it the editor's setting, then the browser's language. */
+  locale?: string;
+  commands?: EditorCommand[];
+  /** Hits of the page in the search, for a query that is not empty. Called on every keystroke: keep it fast. */
+  search?(query: string): HostSearchHit[];
+  /** Elements of the page in the editor's frame. */
+  frame?: HostFrame;
+  /** A file was opened (path in the backend), e.g. for a list of recently opened pages. */
+  onOpen?(path: string): void;
+}
+
+export interface MountedEditor {
+  /** Saves pending changes and removes the editor from the page. */
+  unmount(): Promise<void>;
+  /** Runs a command of the editor (as in the palette); false if it is unknown or not possible right now. */
+  run(command: string): boolean;
+}
+
+let mounted = false;
+let localeSet = false;
+let themeFollowed = false;
+
+/** Mounts the editor into `el` (it fills the element). Resolves once the app is mounted; the files load after that. */
+export async function mountEditor(el: HTMLElement, options: MountOptions): Promise<MountedEditor> {
+  if (mounted) throw new Error('The editor is already mounted on this page: unmount it first');
+  mounted = true;
+  try {
+    // Loaded as a chunk: its CSS comes with it (a stylesheet of the entry itself would not be loaded by anyone)
+    await import('./libStyles');
+    setBackend(options.backend);
+    await loadPrefs();
+    initSettings();
+    // Texts are resolved once at load time (core/i18n): the language of the first mount stays.
+    if (!localeSet) {
+      localeSet = true;
+      setLocale(resolveLocale(options.locale ?? getSetting('ui.language'), navigator.language));
+    }
+    applyTheme(getSetting('ui.theme'));
+    if (!themeFollowed) {
+      themeFollowed = true;
+      onSetting('ui.theme', applyTheme);
+    }
+    initTrust();
+    // The app's modules read their settings at load time: imported only now (as in main.ts)
+    const { startApp, resetStore, nav, entryFile, defineCommands, bindCommand, runCommand } = await import('./app');
+    await resetStore();
+    nav.stack.splice(0);
+    nav.dialog = null;
+    nav.missing = null;
+    const commands = options.commands ?? [];
+    defineCommands(commands.map((c) => ({ id: c.id, title: c.title, category: c.category ?? '', keys: c.keys, hint: c.hint })));
+    const unbind = commands.map((c) => bindCommand(c.id, () => c.run(), c.enabled));
+    setHost(options.frame, options.search);
+    const app = startApp(el);
+    const stopOpen = options.onOpen ? watch(() => (nav.stack[0] ? entryFile(nav.stack[0]) : null), (f) => { if (f) options.onOpen!(f); }, { immediate: true }) : null;
+    return {
+      async unmount() {
+        stopOpen?.();
+        app.unmount();
+        unbind.forEach((u) => u());
+        setHost(undefined, undefined);
+        await resetStore();
+        await flushPrefs();
+        mounted = false;
+      },
+      run: (command) => runCommand(command),
+    };
+  } catch (e) {
+    mounted = false;
+    throw e;
+  }
+}
+
+/** UI language the editor uses (after the first mount). */
+export function editorLocale(): string {
+  return getLocale();
+}

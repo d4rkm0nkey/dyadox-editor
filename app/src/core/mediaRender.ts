@@ -1,13 +1,13 @@
 // Images and attachments in rendered HTML (reading, print, tables, HTML blocks) and in Live Preview:
 // connects the pure markup from core/media.ts with the file list (size, present?) and the server address.
-import { api } from './base';
+import { backend } from './backend';
 import { state } from './store';
 import { mediaHtml, parseMediaTitle, isCardTarget } from './media';
 import { parseVideoUrl, embedHtml } from './videoEmbed';
 
 /** Server address of a file of the space. */
 export function fileUrl(path: string): string {
-  return api(`/files/${encodeURI(path)}`);
+  return backend().fileUrl(path);
 }
 
 function entry(path: string) {

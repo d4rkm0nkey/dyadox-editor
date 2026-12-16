@@ -16,6 +16,7 @@ import { ext, stem } from '../core/paths';
 import { liveIndex } from '../core/liveSearch';
 import { parseQuery, inSubtree, type Hit } from '../core/search';
 import { openHit, specFinder } from './searchJump';
+import { host } from './host';
 import Kbd from './Kbd.vue';
 import { t, getLocale } from '../core/i18n';
 import { compareText } from '../core/i18n/docLang';
@@ -85,6 +86,14 @@ function fileItems(): Item[] {
     const page = ext(f) === '.md' ? pageNameOf(f) : null;
     return { key: f, label: page?.label ?? f.split('/').pop()!, status: page?.status, file: page ? f : undefined, detail: page ? undefined : dir, icon: ICON[ext(f)] ?? 'paperclip', opens: true, run: () => openFile(f), section: q.value ? t('ui.paletteSectionTitle') : undefined };
   });
+}
+
+// --- Hits of the embedding page (ui/host.ts), e.g. other documentations -----------------------
+function hostItems(): Item[] {
+  if (!q.value || !host.search) return [];
+  return host.search(q.value).slice(0, 8).map((h) => ({
+    key: `host:${h.id}`, label: h.label, detail: h.detail, icon: h.icon ?? 'arrow-up-right', opens: true, section: h.section, run: async () => { await h.run(); },
+  }));
 }
 
 // --- In the text (full-text search) --------------------------------------------------------
@@ -189,7 +198,7 @@ const found = computed<Item[]>(() => {
     case 'pick': return pickItems();
     case 'cmd': return cmdItems();
     case 'heading': return headingItems();
-    default: return [...fileItems(), ...textItems()];
+    default: return [...fileItems(), ...hostItems(), ...textItems()];
   }
 });
 /** Search without hits: offers instead, and the query syntax below them */

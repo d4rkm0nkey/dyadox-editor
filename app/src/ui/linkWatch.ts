@@ -122,13 +122,14 @@ function checkHeadings(file: string) {
 
 let installed = false;
 
-/** Call once after all texts have been loaded. */
+/** Call after all texts have been loaded; again after the files were replaced (another space, src/lib.ts). */
 export function installLinkWatch() {
-  if (installed) return;
-  installed = true;
+  baseline.clear();
   for (const f of state.files) {
     if (f.type === 'file' && ext(f.path) === '.md') baseline.set(f.path, headingsOf(getCached(f.path) ?? ''));
   }
+  if (installed) return;
+  installed = true;
   onFsEvent(onEvent);
   subscribeAny((file) => {
     if (!baseline.has(file) && ext(file) === '.md' && getCached(file) !== undefined) { baseline.set(file, headingsOf(getCached(file)!)); return; }
