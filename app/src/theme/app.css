@@ -11,23 +11,23 @@
   --ui-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   /* Inputs and grays as in theme-default.css: tint (OKLCH hue), accent, contrast (0 normal, 1 high) */
-  --ui-hue: 270; --ui-accent: #485dcd; --ui-contrast: 0;
+  --ui-hue: 270; --ui-accent: #4859dd; --ui-contrast: 0;
   /* The surfaces sit a little further toward violet than the text (hue + 15), as in the design rules */
   --ui-hue-surface: calc(var(--ui-hue) + 15);
   /* Frame (rail, sidebar, header bar), well (search field, calm buttons on the frame), sheet (the page, the active
      tree entry) and surface in the sheet (side columns, table heads, cards) */
-  --ui-frame: oklch(.9445 .0067 var(--ui-hue-surface));
-  --ui-well: oklch(.9087 .0094 var(--ui-hue-surface));
+  --ui-frame: oklch(.955 .016 var(--ui-hue-surface));
+  --ui-well: oklch(.915 .022 var(--ui-hue-surface));
   /* The sheet is the document background: a theme that changes --doc-bg moves the sheet with it */
   --ui-sheet: var(--doc-bg, #ffffff);
-  --ui-surface: oklch(.971 .004 var(--ui-hue-surface));
+  --ui-surface: oklch(.975 .009 var(--ui-hue-surface));
   --ui-bg: var(--ui-sheet); --ui-raised: var(--ui-bg); --ui-editor-bg: var(--ui-sheet); --ui-on-accent: #ffffff;
-  /* Text #16181d and muted #5d6270 at the default hue; high contrast: black and #3f4350 */
+  /* Text #16181d and muted #5a6277 at the default hue; high contrast: black and #3f4350 */
   --ui-text: oklch(calc(.21 - .21 * var(--ui-contrast)) calc(.01 - .01 * var(--ui-contrast)) var(--ui-hue));
   --ui-tone: oklch(from var(--ui-text) l calc(c * 5) var(--ui-hue));
   /* Side columns and panels inside the sheet and in dialogs */
   --ui-side: var(--ui-surface);
-  --ui-muted: oklch(calc(.4968 - .1125 * var(--ui-contrast)) calc(.0232 - .0005 * var(--ui-contrast)) var(--ui-hue));
+  --ui-muted: oklch(calc(.4968 - .1125 * var(--ui-contrast)) calc(.035 - .0123 * var(--ui-contrast)) var(--ui-hue));
   --ui-faint: color-mix(in srgb, var(--ui-tone) 64%, var(--ui-bg));
   /* Lines, hover and accent tints translucent, so they work on every surface */
   /* High contrast doubles the lines */
