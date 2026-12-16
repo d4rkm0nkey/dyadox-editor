@@ -26,6 +26,19 @@ export interface Collected { files: PublishFile[]; skipped: string[] }
 /** A problem in dyadox.yml as a message key of the CLI catalog with its parameters. */
 export interface ConfigProblem { key: 'publishYmlInvalid' | 'publishYmlSpace' | 'publishYmlField' | 'publishYmlVisibility' | 'publishYmlRole' | 'publishYmlGroups' | 'publishYmlUnknown'; params: Record<string, string> }
 
+/** Codes the hub finds in its own index (also across spaces), so the CLI does not send them. */
+const HUB_CODES = new Set(['link-missing', 'anchor-missing', 'frontmatter-link']);
+/** Most findings a manifest carries; the hub keeps no more either. */
+export const MAX_FINDINGS = 500;
+
+/** Warnings and notes of the check for the hub, which shows them as findings of the pages (errors stop before). */
+export function reportedFindings(check: CheckResult) {
+  return check.issues
+    .filter((i) => i.severity !== 'error' && !HUB_CODES.has(i.code))
+    .slice(0, MAX_FINDINGS)
+    .map((i) => ({ file: i.file, line: i.line, code: i.code, severity: i.severity, message: i.message }));
+}
+
 export interface PublishConfig { space?: string; errors: ConfigProblem[]; warnings: ConfigProblem[] }
 
 /** Where the files come from, for the manifest. */
@@ -296,6 +309,7 @@ export async function runPublish(o: PublishOptions): Promise<PublishResult> {
     cli: { version: o.version },
     files: files.length,
     sha256: createHash('sha256').update(pkg).digest('hex'),
+    findings: reportedFindings(check),
   };
   const form = new FormData();
   form.append('manifest', new Blob([JSON.stringify(manifest)], { type: 'application/json' }), 'manifest.json');

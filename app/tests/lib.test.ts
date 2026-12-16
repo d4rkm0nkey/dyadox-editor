@@ -29,6 +29,7 @@ const files = { a: new Map([['README.md', { text: '# Start A\\n\\nHello.\\n', ve
 let n = 1;
 window.ran = [];
 window.opened = [];
+window.missing = [];
 window.writes = [];
 const memory = (set) => {
   const m = files[set];
@@ -64,6 +65,7 @@ window.mount = async (set) => {
       // A search on a server: the answer to an older query comes last and must not win
       : (q) => new Promise((r) => setTimeout(() => r([{ id: q, label: 'Hub ' + q, section: 'Hub', excerpt: [['the ', false], [q, true]], run: () => window.ran.push('hub ' + q) }]), q.length === 1 ? 400 : 20)),
     onOpen: (p) => window.opened.push(set + ':' + p),
+    onMissing: (p) => window.missing.push(set + ':' + p),
     frame: { rail: part('rail', 'Rail ' + set), railWidth: 48, sideHeader: part('head', 'Head ' + set), sideFooter: part('foot', 'Foot ' + set) },
   });
 };
@@ -94,6 +96,13 @@ try {
   assert.ok((await content.innerText()).includes('Hello.'), 'shows the start page of the backend');
   assert.equal(new URL(page.url()).pathname, '/space/a', 'the page keeps its path');
   assert.deepEqual(await page.evaluate(() => (window as unknown as { opened: string[] }).opened), ['a:README.md'], 'tells the page which file is open');
+
+  // An address of a file that is not there: the page hears of it (and may know where it went)
+  await page.evaluate(() => { location.hash = '#/Gone.md'; });
+  await page.waitForFunction(() => (window as unknown as { missing: string[] }).missing.length > 0);
+  assert.deepEqual(await page.evaluate(() => (window as unknown as { missing: string[] }).missing), ['a:Gone.md']);
+  await page.evaluate(() => { location.hash = '#/README.md'; });
+  await content.waitFor();
   assert.equal(await page.locator('#frame').innerText(), 'Frame of the page');
 
   // Saving sends the version it is based on

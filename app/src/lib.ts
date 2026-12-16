@@ -61,6 +61,8 @@ export interface MountOptions {
   frame?: HostFrame;
   /** A file was opened (path in the backend), e.g. for a list of recently opened pages. */
   onOpen?(path: string): void;
+  /** The address names a file that does not exist (or was deleted while open); the page may know where it went. */
+  onMissing?(path: string): void;
 }
 
 export interface MountedEditor {
@@ -107,9 +109,11 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
     setHost(options.frame, options.search);
     const app = startApp(el);
     const stopOpen = options.onOpen ? watch(() => (nav.stack[0] ? entryFile(nav.stack[0]) : null), (f) => { if (f) options.onOpen!(f); }, { immediate: true }) : null;
+    const stopMissing = options.onMissing ? watch(() => nav.missing?.file ?? null, (f) => { if (f) options.onMissing!(f); }, { immediate: true }) : null;
     return {
       async unmount() {
         stopOpen?.();
+        stopMissing?.();
         app.unmount();
         unbind.forEach((u) => u());
         setHost(undefined, undefined);

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { collectFiles, formatPublish, readConfig, runPublish, sourceInfo, tarGz, type Git } from '../server/publish';
+import { collectFiles, formatPublish, readConfig, reportedFindings, runPublish, sourceInfo, tarGz, type Git, MAX_FINDINGS } from '../server/publish';
 import { setLocale } from '../src/core/i18n/index';
 
 setLocale('en');
@@ -113,6 +113,20 @@ git(repo, 'commit', '-q', '-m', 'docs');
   assert.deepEqual(skipped, ['link.md', 'tool.exe']);
 }
 
+// --- Findings for the hub: warnings and notes, not errors and not what the hub finds itself
+{
+  const issue = (code: string, severity: 'error' | 'warning' | 'info') => ({ file: 'a.md', line: 3, column: 1, severity, code, message: code });
+  const sent = reportedFindings({ root: docs, files: 1, issues: [
+    issue('hard-wrap', 'warning'), issue('link-missing', 'error'), issue('anchor-missing', 'warning'), issue('type-update', 'info'), issue('syntax', 'error'),
+  ] });
+  assert.deepEqual(sent, [
+    { file: 'a.md', line: 3, code: 'hard-wrap', severity: 'warning', message: 'hard-wrap' },
+    { file: 'a.md', line: 3, code: 'type-update', severity: 'info', message: 'type-update' },
+  ]);
+  const many = reportedFindings({ root: docs, files: 1, issues: Array.from({ length: MAX_FINDINGS + 5 }, () => issue('hard-wrap', 'warning')) });
+  assert.equal(many.length, MAX_FINDINGS);
+}
+
 // --- Upload against a stand-in for the hub
 
 type Seen = { auth?: string; manifest?: Record<string, unknown>; packageSha?: string };
@@ -145,6 +159,7 @@ await withHub(200, published, async (url, seen) => {
   assert.equal(seen.manifest!.files, 3);
   assert.equal(seen.manifest!.sha256, seen.packageSha, 'the manifest carries the checksum of the package as sent');
   assert.equal((seen.manifest!.source as { docsPath: string }).docsPath, 'docs');
+  assert.ok(Array.isArray(seen.manifest!.findings), 'warnings and notes of the check go along as findings');
   const { lines, ok } = formatPublish(result);
   assert.ok(ok);
   assert.deepEqual(lines.filter((l) => !l.startsWith('✔ Package')), [
