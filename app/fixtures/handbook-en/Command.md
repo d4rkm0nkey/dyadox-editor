@@ -31,6 +31,12 @@ For an existing repo, `dyadox init` sets everything up: start page, diagram type
 
 `dyadox build --out public` turns the docs into a static website with navigation. Next to every page lies its Markdown under the same address with `.md`; at the top of the page “Markdown” and “Copy as Markdown” lead to it, so readers can hand a page to an assistant. `llms.txt` lists all pages for AI tools, `llms-full.txt` holds them in one file. With `--no-html` only the Markdown and the llms files are made, without a browser.
 
+## Sending to a Dyadox Hub
+
+`dyadox publish docs` checks the docs like `dyadox check`, packs them and sends them to a Dyadox Hub. The hub shows them as a repo space: read, search and comment in the hub, editing stays in the repo. Which space it is comes from `dyadox.yml` in the docs folder (`space: my-service`); name, parent space, visibility and groups with roles can be there too, and the hub takes them as a proposal. The address of the hub comes from `--hub` or `DYADOX_HUB`, the publish token of the space from `--token` or `DYADOX_TOKEN`.
+
+The command is meant for the pipeline. The hub serves ready templates under `/ci/gitlab.yml` and `/ci/github.yml`; `dyadox publish` reads commit, branch and the address for editing in the repo from GitLab CI and GitHub Actions itself. On errors in the check, in `dyadox.yml` or when the hub rejects the package it ends with code 1. `--dry-run` only checks and packs.
+
 ## Embedding in other pages
 
 For portals like Backstage or a wiki the diagrams are available as a web component. The package contains the folder `dist-embed/` for that (from the repo: `npm run build:embed`). Put it on the server of the page and include the script:

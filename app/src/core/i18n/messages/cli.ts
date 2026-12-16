@@ -120,6 +120,17 @@ export const en = {
                       render diagrams as images, component reference. Writes are checked
                       at once and the findings go back to the AI.
       --read-only     only reading, checking and rendering
+  dyadox publish [folder] [options]
+                      Checks the docs, packs them and sends them to a Dyadox Hub as the
+                      new state of a repo space (in GitLab CI or GitHub Actions). The space
+                      comes from dyadox.yml in the folder. Exit code 1 on errors in the
+                      check, in dyadox.yml or if the hub rejects the package.
+      --hub <url>     address of the hub (or DYADOX_HUB)
+      --token <t>     publish token sdp_… of the space (or DYADOX_TOKEN)
+      --space <slug>  space, if dyadox.yml does not name it
+      --preview <ref> preview space for a merge request, e.g. mr-42
+      --edit-url <u>  address to edit a file, with {path}; in GitLab and GitHub automatic
+      --dry-run       check and pack only, send nothing
   dyadox convert [folder|file] [--write] [--json] [--to mermaid]
                       Mermaid blocks to Dyadox diagrams (flowchart → flow, pie and
                       xychart → bars). Without --write only shows what would change
@@ -137,6 +148,30 @@ Environment
   DYADOX_PORT       Port of the background process (default {port})
   DYADOX_BROWSER    Browser for the app window (path or command)
 `,
+  // publish.ts
+  publishNeedsHub: 'dyadox publish needs the address of the hub: --hub or DYADOX_HUB.',
+  publishNeedsToken: 'dyadox publish needs the publish token of the space: --token or DYADOX_TOKEN.',
+  publishNeedsSpace: 'dyadox publish needs the space: "space:" in dyadox.yml or --space.',
+  publishNeedsGit: 'dyadox publish needs a Git repository with at least one commit (for commit and branch).',
+  publishNeedsFolder: 'dyadox publish sends a whole docs folder, not a single file.',
+  publishYmlInvalid: 'dyadox.yml is not valid YAML: {message}',
+  publishYmlSpace: 'dyadox.yml names the space {space}, --space names {option}.',
+  publishYmlField: 'dyadox.yml: {field} is a single value.',
+  publishYmlVisibility: 'dyadox.yml: visibility is internal or restricted, not {value}.',
+  publishYmlRole: 'dyadox.yml: access allows read, comment and edit, not {role}.',
+  publishYmlGroups: 'dyadox.yml: {role} lists group names, e.g. [team-a].',
+  publishYmlUnknown: 'dyadox.yml: the field {field} is not known and is ignored.',
+  publishCheckFailed: '✖ The check found errors, nothing was sent:',
+  publishChecked: '✔ Check without errors',
+  publishSkipped: '⚠ Not in the package (type not allowed or a link): {files}',
+  publishEmpty: '✖ The folder has no files to publish.',
+  publishBuilt: '✔ Package with {files} files, {size} built (--dry-run, nothing sent) for {space}',
+  publishSent: '✔ Package with {files} files, {size} sent',
+  publishPublished: '✔ {space} published: {added} new, {changed} changed, {removed} removed',
+  publishUnchanged: '✔ {space} unchanged: the hub has this state already',
+  publishRejected: '✖ The hub rejected the package:',
+  publishFailed: '✖ The hub answered {status}: {title}',
+  publishUnreachable: '✖ The hub cannot be reached: {message}',
   // cli.ts
   notAFolder: 'Not a folder: {path}',
   portTaken: 'Port {port} is used by another program. Choose another port: DYADOX_PORT=5181 dyadox',
@@ -634,6 +669,17 @@ export const de: Translation<typeof en> = {
                       Diagramme als Bild rendern, Komponenten-Referenz. Änderungen werden
                       sofort geprüft, die Befunde gehen an die KI zurück.
       --read-only     nur lesen, prüfen und rendern
+  dyadox publish [ordner] [optionen]
+                      Prüft die Doku, packt sie und schickt sie an einen Dyadox Hub als
+                      neuen Stand eines Repo-Space (in GitLab CI oder GitHub Actions). Der
+                      Space steht in dyadox.yml im Ordner. Code 1 bei Fehlern in der
+                      Prüfung, in dyadox.yml oder wenn der Hub das Paket ablehnt.
+      --hub <url>     Adresse des Hubs (oder DYADOX_HUB)
+      --token <t>     Veröffentlichungs-Token sdp_… des Space (oder DYADOX_TOKEN)
+      --space <slug>  Space, falls dyadox.yml ihn nicht nennt
+      --preview <ref> Vorschau-Space für einen Merge Request, z. B. mr-42
+      --edit-url <u>  Adresse zum Bearbeiten einer Datei, mit {path}; in GitLab und GitHub automatisch
+      --dry-run       nur prüfen und packen, nichts schicken
   dyadox convert [ordner|datei] [--write] [--json] [--to mermaid]
                       Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow,
                       pie und xychart → bars).
@@ -1019,6 +1065,30 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
   // storage/
   storageOutsideSpace: 'Pfad außerhalb des Space: {path}',
   storageNotFound: '{path} nicht gefunden',
+  // publish.ts
+  publishNeedsHub: 'dyadox publish braucht die Adresse des Hubs: --hub oder DYADOX_HUB.',
+  publishNeedsToken: 'dyadox publish braucht das Veröffentlichungs-Token des Space: --token oder DYADOX_TOKEN.',
+  publishNeedsSpace: 'dyadox publish braucht den Space: „space:“ in dyadox.yml oder --space.',
+  publishNeedsGit: 'dyadox publish braucht ein Git-Repository mit mindestens einem Commit (für Commit und Branch).',
+  publishNeedsFolder: 'dyadox publish schickt einen ganzen Doku-Ordner, keine einzelne Datei.',
+  publishYmlInvalid: 'dyadox.yml ist kein gültiges YAML: {message}',
+  publishYmlSpace: 'dyadox.yml nennt den Space {space}, --space nennt {option}.',
+  publishYmlField: 'dyadox.yml: {field} ist ein einzelner Wert.',
+  publishYmlVisibility: 'dyadox.yml: visibility ist internal oder restricted, nicht {value}.',
+  publishYmlRole: 'dyadox.yml: access erlaubt read, comment und edit, nicht {role}.',
+  publishYmlGroups: 'dyadox.yml: {role} nennt Gruppennamen, z. B. [team-a].',
+  publishYmlUnknown: 'dyadox.yml: das Feld {field} ist unbekannt und wird ignoriert.',
+  publishCheckFailed: '✖ Die Prüfung hat Fehler gefunden, nichts wurde geschickt:',
+  publishChecked: '✔ Prüfung ohne Fehler',
+  publishSkipped: '⚠ Nicht im Paket (Dateityp nicht erlaubt oder ein Link): {files}',
+  publishEmpty: '✖ Der Ordner hat keine Dateien zum Veröffentlichen.',
+  publishBuilt: '✔ Paket mit {files} Dateien, {size} gebaut (--dry-run, nichts geschickt) für {space}',
+  publishSent: '✔ Paket mit {files} Dateien, {size} geschickt',
+  publishPublished: '✔ {space} veröffentlicht: {added} neu, {changed} geändert, {removed} gelöscht',
+  publishUnchanged: '✔ {space} unverändert: Der Hub hat diesen Stand schon',
+  publishRejected: '✖ Der Hub hat das Paket abgelehnt:',
+  publishFailed: '✖ Der Hub antwortet {status}: {title}',
+  publishUnreachable: '✖ Der Hub ist nicht erreichbar: {message}',
   storageDeleteSpace: 'Der Space selbst kann nicht gelöscht werden',
   storageExists: '{path} existiert bereits',
   storageOutsideRepo: 'Pfad außerhalb des Repos: {path}',

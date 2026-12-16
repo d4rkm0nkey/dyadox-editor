@@ -64,9 +64,10 @@ dyadox build [ordner] --out public # statische Seite mit Navigation, dazu llms.t
 dyadox mcp [ordner] [--read-only] # MCP-Server für KI-Clients (stdio)
 dyadox convert [ordner|datei] [--write]  # Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow, sequenceDiagram → sequence, pie und xychart → bars)
 dyadox convert [ordner|datei] --to mermaid  # umgekehrt: Graph- und Sequenzdiagramme als Mermaid, was wegfällt, steht auf stderr
+dyadox publish [ordner] --hub <url> --token <t>  # prüfen, packen und als Repo-Space an einen Dyadox Hub schicken (in der Pipeline)
 ```
 
-`dyadox --help` zeigt alle Optionen. `render`, die Bilder von `diff` und das HTML von `build` brauchen einen Chromium-Browser. Findet Dyadox keinen, hilft `DYADOX_RENDER_BROWSER=/pfad/zum/browser` oder `npx playwright install chromium-headless-shell`.
+`dyadox --help` zeigt alle Optionen. `npm run pack:cli` packt nur die Kommandozeile als `dist-cli/dyadox-cli.tgz` (ohne App und Abhängigkeiten, etwa 0,7 MB); ein Dyadox Hub liefert diese Datei unter `/ci/dyadox-cli.tgz` aus, damit Pipelines ohne Zugang zu npmjs.com `check` und `publish` ausführen können. Befehle, die die App, das Handbuch oder den Katalog der Diagrammtypen brauchen (Öffnen, `init`, `types`, `render`, `build`), gehen damit nicht. `render`, die Bilder von `diff` und das HTML von `build` brauchen einen Chromium-Browser. Findet Dyadox keinen, hilft `DYADOX_RENDER_BROWSER=/pfad/zum/browser` oder `npx playwright install chromium-headless-shell`.
 
 ## In der Pipeline
 

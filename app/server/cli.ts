@@ -14,6 +14,7 @@
 //   dyadox adr import <folder> [--write]                     take over ADRs from adr-tools (add front matter)
 //   dyadox mcp [folder] [--read-only]                        MCP server over stdio for AI clients
 //   dyadox convert [folder|file] [--write] [--json]          Mermaid blocks → Dyadox diagrams (--to mermaid: back)
+//   dyadox publish [folder] --hub <url> --token <t> …        check, pack and send the docs to a Dyadox Hub
 //
 // The first call starts a background process (daemon.ts). Every further call only tells it
 // "open project X" and exits immediately.
@@ -40,6 +41,7 @@ import { runDrift, formatDrift } from './drift';
 import { isSpecFile } from '../src/core/typePaths';
 import { startMcp } from './mcp';
 import { runConvert, formatConvert, runExport, formatExport } from './convert';
+import { runPublish, formatPublish } from './publish';
 import { runNew, fixSupersedes, planAdrImport, formatAdrImport, writeAdrImport } from './newPage';
 import { getLocale, t, translate } from '../src/core/i18n/index';
 import { cleanLang, setDocLang } from '../src/core/i18n/docLang';
@@ -169,6 +171,7 @@ async function main(argv: string[]) {
   if (argv[0] === 'mcp') return mcp(argv.slice(1));
   if (argv[0] === 'convert') return convert(argv.slice(1));
   if (argv[0] === 'types') return types(argv.slice(1));
+  if (argv[0] === 'publish') return publish(argv.slice(1));
   const flags = new Set(argv.filter((a) => a.startsWith('-')));
   const args = argv.filter((a) => !a.startsWith('-'));
 
@@ -529,6 +532,21 @@ async function build(argv: string[]) {
   });
   process.stdout.write(opts.json ? JSON.stringify(result, null, 2) + '\n' : formatBuild(result, process.cwd()) + '\n');
   process.exitCode = result.problems.length ? 1 : 0;
+}
+
+/** `dyadox publish [folder] [--hub url] [--token t] [--space slug] [--preview ref] [--edit-url u] [--dry-run]` */
+async function publish(argv: string[]) {
+  const { opts, rest } = parseOpts(argv, ['hub', 'token', 'space', 'preview', 'edit-url'], ['dry-run']);
+  const { root, file } = target(rest);
+  if (file) fail(t('cli.publishNeedsFolder'));
+  const result = await runPublish({
+    root, version: VERSION, dryRun: !!opts['dry-run'],
+    hub: opts.hub as string | undefined, token: opts.token as string | undefined, space: opts.space as string | undefined,
+    preview: opts.preview as string | undefined, editUrl: opts['edit-url'] as string | undefined,
+  });
+  const { lines, ok } = formatPublish(result);
+  process.stdout.write(lines.join('\n') + '\n');
+  process.exitCode = ok ? 0 : 1;
 }
 
 initServerLocale();

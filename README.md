@@ -30,6 +30,7 @@ Diese Befehle sind für Menschen, Pipelines und Agenten gleich:
 | `dyadox diff` | zeigt Diagramme vorher und nachher, als Liste und Bilder für den MR; Neues, Geändertes und Entferntes farbig markiert |
 | `dyadox drift` | meldet Seiten, deren Code sich geändert hat, ohne dass die Seite angepasst wurde |
 | `dyadox build` | baut eine statische Seite mit Navigation |
+| `dyadox publish` | prüft die Doku und schickt sie an einen Dyadox Hub, der sie als Repo-Space zeigt |
 
 ## Ohne KI
 

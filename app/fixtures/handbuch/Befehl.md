@@ -31,6 +31,12 @@ Für ein bestehendes Repo richtet `dyadox init` alles ein: Startseite, Diagrammt
 
 `dyadox build --out public` baut aus der Doku eine statische Website mit Navigation. Neben jeder Seite liegt ihr Markdown unter derselben Adresse mit `.md`; oben auf der Seite verlinken „Markdown“ und „Als Markdown kopieren“ darauf, damit Leser eine Seite an einen Assistenten geben können. `llms.txt` listet alle Seiten für KI-Werkzeuge, `llms-full.txt` enthält sie in einer Datei. Mit `--no-html` entstehen nur Markdown und llms-Dateien, ohne Browser.
 
+## An einen Dyadox Hub schicken
+
+`dyadox publish docs` prüft die Doku wie `dyadox check`, packt sie und schickt sie an einen Dyadox Hub. Der Hub zeigt sie als Repo-Space: lesen, suchen und kommentieren im Hub, bearbeiten bleibt im Repo. Welcher Space es ist, steht in `dyadox.yml` im Doku-Ordner (`space: mein-dienst`); dort können auch Name, übergeordneter Space, Sichtbarkeit und Gruppen mit Rollen stehen, die der Hub als Vorschlag übernimmt. Die Adresse des Hubs kommt aus `--hub` oder `DYADOX_HUB`, das Veröffentlichungs-Token des Space aus `--token` oder `DYADOX_TOKEN`.
+
+Gedacht ist der Befehl für die Pipeline. Der Hub liefert fertige Vorlagen unter `/ci/gitlab.yml` und `/ci/github.yml`; Commit, Branch und die Adresse zum Bearbeiten im Repo liest `dyadox publish` aus GitLab CI und GitHub Actions selbst. Bei Fehlern in der Prüfung, in `dyadox.yml` oder wenn der Hub ablehnt, endet er mit Code 1. `--dry-run` prüft und packt nur.
+
 ## In andere Seiten einbetten
 
 Für Portale wie Backstage oder ein Wiki gibt es die Diagramme als Web Component. Das Paket enthält dafür den Ordner `dist-embed/` (aus dem Repo: `npm run build:embed`). Lege ihn auf den Server der Seite und binde das Skript ein:

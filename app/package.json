@@ -46,6 +46,7 @@
     "dev:en": "DOCS=../examples/en/example-docs vite --open",
     "catalog": "tsx scripts/catalog.ts",
     "build:cli": "esbuild server/cli.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist-cli/dyadox.mjs --log-level=warning --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "pack:cli": "npm run build:cli && node scripts/pack-cli.mjs",
     "build:embed": "vite build --config vite.embed.config.ts",
     "build:lib": "vite build --config vite.lib.config.ts",
     "dev:handbuch": "DOCS=fixtures/handbuch vite --open",
