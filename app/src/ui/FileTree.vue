@@ -391,14 +391,14 @@ function onType(e: KeyboardEvent) {
   background: radial-gradient(circle at 0 0, transparent 9.5px, var(--ui-sheet) 10px) top / 10px 10px no-repeat,
     radial-gradient(circle at 0 100%, transparent 9.5px, var(--ui-sheet) 10px) bottom / 10px 10px no-repeat; }
 .start:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
-/* Section head: 12 px capitals */
-.sec { display: flex; align-items: center; justify-content: space-between; padding: 14px 4px 4px 8px; font-size: 12px; font-weight: 600;
+/* Section head: 13 px capitals, a step up from the 12 px elsewhere, as the rows below it are larger */
+.sec { display: flex; align-items: center; justify-content: space-between; padding: 14px 4px 4px 8px; font-size: 13px; font-weight: 600;
   text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); }
 .sec-actions { display: flex; gap: 2px; opacity: .7; transition: opacity var(--ui-fast); }
 .sec:hover .sec-actions { opacity: 1; }
 .icon-btn.sm { width: 24px; height: 24px; }
 /* Tools below the pages: set apart by space, not by a line */
 .tools { margin-top: auto; padding-top: 16px; }
-.empty-tree { padding: 8px; font-size: 13px; color: var(--ui-muted); }
+.empty-tree { padding: 8px; font-size: 14px; color: var(--ui-muted); }
 .link { border: 0; background: none; padding: 0; color: var(--ui-accent); cursor: pointer; }
 </style>

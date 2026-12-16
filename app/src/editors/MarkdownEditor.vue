@@ -403,7 +403,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 /* Outline in the free margin right of the page column (195 px with the gap to the scroll bar), so the column stays where it
    is in the other views; only where that margin is wide enough: 740 px column + 2 × 195 px (the sheet is 10 px narrower
    than the column of the window, so a window of 1400 px with the default tree still has it) */
-.outline { position: absolute; top: 0; bottom: 0; right: 12px; width: 183px; overflow: auto; padding: 40px 4px 24px 0; display: flex; flex-direction: column; font-size: 13px; }
+.outline { position: absolute; top: 0; bottom: 0; right: 12px; width: 183px; overflow: auto; padding: 40px 4px 24px 0; display: flex; flex-direction: column; font-size: 14px; }
 @container (max-width: 1129px) { .outline { display: none; } }
 .ol-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); padding: 0 8px 6px 10px; }
 .outline button { position: relative; border: 0; background: none; text-align: left; padding: 4px 8px 4px 10px; border-radius: var(--ui-r-m); color: var(--ui-muted); line-height: 1.4; cursor: pointer;

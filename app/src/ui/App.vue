@@ -368,14 +368,15 @@ onBeforeUnmount(() => {
 .grip:hover, .grip:focus-visible, .grip:active { background: var(--ui-accent); opacity: .5; outline: none; }
 /* --tree-bleed: how far the active tree entry reaches past the tree to the edge of the sheet (FileTree.vue, TreeItem.vue);
    --tree-corners: the inward rounded corners where it meets the sheet */
-.side { position: relative; background: var(--ui-frame); display: flex; flex-direction: column; min-height: 0; padding: 10px 8px 8px;
+/* Navigation (tree, breadcrumbs) is set in 16px: next to the 17px of the page, the 14px of the controls look too small */
+.side { font-size: 16px; position: relative; background: var(--ui-frame); display: flex; flex-direction: column; min-height: 0; padding: 10px 8px 8px;
   --tree-bleed: 8px; --tree-corners: block; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 10px; min-width: 0; }
 /* The Dyadox mark in the text color, straight on the frame (as in the rail of the hub) */
 .mark { color: var(--ui-text); display: grid; place-items: center; flex: none; }
 .brand-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .brand-text b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.brand-text small { font-size: 13px; color: var(--ui-muted); }
+.brand-text small { font-size: 14px; color: var(--ui-muted); }
 .search { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 6px 9px; border: 0; border-radius: var(--ui-r-m);
   background: var(--ui-well); color: var(--ui-muted); cursor: pointer; text-align: left; transition: background var(--ui-fast), color var(--ui-fast); }
 .search:hover { background: color-mix(in srgb, var(--ui-text) 6%, var(--ui-well)); color: var(--ui-text); }
@@ -391,7 +392,7 @@ onBeforeUnmount(() => {
 .crumbs { display: flex; align-items: center; gap: 2px; padding: 0 10px 0 14px; height: 46px; flex: none;
   min-width: 0; overflow-x: clip; container: sd-bar / inline-size; }
 /* Padding and the same negative margin: room for the focus ring of a crumb inside the clipping */
-.trail { display: flex; align-items: center; gap: 0; min-width: 0; overflow: hidden; white-space: nowrap; padding: 4px; margin: -4px; }
+.trail { font-size: 16px; display: flex; align-items: center; gap: 0; min-width: 0; overflow: hidden; white-space: nowrap; padding: 4px; margin: -4px; }
 .trail > .crumb { flex: 0 1 auto; min-width: 2.5em; }
 /* Ancestors give way first, the current page only when they are as short as they get */
 .trail > .crumb.anc { flex-shrink: 1000; }

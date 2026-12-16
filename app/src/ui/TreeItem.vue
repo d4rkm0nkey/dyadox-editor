@@ -330,7 +330,7 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
 .els-count.on { color: var(--ui-text); background: var(--ui-well); }
 .els-count.dot::after { content: ''; position: absolute; top: 1px; right: 1px; width: 5px; height: 5px; border-radius: 50%; background: var(--ui-warn); }
 /* Page elements: own, slightly smaller and indented group, set apart by space */
-.els-inner { overflow: hidden; padding-left: 4px; margin-top: 2px; margin-bottom: 6px; font-size: 13px; }
+.els-inner { overflow: hidden; padding-left: 4px; margin-top: 2px; margin-bottom: 6px; font-size: 14px; }
 /* Opened groups are there at once and fade in; nothing slides open */
 .els, .kids { animation: sd-fade var(--ui-dur-quick) var(--ui-ease-snap); }
 .menu { display: flex; flex-direction: column; background: var(--ui-raised); border-radius: var(--ui-r-l); padding: 4px;
