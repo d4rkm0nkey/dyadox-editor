@@ -24,7 +24,11 @@ export interface PublishFile { path: string; content: Buffer }
 export interface Collected { files: PublishFile[]; skipped: string[] }
 
 /** A problem in dyadox.yml as a message key of the CLI catalog with its parameters. */
-export interface ConfigProblem { key: 'publishYmlInvalid' | 'publishYmlSpace' | 'publishYmlField' | 'publishYmlVisibility' | 'publishYmlRole' | 'publishYmlGroups' | 'publishYmlUnknown'; params: Record<string, string> }
+export interface ConfigProblem {
+  key: 'publishYmlInvalid' | 'publishYmlSpace' | 'publishYmlField' | 'publishYmlVisibility' | 'publishYmlRole' | 'publishYmlGroups' | 'publishYmlUnknown'
+    | 'publishYmlDetailSingle' | 'publishYmlDetailValue' | 'publishYmlDetailText' | 'publishYmlContact' | 'publishYmlLinks' | 'publishYmlLink' | 'publishYmlLinksMax';
+  params: Record<string, string>;
+}
 
 /** Codes the hub finds in its own index (also across spaces), so the CLI does not send them. */
 const HUB_CODES = new Set(['link-missing', 'anchor-missing', 'frontmatter-link']);
@@ -90,7 +94,57 @@ export function collectFiles(root: string, extensions = PUBLISH_EXTENSIONS): Col
 // dyadox.yml: the same rules as the hub, so a mistake shows before the upload
 
 const ROLES = new Set(['read', 'comment', 'edit']);
-const FIELDS = new Set(['space', 'name', 'parent', 'access', 'visibility']);
+const FIELDS = new Set(['space', 'name', 'parent', 'access', 'visibility', 'type', 'team', 'status', 'description', 'contact', 'links']);
+
+// Catalog details (hub decision 5): mistakes are warnings, the hub leaves the field or link out and publishes anyway
+const DETAIL_VALUES: Record<string, string[]> = {
+  type: ['service', 'app', 'library', 'job', 'infrastructure'],
+  status: ['experimental', 'production', 'deprecated'],
+};
+const DETAIL_TEXT: Record<string, number> = { team: 100, description: 300 };
+const MAX_LINKS = 20;
+
+/** An http(s) address without user and password. */
+function isWebAddress(value: string): boolean {
+  try {
+    const u = new URL(value);
+    return (u.protocol === 'https:' || u.protocol === 'http:') && !u.username && !u.password && !!u.hostname && value.length <= 2000;
+  } catch {
+    return false;
+  }
+}
+
+const isMail = (value: string) => /^[^\s@<>()"]+@[^\s@<>()"]+\.[^\s@<>()"]+$/.test(value);
+
+/** A path in the docs folder, with an optional #anchor: relative, without .. and without a scheme. */
+function isDocsPath(value: string): boolean {
+  const file = value.split('#')[0];
+  return !!file && !file.includes(':') && !file.startsWith('/') && !file.includes('\\') && !file.split('/').some((p) => p === '..' || p === '.' || p === '');
+}
+
+function checkLinks(value: unknown, warnings: ConfigProblem[]): void {
+  if (value === null || (isScalar(value) && (value.value === null || value.value === ''))) return;
+  if (!isSeq(value)) { warnings.push({ key: 'publishYmlLinks', params: {} }); return; }
+  value.items.forEach((entry, i) => {
+    if (i === MAX_LINKS) warnings.push({ key: 'publishYmlLinksMax', params: { max: String(MAX_LINKS) } });
+    if (i >= MAX_LINKS) return;
+    const field = (name: string) => {
+      const v = isMap(entry) ? entry.get(name, true) : undefined;
+      return isScalar(v) && typeof v.value === 'string' ? v.value.trim() : '';
+    };
+    const title = field('title');
+    const url = field('url');
+    const target = url.split('#')[0].includes(':') ? isWebAddress(url) : isDocsPath(url);
+    if (!title || title.length > 100 || !target) warnings.push({ key: 'publishYmlLink', params: { index: String(i + 1) } });
+  });
+}
+
+function checkDetail(key: string, v: string, warnings: ConfigProblem[]): void {
+  if (!v) return;
+  if (DETAIL_VALUES[key] && !DETAIL_VALUES[key].includes(v)) warnings.push({ key: 'publishYmlDetailValue', params: { field: key, allowed: DETAIL_VALUES[key].join(', '), value: v } });
+  if (DETAIL_TEXT[key] && v.length > DETAIL_TEXT[key]) warnings.push({ key: 'publishYmlDetailText', params: { field: key, max: String(DETAIL_TEXT[key]) } });
+  if (key === 'contact' && !(v.toLowerCase().startsWith('mailto:') ? isMail(v.slice(7)) : isMail(v) || isWebAddress(v))) warnings.push({ key: 'publishYmlContact', params: {} });
+}
 
 export function readConfig(text: string): PublishConfig {
   const errors: ConfigProblem[] = [];
@@ -116,8 +170,15 @@ export function readConfig(text: string): PublishConfig {
       }
       continue;
     }
-    if (value !== null && !isScalar(value)) { errors.push({ key: 'publishYmlField', params: { field: key } }); continue; }
+    if (key === 'links') { checkLinks(value, warnings); continue; }
+    const detail = key in DETAIL_VALUES || key in DETAIL_TEXT || key === 'contact';
+    if (value !== null && !isScalar(value)) {
+      if (detail) warnings.push({ key: 'publishYmlDetailSingle', params: { field: key } });
+      else errors.push({ key: 'publishYmlField', params: { field: key } });
+      continue;
+    }
     const v = value === null || value.value === null ? '' : String(value.value).trim();
+    if (detail) { checkDetail(key, v, warnings); continue; }
     if (key === 'space' && v) space = v;
     if (key === 'visibility' && v && v !== 'internal' && v !== 'restricted') errors.push({ key: 'publishYmlVisibility', params: { value: v } });
   }

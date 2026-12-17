@@ -45,6 +45,21 @@ const git = (cwd: string, ...args: string[]) =>
   assert.deepEqual(bad.warnings.map((w) => w.params.field), ['theme']);
   assert.equal(readConfig('space: [retoure\n').errors[0].key, 'publishYmlInvalid');
   assert.deepEqual(readConfig('').errors, []);
+
+  // Catalog details: the hub's rules, but as warnings, so the pipeline still publishes
+  const catalog = readConfig([
+    'space: bestell-api', 'type: service', 'team: Shop', 'status: production', 'description: Nimmt Bestellungen an',
+    'contact: team-shop@firma.de', 'links:', '  - title: Grafana', '    url: https://grafana.firma.de/d/x', '  - title: Runbook', '    url: Betrieb/Runbook.md#notfall', '',
+  ].join('\n'));
+  assert.deepEqual([...catalog.errors, ...catalog.warnings], []);
+  const wrong = readConfig([
+    'space: bestell-api', 'type: website', 'status: live', 'team: [a, b]', 'contact: javascript:alert(1)', 'links:',
+    '  - title: Böse', '    url: javascript:alert(1)', '  - title: Hinauf', '    url: ../x.md', '  - title: Passwort', '    url: https://u:p@x.de', '',
+  ].join('\n'));
+  assert.deepEqual(wrong.errors, []);
+  assert.deepEqual(wrong.warnings.map((w) => w.key),
+    ['publishYmlDetailValue', 'publishYmlDetailValue', 'publishYmlDetailSingle', 'publishYmlContact', 'publishYmlLink', 'publishYmlLink', 'publishYmlLink']);
+  assert.deepEqual(wrong.warnings.filter((w) => w.key === 'publishYmlLink').map((w) => w.params.index), ['1', '2', '3']);
 }
 
 // --- Source: GitLab, GitHub or plain Git
