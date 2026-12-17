@@ -49,6 +49,7 @@ export const SETTINGS = {
   // Anyone who had only chosen the "Vim" preset before keeps the Vim mode
   'vim.enabled': toggle('keyboard', () => getRawPref('settings', 'keyboard.preset') === 'vim'),
   'vim.deleteToClipboard': toggle('keyboard', true),
+  'keyboard.showKeys': toggle('keyboard', false),
   'ai.changeMode': choice('ai', ['review', 'auto'] as const, 'review'),
   'media.removeLocation': toggle('media', true),
   'tips.enabled': toggle('help', true),

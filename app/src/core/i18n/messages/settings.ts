@@ -60,6 +60,8 @@ export const en = {
   vimEnabledLabel: 'Vim mode in text',
   vimEnabledHint: 'Neovim-like editing in the text editors.',
   vimDeleteToClipboardLabel: 'Vim: deleting also copies to the clipboard',
+  keyboardShowKeysLabel: 'Show pressed keys',
+  keyboardShowKeysHint: 'Every key in large type at the bottom, for recordings and presentations. Passwords are never shown.',
 
   aiChangeModeLabel: 'Changes by the AI',
   aiChangeModeOptReview: 'Review first',
@@ -140,6 +142,8 @@ export const de: Translation<typeof en> = {
   vimEnabledLabel: 'Vim-Modus im Text',
   vimEnabledHint: 'Bearbeiten wie in Neovim in den Text-Editoren.',
   vimDeleteToClipboardLabel: 'Vim: Löschen kopiert auch in die Zwischenablage',
+  keyboardShowKeysLabel: 'Gedrückte Tasten anzeigen',
+  keyboardShowKeysHint: 'Jede Taste groß am unteren Rand, für Aufnahmen und Vorführungen. Passwörter erscheinen nie.',
 
   aiChangeModeLabel: 'Änderungen der KI',
   aiChangeModeOptReview: 'Erst prüfen',

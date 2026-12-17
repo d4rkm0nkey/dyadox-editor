@@ -1,6 +1,6 @@
 // Overlays of the app: command palette (also as a picker), shortcut overview, settings dialog, and the hints of the
 // dispatcher (next keys of a sequence, shortcuts while Ctrl is held, keyboard mode).
-import { reactive } from 'vue';
+import { reactive, shallowRef } from 'vue';
 import { activeScopes } from './scopes';
 
 /** Entry of a picker (openPicker), e.g. target for "Move to …" */
@@ -21,6 +21,9 @@ export const ui = reactive({
   /** Jump mode open */
   jump: false,
 });
+
+/** The last command run by a key press, and that key press (key display) */
+export const ranByKey = shallowRef<{ title: string; event: KeyboardEvent } | null>(null);
 
 let paletteSeq = 0;
 

@@ -62,6 +62,10 @@ Für Vim-Fans: Befehlspalette → „Tastenkürzel-Vorlage: Vim“. Dann gilt:
 
 Nur den Vim-Modus im Text schaltest du mit „Vim-Modus im Text ein/aus“ um.
 
+## Tasten zeigen
+
+Für Aufnahmen und Vorführungen: Befehlspalette → „Gedrückte Tasten anzeigen ein/aus“. Dann steht jede Taste groß am unteren Rand, bei einem Kürzel auch der Befehl dazu. Was du in ein Passwortfeld tippst, erscheint nicht.
+
 ## Eigene Kürzel
 
 Eigene Tastenkürzel stehen in `~/.config/dyadox/keybindings.json`. Das Tastaturlayout (Deutsch oder US) erkennt Dyadox selbst; in der Befehlspalette kannst du es unter „Tastaturlayout“ festlegen.

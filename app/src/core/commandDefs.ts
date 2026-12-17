@@ -154,6 +154,7 @@ const SPECS: CommandSpec[] = [
   { id: 'nav.historyBack', category: 'navigation', keys: ['Alt+ArrowLeft'] },
   { id: 'nav.historyForward', category: 'navigation', keys: ['Alt+ArrowRight'] },
   { id: 'app.toggleHints', category: 'view' },
+  { id: 'app.toggleKeyDisplay', category: 'view' },
   { id: 'page.newSub', category: 'page', keys: ['Mod+Alt+N'] },
   { id: 'page.newViz', category: 'page' },
   { id: 'page.fromTemplate', category: 'page' },

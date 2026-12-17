@@ -8,7 +8,7 @@ import { parseBinding, parseSequence, isSequence, matches, needsCodeFallback, is
 import { allCommands, hasHandler, canRun, runCommand } from './registry';
 import { bindingsOf, mac, detectLayout, loadUserKeys } from './bindings';
 import { activeScopes, modalOpen, topModal } from './scopes';
-import { ui } from './overlays';
+import { ranByKey, ui } from './overlays';
 
 /** Does the text editor claim a key before the app dispatcher (e.g. Ctrl+B in Vim normal mode = page up)? */
 type EditorKeyFilter = (e: KeyboardEvent, view: EditorView) => boolean;
@@ -49,6 +49,11 @@ function bindingOf(s: string): Binding {
   let b = parsed.get(s);
   if (!b) { b = parseBinding(s); parsed.set(s, b); }
   return b;
+}
+
+function runByKey(def: CommandDef, e: KeyboardEvent) {
+  ranByKey.value = { title: def.title, event: e };
+  runCommand(def.id, e);
 }
 
 interface Match { def: CommandDef; binding: Binding }
@@ -139,7 +144,7 @@ function continueSequence(e: KeyboardEvent): boolean {
   const hit = cands.find((c) => keyMatches(c.rest[0], e));
   if (!hit) return false;
   if (hit.rest.length > 1) return false; // longer sequences do not exist (yet)
-  runCommand(hit.def.id, e);
+  runByKey(hit.def, e);
   return true;
 }
 
@@ -167,7 +172,7 @@ function dispatch(e: KeyboardEvent, scopes: string[], editorScope?: string): boo
   if (editorScope && (m.def.scope ?? 'global') !== editorScope && !isChord(m.binding)) return false;
   e.preventDefault();
   e.stopPropagation();
-  runCommand(m.def.id, e);
+  runByKey(m.def, e);
   return true;
 }
 

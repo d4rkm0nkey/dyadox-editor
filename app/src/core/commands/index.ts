@@ -18,7 +18,7 @@ export {
 export type { LayoutSetting, UserBinding } from './bindings';
 export { pushModal, modalOpen, focusedElement, activeScopes } from './scopes';
 export { setEditorKeyFilter, dispatchToApp, passKeysToBrowser, findCommand, startsSequence, installKeyDispatcher, commandKeys } from './dispatch';
-export { ui, openPalette, openPicker, openSettings, openShortcuts } from './overlays';
+export { ui, ranByKey, openPalette, openPicker, openSettings, openShortcuts } from './overlays';
 export type { PickItem } from './overlays';
 export { recent, noteRecentFile, recentFiles } from './history';
 // Notice line (core/notice.ts): also offered here so existing imports keep working

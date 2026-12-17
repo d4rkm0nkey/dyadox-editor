@@ -62,6 +62,10 @@ For Vim fans: command palette → “Shortcut preset: Vim”. Then:
 
 You toggle only the Vim mode in the text with “Vim mode in text on/off”.
 
+## Showing the keys
+
+For recordings and presentations: command palette → “Show pressed keys on/off”. Every key then appears in large type at the bottom, a shortcut together with its command. What you type into a password field is not shown.
+
 ## Your own shortcuts
 
 Your own keyboard shortcuts live in `~/.config/dyadox/keybindings.json`. Dyadox detects the keyboard layout (German or US) by itself; in the command palette you can set it under “Keyboard layout”.

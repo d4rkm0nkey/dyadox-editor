@@ -21,6 +21,7 @@ import CommandPalette from './CommandPalette.vue';
 import ShortcutsOverlay from './ShortcutsOverlay.vue';
 import SettingsDialog from './SettingsDialog.vue';
 import HintBar from './HintBar.vue';
+import KeyDisplay from './KeyDisplay.vue';
 import { focusRegion, cycleRegion, canFocusRegion, currentRegion, keepFocusInEditor } from './regions';
 import FileTree from './FileTree.vue';
 import HostSlot from './HostSlot.vue';
@@ -334,6 +335,7 @@ onBeforeUnmount(() => {
     <NodeDialog />
     <Transition name="sd-out" @before-leave="leaveInert"><CommandPalette v-if="ui.palette" :key="ui.palette.id" /></Transition>
     <JumpOverlay v-if="ui.jump" />
+    <KeyDisplay />
     <div v-if="ui.pending" class="which" role="status" aria-live="polite">
       <div class="which-head"><kbd>{{ ui.pending.prefix }}</kbd> {{ t('ui.whichContinue') }}</div>
       <div v-for="it in ui.pending.items" :key="it.keys" class="which-row"><Kbd :binding="it.keys" /> {{ it.title }}</div>

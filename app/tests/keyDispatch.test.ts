@@ -79,6 +79,37 @@ try {
   await ed.keyboard.up('Control');
   await ed.locator('.cmd-badge').first().waitFor({ state: 'detached', timeout: 2000 });
 
+  // Key display: off by default; switched on it shows typed text, shortcuts with their command, and no passwords
+  const shown = ed.locator('.key-display');
+  assert.equal(await shown.count(), 0, 'the key display is off by default');
+  await ed.keyboard.press('F1');
+  await palette.waitFor();
+  await ed.keyboard.type('Gedrückte Tasten');
+  await ed.keyboard.press('Enter');
+  await palette.waitFor({ state: 'detached' });
+  await ed.locator('main .cm-content').first().click();
+  await ed.keyboard.type('abc');
+  assert.match(await shown.innerText(), /abc/, 'typed characters form one text');
+  await ed.keyboard.press('Control+b');
+  assert.match(await shown.innerText(), /Strg\+B\s*Fett/, 'a shortcut appears with its command');
+  await ed.keyboard.press('Control+k');
+  await palette.waitFor();
+  assert.match(await shown.innerText(), /Strg\+K/, 'visible while the palette is open');
+  await ed.keyboard.press('Escape');
+  await palette.waitFor({ state: 'detached' });
+  await shown.waitFor({ state: 'detached', timeout: 4000 });
+  // In a sequence the command belongs to its last key
+  await ed.keyboard.press('Control+Shift+E');
+  await ed.waitForTimeout(300);
+  await ed.keyboard.press('g');
+  await ed.keyboard.press('h');
+  assert.match(await shown.innerText(), /G\s*H\s*Startseite/, 'the command of a sequence stands at its last key');
+  await shown.waitFor({ state: 'detached', timeout: 4000 });
+  await ed.evaluate(() => { const i = document.createElement('input'); i.type = 'password'; i.id = 'pw'; document.body.append(i); i.focus(); });
+  await ed.keyboard.type('secret');
+  await ed.waitForTimeout(100);
+  assert.equal(await shown.count(), 0, 'nothing typed into a password field is shown');
+
   await ed.context().close();
   console.log('keyDispatch ok');
 } finally {
