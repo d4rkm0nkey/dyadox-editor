@@ -14,6 +14,7 @@ import { loadTypes, checkComponents, checkSharedElements, type TypeTable } from 
 import { writeAgents } from './agentDocs';
 import { declaredFormat, FORMAT_VERSION } from '../src/core/format';
 import { checkPages } from './checkPages';
+import { checkCovers } from './coversHint';
 import { findMermaidBlocks, convertMermaid } from '../src/core/mermaid';
 import { isTemplateFile } from '../src/core/templates';
 import { t } from '../src/core/i18n/index';
@@ -126,6 +127,8 @@ export function runCheck(root: string, select?: string[] | ((texts: Map<string, 
   }
   // Front matter, page templates and <page-list> (docs/23-entscheidungen.md)
   issues.push(...checkPages(paths, texts, only));
+  // Pages that name code files only as text: `dyadox drift` cannot compare them
+  issues.push(...checkCovers(root, texts, only));
   // Format version: do not silently misread files from a newer Dyadox version
   for (const [file, text] of [...texts].filter(([p]) => p.endsWith('.md')).concat([...specs])) {
     if (only && !only.includes(file)) continue;

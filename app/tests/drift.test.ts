@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { globRe, mapRange, parseHunks, driftRefs, runDrift, formatDrift } from '../server/drift';
+import { runCheck } from '../server/check';
+import { namedPaths, coversLine } from '../server/coversHint';
 import { setLocale } from '../src/core/i18n/index';
 
 // The expected messages below are German
@@ -143,6 +145,32 @@ assert.deepEqual(hunks.get('src/weg.cs'), [h(1, 3, 0, 0)]);
   const m = runDrift(root, { commit: first, base: first });
   assert.ok(!m.issues.some((i) => i.file === 'Prüfung.md'));
   assert.ok(m.adjusted.some((a) => a.page === 'Prüfung.md'));
+  fs.rmSync(repo, { recursive: true, force: true });
+}
+
+// Hint covers-missing of dyadox check: pages that name code only as text
+assert.deepEqual([...namedPaths('`src/A.cs`, `../src/B.cs:12`, `C.cs`, `a/b`, `npm run x/y.js`\n\n```\n`src/D.cs`\n```\n').keys()], ['src/A.cs', 'src/B.cs']);
+assert.equal(coversLine(['s/a.ts', 's/b.ts', 's/c.ts'], () => 4), 'covers: s/**');
+assert.equal(coversLine(['s/a.ts', 's/b.ts', 's/c.ts'], () => 40), 'covers: [s/a.ts, s/b.ts, s/c.ts]');
+assert.equal(coversLine(['s/a, b.ts', 't/c.ts'], () => 1), 'covers: ["s/a, b.ts", t/c.ts]');
+{
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'sd-covers-'));
+  const put = (p: string, t: string) => { fs.mkdirSync(path.dirname(path.join(repo, p)), { recursive: true }); fs.writeFileSync(path.join(repo, p), t); };
+  const hints = () => runCheck(path.join(repo, 'docs')).issues.filter((i) => i.code === 'covers-missing');
+  for (const f of ['src/Lager/A.cs', 'src/Lager/B.cs', 'src/Prüfung/C.cs', 'x/i/index.ts', 'y/i/index.ts']) put(f, 'x\n');
+  const names = 'Siehe `Lager/A.cs` und `Prüfung/C.cs`.\n';
+  put('docs/Nennt.md', `# N\n\n${names}`);
+  put('docs/Eine.md', '# E\n\nSiehe `Lager/A.cs`.\n');
+  put('docs/Mehrdeutig.md', '# M\n\nSiehe `Lager/A.cs`, `i/index.ts` und `Lager/Fehlt.cs`.\n');
+  put('docs/Nur.md', `---\ncovers: []\n---\n# U\n\n${names}`);
+  put('docs/Link.md', `# L\n\n${names}\n[B](../src/Lager/B.cs)\n`);
+  put('docs/Alt.md', `---\nstatus: abgelöst\n---\n# A\n\n${names}`);
+  assert.equal(hints().length, 0);   // outside a Git repo
+  execFileSync('git', ['init', '-q'], { cwd: repo });
+  assert.deepEqual(hints().map((i) => [i.file, i.line, i.severity, i.suggestion]), [['Nennt.md', 3, 'info', 'covers: [src/Lager/A.cs, src/Prüfung/C.cs]']]);
+  // Taking over the suggestion settles it, and drift follows the files
+  put('docs/Nennt.md', `---\n${hints()[0].suggestion}\n---\n# N\n\n${names}`);
+  assert.equal(hints().length, 0);
   fs.rmSync(repo, { recursive: true, force: true });
 }
 
