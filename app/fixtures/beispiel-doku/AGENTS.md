@@ -25,6 +25,9 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
 - `A -> B: Text` Verbindung mit Beschriftung
 - `Name: Text` Element mit Beschreibung
 - `Gruppe: ⏎ A -> B` Gruppe (eingerückt)
+- `[Name](Seite.md): Text` Element mit Link zu seiner Doku; Pfeile nennen es nur mit Name
+- `Name [@Team]` zuständiges Team; an einer Gruppe für alles darin
+- `[@Team](Seite.md)` Seite des Teams, einmal im Diagramm
 - `<part for="Name">…</part>` eigenes HTML im Element
 - `kennung = Name [tags]: Text` und `$kennung` derselbe Name als eigenes Element
 - Attribute `direction` (tb | lr) und `layout` (layered | tree | radial)
@@ -49,7 +52,7 @@ Attribute: `height`
 
 Bausteine innerhalb eines Containers – Controller, Dienste, Repositories – und ihre Abhängigkeiten. Wie ist ein einzelner Dienst innen aufgebaut? Die dritte Ebene nach Kontext und Container.
 
-Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Container: ⏎ Komponente: Technik · Aufgabe` Containergrenze mit Komponenten; Technik vorn in der Beschreibung
 - `Name [api]` Schnittstelle
@@ -80,7 +83,7 @@ Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (kl
 
 Container eines Systems – Dienste, Apps, Datenbanken, Topics – und wie sie zusammenhängen. Aus welchen laufenden Teilen besteht das System, welche Technik steckt dahinter und wer spricht mit wem? Die zweite Ebene nach dem Systemkontext.
 
-Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `System: ⏎ Dienst: .NET · Aufgabe` Systemgrenze mit Containern; Technik vorn in der Beschreibung
 - `Name [person]` Person
@@ -110,7 +113,7 @@ Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (kl
 
 Systemkontext – Personen, das eigene System und Nachbarsysteme. Wer benutzt das System und mit welchen anderen Systemen spricht es? Der Einstieg in jede Architektur-Doku.
 
-Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Name [person]` Person
 - `Name [extern]` Extern
@@ -144,7 +147,7 @@ Attribute: `title`, `tone` (neutral | info | warnung | gefahr | erfolg)
 
 Klassen mit Attributen/Methoden und Beziehungen. Fachliche Begriffe, Datenmodelle oder Code-Strukturen und ihre Beziehungen zeigen.
 
-Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Bestellung: ⏎ +nummer: string ⏎ +summe(): Geld` Klasse mit Attributen und Methoden (eingerückt)
 - `Bestellung "1" *-- "1..*" Position` Multiplizitäten in Anführungszeichen an den Enden
@@ -202,7 +205,7 @@ Attribute: `widths`, `gap` (s | m | l), `align` (oben | mittig | unten)
 
 Bounded Contexts und wie sie fachlich zusammenarbeiten (Domain-Driven Design). Zeigen, welche fachlichen Bereiche es gibt, wer von wem abhängt und wie Modelle übersetzt werden – vor dem Schnitt in Dienste.
 
-Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Upstream -> Downstream: OHS / ACL` Abhängigkeit mit Muster (OHS, PL, ACL, CF, Kunde/Lieferant)
 - `Name [kern]` Kerndomäne
@@ -255,7 +258,7 @@ Attribute: `policy` (unique | first)
 
 Wo läuft was – Umgebungen, Cluster, Namespaces, Server und die Verbindungen dazwischen. Betrieb und Infrastruktur zeigen, z. B. auf welchem Cluster ein Dienst läuft, wie viele Instanzen es gibt und welche Ports offen sind.
 
-Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Produktion [umgebung]: ⏎ prod-1 [cluster]: ⏎ Dienst: 3× · .NET 8` Umgebungen, Cluster und Namespaces verschachtelt, ihre Art in Klammern als Marke am Titel; Instanzen und Technik in der Beschreibung
 - `Name [lb]` Load Balancer
@@ -296,7 +299,7 @@ Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (kl
 
 Tabellen mit Spalten und Beziehungen samt Kardinalität. Datenbank-Schemata zeigen – welche Tabellen es gibt, welche Spalten sie haben und wie sie über Schlüssel zusammenhängen.
 
-Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Tabelle: ⏎ id: uuid PK ⏎ name: text` Tabelle mit Spalten (eingerückt); PK/FK ans Ende schreiben
 - `Kunde --< Bestellung: gibt auf` Krähenfuß zeigt auf die „viele“-Seite, der Strich auf die „eins“-Seite; die Linie setzt am FK an, der nach der anderen Tabelle heißt (kunde_id)
@@ -331,7 +334,7 @@ Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (kl
 
 Ablauf oder Zustände mit Übergängen. Prozesse, Statusmodelle oder Entscheidungswege Schritt für Schritt darstellen.
 
-Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Name [start]` Start
 - `Name [ende]` Ende
@@ -352,7 +355,7 @@ Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (kl
 
 Vom Ziel über Akteure und gewünschte Wirkung zu den Lieferungen. Begründen, warum etwas gebaut wird – welches Ziel, wessen Verhalten soll sich ändern, und welche Lieferung soll das bewirken? Gut für Roadmaps und Priorisierung.
 
-Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Ziel [ziel] -> Akteur [akteur]` jede Ebene bekommt ihre Art; Pfeile zeigen nach rechts zur nächsten Ebene
 - `Name [ziel]` Ziel (Warum?)
@@ -411,10 +414,11 @@ Phasen einer Kundenreise mit Aktionen, Schmerzpunkten, Chancen und Stimmungskurv
 
 Eine Zahl mit Beschriftung und Trend. Eine wichtige Zahl hervorheben, z. B. in einer Übersicht oder auf einem Board.
 
-Attribute: `label`, `value`, `unit`, `trend`, `status` (neutral | gut | warnung | schlecht), `note`
+Attribute: `label`, `value`, `unit`, `trend`, `history`, `status` (neutral | gut | warnung | schlecht), `note`
 
 - `<kpi label="…" value="…"></kpi>` Beschriftung und Wert
 - `trend="+6 %" status="gut"` Trend und Bewertung (gut, warnung, schlecht)
+- `history="12, 15, 14, 18"` Frühere Werte als kleine Linie (Sparkline)
 - `unit="ms" note="…"` Einheit und Hinweis
 
 ```html
@@ -446,7 +450,7 @@ Attribute: `x`, `y`, `quadrants`, `max`
 
 Wer veröffentlicht welches Event in welches Topic, und wer hört zu. Ereignisgetriebene Abläufe zeigen – Producer, Topics, Subscriptions und Consumer, etwa mit Pulsar oder Kafka.
 
-Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Dienst -> topic.name [topic]: EventName` Dienst veröffentlicht ein Event
 - `topic.name -> Dienst: sub name` Dienst abonniert das Topic
@@ -469,7 +473,7 @@ Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (kl
 
 Ein Thema in der Mitte, Gedanken als Äste darum herum. Ideen sammeln und ordnen, ein Thema auffächern oder einen Überblick vor dem Schreiben gewinnen.
 
-Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Thema [mitte] ⏎ Thema -- Ast [ast] ⏎ Ast -- Gedanke` Mitte, Hauptäste und Gedanken; „..“ für lose Verbindungen quer
 - `Name [mitte]` Mitte
@@ -517,7 +521,7 @@ Attribute: `x`, `y`, `quadrants`, `max`
 
 Zustände eines Objekts und die Übergänge dazwischen, mit Bedingung und Aktion. Statusmodelle genau festhalten, z. B. einer Bestellung oder Retoure – welcher Übergang ist erlaubt, unter welcher Bedingung, und was passiert dabei?
 
-Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Neu -> Bezahlt: Zahlung eingegangen [Betrag stimmt] / Mail senden` Übergang mit Ereignis, Bedingung in [ ] und Aktion nach /
 - `Start [start] -> Neu` Startpunkt; „Ende [ende]“ für den Endpunkt
@@ -573,7 +577,7 @@ Attribute: `releases`
 
 Ablauf über mehrere Beteiligte, je Rolle oder Team eine Bahn. Übergaben zwischen Rollen, Teams oder Systemen zeigen – wer macht welchen Schritt, wo wechselt die Verantwortung?
 
-Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
+Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `look` (klar | einfarbig | skizze), `legend` (ja | nein)
 
 - `Bahn: ⏎ Schritt ⏎ Schritt` Bahn (Rolle, Team, System) mit ihren Schritten, eingerückt
 - `Name [start]` Start
@@ -605,16 +609,18 @@ Attribute: `direction` (tb | lr), `layout` (layered | tree | radial), `look` (kl
 
 Vorhaben als Balken über Monate, mit Meilensteinen und Bereichen. Roadmaps, Release- und Projektpläne – was passiert wann, und was davon ist fertig?
 
-Attribute: `year`, `from`, `to`, `today`
+Attribute: `year`, `from`, `to`, `today`, `scale` (monat | quartal | jahr)
 
 - `== Bereich ==` neues Band, z. B. Team oder Thema
 - `Vorhaben: Jan–Mär` Balken; auch 01-03, Q2, 2026-11 .. 2027-02
 - `Vorhaben [läuft]: Q2` Status: geplant, läuft, fertig, risiko
 - `  Detail` eingerückt darunter: Punkte im Tooltip
 - `◆ Meilenstein: Jun` Meilenstein (auch * Name: Jun); vor dem ersten Bereich gilt er für alle
+- `Neue Suche -> Checkout` Abhängigkeit: Linie vom Ende des einen zum Anfang des anderen Balkens, rot, wenn er zu früh beginnt
 - `year="2026"` Jahr für Angaben ohne Jahr
 - `from="2026-01" to="2027-06"` sichtbarer Zeitraum
 - `today="aus"` Heute-Linie ausblenden (oder fester Monat, z. B. 2026-06)
+- `scale="quarter"` Einteilung der Achse: Monat, Quartal oder Jahr; leer = nach Breite
 
 ```html
 <timeline year="2026">

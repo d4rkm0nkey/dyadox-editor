@@ -8,13 +8,15 @@ import { useEventListener } from '../composables/useEventListener';
 import { arrowSelect } from './arrowSelect';
 import { uniqueName } from '../core/uniqueName';
 import { graphPlugins } from '../plugins';
-import { parseGraph, nodePart, isRef } from '../plugins/graph/model';
+import { parseGraph, nodePart, isRef, isTeam, teamsOf } from '../plugins/graph/model';
 import { drawGraph } from '../plugins/graph/draw';
 import type { Selection } from '../plugins/graph/drawTypes';
 import * as G from '../plugins/graph/edit';
 import { isStepOnly } from '../plugins/graph/steps';
 import { mount, docSheet, dedentMap, applyFileCss } from '../core/render';
 import { getCached, state } from '../core/store';
+import { rawFor } from '../core/linkCheck';
+import { ext } from '../core/paths';
 import { pushFragment, type Entry } from '../ui/nav';
 import SourcePane from './SourcePane.vue';
 import JumpHint from './JumpHint.vue';
@@ -49,11 +51,28 @@ const fDesc = ref('');
 const fMembers = ref('');
 const fLabel = ref('');
 const fFreeTags = ref('');
+const fTeam = ref('');       // names without the @, comma-separated
+const fTeamPage = ref('');
+const fLink = ref('');
 
 const selNode = computed(() => (nodesSel.value.length === 1 ? model.value.nodes.get(nodesSel.value[0]) ?? null : null));
 const selEdge = computed(() => (sel.value?.kind === 'edge' ? model.value.edges.find((e) => e.line === (sel.value as { line: number }).line) ?? null : null));
 const selGroup = computed(() => (sel.value?.kind === 'group' ? model.value.groups.get(sel.value.id) ?? null : null));
 const selPart = computed(() => (selNode.value ? nodePart(model.value, selNode.value.id) : undefined));
+
+/** The one team named at the selected element or group: its page can be set. */
+const selTeam = computed(() => {
+  const teams = (selNode.value ?? selGroup.value)?.tags.filter(isTeam) ?? [];
+  return teams.length === 1 ? teams[0] : undefined;
+});
+/** Team the selected element or group has from the group around it, shown while it names none itself. */
+const groupTeam = computed(() => {
+  const x = selNode.value ?? (selGroup.value && { tags: [], group: selGroup.value.parent });
+  return x ? teamsOf(model.value, { tags: [], group: x.group }).map((team) => team.slice(1)).join(', ') : '';
+});
+const knownTeams = computed(() => [...new Set([...model.value.teams.keys(), ...[...model.value.nodes.values(), ...model.value.groups.values()].flatMap((x) => x.tags.filter(isTeam))])].map((team) => team.slice(1)));
+/** Pages and visuals as link targets, as they are written in this file. */
+const pages = computed(() => state.files.filter((f) => f.type === 'file' && ['.md', '.viz'].includes(ext(f.path)) && f.path !== p.ref.file).map((f) => rawFor(p.ref.file, f.path)));
 
 watch([sel, nodesSel], () => {
   const n = selNode.value, e = selEdge.value, g = selGroup.value;
@@ -62,7 +81,10 @@ watch([sel, nodesSel], () => {
   fMembers.value = n?.members.join('\n') ?? '';
   fLabel.value = e?.label ?? '';
   const known = new Set(gdef.value.tagOptions.map((o) => o.tag));
-  fFreeTags.value = (n?.tags ?? e?.tags ?? []).filter((tag) => !known.has(tag)).join(', ');
+  fFreeTags.value = (n?.tags ?? e?.tags ?? []).filter((tag) => !known.has(tag) && !(n && isTeam(tag))).join(', ');
+  fTeam.value = (n ?? g)?.tags.filter(isTeam).map((team) => team.slice(1)).join(', ') ?? '';
+  fTeamPage.value = model.value.teams.get(selTeam.value ?? '')?.link ?? '';
+  fLink.value = (n ?? g)?.link ?? '';
 }, { immediate: true });
 
 // If the element no longer exists after a change → clear the selection
@@ -330,11 +352,40 @@ function saveFreeTags() {
   const known = new Set(gdef.value.tagOptions.map((o) => o.tag));
   const free = fFreeTags.value.split(',').map((x) => x.trim()).filter(Boolean);
   if (selNode.value) {
-    const tags = [...selNode.value.tags.filter((x) => known.has(x)), ...free];
+    const tags = [...selNode.value.tags.filter((x) => known.has(x) || isTeam(x)), ...free];
     if (tags.join() !== selNode.value.tags.join()) p.setRaw(G.setNode(p.raw.value, dialect.value, selNode.value.id, { tags }));
   } else if (selEdge.value) {
     if (free.join() !== selEdge.value.tags.join()) p.setRaw(G.setEdge(p.raw.value, dialect.value, selEdge.value.line, { tags: free }));
   }
+}
+
+function saveTeam() {
+  const x = selNode.value ?? selGroup.value;
+  if (!x) return;
+  const teams = fTeam.value.split(',').map((s) => s.trim().replace(/^@\s*/, '').replace(/[[\]]/g, '')).filter(Boolean);
+  fTeam.value = teams.join(', ');
+  const tags = [...x.tags.filter((tag) => !isTeam(tag)), ...teams.map((team) => `@${team}`)];
+  if (tags.join() !== x.tags.join()) setSel({ tags });
+  fTeamPage.value = model.value.teams.get(selTeam.value ?? '')?.link ?? '';
+}
+
+/** A link target as typed: characters that would end the Markdown link are encoded. */
+const linkTarget = (s: string) => s.trim().replace(/[\s()<>]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+
+function saveTeamPage() {
+  fTeamPage.value = linkTarget(fTeamPage.value);
+  if (selTeam.value && fTeamPage.value !== (model.value.teams.get(selTeam.value)?.link ?? '')) p.setRaw(G.setTeamPage(p.raw.value, dialect.value, selTeam.value, fTeamPage.value));
+}
+
+function saveLink() {
+  fLink.value = linkTarget(fLink.value);
+  if (fLink.value !== ((selNode.value ?? selGroup.value)?.link ?? '')) setSel({ link: fLink.value });
+}
+
+/** Changes tags or link of the selected element or group. */
+function setSel(change: { tags?: string[]; link?: string }) {
+  if (selNode.value) p.setRaw(G.setNode(p.raw.value, dialect.value, selNode.value.id, change));
+  else if (selGroup.value) p.setRaw(G.setGroup(p.raw.value, dialect.value, selGroup.value.id, change));
 }
 
 function deleteSel() {
@@ -627,6 +678,8 @@ const ALIGN: Record<string, string> = {
       </svg>
       <JumpHint :canvas="canvas" selector=".sd-node.sd-selected, .sd-group.sd-selected, .sd-edge.sd-selected" cmd="graph.toSource" />
       <aside class="panel" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
+        <datalist id="sd-graph-teams"><option v-for="team in knownTeams" :key="team" :value="team" /></datalist>
+        <datalist id="sd-graph-pages"><option v-for="page in pages" :key="page" :value="page" /></datalist>
         <template v-if="selNode">
           <div class="panel-title">{{ t('diagramEditor.graphNode') }}</div>
           <label class="field"><span>{{ t('diagramEditor.fieldName') }}</span><input ref="nameInput" v-model="fName" @change="renameSel" @keydown.enter="renameSel" /></label>
@@ -639,6 +692,9 @@ const ALIGN: Record<string, string> = {
               <button v-for="o in gdef.tagOptions" :key="o.tag" class="chip" :class="{ on: selNode.tags.includes(o.tag) }" @click="toggleTag(o.tag)">{{ o.label }}</button>
             </div>
           </div>
+          <label class="field"><span>{{ t('diagramEditor.graphTeam') }}</span><input v-model="fTeam" list="sd-graph-teams" :placeholder="groupTeam && t('diagramEditor.graphTeamFromGroup', { team: groupTeam })" @change="saveTeam" @keydown.enter="saveTeam" /></label>
+          <label v-if="selTeam" class="field"><span>{{ t('diagramEditor.graphTeamPage') }}</span><input v-model="fTeamPage" list="sd-graph-pages" @change="saveTeamPage" @keydown.enter="saveTeamPage" /></label>
+          <label class="field"><span>{{ t('diagramEditor.graphDocs') }}</span><input v-model="fLink" list="sd-graph-pages" @change="saveLink" @keydown.enter="saveLink" /></label>
           <label class="field"><span>{{ t('diagramEditor.graphMoreTags') }}</span><input v-model="fFreeTags" @change="saveFreeTags" /></label>
           <div class="field"><span class="lbl">{{ t('diagramEditor.graphCustomHtml') }}</span>
             <div class="row">
@@ -682,6 +738,9 @@ const ALIGN: Record<string, string> = {
         <template v-else-if="selGroup">
           <div class="panel-title">{{ t('diagramEditor.graphGroup') }}</div>
           <label class="field"><span>{{ t('diagramEditor.fieldName') }}</span><input ref="nameInput" v-model="fName" @change="renameSel" @keydown.enter="renameSel" /></label>
+          <label class="field"><span>{{ t('diagramEditor.graphTeam') }}</span><input v-model="fTeam" list="sd-graph-teams" :placeholder="groupTeam && t('diagramEditor.graphTeamFromGroup', { team: groupTeam })" @change="saveTeam" @keydown.enter="saveTeam" /></label>
+          <label v-if="selTeam" class="field"><span>{{ t('diagramEditor.graphTeamPage') }}</span><input v-model="fTeamPage" list="sd-graph-pages" @change="saveTeamPage" @keydown.enter="saveTeamPage" /></label>
+          <label class="field"><span>{{ t('diagramEditor.graphDocs') }}</span><input v-model="fLink" list="sd-graph-pages" @change="saveLink" @keydown.enter="saveLink" /></label>
           <p class="hint">{{ t('diagramEditor.graphGroupHint') }}</p>
         </template>
         <template v-else>

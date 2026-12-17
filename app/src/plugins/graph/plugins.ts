@@ -2,7 +2,7 @@
 // A description only defines what makes a diagram type special: kinds (tags) with their look,
 // arrows, example. Parser, layout, drawing and editor come from the graph base.
 import { registerPlugin, type PluginCtx, type PluginDef } from '../../core/registry';
-import { parseGraph, isRef, splitColumn, keyRow, variantSections, variantText, type Dialect, type GNode, type GraphModel } from './model';
+import { parseGraph, isRef, isTeam, teamsOf, splitColumn, keyRow, variantSections, variantText, type Dialect, type GNode, type GraphModel } from './model';
 import { drawGraph } from './draw';
 import { GRAPH_CSS } from './css';
 import type { GraphStyle, Interaction } from './drawTypes';
@@ -288,10 +288,11 @@ async function renderGraphPlugin(def: GraphPluginDef, ctx: PluginCtx) {
   addVariantSwitch(root, names);
 }
 
-/** Marks elements with their free tags (not kinds of the type) and collects them in `free`, for the filter chips (plugins/spotlight.ts). */
+/** Marks elements with their free tags (not kinds of the type) and their teams, also those named at the group, and collects them in `free`, for the filter chips (plugins/spotlight.ts). */
 function markTags(root: ParentNode, model: GraphModel, kinds: Record<string, unknown>, free: Set<string>) {
   root.querySelectorAll<HTMLElement>('.sd-node[data-id]').forEach((el) => {
-    const tags = model.nodes.get(el.dataset.id!)?.tags.filter((tag) => !(tag in kinds)) ?? [];
+    const n = model.nodes.get(el.dataset.id!);
+    const tags = n ? [...n.tags.filter((tag) => !(tag in kinds) && !isTeam(tag)), ...teamsOf(model, n)] : [];
     if (tags.length) { el.dataset.tags = tags.join(','); styleLast(el); } // no empty attribute: the HTML stays as before for untagged diagrams
     tags.forEach((tag) => free.add(tag));
   });

@@ -1,7 +1,7 @@
 // Draws a graph model: nodes as HTML, edges as SVG. Layout by ELK, pinned
 // positions from layout.json take precedence. Optionally interactive (editor).
 import type { GraphModel, GNode, GEdge } from './model';
-import { nodePart } from './model';
+import { isTeam, nodePart } from './model';
 import { orthoRoute, segmentHits, placeLabels, labelSize, transitionSize, selfLoop, loopArea, isBackEdge, separateRoutes, layerRoutes, LABEL_FONT, FONT, type Measure, type TransitionPart } from './route';
 import { layoutLanes, laneAt } from './lanes';
 import { buildTree, layoutTree, treeLink } from './tree';
@@ -39,6 +39,25 @@ function linkName(host: HTMLElement, title: HTMLElement | null, target: string, 
   host.append(a);
 }
 
+const TEAM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 5a3.5 3.5 0 0 1 0 6.6M18 14.4c2.2.8 3.5 2.7 3.5 5.6"/></svg>';
+
+/** Line with the teams of an element or group (its own tags only: a team taken from the group stands at the group), linked if the diagram names the team's page. */
+function teamLine(model: GraphModel, tags: string[], opts: DrawOptions): HTMLElement | undefined {
+  const teams = tags.filter(isTeam);
+  if (!teams.length) return undefined;
+  const line = document.createElement('span');
+  line.className = 'sd-team';
+  line.innerHTML = TEAM_ICON;
+  teams.forEach((team, i) => {
+    if (i) line.append(', ');
+    const name = document.createElement('span');
+    name.textContent = team.slice(1);
+    const page = model.teams.get(team);
+    if (page) linkName(name, name, page.link, team, opts);
+    line.append(name);
+  });
+  return line;
+}
 
 const PAD = 16;
 
@@ -155,6 +174,9 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     }
     style.renderNode(n, el, body);
     if (n.link) linkName(el, el.querySelector<HTMLElement>('.sd-title'), n.link, n.label, opts);
+    // not in a box without text (start and end points)
+    const team = el.textContent?.trim() ? teamLine(model, n.tags, opts) : undefined;
+    if (team) el.append(team);
     const depth = mind?.depth.get(n.id), branch = mind?.branch.get(n.id);
     if (depth !== undefined) el.dataset.depth = String(Math.min(depth, 2));
     if (branch !== undefined) el.style.setProperty('--sd-branch', BRANCH(branch));
@@ -185,6 +207,8 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
     if (g.link) linkName(lab, lab, g.link, g.id, opts);
     const kind = style.groupKind?.(g.tags);
     if (kind) lab.append(Object.assign(document.createElement('span'), { className: 'sd-group-kind', textContent: kind }));
+    const team = teamLine(model, g.tags, opts);
+    if (team) lab.append(team);
     el.appendChild(lab);
     groupLayer.appendChild(el);
     groupEls.set(g.id, el);

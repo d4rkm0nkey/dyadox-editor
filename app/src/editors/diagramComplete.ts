@@ -7,7 +7,7 @@ import { EditorState, type Extension } from '@codemirror/state';
 import { allPlugins, pluginFor, type PluginDef } from '../core/registry';
 import { readElement } from '../core/scan';
 import { graphPlugins } from '../plugins';
-import { parseGraph } from '../plugins/graph/model';
+import { parseGraph, isTeam } from '../plugins/graph/model';
 import { kindTag, kindOf } from '../plugins/graph/spec';
 import { docLang } from '../core/i18n/docLang';
 import { spellKeyword } from '../core/i18n/keywords';
@@ -103,14 +103,15 @@ function source(fixed?: () => PluginDef | undefined) {
     const nameOpts = (exclude = '') => names.filter((n) => n !== exclude && !(before.endsWith(n) && /\S$/.test(before))).map((n) => ({ label: n, type: 'variable', detail: model.groups.has(n) ? t('editor.graphGroup') : n.startsWith('$') ? t('editor.quoted', { text: model.nodes.get(n)?.label ?? 'undefined' }) : t('editor.graphElement') }));
 
     // Tags: Name [ext|
-    const tg = /\[([^\]]*?)([\wäöüß-]*)$/.exec(before); // i18n-ok: letters typed by users
+    const tg = /\[([^\]]*?)(@?[\wäöüß-]*)$/.exec(before); // i18n-ok: letters typed by users
     if (tg) {
       // kinds of the type in the form of the document language ([extern] in German documents); `external` for types without such a kind
       const lang = docLang();
       const own = g.tagOptions.map((o) => ({ tag: kindTag(g.spec, o.tag, lang), label: o.label }));
       const common = kindOf(g.spec, 'external') ? [] : [{ tag: spellKeyword('sequenceKind', 'external', lang), label: t('editor.tagExternal') }];
-      const tags = [...own, ...common];
-      return { from: pos - tg[2].length, options: tags.map((o) => ({ label: o.tag, detail: o.label, type: 'keyword' })), validFor: /^[\wäöüß-]*$/ }; // i18n-ok: letters typed by users
+      const teams = new Set([...model.teams.keys(), ...[...model.nodes.values(), ...model.groups.values()].flatMap((x) => x.tags.filter(isTeam))]);
+      const tags = [...own, ...common, ...[...teams].map((tag) => ({ tag, label: t('editor.teamTag') }))];
+      return { from: pos - tg[2].length, options: tags.map((o) => ({ label: o.tag, detail: o.label, type: 'keyword' })), validFor: /^@?[\wäöüß-]*$/ }; // i18n-ok: letters typed by users
     }
     const arrows = [...g.dialect.arrows].sort((a, b) => b.length - a.length).map((a) => a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
     // Target after an arrow: A -> Be|

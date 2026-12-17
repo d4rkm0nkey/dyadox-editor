@@ -95,6 +95,11 @@ ${STEP_CSS}
 .sd-edge.sd-selected .sd-edge-line { stroke: var(--doc-primary); stroke-width: 2.5px; }
 .sd-group-label { cursor: default; }
 /* Linked element or group (drill-down): the name is the link, underlined like a link in the text */
+.sd-team { font-size: ${FONT.desc.size}px; font-weight: 600; color: color-mix(in srgb, var(--doc-muted) 80%, currentColor); margin-top: 4px; overflow-wrap: anywhere; }
+.sd-team svg { width: 1.1em; height: 1.1em; margin-right: .35em; vertical-align: -.17em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.n-members > .sd-team { padding: 5px 12px; margin: 0; text-align: center; border-top: 1px solid var(--doc-border); }
+.sd-group-label > .sd-team { margin: 0 0 0 10px; font-size: inherit; color: inherit; }
+.sd-lanes-lr .sd-lane > .sd-group-label { flex-wrap: wrap; align-content: center; }
 .sd-link { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
 a.sd-link:hover { text-decoration-color: currentColor; }
 a.sd-link:focus-visible { outline: 2px solid var(--doc-primary); outline-offset: 2px; border-radius: 2px; }

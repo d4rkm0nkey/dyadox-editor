@@ -184,6 +184,7 @@ table { max-width: 100%; }
 td, th { overflow-wrap: anywhere; }
 .sd-img { cursor: default; max-height: ${CONTENT_H - 40}px; object-fit: contain; }
 a { text-decoration: none; }
+.sd-team > .sd-print-note { position: static; margin-left: 3px; vertical-align: super; }
 .sd-print-notes { margin: .4em 0 1em; padding-left: 1.8em; font-size: .85em; color: var(--doc-muted); }
 .sd-print-xref .sd-print-path { color: var(--doc-muted); font-size: .85em; }
 /* Cover */
@@ -299,11 +300,15 @@ function noteLinks(body: HTMLElement) {
     if (!links.length) continue;
     const ol = document.createElement('ol');
     ol.className = 'sd-print-notes';
+    // the same page several times (the team of several elements): one number
+    const targets = [...new Set(links.map((a) => a.title))];
     links.forEach((a, i) => {
+      const no = targets.indexOf(a.title) + 1;
       const mark = document.createElement('span');
       mark.className = 'sd-print-note';
-      mark.textContent = String(i + 1);
-      (a.closest('.sd-node, .sd-group') ?? a).append(mark);
+      mark.textContent = String(no);
+      (a.closest('.sd-team, .sd-node, .sd-group') ?? a).append(mark);
+      if (links.findIndex((b) => b.title === a.title) !== i) return;
       const target = a.getAttribute('data-sd-link');
       const li = document.createElement('li');
       li.textContent = target && !a.title.includes(target) ? `${a.title} (${target})` : a.title;

@@ -5,7 +5,7 @@
 import '../src/plugins/behaviors';
 import { allPlugins, type PluginDef } from '../src/core/registry';
 import { parseSpec, graphDialect, graphAttributes, graphSyntax, graphTemplate, SpecError, type GraphSpec } from '../src/plugins/graph/spec';
-import { parseGraph, isRef, type GraphModel } from '../src/plugins/graph/model';
+import { parseGraph, isRef, isTeam, teamsOf, type GraphModel } from '../src/plugins/graph/model';
 import { parseBlockSpec, parseExtendSpec, buildBlockPlugin, extendPlugin, specKind } from '../src/plugins/block/block';
 import { findElements, findClose } from '../src/core/scan';
 import { findFences } from '../src/core/codeInfo';
@@ -278,7 +278,7 @@ const spelling = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu,
  * one with a description sets the description. Reports what differs, only in `only` if given.
  */
 export function checkSharedElements(texts: Map<string, string>, table: TypeTable, only?: string[]): CheckIssue[] {
-  interface Seen { file: string; line: number; type: string; name: string; desc: string; kind: string; shown: string }
+  interface Seen { file: string; line: number; type: string; name: string; desc: string; kind: string; shown: string; teams: string }
   const all: Seen[] = [];
   for (const [file, text] of texts) {
     if (!/\.(md|viz)$/.test(file)) continue;
@@ -287,9 +287,11 @@ export function checkSharedElements(texts: Map<string, string>, table: TypeTable
       for (const n of g?.nodes.values() ?? []) {
         if (isRef(n.id)) continue;
         const at = n.declLine ?? g!.edges.find((e) => e.from === n.id || e.to === n.id)?.line ?? 0;
+        const kinds = n.tags.filter((k) => !isTeam(k));
         all.push({
           file, line: d.line + at, type: d.type, name: n.id, desc: n.desc,
-          kind: [...n.tags].sort().join(), shown: n.tags.length ? `[${n.tags.map((k) => n.tagForms?.[k] ?? k).join(', ')}]` : t('cli.elementNoKind'),
+          kind: [...kinds].sort().join(), shown: kinds.length ? `[${kinds.map((k) => n.tagForms?.[k] ?? k).join(', ')}]` : t('cli.elementNoKind'),
+          teams: teamsOf(g!, n).sort().join(', '),
         });
       }
     }
@@ -300,7 +302,7 @@ export function checkSharedElements(texts: Map<string, string>, table: TypeTable
     if (!only || only.includes(s.file)) issues.push({ file: s.file, line: s.line, column: 1, severity: 'warning', code, message, suggestion });
   };
   const where = (s: Seen) => `${s.file}:${s.line}`;
-  const names = new Map<string, Seen>(), kinds = new Map<string, Seen>(), descs = new Map<string, Seen>();
+  const names = new Map<string, Seen>(), kinds = new Map<string, Seen>(), descs = new Map<string, Seen>(), teams = new Map<string, Seen>();
   for (const s of all) {
     const named = names.get(spelling(s.name));
     if (!named) names.set(spelling(s.name), s);
@@ -308,6 +310,10 @@ export function checkSharedElements(texts: Map<string, string>, table: TypeTable
       report(s, 'element-name', t('cli.elementName', { name: s.name, other: named.name, at: where(named) }), named.name);
       continue;
     }
+    // the team holds for the element in every type of diagram; naming it in one of them is enough
+    const team = s.teams ? teams.get(s.name) : undefined;
+    if (s.teams && !team) teams.set(s.name, s);
+    else if (team && team.teams !== s.teams) report(s, 'element-team', t('cli.elementTeam', { name: s.name, teams: s.teams, other: team.teams, at: where(team) }));
     const key = `${s.type}\n${s.name}`;
     const kind = kinds.get(key);
     if (!kind) kinds.set(key, s);
