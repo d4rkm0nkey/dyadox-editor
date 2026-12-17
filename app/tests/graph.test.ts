@@ -1,6 +1,6 @@
 // Graph base: shorthand parser (plugins/graph/model.ts) and minimal text edits (edit.ts).
 import assert from 'node:assert/strict';
-import { parseGraph } from '../src/plugins/graph/model';
+import { parseGraph, teamsOf } from '../src/plugins/graph/model';
 import * as G from '../src/plugins/graph/edit';
 import { segment, findParts } from '../src/core/scan';
 import { setLocale } from '../src/core/i18n/index';
@@ -223,6 +223,38 @@ void setDocLang;
   assert.match(dup(lraw, ['Bestell-API']).raw, /bestell-api = \[Bestell-API\]\(Bestell-API\.md\) \[api\]: \.NET 8/);
   // without a link the text stays as before
   assert.equal(parseGraph('  A [x]: b', c4).nodes.get('A')!.link, undefined);
+}
+
+// Teams: a tag with @, at a group for everything inside; "[@Team](page)" names the page and draws no element
+{
+  const traw = `
+  [@Shop](Teams/Shop.md)
+  Shop [@Shop]:
+    Web [web]
+    Kern:
+      API [db, @Core, @Data]: .NET
+      Job
+  Lager [@Lager]
+  @Frei
+  Web -> Lager
+`;
+  const tm = parseGraph(traw, c4);
+  assert.deepEqual(tm.errors, []);
+  assert.deepEqual([...tm.nodes.keys()], ['Web', 'API', 'Job', 'Lager', '@Frei'], 'the line of the team is no element, "@Frei" without a link is one');
+  assert.deepEqual([...tm.teams], [['@Shop', { line: 1, link: 'Teams/Shop.md' }]]);
+  const of = (id: string) => teamsOf(tm, tm.nodes.get(id)!);
+  assert.deepEqual([of('Web'), of('Job'), of('API'), of('Lager'), of('@Frei')], [['@Shop'], ['@Shop'], ['@Core', '@Data'], ['@Lager'], []], 'own team first, else the nearest group with one');
+
+  // editing: one line changes, the team stays with the element
+  assert.match(G.setNode(traw, c4, 'API', { desc: 'Java' }), /^ {6}API \[db, @Core, @Data\]: Java$/m);
+  assert.match(G.setNode(traw, c4, 'API', { link: 'API.md' }), /^ {6}\[API\]\(API\.md\) \[db, @Core, @Data\]: \.NET$/m);
+  assert.equal(G.setNode('  [A](a.md): x\n', c4, 'A', { link: '' }), '  A: x\n');
+  assert.equal(G.setNode('  [A](a.md) -> B\n', c4, 'A', { link: 'b.md' }), '  [A](b.md)\n  A -> B\n');
+  assert.equal(G.setGroup(traw, c4, 'Shop', { tags: ['@Neu'], link: 'S.md' }), traw.replace('Shop [@Shop]:', '[Shop](S.md) [@Neu]:'));
+  assert.equal(G.setGroup(traw, c4, 'Shop', { tags: [] }), traw.replace('Shop [@Shop]:', 'Shop:'));
+  assert.equal(G.setTeamPage(traw, c4, '@Shop', 'X.md'), traw.replace('Teams/Shop.md', 'X.md'));
+  assert.equal(G.setTeamPage(traw, c4, '@Shop', ''), traw.replace('  [@Shop](Teams/Shop.md)\n', ''));
+  assert.equal(G.setTeamPage('  A [@X]\n', c4, '@X', 'X.md'), '  A [@X]\n  [@X](X.md)\n');
 }
 
 console.log('graph tests passed');

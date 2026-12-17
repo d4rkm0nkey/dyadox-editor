@@ -1,5 +1,5 @@
 // Text version of a graph for screen readers (the drawing itself is hidden from assistive technology).
-import type { GraphModel, GNode, GEdge } from './model';
+import { teamsOf, type GraphModel, type GNode, type GEdge } from './model';
 import { translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang } from '../../core/i18n/docLang';
 
@@ -19,8 +19,9 @@ export function describeGraph(wrap: HTMLElement, layers: Element[], model: Graph
   // What the box shows (name, kind, description), each part on its own; plain boxes only have their name
   const nodeText = (n: GNode) => {
     const el = nodeEls.get(n.id);
-    const parts = el ? Array.from(el.children, (c) => (c.textContent ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
-    const text = parts.length ? parts.join(', ') : n.label;
+    const parts = el ? Array.from(el.children).filter((c) => !c.classList.contains('sd-team')).map((c) => (c.textContent ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
+    const teams = teamsOf(model, n).map((team) => team.slice(1)).join(', ');
+    const text = [parts.length ? parts.join(', ') : n.label, teams && dt('graph.a11yTeam', { teams })].filter(Boolean).join(', ');
     return n.group ? dt('graph.a11yInGroup', { text, group: n.group }) : text;
   };
   const edgeText = (e: GEdge) => e.label

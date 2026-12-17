@@ -487,6 +487,26 @@ Write the name of an element or group as a Markdown link, and a click on the nam
 
 The link counts like any other: `dyadox check` reports it if the target is missing, and when you move the target page, it is updated. It may point to a section (`[Order API](Ordering.md#intake)`) or to code in the repo, with lines as on GitHub and GitLab (`[Order API](../src/OrderApi.cs#L40-L72)`). Hover over the name to see the title of the target page and section. In the PDF a linked element gets a small number, and below the diagram that number lists the target.
 
+## Teams
+
+Write the team responsible for an element as a tag with `@`. It appears as the last line in the box. A line of its own, `[@Team](Page.md)`, names the page of the team once for the whole diagram, then every mention of the team links to it. Without that line the team is plain text.
+
+<c4-container>
+  Shop [@Shop]:
+    Web shop [web]
+    Order API
+    Order DB [db, @Data]: PostgreSQL
+    Web shop -> Order API: REST
+    Order API -> Order DB: SQL
+  Warehouse service [@Warehouse]: .NET
+  Order API --> Warehouse service: order
+  [@Shop](../Pages.md)
+</c4-container>
+
+At a group the team holds for everything inside, so you don't have to repeat it at every element. It stands once next to the title of the group. An element that names a team of its own, like `Order DB` here, belongs to that one only. Several teams are separated by commas: `[@Shop, @Data]`.
+
+The teams are among the chips above the diagram: a click on `@Shop` shows what belongs to the team, including what has the team from its group. In the graph editor you set team, page of the team and docs of an element in the panel on the right.
+
 ## One element in several diagrams
 
 The same name means the same element, also across diagrams and pages. Describe an element once, say in the container diagram, and name it in the other diagrams by its name only. Write the kind such as `[db]` along with it, it decides how the element looks.
@@ -495,7 +515,8 @@ The same name means the same element, also across diagrams and pages. Describe a
 
 - a name is written almost the same elsewhere, such as `Order-API` or `order api` instead of `Order API`,
 - an element has another kind in the same diagram type,
-- an element is described differently in the same diagram type.
+- an element is described differently in the same diagram type,
+- an element belongs to another team elsewhere, in any diagram type.
 
 The first occurrence counts, by path and line. Different diagram types may describe an element differently: the context its purpose, the deployment its instances. To rename an element in all diagrams, use search and replace in all pages (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>). Spellings the search misses are reported by `dyadox check` afterwards.
 

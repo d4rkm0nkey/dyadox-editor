@@ -18,6 +18,9 @@
 //   [Name](Page.md) [tags]: description   → element (or group) that links to a page or diagram; the name stays "Name",
 //                                            connections name it without the link. The link checker finds the target
 //                                            like any Markdown link (core/linkCheck.ts).
+//   Name [tag, @Team]: description        → a tag with @ is the team responsible for the element. At a group it holds for
+//                                            everything inside that names no team itself (teamsOf).
+//   [@Team](Page.md)                      → (a line of its own) page of that team, for the whole diagram; no element
 //
 // Tags that are kinds of the diagram type are stored in their canonical form (the key in the description
 // file), whatever alias or case was written: [extern] and [External] both become 'external' if the
@@ -69,6 +72,8 @@ export interface GGroup {
 }
 
 export interface GraphModel {
+  /** Pages of teams, "[@Team](target)": team tag with the @ → line and target as written */
+  teams: Map<string, { line: number; link: string }>;
   nodes: Map<string, GNode>;
   edges: GEdge[];
   groups: Map<string, GGroup>;
@@ -91,10 +96,20 @@ export interface Dialect {
 
 const TAGS_RE = /\s*\[([^\]]*)\]\s*$/;
 
-function splitTags(s: string): { text: string; tags: string[] } {
+export function splitTags(s: string): { text: string; tags: string[] } {
   const m = TAGS_RE.exec(s);
   if (!m) return { text: s.trim(), tags: [] };
   return { text: s.slice(0, m.index).trim(), tags: m[1].split(',').map((t) => t.trim()).filter(Boolean) };
+}
+
+/** Is the tag a team ("@Shop")? */
+export const isTeam = (tag: string) => /^@\S/.test(tag);
+
+/** Teams responsible for an element, as tags with the @: its own, otherwise those of the nearest group around it that names some. */
+export function teamsOf(m: Pick<GraphModel, 'groups'>, n: Pick<GNode, 'tags' | 'group'>): string[] {
+  let teams = n.tags.filter(isTeam);
+  for (let g = m.groups.get(n.group ?? ''); g && !teams.length; g = m.groups.get(g.parent ?? '')) teams = g.tags.filter(isTeam);
+  return teams;
 }
 
 /** Name written as a Markdown link: "[Name](target)" (the target without spaces, as in linkCheck.ts). */
@@ -140,6 +155,7 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
   const baseEnd = variants[0]?.end ?? lines.length;
   const nodes = new Map<string, GNode>();
   const groups = new Map<string, GGroup>();
+  const teams: GraphModel['teams'] = new Map();
   const edges: GEdge[] = [];
   const errors: GraphModel['errors'] = [];
   const defined = new Map<string, number>(); // $key → line
@@ -232,6 +248,8 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
       defined.set(h.text, i);
     } else ({ text: h.text, link } = splitLink(h.text));
     if (!h.text) { errors.push({ line: i, message: tr('graph.modelNameMissing') }); continue; }
+    // without a link "@Shop" stays an element, as in any other diagram
+    if (link && !def && isTeam(h.text)) { if (!teams.has(h.text)) teams.set(h.text, { line: i, link }); continue; }
     const child = ci >= 0 && !desc && !dialect.outline ? nextIndented(i, ind) : -1;
     if (child >= 0) {
       const childLine = lines[child].trim();
@@ -283,7 +301,7 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
   // elements that only exist as a group are not listed again as nodes
   for (const g of groups.keys()) if (nodes.has(g) && nodes.get(g)!.declLine === undefined) nodes.delete(g);
 
-  return { nodes, edges, groups, lines: raw.split('\n'), parts, errors, tagForms };
+  return { nodes, edges, groups, teams, lines: raw.split('\n'), parts, errors, tagForms };
 }
 
 /** Indentation of the least indented line: variant lines and "- " lines stand there (the content of a tag is often indented). */

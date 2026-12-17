@@ -406,6 +406,9 @@ export const COMMON_SYNTAX: { code: string; text: string }[] = [
   { code: 'A -> B: Text', get text() { return t('graph.syntaxEdgeLabel'); } },
   { code: 'Name: Text', get text() { return t('graph.syntaxNodeDesc'); } },
   { get code() { return t('graph.syntaxGroupCode'); }, get text() { return t('graph.syntaxGroup'); } },
+  { get code() { return t('graph.syntaxLinkCode'); }, get text() { return t('graph.syntaxLink'); } },
+  { code: 'Name [@Team]', get text() { return t('graph.syntaxTeam'); } },
+  { get code() { return t('graph.syntaxTeamPageCode'); }, get text() { return t('graph.syntaxTeamPage'); } },
   { code: '<part for="Name">…</part>', get text() { return t('graph.syntaxPart'); } },
 ];
 
@@ -417,6 +420,9 @@ export function commonSyntax(lang: string): { code: string; text: string }[] {
     { code: 'A -> B: Text', text: tr('graph.syntaxEdgeLabel') },
     { code: 'Name: Text', text: tr('graph.syntaxNodeDesc') },
     { code: tr('graph.syntaxGroupCode'), text: tr('graph.syntaxGroup') },
+    { code: tr('graph.syntaxLinkCode'), text: tr('graph.syntaxLink') },
+    { code: 'Name [@Team]', text: tr('graph.syntaxTeam') },
+    { code: tr('graph.syntaxTeamPageCode'), text: tr('graph.syntaxTeamPage') },
     { code: '<part for="Name">…</part>', text: tr('graph.syntaxPart') },
   ];
 }

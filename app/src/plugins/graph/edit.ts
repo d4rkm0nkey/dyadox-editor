@@ -1,7 +1,7 @@
 // Serializer of the graph base: changes to the model as minimal text changes.
 // Every function gets the current raw text and returns the new raw text.
 // Kinds keep the form the diagram already uses ([extern] stays [extern]); see spell().
-import { parseGraph, declHead, isRef, variantSections, type Dialect, type GraphModel, type GNode, type GEdge } from './model';
+import { parseGraph, declHead, isRef, splitLink, splitTags, variantSections, DEF_RE, type Dialect, type GraphModel, type GNode, type GEdge } from './model';
 import { findParts } from '../../core/scan';
 
 function lineStarts(raw: string): number[] {
@@ -77,10 +77,12 @@ function declText(indent: string, head: string, tags: string[], desc: string) {
   return `${indent}${head}${tagsText(tags)}${desc ? `: ${desc}` : ''}`;
 }
 
-export function setNode(raw: string, d: Dialect, id: string, change: { desc?: string; tags?: string[] }): string {
+/** `link`: target as written in "[Name](target)", '' takes the link away. */
+export function setNode(raw: string, d: Dialect, id: string, change: { desc?: string; tags?: string[]; link?: string }): string {
   const m = parseGraph(raw, d);
-  const n = m.nodes.get(id);
-  if (!n) return raw;
+  const old = m.nodes.get(id);
+  if (!old) return raw;
+  const n = change.link === undefined ? old : { ...old, link: change.link || undefined };
   const tags = spell(m, d, n, change.tags ?? n.tags);
   const desc = change.desc ?? n.desc;
   if (n.declLine !== undefined) {
@@ -90,10 +92,30 @@ export function setNode(raw: string, d: Dialect, id: string, change: { desc?: st
   }
   // remove tags attached at connections, so that only the declaration counts
   let out = raw;
-  if (change.tags) out = stripInlineNodeTags(out, d, id);
+  if (change.tags || change.link !== undefined) out = stripInlineNodeTags(out, d, id);
   const m2 = parseGraph(out, d);
-  if (!desc && !tags.length) return out;
+  if (!desc && !tags.length && !n.link) return out;
   return addDeclLine(out, m2, id, n.group, declText('', declHead(n), tags, desc));
+}
+
+/** Tags and link of a group; everything else in its line stays. */
+export function setGroup(raw: string, d: Dialect, id: string, change: { tags?: string[]; link?: string }): string {
+  const m = parseGraph(raw, d);
+  const g = m.groups.get(id);
+  if (!g) return raw;
+  const name = splitTags(m.lines[g.line].trim().replace(/\s*:$/, '')).text;
+  const def = DEF_RE.exec(name), { text } = splitLink(def ? def[2] : name);
+  const link = change.link ?? g.link;
+  const tags = change.tags ? spell(m, d, {}, change.tags) : spell(m, d, {}, g.tags);
+  return replaceLine(raw, g.line, `${indentOfLine(m, g.line)}${def ? `${def[1]} = ` : ''}${link ? `[${text}](${link})` : text}${tagsText(tags)}:`);
+}
+
+/** Page of a team ("@Shop") for the whole diagram: changes, adds or (link '') removes the line "[@Shop](page)". */
+export function setTeamPage(raw: string, d: Dialect, team: string, link: string): string {
+  const m = parseGraph(raw, d);
+  const old = m.teams.get(team);
+  if (old) return replaceLine(raw, old.line, link ? `${indentOfLine(m, old.line)}[${team}](${link})` : null);
+  return link ? insertLineAfter(raw, lastContentLine(m, raw), `${baseIndent(m)}[${team}](${link})`) : raw;
 }
 
 function stripInlineNodeTags(raw: string, d: Dialect, id: string): string {

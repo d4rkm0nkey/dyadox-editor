@@ -253,4 +253,16 @@ const base = {
   assert.equal(codes(runCheck(root, ['B.md'])).length, 3);
 }
 
+// Teams of shared elements: compared across diagram types, with the team of the group; no team is no finding and the tag is no kind
+{
+  const r = doc({
+    ...base, 'components/c4-container.plugin.yaml': ex('architecture/c4-container.plugin.yaml'),
+    'T.md': '# T\n',
+    'A.md': '<c4-container>\n  [@Shop](T.md)\n  [@Gone](Gone.md)\n  Shop [@Shop]:\n    Order API\n    Order DB [db]\n  Mail [@Shop]\n</c4-container>\n',
+    'B.md': '<c4-container>\n  Order API\n  Order DB [db, @Shop]\n  Mail [@Shop]\n</c4-container>\n\n<flow>\n  Order API [@Stock]: sends\n</flow>\n',
+  });
+  assert.deepEqual(codes(r), ['A.md:3 link-missing', 'B.md:8 element-team']);
+  assert.ok(r.issues.find((i) => i.code === 'element-team')!.message.includes('A.md:5'));
+}
+
 console.log('check: ok');

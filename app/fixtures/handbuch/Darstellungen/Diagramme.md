@@ -488,6 +488,26 @@ Schreib den Namen eines Elements oder einer Gruppe als Markdown-Link, dann führ
 
 Der Link zählt wie jeder andere: `dyadox check` meldet ihn, wenn das Ziel fehlt, und verschiebst du die Zielseite, wird er angepasst. Er darf auf einen Abschnitt zeigen (`[Bestell-API](Bestellung.md#annahme)`) oder auf Code im Repo, mit Zeilen wie bei GitHub und GitLab (`[Bestell-API](../src/OrderApi.cs#L40-L72)`). Fährst du mit der Maus über den Namen, siehst du den Titel der Zielseite und des Abschnitts. Im PDF bekommt ein verlinktes Element eine kleine Nummer, und unter dem Diagramm steht mit dieser Nummer das Ziel.
 
+## Teams
+
+Das zuständige Team eines Elements schreibst du als Tag mit `@`. Es steht dann als letzte Zeile im Kasten. Eine eigene Zeile `[@Team](Seite.md)` nennt einmal für das ganze Diagramm die Seite des Teams, dann führt jede Nennung des Teams dorthin. Ohne diese Zeile ist das Team nur Text.
+
+<c4-container>
+  Shop [@Shop]:
+    Web-Shop [web]
+    Bestell-API
+    Bestell-DB [db, @Daten]: PostgreSQL
+    Web-Shop -> Bestell-API: REST
+    Bestell-API -> Bestell-DB: SQL
+  Lagerdienst [@Lager]: .NET
+  Bestell-API --> Lagerdienst: Bestellung
+  [@Shop](../Seiten.md)
+</c4-container>
+
+An einer Gruppe gilt das Team für alles darin, du musst es also nicht an jedem Element wiederholen. Es steht einmal neben dem Titel der Gruppe. Ein Element, das selbst ein Team nennt, wie hier `Bestell-DB`, gehört nur zu diesem. Mehrere Teams trennst du mit Komma: `[@Shop, @Daten]`.
+
+Die Teams stehen auch als Chips über dem Diagramm: Ein Klick auf `@Shop` zeigt, was dem Team gehört, auch das, was sein Team von der Gruppe hat. Im Graph-Editor stellst du Team, Seite des Teams und Doku eines Elements rechts im Panel ein.
+
 ## Ein Element in mehreren Diagrammen
 
 Gleicher Name heißt gleiches Element, auch über Diagramme und Seiten hinweg. Beschreib ein Element einmal, etwa im Container-Diagramm, und nenne es in den anderen Diagrammen nur beim Namen. Die Art wie `[db]` schreibst du mit, sie bestimmt das Aussehen.
@@ -496,7 +516,8 @@ Gleicher Name heißt gleiches Element, auch über Diagramme und Seiten hinweg. B
 
 - ein Name anderswo fast gleich geschrieben ist, etwa `Bestell API` oder `bestell-api` statt `Bestell-API`,
 - ein Element im selben Diagrammtyp eine andere Art hat,
-- ein Element im selben Diagrammtyp anders beschrieben ist.
+- ein Element im selben Diagrammtyp anders beschrieben ist,
+- ein Element anderswo zu einem anderen Team gehört, egal in welchem Diagrammtyp.
 
 Maßgeblich ist das erste Vorkommen, nach Pfad und Zeile. Verschiedene Diagrammtypen dürfen ein Element verschieden beschreiben: der Kontext den Zweck, das Deployment die Instanzen. Zum Umbenennen in allen Diagrammen nimm Suchen und Ersetzen in allen Seiten (<kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>F</kbd>). Schreibweisen, die die Suche nicht erwischt, meldet danach `dyadox check`.
 
