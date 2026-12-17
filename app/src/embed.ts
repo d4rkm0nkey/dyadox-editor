@@ -25,12 +25,15 @@ document.head.prepend(theme);
 setLocale(resolveLocale(undefined, navigator.language));
 setDocLang(document.documentElement.lang);
 setupElements();
-loadExampleTypes();
+/** The shipped types, loaded once; every diagram waits for them before it is drawn. */
+const typesReady = loadExampleTypes();
 
 const fetchText = (url: URL) => fetch(url).then((r) => (r.ok ? r.text() : null), () => null);
 
 class DyadoxDiagram extends HTMLElement {
   async connectedCallback() {
+    if (this.shadowRoot) return;
+    await typesReady;
     if (this.shadowRoot) return;
     const sr = this.attachShadow({ mode: 'open' });
     sr.adoptedStyleSheets = [docSheet];
