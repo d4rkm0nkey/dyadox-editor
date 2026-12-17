@@ -71,9 +71,10 @@ const CARD_CSS = `
 
 const STORY_CSS = BASE_CSS + `
 .sm { display: grid; gap: 0 8px; font: 13px/1.35 var(--doc-font); color: var(--doc-text); min-width: min-content; }
-.act { background: var(--doc-primary-fill); color: var(--doc-primary-ink); border-radius: var(--doc-node-radius, 8px); padding: 7px 10px; font-weight: 650; margin-bottom: 6px; }
+.act { background: color-mix(in srgb, var(--doc-primary) calc(var(--doc-node-tint) + 10%), var(--doc-bg)); color: var(--doc-text);
+  border: var(--doc-node-line-width) solid color-mix(in srgb, var(--doc-primary) 75%, var(--doc-text)); border-radius: var(--doc-node-radius, 8px); padding: 7px 10px; font-weight: 650; margin-bottom: 6px; }
 .act small, .stp small { display: block; font-weight: 400; opacity: .8; font-size: 11.5px; }
-.stp { background: color-mix(in srgb, var(--doc-primary) 12%, var(--doc-bg)); border: 1px solid color-mix(in srgb, var(--doc-primary) 30%, var(--doc-border));
+.stp { background: color-mix(in srgb, var(--doc-primary) var(--doc-node-tint), var(--doc-bg)); border: 1px solid color-mix(in srgb, var(--doc-primary) 40%, var(--doc-border));
   border-radius: var(--doc-node-radius, 8px); padding: 6px 9px; font-weight: 600; margin-bottom: 4px; }
 .rl { font-size: 11.5px; font-weight: 650; color: var(--doc-muted); padding: 10px 4px 0 0; text-transform: uppercase; letter-spacing: .03em;
   background: var(--doc-bg); box-shadow: 8px 0 var(--doc-bg); }
@@ -239,10 +240,10 @@ const JOURNEY_CSS = BASE_CSS + `
 .jr { display: grid; font: 13px/1.4 var(--doc-font); color: var(--doc-text); min-width: min-content; border-top: 1px solid var(--doc-border); }
 .jr > div { padding: 8px 10px; border-bottom: 1px solid var(--doc-border); }
 .rh { font-weight: 650; font-size: 12px; color: var(--doc-muted); background: var(--doc-surface); }
-.ph { background: var(--doc-primary-fill); color: var(--doc-primary-ink); font-weight: 650; text-align: center; position: relative;
+.ph { background: color-mix(in srgb, var(--doc-primary) calc(var(--doc-node-tint) + 10%), var(--doc-bg)); color: var(--doc-text); font-weight: 650; text-align: center; position: relative;
   clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%); padding-left: 18px !important; }
 .ph.first { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); }
-.ph small { display: block; font-weight: 400; font-size: 11.5px; }
+.ph small { display: block; font-weight: 400; font-size: 11.5px; color: color-mix(in srgb, var(--doc-muted) 55%, var(--doc-text)); }
 .c ul { margin: 0; padding-left: 16px; } .c li + li { margin-top: 3px; }
 .c.bad { background: color-mix(in srgb, var(--doc-danger) 8%, var(--doc-bg)); }
 .c.good { background: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); }
@@ -316,22 +317,25 @@ textPlugin({
 // ---------------------------------------------------------------------------------------------
 // 2×2 matrix
 
+// Areas mixed in oklab: on the dark background a colour mixed in srgb loses its chroma and turns brown; oklch would turn
+// the hue towards the tinted gray.
 const MATRIX_CSS = BASE_CSS + `
 .mx { font-family: var(--doc-font); color: var(--doc-text); }
 svg { display: block; width: 100%; height: auto; overflow: visible; }
 .q { stroke: none; }
-.q0 { fill: color-mix(in srgb, var(--doc-success) 9%, var(--doc-bg)); }
-.q1 { fill: color-mix(in srgb, var(--doc-primary) 8%, var(--doc-bg)); }
+.q0 { fill: color-mix(in oklab, var(--doc-success) 20%, var(--doc-bg)); }
+.q1 { fill: color-mix(in oklab, var(--doc-primary) 16%, var(--doc-bg)); }
 .q2 { fill: var(--doc-surface); }
-.q3 { fill: color-mix(in srgb, var(--doc-danger) 7%, var(--doc-bg)); }
+.q3 { fill: color-mix(in oklab, var(--doc-danger) 18%, var(--doc-bg)); }
+.qh { fill: url(#qh); } .qh-line { stroke: color-mix(in oklab, var(--doc-danger) 45%, transparent); stroke-width: 1.5; }
 /* On a dark background the light tints would be indistinguishable */
 @media (prefers-color-scheme: dark) {
-  .q0 { fill: color-mix(in srgb, var(--doc-success) 20%, var(--doc-bg)); }
-  .q1 { fill: color-mix(in srgb, var(--doc-primary) 20%, var(--doc-bg)); }
+  .q0 { fill: color-mix(in oklab, var(--doc-success) 30%, var(--doc-bg)); }
+  .q1 { fill: color-mix(in oklab, var(--doc-primary) 28%, var(--doc-bg)); }
   .q2 { fill: var(--doc-surface-2); }
-  .q3 { fill: color-mix(in srgb, var(--doc-danger) 20%, var(--doc-bg)); }
+  .q3 { fill: color-mix(in oklab, var(--doc-danger) 28%, var(--doc-bg)); }
 }
-.ql { font-size: 12px; font-weight: 650; fill: color-mix(in srgb, var(--doc-muted) 75%, var(--doc-text)); }
+.ql { font-size: 12px; font-weight: 650; fill: color-mix(in srgb, var(--doc-muted) 40%, var(--doc-text)); }
 .ax { stroke: var(--doc-border); stroke-width: 1.5; }
 .at { font-size: 12px; font-weight: 600; fill: var(--doc-text); }
 .tk { font-size: 10.5px; fill: var(--doc-muted); }
@@ -400,6 +404,9 @@ function renderMatrix(root: ShadowRoot, raw: string, attrs: Record<string, strin
   let svg = `<svg viewBox="0 0 ${W} ${H}" style="min-width: min(${W}px, var(--sd-static-min, 0px))" role="img" aria-label="${esc(dt('views.matrixAria', { x: attrs.x ?? 'x', y: attrs.y ?? 'y' }))}">`
     + `<rect class="q q0" x="${L}" y="${T}" width="${pw / 2}" height="${ph / 2}"/><rect class="q q1" x="${L + pw / 2}" y="${T}" width="${pw / 2}" height="${ph / 2}"/>`
     + `<rect class="q q2" x="${L}" y="${T + ph / 2}" width="${pw / 2}" height="${ph / 2}"/><rect class="q q3" x="${L + pw / 2}" y="${T + ph / 2}" width="${pw / 2}" height="${ph / 2}"/>`
+    // the unfavourable quadrant also hatched, like a high risk: told apart without its colour (colour vision deficiency)
+    + `<defs><pattern id="qh" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="qh-line" x1="0" y1="0" x2="0" y2="8"/></pattern></defs>`
+    + `<rect class="q qh" x="${L + pw / 2}" y="${T + ph / 2}" width="${pw / 2}" height="${ph / 2}"/>`
     + quads.map(([s, x, y, end]) => `<text class="ql" x="${x}" y="${y}"${end ? ' text-anchor="end"' : ''}>${esc(s ?? '')}</text>`).join('')
     + `<line class="ax" x1="${L}" y1="${T + ph}" x2="${L + pw}" y2="${T + ph}"/><line class="ax" x1="${L}" y1="${T}" x2="${L}" y2="${T + ph}"/>`
     + `<line class="ax" x1="${X(half)}" y1="${T}" x2="${X(half)}" y2="${T + ph}" stroke-dasharray="4 4"/><line class="ax" x1="${L}" y1="${Y(half)}" x2="${L + pw}" y2="${Y(half)}" stroke-dasharray="4 4"/>`
@@ -497,20 +504,25 @@ textPlugin({
 // ---------------------------------------------------------------------------------------------
 // Risk matrix: likelihood (x) and impact (y) in five levels each, the cells tinted by their product
 
+// Cells drawn like the nodes of a graph: tinted area, border in the colour of the level. Mixed in oklab, like the 2×2
+// matrix: the levels stay green, yellow and red on the dark background.
 const RISK_CSS = BASE_CSS + `
 .rg { display: grid; grid-template-columns: auto auto repeat(5, minmax(0, 1fr)); gap: 3px; font: 12px/1.3 var(--doc-font); color: var(--doc-text); }
 .yt { grid-row: 1 / span 5; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-weight: 600; }
 .xt { grid-column: 3 / span 5; text-align: center; font-weight: 600; }
 .tk { font-size: 10.5px; color: var(--doc-muted); text-align: center; align-self: center; padding: 0 4px; }
 .c { min-height: 48px; border-radius: var(--doc-radius-s); padding: 5px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 3px; }
-.lo { background: color-mix(in srgb, var(--doc-success) 22%, var(--doc-bg)); }
-.mid { background: color-mix(in srgb, var(--doc-warning) 34%, var(--doc-bg)); }
-.hi { background: color-mix(in srgb, var(--doc-danger) 26%, var(--doc-bg)); }
+.lo { --lv: var(--doc-success); --lt: 16%; } .mid { --lv: var(--doc-warning); --lt: 32%; } .hi { --lv: var(--doc-danger); --lt: 46%; }
+:is(.lo, .mid, .hi) { --hatch: color-mix(in oklab, var(--lv) 45%, transparent); background-color: color-mix(in oklab, var(--lv) var(--lt), var(--doc-bg));
+  border: 1px solid color-mix(in oklab, var(--lv) 65%, var(--doc-bg)); box-sizing: border-box; }
+.mid { background-image: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, transparent 1.5px 9px); }
+.hi { background-image: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, transparent 1.5px 9px), repeating-linear-gradient(45deg, var(--hatch) 0 1.5px, transparent 1.5px 9px); }
 @media (prefers-color-scheme: dark) {
-  .lo { background: color-mix(in srgb, var(--doc-success) 26%, var(--doc-bg)); }
-  .mid { background: color-mix(in srgb, var(--doc-warning) 28%, var(--doc-bg)); }
-  .hi { background: color-mix(in srgb, var(--doc-danger) 30%, var(--doc-bg)); }
+  .lo { --lt: 20%; } .mid { --lt: 36%; } .hi { --lt: 52%; }
 }
+.lg { display: flex; gap: 16px; margin: 8px 0 0 26px; font: 12px/1.3 var(--doc-font); color: var(--doc-muted); }
+.lg > span { display: inline-flex; align-items: center; gap: 6px; }
+.lg .c { min-height: 0; width: 22px; height: 14px; padding: 0; border-radius: 4px; }
 .n { min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--doc-bg); font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; }
 .rl { margin: 10px 0 0; padding-left: 26px; font: 13px/1.45 var(--doc-font); color: var(--doc-text); }
 .rl .v { color: color-mix(in srgb, var(--doc-muted) 75%, var(--doc-text)); }
@@ -530,17 +542,21 @@ function renderRiskMatrix(root: ShadowRoot, raw: string, attrs: Record<string, s
     const its = cells.get(`${x};${y}`) ?? [];
     const shown = its.length > CELL_MAX ? its.slice(0, CELL_MAX - 1) : its;
     const tip = its.map((i) => `${i + 1}. ${m.items[i].name}`).join('\n');
-    return `<div class="c ${x * y <= 4 ? 'lo' : x * y <= 9 ? 'mid' : 'hi'}"${tip ? ` title="${esc(tip)}"` : ''}>`
+    const level = x * y <= 4 ? 'lo' : x * y <= 9 ? 'mid' : 'hi';
+    const title = [dt(`views.riskLevel_${level}`), tip].filter(Boolean).join('\n');
+    return `<div class="c ${level}" title="${esc(title)}">`
       + shown.map((i) => `<span class="n">${i + 1}</span>`).join('')
       + (shown.length < its.length ? `<span class="n">+${its.length - shown.length}</span>` : '') + '</div>';
   }).join('')).join('');
   const grid = `<div class="rg" role="img" aria-label="${esc(dt('views.matrixAria', { x: attrs.x ?? 'x', y: attrs.y ?? 'y' }))}">`
     + `<div class="yt">${esc(attrs.y ?? 'y')} →</div>${rows}<div></div><div></div>${levels.map((x) => `<div class="tk">${x}</div>`).join('')}`
     + `<div class="xt">${esc(attrs.x ?? 'x')} →</div></div>`;
+  // the levels told apart by lightness and hatching too, not only by colour (colour vision deficiency)
+  const legend = `<div class="lg">${(['lo', 'mid', 'hi'] as const).map((l) => `<span><i class="c ${l}"></i>${esc(dt(`views.riskLevel_${l}`))}</span>`).join('')}</div>`;
   const list = m.items.length
     ? `<ol class="rl">${m.items.map((it) => `<li>${esc(it.name)}: <span class="v">${esc(matrixValues(it, attrs))}</span></li>`).join('')}</ol>`
     : `<div class="empty">${esc(t('views.matrixEmpty'))}</div>`;
-  root.innerHTML = grid + list + errBox(m.errors);
+  root.innerHTML = grid + legend + list + errBox(m.errors);
 }
 
 textPlugin({

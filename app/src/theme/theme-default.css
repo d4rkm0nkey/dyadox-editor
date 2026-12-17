@@ -12,6 +12,8 @@
   --doc-surface-2: color-mix(in srgb, var(--doc-tone) 8%, var(--doc-bg));
   --doc-border: color-mix(in srgb, var(--doc-tone) 13%, var(--doc-bg));
   --doc-external: color-mix(in srgb, var(--doc-tone) 40%, var(--doc-bg));
+  /* Lines in diagrams that must be seen (lifelines, outlines of plain elements): at least 3 : 1 against the background */
+  --doc-border-strong: color-mix(in srgb, var(--doc-tone) 48%, var(--doc-bg));
   --doc-muted: color-mix(in srgb, var(--doc-tone) 62%, var(--doc-bg));
   --doc-on-primary: var(--doc-bg);  /* in dark mode near-black: the accent colors are light there */
   --doc-person: var(--doc-primary);
@@ -55,6 +57,7 @@
   --doc-node-radius: 6px;  /* diagram nodes; groups use --doc-radius */
   --doc-line-width: 1.5px;  /* diagram edges */
   --doc-node-line-width: 1.25px;  /* border of diagram nodes */
+  --doc-node-tint: 6%;  /* share of a kind's color in the fill of its node */
 
   --doc-space-s: 4px;
   --doc-space-m: 12px;
@@ -82,6 +85,8 @@
     /* The dark background is lighter than near-black: less tone keeps 4.5 : 1 for the light ink on external boxes */
     --doc-external: color-mix(in srgb, var(--doc-tone) 32%, var(--doc-bg));
     --doc-dark-ink: var(--doc-text);
+    /* On the dark background a light tint vanishes: nodes need more of their color to stand out */
+    --doc-node-tint: 14%;
   }
 }
 

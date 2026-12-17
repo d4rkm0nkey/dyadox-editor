@@ -232,25 +232,72 @@ export function setMessageLabel(raw: string, line: number, label: string): strin
   return lines.join('\n');
 }
 
+/**
+ * Colour per participant: people in the person colour, external systems gray, all others one after another in the
+ * colours of the data series (`series`: their numbers in order), so neighbours differ.
+ */
+export function participantColors(kinds: (string | undefined)[][], series = [1, 2, 3, 4]): string[] {
+  let next = 0;
+  return kinds.map((k) => k.includes('person') ? 'var(--doc-person)' : k.includes('external') ? 'var(--doc-external)'
+    : `var(--doc-series-${series[next++ % series.length]})`);
+}
+
+/** A CSS colour as RGB, drawn by the browser (any colour syntax of the theme); null where there is no canvas. */
+function rgbOf(color: string): number[] | null {
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  if (!ctx || !color.trim()) return null;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 1, 1);
+  return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+}
+
+/** Hue 0…360 of an RGB colour. */
+function hue([r, g, b]: number[]): number {
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  if (!d) return 0;
+  const h = max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+
+/**
+ * Order of the series colours for the participants: one that looks like the person colour of the theme moves to the
+ * end, so a person does not look like a system next to it.
+ */
+function seriesOrder(el: Element, withPeople: boolean): number[] {
+  const order = [1, 2, 3, 4];
+  if (!withPeople) return order;
+  const css = getComputedStyle(el), person = rgbOf(css.getPropertyValue('--doc-person'));
+  if (!person) return order;
+  // by hue, not by distance: light and dark variants of a colour keep their hue, so both modes get the same order
+  const near = (i: number) => {
+    const c = rgbOf(css.getPropertyValue(`--doc-series-${i}`));
+    if (!c) return false;
+    const d = Math.abs(hue(c) - hue(person));
+    return Math.min(d, 360 - d) < 25;
+  };
+  return [...order.filter((i) => !near(i)), ...order.filter(near)];
+}
+
+// Each participant has a colour (--pc, set by the drawing) carried by its head, lifeline and activation bars, like the
+// kinds of a graph: tinted head, line in the colour. --pl is the colour as a line: mixed with the text, at least 3 : 1.
+// With colored="yes" a message takes the colour of its sender; its text stays in the text colour, so it stays readable.
 const SEQ_CSS = `
 :host { display: block; }
 .seq { position: relative; width: fit-content; font-family: var(--doc-font); color: var(--doc-text); }
 ${fitToColumn('.seq')}
 svg { display: block; }
-.p-box { fill: var(--doc-system-fill); stroke: color-mix(in srgb, var(--doc-system-fill) 70%, #000); stroke-width: var(--doc-node-line-width); }
-.p-name { fill: var(--doc-system-ink); font-size: ${FONT.title.size}px; font-weight: ${FONT.title.weight}; }
-.p-desc { fill: var(--doc-system-ink); font-size: ${FONT.desc.size}px; }
-.t-person .p-box { fill: var(--doc-person-fill); stroke: color-mix(in srgb, var(--doc-person-fill) 70%, #000); }
-.t-person .p-name, .t-person .p-desc { fill: var(--doc-person-ink); }
-.t-external .p-box { fill: var(--doc-external-fill); stroke: color-mix(in srgb, var(--doc-external-fill) 70%, #000); }
-.t-external .p-name, .t-external .p-desc { fill: var(--doc-external-ink); }
-.t-queue .p-box, .t-db .p-box { fill: var(--doc-surface-2); stroke: var(--doc-muted); }
-.t-queue .p-name, .t-db .p-name { fill: var(--doc-text); }
-.t-queue .p-desc, .t-db .p-desc { fill: var(--doc-muted); }
-.life { stroke: var(--doc-border); stroke-width: 1.5; stroke-dasharray: 4 4; }
-.act { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: var(--doc-node-line-width); }
+.pc { --pl: color-mix(in srgb, var(--pc) 75%, var(--doc-text)); }
+.p-box { fill: color-mix(in srgb, var(--pc) var(--doc-node-tint), var(--doc-bg)); stroke: var(--pl); stroke-width: var(--doc-node-line-width); }
+.p-name { fill: var(--doc-text); font-size: ${FONT.title.size}px; font-weight: ${FONT.title.weight}; }
+.p-desc { fill: var(--doc-muted); font-size: ${FONT.desc.size}px; }
+.t-external .p-box { stroke-dasharray: 5 3; }
+.life { stroke: var(--pl); stroke-width: 1.25; stroke-dasharray: 4 4; }
+.act { fill: var(--pc); stroke: var(--pl); stroke-width: 1; }
 .m-line { stroke: var(--doc-text); stroke-width: var(--doc-line-width); fill: none; }
 .m-async .m-line { stroke-dasharray: 6 4; stroke: var(--doc-muted); }
+.colored .msg.pc .m-line { stroke: var(--pl); }
+.pc .sd-mk-head { fill: var(--pl); }
+.pc .sd-mk-line { stroke: var(--pl); }
 foreignObject { overflow: visible; }
 .m-label { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px; font: ${FONT.label.weight} ${LABEL_FONT}px/1.3 var(--doc-font); white-space: pre; }
 .m-async .m-label { color: var(--doc-muted); }
@@ -263,11 +310,11 @@ ${SPOTLIGHT_CSS}
 .div-line { stroke: var(--doc-muted); stroke-width: 1; stroke-dasharray: 2 3; }
 .div-box { fill: var(--doc-bg); stroke: var(--doc-muted); stroke-width: var(--doc-node-line-width); }
 .div-t { fill: var(--doc-muted); font-size: 11.5px; font-weight: 650; }
-.blk-box { fill: none; stroke: var(--doc-muted); stroke-width: 1; }
-.blk-tab { fill: var(--doc-surface-2); stroke: var(--doc-muted); stroke-width: 1; }
+.blk-box { fill: none; stroke: var(--doc-muted); stroke-width: 1.25; }
+.blk-tab { fill: var(--doc-surface-2); stroke: var(--doc-muted); stroke-width: 1.25; }
 .blk-op { fill: var(--doc-text); font-size: 11.5px; font-weight: 650; }
 .blk-t { fill: var(--doc-muted); font-size: 12px; paint-order: stroke; stroke: var(--doc-bg); stroke-width: 4px; stroke-linejoin: round; }
-.blk-else { stroke: var(--doc-muted); stroke-width: 1; stroke-dasharray: 5 4; }
+.blk-else { stroke: var(--doc-muted); stroke-width: 1.25; stroke-dasharray: 5 4; }
 .note-box { fill: var(--doc-warning-bg); stroke: var(--doc-warning); stroke-width: var(--doc-node-line-width); }
 .note-t { fill: var(--doc-text); font-size: 12px; }
 .edit :is(.msg, [data-p]) { cursor: grab; touch-action: none; }
@@ -287,7 +334,12 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
   root.replaceChildren(wrap);
   if (!ps.length) { wrap.innerHTML = `<div class="sd-err">${esc(t('views.sequenceEmpty'))}</div>`; return; }
   const numbered = attrs.numbered !== undefined && canonicalKeyword('yesNo', attrs.numbered) !== 'no';
+  const colored = attrs.colored !== undefined && canonicalKeyword('yesNo', attrs.colored) !== 'no';
   const idx = new Map(ps.map((p, i) => [p.name, i]));
+  const kinds = ps.map((p) => p.tags.map(seqKind));
+  const color = participantColors(kinds, seriesOrder(wrap, kinds.some((k) => k.includes('person'))));
+  /** Class and colour of an element that belongs to participant i (head, bar, message of a colored diagram). */
+  const pc = (i: number) => `class="pc" style="--pc:${color[i]}"`;
 
   // message labels as in graph edges: measured in the font of the page, wrapped evenly, step mark before the text
   const family = getComputedStyle(wrap).fontFamily, labelFont = `${LABEL_FONT}px ${family}`;
@@ -361,12 +413,13 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
       if (frames.length) frames[frames.length - 1].depth = Math.max(frames[frames.length - 1].depth, f.depth + 1);
       const m = 16 + 8 * f.depth, tw = textWidth(f.op, 11.5, 650) + 16;
       const l = Math.max(2, f.l === Infinity ? pad : f.l - m);
-      const r = Math.min(width - 2, Math.max(f.r === -Infinity ? width - pad : f.r + m, l + tw + textWidth(f.label, 12) + 24));
+      const r = Math.min(width - 2, Math.max(f.r === -Infinity ? width - pad : f.r + m, l + tw + Math.max(...[f.label, ...f.elses.map((e) => e.label)].map((x) => textWidth(x, 12))) + 24));
       const guard = (gy: number, label: string, gx: number) => (label ? `<text class="blk-t" x="${gx}" y="${gy + 14}">[${esc(label)}]</text>` : '');
       blocks.push(`<g class="blk"><rect class="blk-box" x="${l}" y="${f.top}" width="${r - l}" height="${y - 18 - f.top}"/>`
         + `<path class="blk-tab" d="M${l} ${f.top} h${tw} v12 l-6 8 H${l} Z"/><text class="blk-op" x="${l + 7}" y="${f.top + 14}">${esc(f.op)}</text>`
         + guard(f.top, f.label, l + tw + 8)
-        + f.elses.map((e) => `<line class="blk-else" x1="${l}" x2="${r}" y1="${e.y}" y2="${e.y}"/>${guard(e.y, e.label, l + 8)}`).join('')
+        // the other conditions under the first one, behind the tab: at the left edge they would lie on the activation bars
+        + f.elses.map((e) => `<line class="blk-else" x1="${l}" x2="${r}" y1="${e.y}" y2="${e.y}"/>${guard(e.y, e.label, l + tw + 8)}`).join('')
         + '</g>');
       y += 6;
     } else if (s.kind === 'divider') {
@@ -387,14 +440,16 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
     } else {
       const a = idx.get(s.from)!, b = idx.get(s.to)!;
       const lab = labels.get(s)!;
-      const cls = `msg${s.async ? ' m-async' : ''}`;
-      const mk = s.async ? 'url(#m-arrow-open)' : 'url(#m-arrow)';
+      const cls = `msg${s.async ? ' m-async' : ''}${colored ? ' pc' : ''}`;
+      // a colored message points with the head of its sender (markers take their colour from where they are defined)
+      const mk = `url(#m-arrow${s.async ? '-open' : ''}${colored ? `-p${a}` : ''})`;
+      const sty = colored ? ` style="--pc:${color[a]}"` : '';
       let g: string;
       if (a === b) {
         // beside the loop, centred on it; nothing above the loop, so it moves up
         const x0 = cx[a];
         y += Math.max(0, lab.h / 2 - 11) - 14;
-        g = `<g class="${cls}" data-step="${s.n}" data-line="${s.line}"><path class="m-hit" d="M${x0} ${y} h30 v18 h-30"/><path class="m-line" d="M${x0 + 4} ${y} h30 v18 h-28" marker-end="${mk}"/>`
+        g = `<g class="${cls}"${sty} data-step="${s.n}" data-line="${s.line}"><path class="m-hit" d="M${x0} ${y} h30 v18 h-30"/><path class="m-line" d="M${x0 + 4} ${y} h30 v18 h-28" marker-end="${mk}"/>`
           + labelEl(lab, s.n, x0 + 40, y + 9 - lab.h / 2) + '</g>';
         extend(x0, x0 + 40 + lab.w);
         mid = y + 9;
@@ -403,7 +458,7 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
         // above the line, starting at the sender: 6 px between text and line
         y += Math.max(0, lab.h - 20);
         const x1 = cx[a] + (b > a ? 4 : -4), x2 = cx[b] + (b > a ? -6 : 6);
-        g = `<g class="${cls}" data-step="${s.n}" data-line="${s.line}"><line class="m-hit" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}"/><line class="m-line" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" marker-end="${mk}"/>`
+        g = `<g class="${cls}"${sty} data-step="${s.n}" data-line="${s.line}"><line class="m-hit" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}"/><line class="m-line" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" marker-end="${mk}"/>`
           + labelEl(lab, s.n, b > a ? cx[a] + 6 : cx[a] - 6 - lab.w, y - 4 - lab.h) + '</g>';
         extend(Math.min(cx[a], cx[b]), Math.max(cx[a], cx[b]));
         // a message back to the caller closes the innermost activation it opened; a call opens one on the callee
@@ -412,7 +467,7 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
         if (k >= 0) {
           const [c] = calls[a].splice(k, 1);
           const during = Array.from({ length: s.n - c.n + 1 }, (_, i) => c.n + i).join(' ');
-          bars.push(`<rect class="act" x="${cx[a] - 5 + 4 * k}" y="${c.y}" width="10" height="${y - c.y}" data-steps="${during}"/>`);
+          bars.push(`<rect class="act pc" style="--pc:${color[a]}" x="${cx[a] - 5 + 4 * k}" y="${c.y}" width="10" height="${y - c.y}" data-steps="${during}"/>`);
         }
         if (!s.async) calls[b].push({ from: a, y, n: s.n });
         mid = y - lab.h / 2;
@@ -434,7 +489,7 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
     // class as written (documented for own CSS) and the canonical kind for the built-in CSS
     const cls = [...new Set(p.tags.flatMap((x, k) => [`t-${x}`, kinds[k] ? `t-${kinds[k]}` : '']).filter(Boolean))].join(' ');
     const rx = kinds.includes('person') ? 18 : kinds.includes('queue') ? headH / 2 : 6;
-    return `<g class="${cls}" data-p="${i}"><title>${esc(p.name)}${p.desc ? ` – ${esc(p.desc)}` : ''}</title>`
+    return `<g class="${cls} pc" style="--pc:${color[i]}" data-p="${i}"><title>${esc(p.name)}${p.desc ? ` – ${esc(p.desc)}` : ''}</title>`
       + (top ? '' : `<line class="life" x1="${cx[i]}" x2="${cx[i]}" y1="${headH}" y2="${foot || height}"/>`)
       + `<rect class="p-box" x="${x0}" y="${top + 2}" width="${w}" height="${headH - 4}" rx="${rx}"/>`
       + (kinds.includes('db') ? `<path class="p-box" d="M${x0} ${top + 9} q${w / 2} 10 ${w} 0" style="fill:none"/>` : '')
@@ -448,8 +503,9 @@ async function renderSequence(root: ShadowRoot, raw: string, attrs: Record<strin
   msgs.forEach((m, i) => { body = body.replace(`<!--msg${i}-->`, m.el.replace('<g ', `<g data-i="${i}" `)); });
   wrap.style.setProperty('--sd-w', `${width}px`);
   wrap.style.setProperty('--sd-h', `${height}px`);
+  wrap.classList.toggle('colored', colored);
   wrap.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(dt('views.sequenceTitle'))}">
-    <defs>${ARROW_MARKERS}</defs>${heads}${bars.join('')}${blocks.join('')}${body}</svg>`
+    <defs>${ARROW_MARKERS}${colored ? ps.map((_, i) => `<g ${pc(i)}>${ARROW_MARKERS.replace(/id="(m-arrow(?:-open)?)"/g, `id="$1-p${i}"`)}</g>`).join('') : ''}</defs>${heads}${bars.join('')}${blocks.join('')}${body}</svg>`
     + (errors.length ? `<div class="sd-err">${errors.map(esc).join('<br>')}</div>` : '');
   const tip = tooltip(root, wrap);
   wrap.querySelectorAll<SVGGElement>('g.msg').forEach((g) => {
@@ -545,6 +601,7 @@ const sequencePlugin: PluginDef = {
     const no = spell('yesNo', 'no');
     return {
       numbered: { label: t('views.sequenceAttrNumbered'), type: 'enum' as const, values: [no, spell('yesNo', 'yes')], default: no, help: t('views.sequenceAttrNumberedHelp') },
+      colored: { label: t('views.sequenceAttrColored'), type: 'enum' as const, values: [no, spell('yesNo', 'yes')], default: no, help: t('views.sequenceAttrColoredHelp') },
     };
   },
   get syntax() {

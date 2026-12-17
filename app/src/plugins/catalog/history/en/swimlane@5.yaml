@@ -1,0 +1,79 @@
+name: swimlane
+title: Swimlane
+icon: swimlane
+description:
+  en: Flow across several participants, one lane per role or team
+  de: Ablauf über mehrere Beteiligte, je Rolle oder Team eine Bahn
+useWhen:
+  en: Show handovers between roles, teams or systems – who does which step, where does responsibility change?
+  de: Übergaben zwischen Rollen, Teams oder Systemen zeigen – wer macht welchen Schritt, wo wechselt die Verantwortung?
+direction: lr
+lanes: true
+
+node:
+  color: surface
+
+tags:
+  start: { label: Start, color: success, shape: pill, rank: first }
+  end: { aliases: { de: ende }, label: { en: End, de: Ende }, color: plain, shape: pill, rank: last }
+  decision: { aliases: { de: frage }, label: { en: Decision, de: Entscheidung }, color: warning, shape: hexagon }
+  system: { label: { en: Automatic, de: Automatisch }, color: system, kind: { en: automatic, de: automatisch } }
+
+arrows:
+  "->":
+    label:
+      en: Transition
+      de: Übergang
+  "-->":
+    label:
+      en: Message / handover
+      de: Nachricht / Übergabe
+    dashed: true
+
+syntax:
+  - code:
+      en: "Lane:\n  Step\n  Step"
+      de: "Bahn:\n  Schritt\n  Schritt"
+    text:
+      en: "Lane (role, team, system) with its steps, indented"
+      de: "Bahn (Rolle, Team, System) mit ihren Schritten, eingerückt"
+  - code: "A -> B"
+    text:
+      en: "Connections below at the top level – the lane follows from the declaration"
+      de: "Verbindungen darunter auf oberster Ebene – die Bahn ergibt sich aus der Deklaration"
+
+template:
+  en: |
+    Employee:
+      Leave requested [start]
+      Rejected [end]
+      Leave recorded [end]
+    Team lead:
+      Substitute arranged [decision]
+      Approve
+    HR:
+      Book remaining leave [system]
+    Leave requested -> Substitute arranged
+    Substitute arranged -> Rejected: no
+    Substitute arranged -> Approve: yes
+    Approve --> Book remaining leave
+    Approve --> Leave recorded
+  de: |
+    Mitarbeiterin:
+      Urlaub beantragt [start]
+      Abgelehnt [ende]
+      Urlaub eingetragen [ende]
+    Teamleitung:
+      Vertretung geklärt [frage]
+      Freigeben
+    Personal:
+      Resturlaub buchen [system]
+    Urlaub beantragt -> Vertretung geklärt
+    Vertretung geklärt -> Abgelehnt: nein
+    Vertretung geklärt -> Freigeben: ja
+    Freigeben --> Resturlaub buchen
+    Freigeben --> Urlaub eingetragen
+
+css: |
+  /* End: a strong ring in the text color, like the final state in UML */
+  .t-end { border-width: calc(2 * var(--doc-node-line-width)); border-color: var(--doc-text); }

@@ -1,0 +1,51 @@
+name: flow
+title: { en: Flow, de: Ablauf }
+icon: flow
+description:
+  en: Flow or states with transitions
+  de: Ablauf oder Zustände mit Übergängen
+useWhen:
+  en: Show processes, status models or decision paths step by step.
+  de: Prozesse, Statusmodelle oder Entscheidungswege Schritt für Schritt darstellen.
+direction: lr
+
+node:
+  color: surface
+
+tags:
+  start: { label: Start, color: success, shape: pill, rank: first }
+  end: { aliases: { de: ende }, label: { en: End, de: Ende }, color: plain, shape: pill, rank: last }
+  decision: { aliases: { de: frage }, label: { en: Decision, de: Entscheidung }, color: warning, shape: hexagon }
+  error:
+    aliases: { de: fehler }
+    label:
+      en: Error
+      de: Fehler
+    style: "background: color-mix(in srgb, var(--doc-danger) 14%, var(--doc-bg)); border-color: var(--doc-danger)"
+
+arrows:
+  "->":
+    label:
+      en: Transition
+      de: Übergang
+  "-->":
+    label:
+      en: optional / later
+      de: optional / später
+    dashed: true
+
+template:
+  en: |
+    Incoming [start] -> Check
+    Check [decision] -> Shipping: ok
+    Check -> Clarification: unclear
+    Shipping -> Done [end]
+  de: |
+    Eingang [start] -> Prüfung
+    Prüfung [frage] -> Versand: ok
+    Prüfung -> Klärung: unklar
+    Versand -> Fertig [ende]
+
+css: |
+  /* End: a strong ring in the text color, like the final state in UML */
+  .t-end { border-width: calc(2 * var(--doc-node-line-width)); border-color: var(--doc-text); }

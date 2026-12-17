@@ -84,7 +84,7 @@ Every entry has two values: `Name: x, y`. Axes and quadrants are set in the attr
 
 ## Risk matrix
 
-The same shorthand as the 2×2 matrix, drawn as a grid of 5 × 5 cells: likelihood to the right, impact upwards. The color of a cell follows the product of the two levels, up to 4 green, up to 9 yellow, above that red. Each risk gets a number in the order of the text, the cell shows the numbers (with more than six the first five and the count of the rest), and the list with values and note follows below.
+The same shorthand as the 2×2 matrix, drawn as a grid of 5 × 5 cells: likelihood to the right, impact upwards. The color of a cell follows the product of the two levels, up to 4 green, up to 9 yellow, above that red. So that the levels can be told apart without their color too, for example with a color vision deficiency, they get stronger upwards, medium cells are hatched, high ones cross-hatched, and a legend below the grid names them. Each risk gets a number in the order of the text, the cell shows the numbers (with more than six the first five and the count of the rest), and the list with values and note follows below.
 
 With `max="5"` every whole number from 1 to 5 is a level, values in between are rounded. Without `max` the range is 0 to 10 as in the matrix, then every two points make a level. This keeps risk matrices in the older notation valid, `quadrants` is ignored.
 

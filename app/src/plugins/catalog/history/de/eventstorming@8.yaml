@@ -1,0 +1,180 @@
+name: eventstorming
+title: Eventstorming
+icon: eventstorming
+description: Ablauf einer Domäne aus Ereignissen, Befehlen, Aggregaten und Regeln
+useWhen: Wie läuft ein Geschäftsprozess fachlich ab und wer löst was aus? Um das Ergebnis eines Eventstorming-Workshops festzuhalten.
+direction: lr
+
+# Jede Art hat eine eigene Form, nicht nur eine eigene Farbe:
+#   Akteur = Person · Command = Pfeil nach rechts · Event = Zettel mit Eselsohr
+#   Aggregat = Stapel · Policy = Sechseck · Read Model = Tabelle
+#   Externes System = Server · Hotspot = gestrichelter Warnzettel
+# Die Farbe steht je Art in --c (unter style) und wird im css unten verwendet.
+
+node:
+  color: surface
+  shape: box
+
+tags:
+  actor:
+    aliases: { de: akteur }
+    label: Akteur
+    kind: Akteur
+    style: "--c: #ffe98a"
+    html: |
+      <svg class="person" viewBox="0 0 40 44" aria-hidden="true">
+        <circle cx="20" cy="11" r="9" />
+        <path d="M2 43c0-11 8-18 18-18s18 7 18 18z" />
+      </svg>
+      <div class="name">{{name}}</div>
+      {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+
+  command:
+    aliases: { de: befehl }
+    label: Command
+    kind: Command
+    style: "--c: #8ecae6"
+    html: |
+      <div class="sh pfeil">
+        <div class="art"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>{{kind}}</div>
+        <div class="name">{{name}}</div>
+        {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+      </div>
+
+  event:
+    aliases: { de: ereignis }
+    label: Domain Event
+    kind: Event
+    style: "--c: #ffb86b"
+    html: |
+      <div class="sh zettel">
+        <div class="art"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>{{kind}}</div>
+        <div class="name">{{name}}</div>
+        {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+      </div>
+
+  aggregate:
+    aliases: { de: aggregat }
+    label: Aggregat
+    kind: Aggregat
+    style: "--c: #ffe066"
+    html: |
+      <div class="sh stapel">
+        <div class="art"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>{{kind}}</div>
+        <div class="name">{{name}}</div>
+        {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+      </div>
+
+  policy:
+    aliases: { de: regel }
+    label: Policy
+    kind: Immer wenn …
+    style: "--c: #d0b3ff"
+    html: |
+      <div class="sh sechseck">
+        <div class="art"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>{{kind}}</div>
+        <div class="name">{{name}}</div>
+        {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+      </div>
+
+  readmodel:
+    aliases: { de: lesemodell }
+    label: Read Model
+    kind: Read Model
+    style: "--c: #a8e6a3"
+    html: |
+      <div class="sh tabelle">
+        <div class="kopf"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 9h18M3 15h18"/></svg>{{kind}}</div>
+        <div class="name">{{name}}</div>
+        {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+      </div>
+
+  system:
+    aliases: { de: extern }
+    label: Externes System
+    kind: Externes System
+    style: "--c: #ffadc6"
+    html: |
+      <div class="sh server">
+        <div class="art"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></svg>{{kind}}</div>
+        <div class="name">{{name}}</div>
+        {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+      </div>
+
+  hotspot:
+    label: Hotspot
+    kind: Offene Frage
+    style: "--c: #ff8a8a"
+    html: |
+      <div class="sh warnung">
+        <div class="art"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>{{kind}}</div>
+        <div class="name">{{name}}</div>
+        {{#desc}}<div class="desc">{{desc}}</div>{{/desc}}
+      </div>
+
+arrows:
+  "->":
+    label: löst aus
+  "-->":
+    label: liest
+    dashed: true
+
+template: |
+  Leserin [akteur] -> Buch vormerken [command]
+  Buch vormerken -> Vormerkung [aggregat]
+  Vormerkung -> Buch vorgemerkt [event]
+  Buch vorgemerkt -> Bei Rückgabe benachrichtigen [policy]
+  Bei Rückgabe benachrichtigen -> Abholung ankündigen [command]
+  Abholung ankündigen -> Mailversand [extern]
+  Mailversand -> Leserin benachrichtigt [event]
+  Leserin --> Verfügbarkeit [readmodel]
+  Wie lange bleibt ein Buch liegen? [hotspot]
+
+css: |
+  /* Elemente mit eigener Form: Rahmen und Hintergrund kommen aus dem html */
+  .n-html { background: transparent; border: 0; padding: 0; overflow: visible; }
+  /* Gezeichnet wie die anderen Diagramme: Fläche in der Farbe der Art (--c) getönt, Linie und Beschriftung in dieser Farbe mit der Schrift gemischt, so lesbar in Hell und Dunkel */
+  .n-html { --fill: color-mix(in srgb, var(--c) calc(var(--doc-node-tint) * 1.2 + 17%), var(--doc-bg));
+    --line: color-mix(in srgb, var(--c) 60%, var(--doc-text)); --ink: color-mix(in srgb, var(--c) 40%, var(--doc-text)); }
+  .sh { position: relative; z-index: 0; background: var(--fill); color: var(--doc-text); padding: 8px 14px; min-width: 110px; box-sizing: border-box;
+    border: var(--doc-node-line-width) solid var(--line); border-radius: var(--doc-node-radius); }
+  .art, .kopf { font-size: 10.5px; font-weight: 600; color: var(--ink); letter-spacing: .03em; }
+  .name { font-weight: 600; }
+  .sym { width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .desc { font-size: 12px; color: var(--doc-muted); margin-top: 2px; }
+
+  /* Akteur: Personen-Symbol, Name darunter, kein Kasten */
+  .person { width: 34px; height: 37px; display: block; margin: 0 auto 2px; }
+  .person * { fill: var(--fill); stroke: var(--line); stroke-width: 1.5; }
+  .t-actor .name { color: var(--doc-text); }
+
+  /* Geschnittene Formen (Pfeil, Sechseck): ein Rand würde abgeschnitten, daher zeichnet der Rahmen um sie die Linie als Schatten nach allen vier Seiten */
+  :is(.pfeil, .sechseck) { border: 0; border-radius: 0; }
+  .sd-html:has(> :is(.pfeil, .sechseck)) { --w: var(--doc-node-line-width);
+    filter: drop-shadow(var(--w) 0 0 var(--line)) drop-shadow(calc(-1 * var(--w)) 0 0 var(--line)) drop-shadow(0 var(--w) 0 var(--line)) drop-shadow(0 calc(-1 * var(--w)) 0 var(--line)); }
+
+  /* Command: Pfeil nach rechts – „tut etwas“ */
+  .pfeil { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%); padding-right: 24px; }
+
+  /* Event: Klebezettel mit Eselsohr – „ist passiert“ */
+  .zettel { border-radius: 0; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+    background: linear-gradient(45deg, var(--line) 50%, transparent 50%) top right / 12px 12px no-repeat border-box, var(--fill); }
+
+  /* Aggregat: gestapelte Karten – hält Zustand */
+  .stapel { min-height: 60px; min-width: 150px; margin: 0 8px 8px 0;
+    box-shadow: 4px 4px 0 -1px var(--fill), 4px 4px 0 0 var(--line), 8px 8px 0 -1px var(--fill), 8px 8px 0 0 var(--line); }
+
+  /* Policy: Sechseck – Regel zwischen Event und Command */
+  .sechseck { clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); padding: 8px 24px; }
+
+  /* Read Model: Tabelle mit Kopfzeile und Linien */
+  .tabelle { padding: 0 0 12px; background: color-mix(in srgb, var(--fill) 45%, var(--doc-bg)); }
+  .tabelle .kopf { background: var(--fill); padding: 3px 10px; border-bottom: var(--doc-node-line-width) solid var(--line); border-radius: var(--doc-node-radius) var(--doc-node-radius) 0 0; }
+  .tabelle .name, .tabelle .desc { padding: 4px 10px 3px; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, var(--doc-bg)); }
+
+  /* Externes System: Server mit Lüftungsschlitzen links */
+  .server { padding-left: 26px;
+    background: repeating-linear-gradient(var(--line) 0 2px, transparent 2px 6px) 7px 8px / 10px calc(100% - 16px) no-repeat, var(--fill); }
+
+  /* Hotspot: Warnzettel mit gestricheltem Rand */
+  .warnung { border: 2px dashed var(--line); }
