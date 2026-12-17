@@ -73,10 +73,10 @@ function lookCss(l: LookSpec | undefined): string {
   // external systems: dashed border
   else if (c === 'external') css += '--n-fill:var(--doc-bg);color:var(--doc-text);border-style:dashed;--n-line:var(--doc-external);box-shadow:none;--n-accent:var(--doc-muted);';
   // theme colors: light node, color for the border and the kind; this fits every company theme
-  else if (c && STRONG[c]) css += `--n-accent:${STRONG[c]};--n-fill:color-mix(in srgb, ${STRONG[c]} 5%, var(--doc-bg));color:var(--doc-text);`
+  else if (c && STRONG[c]) css += `--n-accent:${STRONG[c]};--n-fill:color-mix(in srgb, ${STRONG[c]} var(--doc-node-tint), var(--doc-bg));color:var(--doc-text);`
     + `--n-line:${STRONG[c]};box-shadow:0 1px 2px rgba(16,18,24,.05);`;
   else if (c === 'warning') css += '--n-fill:var(--doc-warning-bg);--n-line:var(--doc-warning);color:var(--doc-text);';
-  else if (c === 'surface') css += '--n-fill:var(--doc-surface);--n-line:var(--doc-border);color:var(--doc-text);';
+  else if (c === 'surface') css += '--n-fill:var(--doc-surface);--n-line:var(--doc-border-strong);color:var(--doc-text);';
   else if (c === 'plain') css += '--n-fill:var(--doc-bg);color:var(--doc-text);';
   else if (c) {
     // custom color: dark or white text depending on luminance, so it stays readable in light and dark mode

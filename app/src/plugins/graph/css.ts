@@ -20,14 +20,14 @@ export const fitToColumn = (sel: string) => `@container sd-column (min-width: 0)
 }`;
 export const GRAPH_CSS = `
 .sd-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-.sd-lanes .sd-lane { border-radius: 0; background: color-mix(in srgb, var(--doc-primary) 3%, transparent); border-color: var(--doc-border); }
+.sd-lanes .sd-lane { border-radius: 0; background: color-mix(in srgb, var(--doc-primary) 3%, transparent); border-color: color-mix(in srgb, var(--doc-border-strong) 60%, var(--doc-bg)); }
 .sd-lanes .sd-lane.sd-lane-alt { background: color-mix(in srgb, var(--doc-text) 2.5%, transparent); }
 .sd-lanes-lr .sd-lane + .sd-lane { border-top: none; }
 .sd-lanes-tb .sd-lane + .sd-lane { border-left: none; }
 .sd-lanes .sd-lane > .sd-group-label { display: flex; align-items: center; justify-content: center; text-align: center; box-sizing: border-box;
   font-size: 12.5px; color: var(--doc-text); padding: 6px 10px; background: color-mix(in srgb, var(--doc-primary) 6%, transparent); }
-.sd-lanes-lr .sd-lane > .sd-group-label { left: 0; top: 0; bottom: 0; width: 120px; border-right: 1px solid var(--doc-border); }
-.sd-lanes-tb .sd-lane > .sd-group-label { left: 0; top: 0; right: 0; height: 40px; border-bottom: 1px solid var(--doc-border); }
+.sd-lanes-lr .sd-lane > .sd-group-label { left: 0; top: 0; bottom: 0; width: 120px; border-right: 1px solid color-mix(in srgb, var(--doc-border-strong) 60%, var(--doc-bg)); }
+.sd-lanes-tb .sd-lane > .sd-group-label { left: 0; top: 0; right: 0; height: 40px; border-bottom: 1px solid color-mix(in srgb, var(--doc-border-strong) 60%, var(--doc-bg)); }
 .sd-graph { position: relative; font-family: var(--doc-font); color: var(--doc-text); margin: 4px 0; }
 ${fitToColumn('.sd-graph')}
 .sd-graph-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
@@ -40,12 +40,12 @@ ${fitToColumn('.sd-graph')}
   font: 600 12px var(--doc-font); padding: 3px 9px; border-radius: 8px; cursor: pointer; opacity: .75; }
 .sd-add:hover { opacity: 1; color: var(--doc-primary); border-color: var(--doc-primary); }
 .sd-node { position: absolute; box-sizing: border-box; border-radius: var(--doc-node-radius);
-  border: var(--doc-node-line-width) solid var(--doc-border); background: var(--doc-bg); padding: 9px 14px;
+  border: var(--doc-node-line-width) solid var(--doc-border-strong); background: var(--doc-bg); padding: 9px 14px;
   font-size: ${FONT.title.size}px; line-height: 1.35; text-align: center; overflow: hidden; z-index: 2;
   display: flex; flex-direction: column; justify-content: center; }
 :is(.sd-graph, .sd-legend) .sd-node[data-shape] { background: none; border: 0; border-radius: 0; box-shadow: none; }
 .sd-shape { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; }
-.sd-shape path { fill: var(--n-fill, var(--doc-bg)); stroke: var(--n-line, var(--doc-border)); stroke-width: var(--doc-node-line-width); }
+.sd-shape path { fill: var(--n-fill, var(--doc-bg)); stroke: var(--n-line, var(--doc-border-strong)); stroke-width: var(--doc-node-line-width); }
 /* Legend: small samples with the classes of the drawing; a kind may still set its own proportion (circle) and margin (ring) */
 .sd-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 2px 0 8px; font: 11.5px/1.4 var(--doc-font); color: var(--doc-muted); }
 .sd-legend > span { display: inline-flex; align-items: center; gap: 6px; }
@@ -59,8 +59,8 @@ ${fitToColumn('.sd-graph')}
 .sd-node .sd-desc { font-size: ${FONT.desc.size}px; color: color-mix(in srgb, currentColor 72%, transparent); margin-top: 2px; }
 .sd-node-part { margin-top: 4px; text-align: left; }
 .sd-node-part > :first-child { margin-top: 0; } .sd-node-part > :last-child { margin-bottom: 0; }
-.sd-group { position: absolute; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--doc-primary) 14%, var(--doc-border));
-  background: color-mix(in srgb, var(--doc-primary) 3.5%, var(--doc-bg)); border-radius: var(--doc-radius); }
+.sd-group { position: absolute; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--doc-primary) 14%, color-mix(in srgb, var(--doc-border-strong) 60%, var(--doc-bg)));
+  background: color-mix(in srgb, var(--doc-primary) calc(var(--doc-node-tint) * .45), var(--doc-bg)); border-radius: var(--doc-radius); }
 /* Depth alternates between tinted and plain, so a group stands out from the one around it at every level */
 .sd-group-alt { background: var(--doc-bg); }
 /* Groups are filled: the lines run above them, only the titles lie above the lines */

@@ -252,6 +252,7 @@
       "name": "sequence",
       "file": "components/prozesse/sequence.plugin.yaml",
       "attributes": [
+        "colored",
         "numbered"
       ]
     },

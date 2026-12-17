@@ -314,11 +314,11 @@ In den mitgelieferten Diagrammtypen haben Arten englische Namen mit deutschem Al
 | Gruppe | Variablen |
 |---|---|
 | Eingaben | `--doc-hue` (Grundton der Grautöne, OKLCH-Farbton), `--doc-primary` (Akzent), `--doc-contrast` (0 normal, 1 hoch) |
-| Flächen und Text | `--doc-bg`, `--doc-surface`, `--doc-surface-2`, `--doc-border`, `--doc-text`, `--doc-muted` (die Grautöne im Standard aus `--doc-bg` und `--doc-text` gemischt) |
+| Flächen und Text | `--doc-bg`, `--doc-surface`, `--doc-surface-2`, `--doc-border`, `--doc-border-strong` (Linien in Diagrammen, die man sehen muss, etwa Lebenslinien und Ränder schlichter Knoten; mindestens 3 : 1), `--doc-text`, `--doc-muted` (die Grautöne im Standard aus `--doc-bg` und `--doc-text` gemischt) |
 | Farben | `--doc-primary`, `--doc-on-primary`, `--doc-system`, `--doc-person`, `--doc-external`, `--doc-success`, `--doc-warning`, `--doc-warning-bg`, `--doc-danger` |
 | Flächen mit Schrift | je Rolle ein Paar `--doc-<rolle>-fill` (Fläche) und `--doc-<rolle>-ink` (Schrift darauf, mindestens 4,5 : 1) für `primary`, `person`, `system`, `external`, `success`, `warning`, `danger`, `dark` |
 | Datenreihen | `--doc-series-1` bis `--doc-series-4`, `--doc-series-ink` (Schrift der Werte in Balken) |
-| Schrift und Linien | `--doc-font`, `--doc-font-mono`, `--doc-font-size`, `--doc-line-width` (Kanten in Diagrammen), `--doc-node-line-width` (Rand der Knoten) |
+| Schrift und Linien | `--doc-font`, `--doc-font-mono`, `--doc-font-size`, `--doc-line-width` (Kanten in Diagrammen), `--doc-node-line-width` (Rand der Knoten), `--doc-node-tint` (Anteil der Farbe einer Art an der Fläche ihres Knotens; Standard 6 %, im dunklen Design 14 %) |
 | Abstände und Ecken | `--doc-space-s`, `--doc-space-m`, `--doc-space-l`, `--doc-radius` (Blöcke und Gruppen in Diagrammen), `--doc-radius-s` (kleine Teile wie Inline-Code und Tasten), `--doc-node-radius` (Knoten in Diagrammen) |
 
 Eigenes CSS in Seiten und Diagrammtypen soll diese Variablen nutzen statt fester Farben. `dyadox check` warnt bei festen Farben in Beschreibungsdateien.

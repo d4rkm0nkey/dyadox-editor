@@ -85,7 +85,7 @@ Jeder Eintrag hat zwei Werte: `Name: x, y`. Achsen und Quadranten stehen in den 
 
 ## Risikomatrix
 
-Dieselbe Schreibweise wie die 2×2-Matrix, gezeichnet als Raster aus 5 × 5 Feldern: Wahrscheinlichkeit nach rechts, Schaden nach oben. Die Farbe eines Feldes folgt dem Produkt der beiden Stufen, bis 4 grün, bis 9 gelb, darüber rot. Jedes Risiko bekommt eine Nummer in der Reihenfolge im Text, das Feld zeigt die Nummern (bei mehr als sechs die ersten fünf und die Zahl der übrigen), darunter steht die Liste mit Werten und Notiz.
+Dieselbe Schreibweise wie die 2×2-Matrix, gezeichnet als Raster aus 5 × 5 Feldern: Wahrscheinlichkeit nach rechts, Schaden nach oben. Die Farbe eines Feldes folgt dem Produkt der beiden Stufen, bis 4 grün, bis 9 gelb, darüber rot. Damit man die Stufen auch ohne Farbe unterscheidet, etwa bei einer Farbsehschwäche, werden sie nach oben kräftiger, mittlere Felder sind schraffiert, hohe kreuzschraffiert, und eine Legende unter dem Raster nennt sie. Jedes Risiko bekommt eine Nummer in der Reihenfolge im Text, das Feld zeigt die Nummern (bei mehr als sechs die ersten fünf und die Zahl der übrigen), darunter steht die Liste mit Werten und Notiz.
 
 Mit `max="5"` ist jede ganze Zahl von 1 bis 5 eine Stufe, Zwischenwerte werden gerundet. Ohne `max` gilt wie bei der Matrix 0 bis 10, dann zählen je zwei Punkte eine Stufe. So bleiben Risikomatrizen in der älteren Schreibweise gültig, `quadrants` wird übergangen.
 

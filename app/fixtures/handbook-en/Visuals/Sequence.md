@@ -35,6 +35,9 @@ A sequence diagram shows messages between participants in chronological order. G
 | `Name [person]` | declare a participant up front; the order of first mention sets the columns |
 | `[person]` `[external]` `[queue]` `[db]` | kind of participant |
 | `numbered="yes"` | number the messages |
+| `colored="yes"` | draw each message in the color of its sender |
+
+**Colors:** every participant has a color of its own, carried by its head, lifeline and activation bars. People get the person color of the theme, external systems gray with a dashed head, all others the colors of the data series in turn. With `colored="yes"` the arrows take the color of their sender too, so you see at a glance who is talking. With many participants it gets colorful.
 
 **Activation bars** follow by themselves: a call `A -> B` opens a bar on the lifeline of B, the next message from B back to A closes it. A call without a reply gets no bar.
 

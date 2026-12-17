@@ -26,7 +26,6 @@ export { COMPONENTS_DIR, SPEC_EXT, isSpecFile, specFileName };
 
 // Examples are stored by category in subfolders (examples/architecture/erd.plugin.yaml …)
 const EXAMPLES_DIR = '../plugins/examples/';
-const exampleTexts = import.meta.glob('../plugins/examples/**/*.plugin.yaml', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 export type TypeKind = 'graph' | 'block' | 'extends';
 export interface TypeSource {
@@ -158,34 +157,46 @@ export async function loadComponents() {
 
 export interface Example { name: string; title: string; icon: string; description: string; kind: TypeKind; text: string; folder: string }
 
-export const EXAMPLES: Example[] = Object.entries(exampleTexts).flatMap(([key, text]) => {
-  try {
-    const kind = specKind(text);
-    const spec = kind === 'extends' ? parseExtendSpec(text, () => true) : kind === 'block' ? parseBlockSpec(text) : parseSpec(text);
-    const folder = typeFolder(key.slice(EXAMPLES_DIR.length));
-    return [{ name: spec.name, title: spec.title ?? spec.name, icon: spec.icon ?? 'diamond', description: spec.description ?? '', kind, text, folder }];
-  } catch (e) {
-    console.error('Example diagram type is invalid:', e);
-    return [];
-  }
-}).sort((a, b) => a.title.localeCompare(b.title, getLocale()));
+/** The shipped examples, empty until loadExamples() has loaded them (reactive, so a dialog shows them once they are there). */
+const examples = reactive({ list: [] as Example[] });
+let examplesLoaded: Promise<Example[]> | undefined;
 
-/** Without a docs folder (embed bundle, src/embed.ts): the shipped examples are the types. */
-export function loadExampleTypes() {
-  takeBehaviors();
-  for (const e of EXAMPLES) register({ name: e.name, file: '', text: e.text, ...parseAny(e.text) });
+/** Loads the texts of the shipped examples once (core/exampleTexts.ts, a chunk of its own: not needed at start). */
+export function loadExamples(): Promise<Example[]> {
+  return examplesLoaded ??= import('./exampleTexts').then(({ exampleTexts }) => {
+    examples.list = Object.entries(exampleTexts).flatMap(([key, text]) => {
+      try {
+        const kind = specKind(text);
+        const spec = kind === 'extends' ? parseExtendSpec(text, () => true) : kind === 'block' ? parseBlockSpec(text) : parseSpec(text);
+        const folder = typeFolder(key.slice(EXAMPLES_DIR.length));
+        return [{ name: spec.name, title: spec.title ?? spec.name, icon: spec.icon ?? 'diamond', description: spec.description ?? '', kind, text, folder }];
+      } catch (e) {
+        console.error('Example diagram type is invalid:', e);
+        return [];
+      }
+    }).sort((a, b) => a.title.localeCompare(b.title, getLocale()));
+    return examples.list;
+  });
 }
 
-/** Examples still missing in the documentation (no type of the same name, in whatever folder). */
+/** Without a docs folder (embed bundle, src/embed.ts): the shipped examples are the types. */
+export async function loadExampleTypes() {
+  takeBehaviors();
+  for (const e of await loadExamples()) register({ name: e.name, file: '', text: e.text, ...parseAny(e.text) });
+}
+
+/** Examples still missing in the documentation (no type of the same name, in whatever folder); empty until they are loaded. */
 export function missingExamples(): Example[] {
+  void loadExamples();
   void types.version; void state.files;
-  return EXAMPLES.filter((e) => !types.byName[e.name] && !hasFile(specPath(e.name, e.folder)));
+  return examples.list.filter((e) => !types.byName[e.name] && !hasFile(specPath(e.name, e.folder)));
 }
 
 export async function addExamples(names: string[]): Promise<string[]> {
   const out: string[] = [];
+  const list = await loadExamples();
   for (const n of names) {
-    const ex = EXAMPLES.find((e) => e.name === n);
+    const ex = list.find((e) => e.name === n);
     if (!ex) continue;
     const file = specPath(n, ex.folder);   // same category as in the example
     if (hasFile(file)) continue;

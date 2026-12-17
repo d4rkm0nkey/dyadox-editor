@@ -269,7 +269,7 @@
     },
     "eventstorming": {
       "since": 1,
-      "version": 7,
+      "version": 8,
       "files": {
         "en": "processes/eventstorming.plugin.yaml",
         "de": "prozesse/eventstorming.plugin.yaml"
@@ -302,6 +302,10 @@
         "7": {
           "en": "1b5b2a48b61257",
           "de": "0efa1536517662"
+        },
+        "8": {
+          "en": "0fdb9a13592a23",
+          "de": "1c4c6809498534"
         }
       }
     },
@@ -321,7 +325,7 @@
     },
     "flow": {
       "since": 1,
-      "version": 4,
+      "version": 5,
       "files": {
         "en": "processes/flow.plugin.yaml",
         "de": "prozesse/flow.plugin.yaml"
@@ -342,6 +346,10 @@
         "4": {
           "en": "01892237917533",
           "de": "02f70f39e6a16b"
+        },
+        "5": {
+          "en": "178e1fe276f4e5",
+          "de": "0056ba137691c6"
         }
       }
     },
@@ -627,7 +635,7 @@
     },
     "swimlane": {
       "since": 1,
-      "version": 4,
+      "version": 5,
       "files": {
         "en": "processes/swimlane.plugin.yaml",
         "de": "prozesse/swimlane.plugin.yaml"
@@ -648,6 +656,10 @@
         "4": {
           "en": "098d8e8a1de6ad",
           "de": "12a3738a3c8370"
+        },
+        "5": {
+          "en": "154d230c85ce1e",
+          "de": "17d1ad6c4c4219"
         }
       }
     },

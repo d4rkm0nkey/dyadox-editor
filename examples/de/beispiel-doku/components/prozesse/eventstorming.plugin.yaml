@@ -1,4 +1,4 @@
-origin: eventstorming@7/de
+origin: eventstorming@8/de
 name: eventstorming
 title: Eventstorming
 icon: eventstorming
@@ -9,7 +9,7 @@ direction: lr
 # Jede Art hat eine eigene Form, nicht nur eine eigene Farbe:
 #   Akteur = Person · Command = Pfeil nach rechts · Event = Zettel mit Eselsohr
 #   Aggregat = Stapel · Policy = Sechseck · Read Model = Tabelle
-#   Externes System = Server · Hotspot = schiefer, gestrichelter Warnzettel
+#   Externes System = Server · Hotspot = gestrichelter Warnzettel
 # Die Farbe steht je Art in --c (unter style) und wird im css unten verwendet.
 
 node:
@@ -134,46 +134,48 @@ template: |
 css: |
   /* Elemente mit eigener Form: Rahmen und Hintergrund kommen aus dem html */
   .n-html { background: transparent; border: 0; padding: 0; overflow: visible; }
-  .sd-html { filter: drop-shadow(1px 2px 2px rgba(0,0,0,.25)); }
-  .sh { background: var(--c); color: color-mix(in srgb, var(--c) 12%, #000); padding: 8px 14px; min-width: 110px; box-sizing: border-box; }
-  .art, .kopf { font-size: 10.5px; font-weight: 600; opacity: .75; letter-spacing: .03em; }
+  /* Gezeichnet wie die anderen Diagramme: Fläche in der Farbe der Art (--c) getönt, Linie und Beschriftung in dieser Farbe mit der Schrift gemischt, so lesbar in Hell und Dunkel */
+  .n-html { --fill: color-mix(in srgb, var(--c) calc(var(--doc-node-tint) * 1.2 + 17%), var(--doc-bg));
+    --line: color-mix(in srgb, var(--c) 60%, var(--doc-text)); --ink: color-mix(in srgb, var(--c) 40%, var(--doc-text)); }
+  .sh { position: relative; z-index: 0; background: var(--fill); color: var(--doc-text); padding: 8px 14px; min-width: 110px; box-sizing: border-box;
+    border: var(--doc-node-line-width) solid var(--line); border-radius: var(--doc-node-radius); }
+  .art, .kopf { font-size: 10.5px; font-weight: 600; color: var(--ink); letter-spacing: .03em; }
   .name { font-weight: 600; }
   .sym { width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-  .desc { font-size: 12px; opacity: .8; margin-top: 2px; }
+  .desc { font-size: 12px; color: var(--doc-muted); margin-top: 2px; }
 
   /* Akteur: Personen-Symbol, Name darunter, kein Kasten */
-  .t-actor .sd-html { filter: none; }
   .person { width: 34px; height: 37px; display: block; margin: 0 auto 2px; }
-  .person * { fill: var(--c); stroke: color-mix(in srgb, var(--c) 55%, #000); stroke-width: 1.5; }
+  .person * { fill: var(--fill); stroke: var(--line); stroke-width: 1.5; }
   .t-actor .name { color: var(--doc-text); }
-  .t-actor .desc { color: var(--doc-muted); }
+
+  /* Geschnittene Formen (Pfeil, Sechseck): ein Rand würde abgeschnitten, daher zeichnet der Rahmen um sie die Linie als Schatten nach allen vier Seiten */
+  :is(.pfeil, .sechseck) { border: 0; border-radius: 0; }
+  .sd-html:has(> :is(.pfeil, .sechseck)) { --w: var(--doc-node-line-width);
+    filter: drop-shadow(var(--w) 0 0 var(--line)) drop-shadow(calc(-1 * var(--w)) 0 0 var(--line)) drop-shadow(0 var(--w) 0 var(--line)) drop-shadow(0 calc(-1 * var(--w)) 0 var(--line)); }
 
   /* Command: Pfeil nach rechts – „tut etwas“ */
   .pfeil { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%); padding-right: 24px; }
 
   /* Event: Klebezettel mit Eselsohr – „ist passiert“ */
-  .zettel { background:
-    linear-gradient(45deg, color-mix(in srgb, var(--c) 70%, #000) 50%, transparent 50%) top right / 14px 14px no-repeat,
-    linear-gradient(225deg, transparent 10px, var(--c) 10px); }
+  .zettel { border-radius: 0; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+    background: linear-gradient(45deg, var(--line) 50%, transparent 50%) top right / 12px 12px no-repeat border-box, var(--fill); }
 
   /* Aggregat: gestapelte Karten – hält Zustand */
-  .stapel { min-height: 60px; min-width: 150px; border: var(--doc-node-line-width) solid color-mix(in srgb, var(--c) 60%, #000);
-    box-shadow: 4px 4px 0 -1px var(--c), 4px 4px 0 0 color-mix(in srgb, var(--c) 60%, #000),
-                8px 8px 0 -1px var(--c), 8px 8px 0 0 color-mix(in srgb, var(--c) 60%, #000); margin: 0 8px 8px 0; }
+  .stapel { min-height: 60px; min-width: 150px; margin: 0 8px 8px 0;
+    box-shadow: 4px 4px 0 -1px var(--fill), 4px 4px 0 0 var(--line), 8px 8px 0 -1px var(--fill), 8px 8px 0 0 var(--line); }
 
   /* Policy: Sechseck – Regel zwischen Event und Command */
   .sechseck { clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); padding: 8px 24px; }
 
   /* Read Model: Tabelle mit Kopfzeile und Linien */
-  .tabelle { padding: 0 0 12px; border: var(--doc-node-line-width) solid color-mix(in srgb, var(--c) 55%, #000); border-radius: var(--doc-node-radius);
-    background: color-mix(in srgb, var(--c) 45%, #fff); }
-  .tabelle .kopf { background: var(--c); padding: 3px 10px; opacity: 1; border-bottom: 1.5px solid color-mix(in srgb, var(--c) 55%, #000); }
-  .tabelle .name, .tabelle .desc { padding: 4px 10px 3px; border-bottom: 1px solid color-mix(in srgb, var(--c) 70%, #000); }
+  .tabelle { padding: 0 0 12px; background: color-mix(in srgb, var(--fill) 45%, var(--doc-bg)); }
+  .tabelle .kopf { background: var(--fill); padding: 3px 10px; border-bottom: var(--doc-node-line-width) solid var(--line); border-radius: var(--doc-node-radius) var(--doc-node-radius) 0 0; }
+  .tabelle .name, .tabelle .desc { padding: 4px 10px 3px; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, var(--doc-bg)); }
 
   /* Externes System: Server mit Lüftungsschlitzen links */
-  .server { border-radius: var(--doc-node-radius); padding-left: 26px; border: var(--doc-node-line-width) solid color-mix(in srgb, var(--c) 55%, #000);
-    background: repeating-linear-gradient(color-mix(in srgb, var(--c) 55%, #000) 0 2px, transparent 2px 6px) 7px 8px / 10px calc(100% - 16px) no-repeat, var(--c); }
+  .server { padding-left: 26px;
+    background: repeating-linear-gradient(var(--line) 0 2px, transparent 2px 6px) 7px 8px / 10px calc(100% - 16px) no-repeat, var(--fill); }
 
-  /* Hotspot: schiefer Warnzettel mit gestricheltem Rand */
-  .warnung { transform: rotate(-2.5deg); border: 2px dashed var(--doc-danger); background: var(--c); }
-
+  /* Hotspot: Warnzettel mit gestricheltem Rand */
+  .warnung { border: 2px dashed var(--line); }

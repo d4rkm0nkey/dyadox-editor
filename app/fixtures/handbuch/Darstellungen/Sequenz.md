@@ -35,6 +35,9 @@ Ein Sequenzdiagramm zeigt Nachrichten zwischen Beteiligten in zeitlicher Reihenf
 | `Name [person]` | Beteiligter vorab; die Reihenfolge der ersten Nennung bestimmt die Spalten |
 | `[person]` `[extern]` `[queue]` `[db]` | Art des Beteiligten |
 | `numbered="ja"` | Nachrichten durchnummerieren |
+| `colored="ja"` | jede Nachricht in der Farbe ihres Absenders zeichnen |
+
+**Farben:** Jeder Beteiligte hat eine eigene Farbe, die Kopf, Lebenslinie und Aktivierungsbalken tragen. Personen sind in der Personenfarbe des Themes, externe Systeme grau mit gestricheltem Kopf, alle anderen bekommen der Reihe nach die Farben der Datenreihen. Mit `colored="ja"` tragen auch die Pfeile die Farbe ihres Absenders, so sieht man auf einen Blick, wer spricht. Bei vielen Beteiligten wird es damit bunt.
 
 **Aktivierungsbalken** entstehen von selbst: Ein Aufruf `A -> B` öffnet einen Balken auf der Lebenslinie von B, die nächste Nachricht von B zurück an A schließt ihn. Ein Aufruf ohne Antwort bekommt keinen Balken.
 

@@ -11,7 +11,7 @@ node:
 
 tags:
   start: { label: Start, color: success, shape: pill, rank: first }
-  ende: { label: Ende, color: dark, shape: pill, rank: last }
+  ende: { label: Ende, color: plain, shape: pill, rank: last }
   frage: { label: Entscheidung, color: warning, shape: hexagon }
   system: { label: Automatisch, color: system, kind: automatisch }
 
@@ -40,4 +40,5 @@ template: |
   Freigeben --> Urlaub eingetragen
 
 css: |
-  .t-start, .t-ende { border-color: transparent; }
+  /* Ende: kräftiger Ring in Textfarbe, wie der Endzustand in UML */
+  .t-ende { border-width: calc(2 * var(--doc-node-line-width)); border-color: var(--doc-text); }
