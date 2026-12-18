@@ -47,6 +47,7 @@ Two letters like <kbd>G</kbd> <kbd>H</kbd> are pressed one after the other, not 
 |---|---|
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | move, expand and collapse |
 | <kbd>Enter</kbd> / <kbd>Space</kbd> | open and go to the editor / open and stay in the tree |
+| <kbd>Shift</kbd>+<kbd>Enter</kbd> | show and hide the subpages without opening the page |
 | <kbd>F2</kbd>, <kbd>Del</kbd> | rename, delete |
 | <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd> | move |
 | <kbd>.</kbd> | show/hide images and visuals of the pages |

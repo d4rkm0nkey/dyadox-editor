@@ -110,4 +110,4 @@ With `numbered: true` every new arrow gets the next number.
 
 ## Telling it step by step
 
-Below a domain story with two or more sentences there is **Step by step**. It plays the story sentence by sentence: only the current sentence with its actors and work objects stands out, the rest is dimmed. Go on and back with ‹ and ›, with the arrow keys or by clicking a number, ✕ shows everything again. This works when reading, in full screen and in the built site, and in every diagram type with `numbered:`. Event Storming and the flow play the same way, there every arrow is a step, in the order it has in the text.
+Below a domain story with two or more sentences there is **Step by step**. It plays the story sentence by sentence: only the current sentence with its actors and work objects stands out, the rest is dimmed. Go on and back with ‹ and ›, with the arrow keys, Space or by clicking a number, ✕ shows everything again. This works when reading, in full screen and in the built site, and in every diagram type with `numbered:`. Event Storming and the flow play the same way, there every arrow is a step, in the order it has in the text.

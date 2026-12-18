@@ -93,6 +93,7 @@ That way the page stays readable in GitLab or in the terminal too: there a link 
 Select a visual (click it or put the cursor in front of it) and
 
 - <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> opens it in **full screen** (<kbd>0</kbd> fits it, <kbd>1</kbd> shows the original size),
-- <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> **exports** it as SVG, PNG or JPG.
+- <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> **exports** it as SVG, PNG or JPG,
+- <kbd>Space</kbd> **plays** a sequence, a flow or a domain story step by step: every press shows the next step, after the last one everything again. <kbd>Shift</kbd>+<kbd>Space</kbd> goes back. The same in full screen.
 
 In the editor for diagrams with boxes and arrows you zoom with <kbd>Ctrl</kbd>+mouse wheel or two fingers on the trackpad (<kbd>0</kbd> fits, <kbd>1</kbd> original size) and pan the canvas by dragging with <kbd>Space</kbd> held or with the middle mouse button. Each diagram keeps its zoom until you close the tab. If the diagram is larger than the canvas, a small overview map at the bottom right shows where you are; clicking or dragging in it moves the view.

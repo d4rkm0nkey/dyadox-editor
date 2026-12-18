@@ -5,6 +5,7 @@ import { Compartment } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { codeEditor, setLineNumbers } from './cm';
 import { livePreview, refreshBlocks, exportBlock } from './livePreview';
+import { hasPlayer, playIn } from '../plugins/spotlight';
 import { readRole } from './readRole';
 import { attachments, pickAttachments } from './media';
 import { markdownCommands, toggleWrap, toggleLinePrefix, insertLink, insertTable, insertRule, insertCodeBlock, insertBlock } from './mdCommands';
@@ -278,6 +279,8 @@ useCommands({
   'md.copyHeadingLink': { run: () => { if (ed) copyHeadingLink(ed.view, file); }, enabled: () => !!ed && hasHeadingAt(ed.view) },
   'md.copyCode': { run: () => { if (ed) copyCodeBlock(ed.view); }, enabled: () => !!ed && !!codeBlockAt(ed.view.state, ed.view.state.selection.main.head) },
   'md.fullscreen': { run: () => fullBtn()?.click(), enabled: () => !!fullBtn() },
+  'md.play': { run: () => { playIn(activeBlock()!, 1); }, enabled: () => hasPlayer(activeBlock()) },
+  'md.playBack': { run: () => { playIn(activeBlock()!, -1); }, enabled: () => hasPlayer(activeBlock()) },
   'md.export': { run: () => { exportBlock(activeBlock()!); }, enabled: () => !!activeBlock() },
   'md.exportSvg': { run: () => { exportBlock(activeBlock()!, 'svg'); }, enabled: () => !!activeBlock() },
   'md.exportPng': { run: () => { exportBlock(activeBlock()!, 'png'); }, enabled: () => !!activeBlock() },

@@ -2,7 +2,8 @@
 // - Step player: plays a diagram with numbered steps (sequence, domain story) step by step. The diagram marks its parts:
 //   data-step="3" is step 3 itself (click jumps there), data-steps="1 3" something that takes part in steps 1 and 3 (an
 //   actor), data-steps="" something in no step. Under the diagram a bar with start, back, next and end; ← → (also ↑ ↓)
-//   step while the bar has the focus (commands steps.*).
+//   step while the bar has the focus (commands steps.*). Space plays a selected diagram in the page and the one in the
+//   full screen: it starts, goes on and after the last step shows everything again (md.play, fullscreen.play).
 // - Tag filter: chips above a graph diagram, one per free tag; a chip lights the elements with that tag
 //   (data-tags="a,b") and the connections between two of them.
 // - Variant switch: buttons above a graph diagram with variants (graph/model.ts); every variant is drawn in its own box
@@ -53,6 +54,7 @@ export function addStepPlayer(root: ShadowRoot) {
 
 /**
  * Makes the bar in `root` work; returns the step to the next (+1) or previous (-1) step, false when it does not play.
+ * With `space` it also starts, and the step after the last one ends.
  * Uses nothing from outside the function: the built site gets its source text (server/build.ts).
  */
 export function wireStepPlayer(root: ShadowRoot) {
@@ -82,9 +84,11 @@ export function wireStepPlayer(root: ShadowRoot) {
     if (step) show(steps.indexOf(Number(step)), 'next');
   };
   root.addEventListener('click', onStep);
-  return (d: number) => {
-    if (at < 0) return false;
-    show(Math.max(0, at + d));
+  return (d: number, space = false) => {
+    if (space && at < 0) show(0);
+    else if (space && d > 0 && at === steps.length - 1) show(-1);
+    else if (at < 0) return false;
+    else show(Math.max(0, at + d));
     return true;
   };
 }
@@ -166,7 +170,31 @@ export function wireVariantSwitch(root: ShadowRoot) {
 }
 
 /** Step function of every bar, for the arrow keys (commands steps.* and fullscreen.step*). */
-const players = new WeakMap<Element, (d: number) => boolean>();
+const players = new WeakMap<Element, (d: number, space?: boolean) => boolean>();
+
+/** Step function of the first diagram with a step player in `el`, also in diagrams inside diagrams. */
+function playerIn(el: Element): ((d: number, space?: boolean) => boolean) | undefined {
+  const walk = (r: ParentNode): Element | null => {
+    for (const e of r.querySelectorAll('*')) {
+      if (!e.shadowRoot) continue;
+      const bar = e.shadowRoot.querySelector('.sd-play') ?? walk(e.shadowRoot);
+      if (bar) return bar;
+    }
+    return null;
+  };
+  const bar = walk(el);
+  return bar ? players.get(bar) : undefined;
+}
+
+/** Does `el` hold a diagram that plays step by step? */
+export function hasPlayer(el: Element | null | undefined): boolean {
+  return !!el && !!playerIn(el);
+}
+
+/** Space on a diagram: start, next step (`d` = 1) or previous (-1); after the last step everything again. */
+export function playIn(el: Element, d: 1 | -1): boolean {
+  return playerIn(el)?.(d, true) ?? false;
+}
 
 /** The arrow keys step the diagram whose bar has the focus. Commands come as parameters: this file also runs in the CLI. */
 export function bindStepCommands(bind: typeof bindCommand, focus: typeof focusedElement) {

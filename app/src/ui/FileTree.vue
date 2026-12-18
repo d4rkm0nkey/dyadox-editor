@@ -237,6 +237,7 @@ useCommands({
   'tree.collapse': collapse,
   'tree.open': () => open(false),
   'tree.preview': () => open(true),
+  'tree.toggle': { run: () => current()?.toggle(), enabled: () => !!current()?.hasChildren() },
   'tree.elements': { run: () => current()?.toggleElements(), enabled: () => !!current()?.hasElements() },
   'tree.rename': { run: () => current()?.action('rename'), enabled: () => canEdit(node()) },
   'tree.delete': {

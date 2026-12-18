@@ -4,6 +4,7 @@
 //   · S / P / J export as SVG, PNG, JPG
 import { docSheet } from '../core/render';
 import { exportImage, FORMATS, type ImageFormat } from './exportImage';
+import { hasPlayer, playIn } from '../plugins/spotlight';
 import { pushModal, bindCommand, tip, shortcut } from '../core/commands';
 import { t } from '../core/i18n';
 
@@ -16,6 +17,7 @@ const CSS = `
 .sd-fs-zoom { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; font-size: 13px; }
 .sd-fs-hint { font-size: 12px; color: var(--doc-muted, #667085); margin-left: 8px; }
 /* The stage centers the box; if it is larger than the stage, it scrolls (margin: auto stays safe) */
+.sd-fs-stage:focus { outline: none; }
 .sd-fs-stage { flex: 1; min-height: 0; overflow: auto; padding: 24px 32px; display: flex; box-sizing: border-box; }
 .sd-fs-box { position: relative; margin: auto; flex: none; }
 .sd-fs-inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; width: max-content; }
@@ -71,7 +73,7 @@ export function showFullscreen(title: string, render: (root: ShadowRoot) => void
       <button data-a="close">${t('common.close')}</button>
       <span class="sd-fs-hint"><span class="sd-fs-status"></span><kbd></kbd> ${t('tools.fullscreenCloses')}</span>
     </div>
-    <div class="sd-fs-stage"><div class="sd-fs-box"><div class="sd-fs-inner"></div></div></div>`;
+    <div class="sd-fs-stage" tabindex="-1"><div class="sd-fs-box"><div class="sd-fs-inner"></div></div></div>`;
   overlay.querySelector('.sd-fs-title')!.textContent = title;
   const exportable = opts.exportable ?? true;
   if (!exportable) overlay.querySelector<HTMLElement>('.sd-fs-export')!.style.display = 'none';
@@ -173,6 +175,8 @@ export function showFullscreen(title: string, render: (root: ShadowRoot) => void
     bindCommand('fullscreen.zoomOut', () => step(-1)),
     bindCommand('fullscreen.fit', refit),
     bindCommand('fullscreen.actual', actual),
+    bindCommand('fullscreen.play', () => playIn(inner, 1), () => hasPlayer(inner)),
+    bindCommand('fullscreen.playBack', () => playIn(inner, -1), () => hasPlayer(inner)),
     ...(exportable ? FORMATS.map((f) => bindCommand(exportIds[f.format], () => doExport(f.format))) : []),
   ];
   const close = () => {
@@ -212,5 +216,6 @@ export function showFullscreen(title: string, render: (root: ShadowRoot) => void
   // Close the menu on a click outside (Esc: see fullscreen.close)
   overlay.addEventListener('mousedown', (e) => { if (!menu.hidden && !(e.target as HTMLElement).closest('.sd-fs-export')) showMenu(false); });
   exportBtn.title = t('tools.fullscreenExportTitleKeys', { keys: FORMATS.map((f) => `${f.label}: ${shortcut(exportIds[f.format])}`).join(', ') });
-  (overlay.querySelector('[data-a="close"]') as HTMLElement).focus();
+  // The focus goes to the diagram, not to a button: Space would press the button instead of playing the diagram
+  stage.focus({ preventScroll: true });
 }

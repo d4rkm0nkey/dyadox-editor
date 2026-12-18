@@ -44,6 +44,20 @@ try {
   await which.waitFor({ state: 'detached' });
   await waitCurrent(/^\s*Darstellungen\s*$/, 'Esc ends the sequence without a command');
 
+  // Shift+Enter shows and hides the subpages and stays in the tree
+  await inTree();
+  const row = () => page.evaluate(() => { const r = document.activeElement?.closest('[role="treeitem"]'); return r ? `${r.textContent?.trim()}|${r.getAttribute('aria-expanded')}` : ''; });
+  for (let i = 0; i < 12 && !(await row()).endsWith('|true') && !(await row()).endsWith('|false'); i++) await page.keyboard.press('ArrowDown');
+  const before = await row();
+  assert.match(before, /\|(true|false)$/, 'a row with subpages');
+  await page.keyboard.press('Shift+Enter');
+  await page.waitForTimeout(200);
+  const flip = (s: string) => s.replace(/(true|false)$/, (v) => (v === 'true' ? 'false' : 'true'));
+  assert.equal(await row(), flip(before), 'Shift+Enter toggles the subpages');
+  await page.keyboard.press('Shift+Enter');
+  await page.waitForTimeout(200);
+  assert.equal(await row(), before, 'and back, the focus stays in the tree');
+
   // G H goes home
   await inTree();
   await page.keyboard.press('g');

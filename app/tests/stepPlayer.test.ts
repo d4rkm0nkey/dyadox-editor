@@ -73,6 +73,40 @@ try {
   await page.keyboard.press('ArrowDown');
   assert.equal(await bright('sd-flow'), '3,A,D');
 
+  // Space on the selected diagram in the page: starts, goes on, after the last step shows all again; the hint says so
+  const edit = await h.open('#/Play.md');
+  await edit.locator('main .cm-content').first().click();
+  await edit.keyboard.press('Control+Home');
+  // the mark comes one frame after the cursor
+  for (let i = 0; i < 8 && !(await edit.locator('.cm-lp-active sd-domain-story').count()); i++) {
+    await edit.keyboard.press('ArrowDown');
+    await edit.waitForTimeout(150);
+  }
+  const active = edit.locator('.cm-lp-active');
+  await active.locator('sd-domain-story').waitFor();
+  assert.match(await active.getAttribute('data-hint') ?? '', /Leertaste spielt ab/);
+  const at = () => edit.locator('.cm-lp-active sd-domain-story .sd-play-at').innerText();
+  await edit.keyboard.press('Space');
+  assert.equal(await at(), '1 / 2', 'Space starts');
+  await edit.keyboard.press('Space');
+  assert.equal(await at(), '2 / 2', 'Space goes on');
+  await edit.keyboard.press('Shift+Space');
+  assert.equal(await at(), '1 / 2', 'Shift+Space goes back');
+  await edit.keyboard.press('Space');
+  await edit.keyboard.press('Space');
+  assert.equal(await edit.locator('.cm-lp-active sd-domain-story.sd-playing').count(), 0, 'after the last step all again');
+  // Space on the full screen
+  await edit.keyboard.press('Control+Shift+Enter');
+  await edit.locator('.sd-fs sd-domain-story').locator('.sd-play').waitFor();
+  await edit.keyboard.press('Space');
+  assert.equal(await edit.locator('.sd-fs .sd-play-at').innerText(), '1 / 2', 'Space plays in the full screen');
+  await edit.keyboard.press('Escape');
+  // elsewhere Space stays a space
+  await edit.keyboard.press('Control+End');
+  await edit.keyboard.type(' x');
+  assert.match(await edit.locator('main .cm-content').first().innerText(), / x\s*$/);
+  await edit.context().close();
+
   // full screen: the diagram brings its own player, the arrow keys step there too
   await page.locator('.cm-lp-block').first().locator('[data-act="full"]').evaluate((b) => (b as HTMLElement).click());
   const fs1 = page.locator('.sd-fs sd-domain-story');

@@ -7,6 +7,7 @@ import { StateField, StateEffect, RangeSetBuilder, Prec, EditorSelection, type E
 import { shortcut, openPicker, showNotice } from '../core/commands';
 import { vimIdleNormal, vimBlockCursor } from './vim';
 import { BLOCK_KEYS, blockAction, verticalKey } from './vimPolicy';
+import { hasPlayer } from '../plugins/spotlight';
 import { syntaxTree } from '@codemirror/language';
 import { segment, findElements, readOpenTag, INLINE_TAGS } from '../core/scan';
 import { sanitizedTag } from '../core/trust';
@@ -555,7 +556,7 @@ function activeBlockMarker(field: StateField<DecorationSet>) {
           if (active) { try { on = view.posAtDOM(el) === active.from; } catch { /* no longer in the document */ } }
           el.classList.toggle('cm-lp-active', on);
           if (on) {
-            el.dataset.hint = t('editor.blockHint', { key: shortcut('md.enter') });
+            el.dataset.hint = hasPlayer(el) ? t('editor.blockHintPlay', { key: shortcut('md.enter'), play: shortcut('md.play') }) : t('editor.blockHint', { key: shortcut('md.enter') });
             el.dataset.vimHint = t('editor.blockVimHint', { edit: BLOCK_KEYS.edit, src: BLOCK_KEYS.src, full: BLOCK_KEYS.full, export: BLOCK_KEYS.export });
           }
         });

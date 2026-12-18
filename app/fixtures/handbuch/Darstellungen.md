@@ -93,6 +93,7 @@ So bleibt die Seite auch in GitLab oder im Terminal lesbar: Dort erscheint ein L
 Wähl eine Darstellung an (Klick oder Cursor davor) und
 
 - <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>Enter</kbd> öffnet sie im **Vollbild** (<kbd>0</kbd> einpassen, <kbd>1</kbd> Originalgröße),
-- <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>S</kbd> **exportiert** sie als SVG, PNG oder JPG.
+- <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>S</kbd> **exportiert** sie als SVG, PNG oder JPG,
+- <kbd>Leertaste</kbd> **spielt** eine Sequenz, einen Ablauf oder eine Domain Story Schritt für Schritt ab: Jeder Druck zeigt den nächsten Schritt, nach dem letzten wieder alles. <kbd>Umschalt</kbd>+<kbd>Leertaste</kbd> geht zurück. Im Vollbild genauso.
 
 Im Editor für Diagramme mit Kästen und Pfeilen zoomst du mit <kbd>Strg</kbd>+Mausrad oder zwei Fingern auf dem Trackpad (<kbd>0</kbd> einpassen, <kbd>1</kbd> Originalgröße) und verschiebst die Fläche mit gedrückter <kbd>Leertaste</kbd> oder der mittleren Maustaste. Die Zoomstufe bleibt für jedes Diagramm erhalten, bis du den Tab schließt. Ist das Diagramm größer als die Fläche, zeigt unten rechts eine kleine Übersichtskarte, wo du gerade bist; ein Klick oder Ziehen darin verschiebt die Ansicht.

@@ -47,6 +47,7 @@ Zwei Buchstaben wie <kbd>G</kbd> <kbd>H</kbd> drückst du nacheinander, nicht gl
 |---|---|
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | bewegen, auf- und zuklappen |
 | <kbd>Enter</kbd> / <kbd>Leertaste</kbd> | öffnen und in den Editor / öffnen und im Baum bleiben |
+| <kbd>Umschalt</kbd>+<kbd>Enter</kbd> | Unterseiten auf- und zuklappen, ohne die Seite zu öffnen |
 | <kbd>F2</kbd>, <kbd>Entf</kbd> | umbenennen, löschen |
 | <kbd>Strg</kbd>+<kbd>X</kbd>, <kbd>Strg</kbd>+<kbd>V</kbd> | verschieben |
 | <kbd>.</kbd> | Bilder und Darstellungen der Seiten ein-/ausblenden |

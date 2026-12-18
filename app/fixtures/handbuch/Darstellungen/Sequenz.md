@@ -41,6 +41,6 @@ Ein Sequenzdiagramm zeigt Nachrichten zwischen Beteiligten in zeitlicher Reihenf
 
 **Aktivierungsbalken** entstehen von selbst: Ein Aufruf `A -> B` öffnet einen Balken auf der Lebenslinie von B, die nächste Nachricht von B zurück an A schließt ihn. Ein Aufruf ohne Antwort bekommt keinen Balken.
 
-**Schritt für Schritt** unter dem Diagramm spielt die Nachrichten der Reihe nach ab: Nur die aktuelle ist hervorgehoben. Weiter und zurück mit ‹ und ›, den Pfeiltasten oder einem Klick auf eine Nachricht, ✕ zeigt wieder alle.
+**Schritt für Schritt** unter dem Diagramm spielt die Nachrichten der Reihe nach ab: Nur die aktuelle ist hervorgehoben. Weiter und zurück mit ‹ und ›, den Pfeiltasten, der Leertaste oder einem Klick auf eine Nachricht, ✕ zeigt wieder alle.
 
 **In der Vorschau der Eigenschaften** ziehst du eine Nachricht an eine andere Stelle, auch in einen Rahmen hinein oder heraus, und einen Beteiligten in eine andere Spalte; ein Doppelklick auf eine Nachricht ändert ihre Beschriftung. Dabei ändern sich nur die betroffenen Zeilen; für die Spaltenfolge kommt, wo nötig, eine Zeile mit dem Namen eines Beteiligten dazu.
