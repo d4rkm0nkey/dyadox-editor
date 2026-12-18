@@ -7,11 +7,17 @@ import { mount, docSheet, applyFileCss } from '../core/render';
 import { getCached } from '../core/store';
 import { pushFragment, type Entry } from '../ui/nav';
 import SourcePane from './SourcePane.vue';
+import JumpHint from './JumpHint.vue';
+import { useCommands } from '../core/commands';
 import { t } from '../core/i18n';
 
 const props = defineProps<{ entry: Entry }>();
 const p = usePluginEntry(props.entry);
 const preview = ref<HTMLElement | null>(null);
+const pv = ref<HTMLElement | null>(null);
+const panel = ref<HTMLElement | null>(null);
+const source = ref<InstanceType<typeof SourcePane> | null>(null);
+const hasSource = () => !!(p.def.value.htmlContent || p.def.value.textContent);
 let sr: ShadowRoot | null = null;
 
 function render() {
@@ -32,6 +38,17 @@ function editContent() {
   pushFragment(p.ref.file, e.innerStart, e.innerEnd, t('diagramEditor.propsContentTitle', { title: p.def.value.title }));
 }
 
+/**
+ * Mod+J, as on the canvases of the other editors: between the preview and the source. Types without a text inside
+ * the tag (a metric, a code file …) have no source here; their text is the fields in the panel.
+ */
+function toSource() {
+  if (hasSource()) { source.value?.toggle(0); return; }
+  if (pv.value?.contains(document.activeElement)) panel.value?.querySelector<HTMLElement>('input, select')?.focus();
+  else pv.value?.focus();
+}
+useCommands({ 'props.toSource': toSource });
+
 watch(() => p.version.value, render);
 onMounted(() => {
   const host = document.createElement('div');
@@ -43,9 +60,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="pe">
+  <div class="pe" data-scope="editor.props">
     <div class="body">
-      <aside class="panel" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
+      <aside ref="panel" class="panel" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
         <div class="panel-title">{{ p.def.value.title }}</div>
         <template v-for="(spec, name) in p.def.value.attributes" :key="name">
           <label class="field">
@@ -66,9 +83,10 @@ onMounted(() => {
           <div class="hint">{{ t('diagramEditor.propsEditContentHint') }}</div>
         </div>
       </aside>
-      <div class="pv" :class="{ wide: p.def.value.textContent }"><div ref="preview" /></div>
+      <div ref="pv" class="pv" :class="{ wide: p.def.value.textContent }" tabindex="-1" data-focus-default><div ref="preview" /></div>
+      <JumpHint v-if="hasSource()" :canvas="preview" selector=":not(*)" cmd="props.toSource" />
     </div>
-    <SourcePane v-if="p.def.value.htmlContent || p.def.value.textContent" :value="p.raw.value" :lang="p.def.value.htmlContent ? 'html' : 'text'" @change="p.setRaw" />
+    <SourcePane v-if="hasSource()" ref="source" to-source="props.toSource" :value="p.raw.value" :lang="p.def.value.htmlContent ? 'html' : 'text'" @change="p.setRaw" />
   </div>
 </template>
 
@@ -76,7 +94,7 @@ onMounted(() => {
 .pe { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .body { flex: 1; display: grid; grid-template-columns: 320px 1fr; min-height: 0; }
 .panel { padding: 14px; overflow: auto; background: var(--ui-side); }
-.pv { padding: 32px; overflow: auto; background: var(--doc-bg); }
+.pv { padding: 32px; overflow: auto; background: var(--doc-bg); outline: none; }
 .pv > div { max-width: 520px; }
 .pv.wide > div { max-width: none; }
 </style>

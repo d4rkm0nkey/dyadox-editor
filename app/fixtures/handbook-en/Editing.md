@@ -17,7 +17,7 @@ Move the mouse over a visual:
 - **✎ Edit** opens the matching editor: graph editor for diagrams, board editor, timeline editor or properties editor for KPIs and cards.
 - **</> Source** shows the text of the block with a preview next to it. You can work with the mouse in this preview too.
 
-In the editor the cursor starts in the source below the canvas, so you can start typing right away. <kbd>Ctrl</kbd>+<kbd>J</kbd> switches between source and canvas, into the source at the line of the selected element. A small box shows where the jump goes.
+In the editor the cursor starts in the source below the canvas, so you can start typing right away. <kbd>Ctrl</kbd>+<kbd>J</kbd> switches between source and canvas, into the source at the line of the selected element. A small box shows where the jump goes. This works in every editor: where there is a preview instead of a canvas (columns, sequence, kanban, custom HTML …), <kbd>Ctrl</kbd>+<kbd>J</kbd> jumps between preview and source. If a block has no text between its tags (a metric, for example), it jumps between preview and properties.
 
 <kbd>Esc</kbd> or the breadcrumbs at the top take you back one level, from the source just as from the canvas.
 

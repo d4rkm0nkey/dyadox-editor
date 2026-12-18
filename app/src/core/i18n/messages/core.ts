@@ -33,6 +33,7 @@ export const en = {
   scopeEditorGraph: 'Diagram editor',
   scopeEditorBoard: 'Board editor',
   scopeEditorTimeline: 'Timeline editor',
+  scopeEditorProps: 'Properties editor',
   scopeFullscreen: 'Fullscreen',
   scopePanel: 'Properties panel',
   scopeSource: 'Source',
@@ -286,6 +287,8 @@ export const en = {
   cmdTimelineEndEarlier: 'End earlier (shorter)',
   cmdTimelineEndEarlierHint: 'One month, or one day for day-precise entries',
   cmdTimelineToSource: 'Switch between canvas and source',
+  cmdPropsToSource: 'Switch between preview and source',
+  cmdHtmlToSource: 'Switch between preview and code',
 
   // --- commands: fullscreen ---
   cmdFullscreenClose: 'Close fullscreen',
@@ -438,6 +441,7 @@ export const de: Translation<typeof en> = {
   scopeEditorGraph: 'Diagramm-Editor',
   scopeEditorBoard: 'Board-Editor',
   scopeEditorTimeline: 'Zeitachsen-Editor',
+  scopeEditorProps: 'Eigenschaften-Editor',
   scopeFullscreen: 'Vollbild',
   scopePanel: 'Eigenschaften-Panel',
   scopeSource: 'Quelltext',
@@ -683,6 +687,8 @@ export const de: Translation<typeof en> = {
   cmdTimelineEndEarlier: 'Ende früher (kürzer)',
   cmdTimelineEndEarlierHint: 'Ein Monat bzw. ein Tag bei tagesgenauen Einträgen',
   cmdTimelineToSource: 'Zwischen Fläche und Quelltext wechseln',
+  cmdPropsToSource: 'Zwischen Vorschau und Quelltext wechseln',
+  cmdHtmlToSource: 'Zwischen Vorschau und Code wechseln',
 
   cmdFullscreenClose: 'Vollbild schließen',
   cmdFullscreenZoomIn: 'Vergrößern',

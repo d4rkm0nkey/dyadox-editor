@@ -17,7 +17,7 @@ Fahr mit der Maus über eine Darstellung:
 - **✎ Bearbeiten** öffnet den passenden Editor: Graph-Editor für Diagramme, Board-Editor, Zeitachsen-Editor oder Eigenschaften-Editor für Kennzahlen und Karten.
 - **</> Quelltext** zeigt den Text des Blocks mit einer Vorschau daneben. Auch in dieser Vorschau kannst du mit der Maus arbeiten.
 
-Im Editor steht der Cursor zuerst im Quelltext unter der Fläche, du kannst also gleich schreiben. <kbd>Strg</kbd>+<kbd>J</kbd> wechselt zwischen Quelltext und Fläche, in den Quelltext an die Zeile des gewählten Elements. Ein kleines Kästchen zeigt jeweils, wohin der Sprung geht.
+Im Editor steht der Cursor zuerst im Quelltext unter der Fläche, du kannst also gleich schreiben. <kbd>Strg</kbd>+<kbd>J</kbd> wechselt zwischen Quelltext und Fläche, in den Quelltext an die Zeile des gewählten Elements. Ein kleines Kästchen zeigt jeweils, wohin der Sprung geht. Das gilt in jedem Editor: Wo es statt einer Fläche eine Vorschau gibt (Spalten, Sequenz, Kanban, eigenes HTML …), springt <kbd>Strg</kbd>+<kbd>J</kbd> zwischen Vorschau und Quelltext. Hat ein Baustein keinen Text zwischen den Tags (etwa eine Kennzahl), springt es zwischen Vorschau und Eigenschaften.
 
 <kbd>Esc</kbd> oder die Brotkrumen oben führen eine Ebene zurück, aus dem Quelltext genauso wie von der Fläche.
 

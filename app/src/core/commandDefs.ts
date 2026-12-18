@@ -9,7 +9,7 @@ import { t, hasMessage, type MessageKey } from './i18n';
 import type { en as coreMessages } from './i18n/messages/core';
 
 /** Scope in which a shortcut applies. More specific scopes win over `global`. */
-export type Scope = 'global' | 'tree' | 'editor.md' | 'editor.html' | 'editor.graph' | 'editor.board' | 'editor.timeline' | 'fullscreen' | (string & {});
+export type Scope = 'global' | 'tree' | 'editor.md' | 'editor.html' | 'editor.props' | 'editor.graph' | 'editor.board' | 'editor.timeline' | 'fullscreen' | (string & {});
 
 export interface CommandDef {
   id: string;
@@ -78,6 +78,7 @@ export const SCOPE_NAMES: Record<string, string> = translatedRecord({
   'editor.graph': 'scopeEditorGraph',
   'editor.board': 'scopeEditorBoard',
   'editor.timeline': 'scopeEditorTimeline',
+  'editor.props': 'scopeEditorProps',
   fullscreen: 'scopeFullscreen',
   panel: 'scopePanel',
   source: 'scopeSource',
@@ -302,6 +303,10 @@ const SPECS: CommandSpec[] = [
   { id: 'timeline.endLater', category: 'timeline', scope: 'editor.timeline', keys: { de: ['+'], us: ['=', '+'] }, palette: false },
   { id: 'timeline.endEarlier', category: 'timeline', scope: 'editor.timeline', keys: ['-'], palette: false },
   { id: 'timeline.toSource', category: 'timeline', scope: 'editor.timeline', keys: ['Mod+J'], code: true },
+
+  // --- Properties and HTML editor: Mod+J like on the canvases above ------------------------
+  { id: 'props.toSource', category: 'diagram', scope: 'editor.props', keys: ['Mod+J'], forms: true, code: true },
+  { id: 'html.toSource', category: 'diagram', scope: 'editor.html', keys: ['Mod+J'], code: true },
 
   // --- Fullscreen --------------------------------------------------------------------------
   { id: 'fullscreen.close', category: 'fullscreen', scope: 'fullscreen', keys: ['Escape'] },

@@ -11,6 +11,8 @@ import { mount, docSheet, dedentMap, applyFileCss } from '../core/render';
 import type { Entry } from '../ui/nav';
 import { t } from '../core/i18n';
 import { vGlideBar } from '../ui/motion';
+import { useCommands } from '../core/commands';
+import JumpHint from './JumpHint.vue';
 
 const props = defineProps<{ entry: Entry }>();
 const isViz = props.entry.kind === 'viz';
@@ -116,6 +118,14 @@ onMounted(async () => {
   if (isViz) unsubs.push(subscribe(layoutPath(file), schedulePreview));
   eds.html.view.focus();
 });
+/** Mod+J, as in the other editors: between the preview and the code of the open tab. */
+function toSource() {
+  const code = eds[tab.value];
+  if (code?.view.hasFocus) preview.value?.focus();
+  else code?.view.focus();
+}
+useCommands({ 'html.toSource': toSource });
+
 onBeforeUnmount(() => {
   unsubs.forEach((u) => u());
   Object.values(eds).forEach((e) => e.destroy());
@@ -124,14 +134,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="he">
+  <div class="he" data-scope="editor.html">
     <div v-if="!anyValid" class="banner"><template v-for="(s, i) in t('diagramEditor.htmlOutdated').split(/(\{key\})/)" :key="i"><kbd v-if="s === '{key}'">Esc</kbd><template v-else>{{ s }}</template></template></div>
     <div class="cols">
       <div class="pv-wrap">
         <div class="tabs"><span class="pvl">{{ t('diagramEditor.preview') }}</span><span class="spacer" /><span class="hint">{{ isViz ? t('diagramEditor.htmlDiagramHint') : t('diagramEditor.htmlPreviewHint') }}</span></div>
-        <div ref="preview" class="pv-host" data-scope="preview" />
+        <div ref="preview" class="pv-host" data-scope="preview" tabindex="-1" data-focus-default />
+        <JumpHint :canvas="preview" selector=":not(*)" cmd="html.toSource" />
       </div>
-      <div class="code">
+      <div class="code" data-region="source" :aria-label="t('diagramEditor.sourceTitle')">
         <div class="tabs">
           <span v-if="isViz" class="pvl">{{ t('diagramEditor.htmlFileTitle', { file: file.split('/').pop() ?? file }) }}</span>
           <span v-glide-bar class="btn-group switch">
@@ -164,5 +175,5 @@ onBeforeUnmount(() => {
 .pane :deep(.cm-editor) { height: 100%; }
 .pv-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .pvl { font-weight: 600; font-size: 13px; color: var(--ui-muted); padding: 4px 4px; }
-.pv-host { flex: 1; overflow: auto; padding: 20px 24px; background: var(--doc-bg); }
+.pv-host { flex: 1; overflow: auto; padding: 20px 24px; background: var(--doc-bg); outline: none; }
 </style>
