@@ -692,6 +692,11 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   // Selection rectangle on an empty area
   if (!it.moveOnly) wrap.addEventListener('pointerdown', (ev) => {
     if (!isBackground(ev.target) || (ev.target as Element).closest?.('[data-line]')) return;
+    // A finger on an empty area scrolls; a tap without moving clears the selection
+    if (ev.pointerType === 'touch') {
+      trackPointer(ev, null, { end: () => it.onSelect(null) });
+      return;
+    }
     ev.preventDefault();
     const wr = wrap.getBoundingClientRect(), z = scaleOf(wrap);
     const sx = (ev.clientX - wr.left) / z, sy = (ev.clientY - wr.top) / z;

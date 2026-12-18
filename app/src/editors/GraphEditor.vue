@@ -240,6 +240,23 @@ function onFreeCanvas(e: MouseEvent) {
   sr?.querySelector('.sd-graph')?.dispatchEvent(new (e.constructor as typeof MouseEvent)(e.type, e));
 }
 
+// Two fingers on the canvas zoom and move the view (one finger scrolls, as everywhere). The touch events are not
+// passive, so the browser does not zoom the whole page.
+let pinch: { d: number; z: number; x: number; y: number } | null = null;
+function onPinch(e: TouchEvent) {
+  if (e.touches.length !== 2) { pinch = null; return; }
+  e.preventDefault();
+  const [a, b] = [e.touches[0], e.touches[1]];
+  const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x = (a.clientX + b.clientX) / 2, y = (a.clientY + b.clientY) / 2;
+  if (!pinch) { pinch = { d, z: zoom.value, x, y }; return; }
+  const c = canvas.value!;
+  c.scrollLeft -= x - pinch.x;
+  c.scrollTop -= y - pinch.y;
+  setZoom(pinch.z * d / pinch.d, { clientX: x, clientY: y });
+  pinch.x = x;
+  pinch.y = y;
+}
+
 // Overview map: once the (zoomed) diagram is larger than the canvas, a small map in the corner shows the boxes of the
 // elements and the visible part as a frame. A click or drag on the map moves the view there.
 const MAP_SIZE = 160;
@@ -440,6 +457,7 @@ function unpinSelected() {
 // Keyboard (definitions and shortcuts: core/commandDefs.ts)
 
 const hasSel = () => nodesSel.value.length > 0;
+/** Anything selected: on a narrow screen the properties then come up from below. */
 const anySel = () => hasSel() || !!sel.value;
 
 /** Starting point for arrow keys: the last selected element, for a connection its start. */
@@ -655,12 +673,12 @@ const ALIGN: Record<string, string> = {
 </script>
 
 <template>
-  <div class="ge" data-scope="editor.graph">
+  <div class="ge" :class="{ 'has-sel': anySel() }" data-scope="editor.graph">
     <div class="toolbar">
       <CmdButton cmd="graph.addNode" class="btn primary"><Icon name="plus" :size="15" />{{ t('diagramEditor.graphAddNode') }}</CmdButton>
       <span class="hint">{{ t('diagramEditor.graphHintConnect') }}</span>
       <span class="spacer" />
-      <label class="dir">{{ t('diagramEditor.graphDirection') }}
+      <label class="dir"><span class="dir-label">{{ t('diagramEditor.graphDirection') }}</span>
         <select :value="direction" @change="p.setAttr('direction', ($event.target as HTMLSelectElement).value)">
           <option value="tb">{{ t('diagramEditor.graphDirTb') }}</option>
           <option value="lr">{{ t('diagramEditor.graphDirLr') }}</option>
@@ -671,13 +689,14 @@ const ALIGN: Record<string, string> = {
       <CmdButton cmd="graph.unpinAll" class="btn" :label="t('diagramEditor.graphUnpinAllTitle')"><Icon name="pin-off" :size="15" />{{ t('diagramEditor.graphUnpinAll', { n: pinnedCount }) }}</CmdButton>
     </div>
     <div class="body">
-      <div ref="canvas" class="canvas" :class="{ panning }" tabindex="-1" data-focus-default @wheel="onWheel" @pointerdown.capture="onPanStart" @pointerdown="onFreeCanvas" @dblclick="onFreeCanvas" @scroll="updateMap" />
+      <div ref="canvas" class="canvas" :class="{ panning }" tabindex="-1" data-focus-default @wheel="onWheel" @touchstart="onPinch" @touchmove="onPinch" @touchend="onPinch" @pointerdown.capture="onPanStart" @pointerdown="onFreeCanvas" @dblclick="onFreeCanvas" @scroll="updateMap" />
       <svg v-if="map" class="minimap" aria-hidden="true" :width="map.w * map.k" :height="map.h * map.k" :viewBox="`0 0 ${map.w} ${map.h}`" @pointerdown="mapTo" @pointermove="mapTo">
         <rect v-for="(n, i) in map.boxes" :key="i" class="box" :x="n.x" :y="n.y" :width="n.w" :height="n.h" />
         <rect class="view" :x="map.view.x" :y="map.view.y" :width="map.view.w" :height="map.view.h" vector-effect="non-scaling-stroke" />
       </svg>
       <JumpHint :canvas="canvas" selector=".sd-node.sd-selected, .sd-group.sd-selected, .sd-edge.sd-selected" cmd="graph.toSource" />
       <aside class="panel" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
+        <button v-if="anySel()" class="icon-btn sheet-close" :title="t('common.close')" @click="clearSel"><Icon name="x" :size="16" /></button>
         <datalist id="sd-graph-teams"><option v-for="team in knownTeams" :key="team" :value="team" /></datalist>
         <datalist id="sd-graph-pages"><option v-for="page in pages" :key="page" :value="page" /></datalist>
         <template v-if="selNode">
@@ -758,11 +777,11 @@ const ALIGN: Record<string, string> = {
 </template>
 
 <style scoped>
-.ge { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.ge { display: flex; flex-direction: column; height: 100%; min-height: 0; container: ge / inline-size; }
 .dir { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--ui-muted); }
 .dir select { width: auto; }
 .body { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; }
-.canvas { overflow: auto; user-select: none; background: var(--doc-bg); background-image: radial-gradient(var(--ui-border) 1px, transparent 1px); background-size: 16px 16px; }
+.canvas { overflow: auto; user-select: none; touch-action: pan-x pan-y; background: var(--doc-bg); background-image: radial-gradient(var(--ui-border) 1px, transparent 1px); background-size: 16px 16px; }
 .canvas.panning { cursor: grabbing; }
 /* canvas and overview map share the first cell, the map at its bottom right */
 .canvas, .minimap { grid-area: 1 / 1; }
@@ -781,4 +800,14 @@ const ALIGN: Record<string, string> = {
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
 .row.end { justify-content: flex-end; margin-top: 12px; }
 code { font-size: 12px; }
+.sheet-close { display: none; float: right; margin: -4px -6px 0 0; }
+/* Phone: the canvas takes the whole width, the properties come up from below while something is selected */
+@container ge (max-width: 640px) {
+  .toolbar { flex-wrap: nowrap; overflow-x: auto; padding: 6px 10px; }
+  .toolbar .hint, .dir-label, .minimap { display: none; }
+  .body { grid-template-columns: minmax(0, 1fr); position: relative; }
+  .panel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; max-height: 55%; border-radius: var(--ui-r-xl) var(--ui-r-xl) 0 0; box-shadow: var(--ui-shadow-3); }
+  .ge:not(.has-sel) .panel { display: none; }
+  .sheet-close { display: inline-flex; }
+}
 </style>

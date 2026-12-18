@@ -114,6 +114,12 @@ a.sd-link:focus-visible { outline: 2px solid var(--doc-primary); outline-offset:
 .sd-connect-bottom { left: 50%; top: 100%; } .sd-connect-left { left: 0; top: 50%; }
 .sd-node:is(:hover, .sd-selected):not(.sd-dragging) > .sd-connect { display: block; }
 .sd-node:has(> .sd-connect):is(:hover, .sd-selected) { overflow: visible; }
+/* A finger drags elements, handles and grips instead of scrolling; the handles are large enough for it */
+.sd-graph-edit :is(.sd-node, .sd-connect, .sd-edge-grip) { touch-action: none; }
+@media (pointer: coarse) {
+  .sd-connect { width: 22px; height: 22px; margin: -11px; }
+  .sd-edge-grip { width: 22px; height: 22px; margin: -11px; }
+}
 .sd-node.sd-drop { outline: 2px dashed var(--doc-primary); outline-offset: 3px; }
 .sd-edge-grip { position: absolute; box-sizing: border-box; width: 12px; height: 12px; margin: -6px; border-radius: 50%;
   background: var(--doc-bg); border: 2px solid var(--doc-primary); cursor: move; z-index: 6; }

@@ -15,6 +15,7 @@ import { pluginFor } from '../core/registry';
 import { getPref, setPref } from '../core/prefs';
 import { t } from '../core/i18n';
 import { focusWanted, focusRegion } from '../ui/regions';
+import { touchFirst } from '../ui/touch';
 import Kbd from '../ui/Kbd.vue';
 import { dedentSource, reindentSource, type SourceView } from './sourceIndent';
 
@@ -22,7 +23,8 @@ import { dedentSource, reindentSource, type SourceView } from './sourceIndent';
 const props = defineProps<{ value: string; lang?: 'text' | 'html'; plugin?: string; highlight?: number[]; toSource?: string }>();
 /** cursor: `entering` is true when the focus just came in (opening, Mod+J, F6), not for a click or a cursor move. */
 const emit = defineEmits<{ (e: 'change', v: string): void; (e: 'cursor', line: number, entering?: boolean): void }>();
-const open = ref(getPref('state', 'sourcePane.open', true));
+// On touch it starts closed: the canvas needs the room, and the text is typed on the screen keyboard
+const open = ref(!touchFirst() && getPref('state', 'sourcePane.open', true));
 const host = ref<HTMLElement | null>(null);
 let ed: ReturnType<typeof codeEditor> | null = null;
 
@@ -84,7 +86,7 @@ onMounted(() => {
   applyHighlight();
   // Same rule as the page editor: only take the focus if it is nowhere else (e.g. not from the file tree)
   const a = document.activeElement;
-  if (!focusWanted('tree') && (!a || a === document.body || !a.isConnected || a.closest('[data-region="editor"]'))) void takeFocus();
+  if (!touchFirst() && !focusWanted('tree') && (!a || a === document.body || !a.isConnected || a.closest('[data-region="editor"]'))) void takeFocus();
 });
 onBeforeUnmount(() => ed?.destroy());
 
@@ -100,7 +102,7 @@ useEventListener(document, 'focusin', trackFocus);
 useEventListener(document, 'focusout', trackFocus);
 watch(() => props.value, (v) => { sv = dedentSource(v, sv.indent); ed?.set(sv.text); applyHighlight(); });
 watch(() => props.highlight, applyHighlight);
-watch(open, (v) => setPref('state', 'sourcePane.open', v));
+watch(open, (v) => { if (!touchFirst()) setPref('state', 'sourcePane.open', v); });
 
 function applyHighlight() {
   if (!ed) return;
@@ -173,6 +175,8 @@ defineExpose({ reveal, toggle });
 .src.open { height: 34%; min-height: 140px; }
 .head { border: 0; background: var(--ui-side); text-align: left; padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: 13px; }
 .chev { display: inline-block; width: 12px; }
+/* The key hints mean nothing without a keyboard */
+@media (hover: none) and (pointer: coarse) { .head .hint { display: none; } }
 .body { flex: 1; min-height: 0; overflow: hidden; position: relative; }
 .cm-host { height: 100%; }
 .cm-host :deep(.cm-editor) { height: 100%; }
