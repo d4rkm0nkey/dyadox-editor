@@ -86,7 +86,8 @@ const monthOptions = computed(() => {
 
 function render() {
   if (!sr || !canvas.value) return;
-  const width = Math.max(480, canvas.value.clientWidth - 48);
+  // the width of the drawing's host: the canvas without its padding, on a phone at least its minimum width (see the styles)
+  const width = Math.max(480, (sr.host as HTMLElement).clientWidth);
   applyFileCss(sr, getCached(p.ref.file) ?? '');
   const box = document.createElement('div');
   sr.replaceChildren(...[...sr.children].filter((c) => c.tagName === 'STYLE'), box);
@@ -143,7 +144,8 @@ function onPointerDown(ev: PointerEvent) {
       return;
     }
     if (sel.value !== null || selLane.value !== null) { sel.value = null; selLane.value = null; render(); }
-    if (lane !== null) { ev.preventDefault(); drawBar(ev, lane); }
+    // A finger on an empty track scrolls; drawing a bar needs a mouse (on touch: double tap)
+    if (lane !== null && ev.pointerType !== 'touch') { ev.preventDefault(); drawBar(ev, lane); }
     return;
   }
   ev.preventDefault();
@@ -252,6 +254,8 @@ function drawBar(ev: PointerEvent, lane: number) {
     cancel: () => ghost.remove(),
   });
 }
+
+function closeSheet() { sel.value = null; selLane.value = null; render(); }
 
 function onDblClick(ev: MouseEvent) {
   // Double-click on an entry: edit its name
@@ -458,7 +462,7 @@ const segs = (text: string) => text.split(/(\{\w+\})/).filter(Boolean);
 </script>
 
 <template>
-  <div class="te" data-scope="editor.timeline">
+  <div class="te sd-ed" :class="{ 'has-sel': !!item || (selLane !== null && selLane >= 0) }" data-scope="editor.timeline">
     <div class="toolbar">
       <CmdButton cmd="timeline.addBar" class="btn primary"><Icon name="plus" :size="15" />{{ t('diagramEditor.timelineAddBar') }}</CmdButton>
       <CmdButton cmd="timeline.addMilestone" class="btn"><Icon name="diamond" :size="15" />{{ t('diagramEditor.timelineAddMilestone') }}</CmdButton>
@@ -472,7 +476,8 @@ const segs = (text: string) => text.split(/(\{\w+\})/).filter(Boolean);
     <div class="body">
       <div ref="canvas" class="canvas" tabindex="-1" data-focus-default />
       <JumpHint :canvas="canvas" selector=".sel" cmd="timeline.toSource" />
-      <aside class="panel" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
+      <aside class="panel sheet" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
+        <button v-if="item || (selLane !== null && selLane >= 0)" class="icon-btn sheet-close" :title="t('common.close')" @click="closeSheet"><Icon name="x" :size="16" /></button>
         <template v-if="item">
           <div class="panel-title">{{ item.kind === 'milestone' ? t('diagramEditor.timelineMilestone') : t('diagramEditor.timelineBar') }}</div>
           <label class="field"><span>{{ t('diagramEditor.fieldName') }}</span><input ref="nameInput" v-model="fName" @change="saveName" @keydown.enter="toCanvas" /></label>
@@ -553,6 +558,8 @@ const segs = (text: string) => text.split(/(\{\w+\})/).filter(Boolean);
 .att input { width: 82px; }
 .body { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; }
 .canvas { overflow: auto; background: var(--doc-bg); padding: 24px; }
+/* On a phone the months would be too narrow to hit: the timeline keeps a width and scrolls */
+@container sd-ed (max-width: 640px) { .canvas { padding: 12px; } .canvas > :deep(div) { min-width: 640px; } }
 .panel { padding: 12px 14px; overflow: auto; background: var(--ui-side); }
 .lbl { display: block; font-size: 12px; color: var(--ui-muted); margin-bottom: 4px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

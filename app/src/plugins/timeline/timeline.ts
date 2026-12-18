@@ -356,6 +356,9 @@ export const TIMELINE_CSS = `
 .editable .hd { position: absolute; top: 0; bottom: 0; width: 7px; cursor: ew-resize; }
 .editable .hd.l { left: 0; } .editable .hd.r { right: 0; }
 .editable .track { cursor: copy; }
+/* A finger drags entries and their ends instead of scrolling; the ends are wide enough for it */
+.editable :is(.bar, .ms, .hd) { touch-action: none; }
+@media (pointer: coarse) { .editable .hd { width: 16px; } }
 .sel.bar, .sel .dia { outline: 2.5px solid var(--doc-text); outline-offset: 2px; }
 .dragging, .dragging * { cursor: grabbing !important; }
 .drag-info { position: absolute; z-index: 40; pointer-events: none; background: var(--doc-text); color: var(--doc-bg); border-radius: var(--doc-radius-s);

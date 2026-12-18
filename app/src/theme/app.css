@@ -166,6 +166,21 @@ label.field > span { display: block; font-size: 13px; font-weight: 600; color: v
 .hint { font-size: 13px; color: var(--ui-muted); }
 .toolbar { display: flex; gap: 6px; align-items: center; padding: 8px 14px; flex-wrap: wrap; min-height: 46px; }
 .toolbar .spacer { flex: 1; }
+/* Diagram editors (graph, timeline, board) on a phone: the canvas takes the whole width, the side panel comes up from
+   below as a sheet while something is selected (.has-sel), ✕ closes it. The width of the editor decides, not the device. */
+.sd-ed { container: sd-ed / inline-size; }
+.sd-ed .sheet-close, .sd-ed .narrow-only { display: none; }
+.sd-ed .sheet-close { float: right; margin: -4px -6px 0 0; }
+@container sd-ed (max-width: 640px) {
+  .sd-ed .toolbar { flex-wrap: nowrap; overflow-x: auto; padding: 6px 10px; }
+  .sd-ed :is(.toolbar .hint, .wide-only) { display: none; }
+  .sd-ed .narrow-only { display: inline-flex; }
+  /* doubled class: wins over the editor's own (scoped, later loaded) .body */
+  .sd-ed.sd-ed .body { grid-template-columns: minmax(0, 1fr); position: relative; }
+  .sd-ed .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; max-height: 55%; overflow: auto; border-radius: var(--ui-r-xl) var(--ui-r-xl) 0 0; box-shadow: var(--ui-shadow-3); }
+  .sd-ed:not(.has-sel) .sheet { display: none; }
+  .sd-ed .sheet-close { display: inline-flex; }
+}
 .banner { margin: 8px 14px; padding: 9px 12px; border-radius: var(--ui-r-m); background: var(--doc-warning-bg); color: var(--ui-text);
   display: flex; gap: 10px; align-items: center; font-size: 13px; }
 /* Section heads: 12 px capitals with a little spacing */

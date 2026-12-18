@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { skipReason, startHarness } from './a11y/harness';
+import { fingers, line, phone } from './a11y/touch';
 
 const dist = path.resolve('dist');
 const skip = skipReason(dist);
@@ -14,13 +15,10 @@ if (skip) {
   process.exit(0);
 }
 
-type Point = { x: number; y: number };
 const h = await startHarness(dist, path.resolve('fixtures/handbuch'));
 fs.writeFileSync(path.join(h.root, 'Mobil.md'), '# Mobil\n\n<c4-context>\n  Kundin [person] -> Shop: bestellt\n  Shop -> Lager: holt\n  Lager [extern]\n</c4-context>\n');
 try {
-  const ctx = await h.browser.newContext({ locale: 'de', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
-  const page = await ctx.newPage();
-  page.on('pageerror', (e) => console.log(`graphTouch: page error: ${e.message}`));
+  const page = await phone(h.browser);
   await page.goto(`${h.base}?ui=de#/Mobil.md`);
   await page.locator('.cm-lp-block').first().waitFor();
   await page.waitForTimeout(1000);
@@ -28,19 +26,7 @@ try {
   await page.locator('.ge .sd-node[data-id="Shop"]').waitFor();
   await page.waitForTimeout(800);
 
-  const cdp = await ctx.newCDPSession(page);
-  /** One list of points per finger, played at the same time */
-  const touch = async (fingers: Point[][]) => {
-    const at = (i: number) => fingers.map((f, id) => ({ ...f[Math.min(i, f.length - 1)], id }));
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
-    for (let i = 1; i < Math.max(...fingers.map((f) => f.length)); i++) {
-      await page.waitForTimeout(16);
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i) });
-    }
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await page.waitForTimeout(400);
-  };
-  const line = (a: Point, b: Point, n = 12) => Array.from({ length: n + 1 }, (_, i) => ({ x: a.x + (b.x - a.x) * i / n, y: a.y + (b.y - a.y) * i / n }));
+  const touch = await fingers(page);
   const center = async (id: string) => {
     const b = (await page.locator(`.ge .sd-node[data-id="${id}"]`).boundingBox())!;
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
@@ -121,7 +107,7 @@ try {
   assert.equal((await selected()).length, 1, 'the new element is selected');
   assert.ok(before === 0 || (await source()).length > before);
 
-  await ctx.close();
+  await page.context().close();
   console.log('graphTouch ok');
 } finally {
   await h.close();

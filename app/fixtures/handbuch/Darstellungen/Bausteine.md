@@ -95,5 +95,5 @@ Dieses Board liegt als eigene Datei in `Darstellungen/Bausteine/lagebild.viz`:
 ![Lagebild](Bausteine/lagebild.viz)
 
 <card title="Probier's aus" tone="erfolg">
-Fahr über das Lagebild, klick <b>✎ Bearbeiten</b> und zieh die Kacheln herum. Kommt eine Kante oder Mitte in die Nähe der einer anderen Kachel, rastet sie dort ein und eine Hilfslinie zeigt die Ausrichtung. Mit <kbd>Esc</kbd> kommst du zurück. Die neue Anordnung steht danach in <code>layout.json</code>.
+Fahr über das Lagebild, klick <b>✎ Bearbeiten</b> und zieh die Kacheln herum. Kommt eine Kante oder Mitte in die Nähe der einer anderen Kachel, rastet sie dort ein und eine Hilfslinie zeigt die Ausrichtung. Mit <kbd>Esc</kbd> kommst du zurück. Die neue Anordnung steht danach in <code>layout.json</code>. Auf dem Handy ziehst du eine Kachel an ihrer Leiste und vergrößerst sie an der Ecke; neue Bausteine holst du über <b>Hinzufügen</b>.
 </card>

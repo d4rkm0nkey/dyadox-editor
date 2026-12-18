@@ -38,4 +38,4 @@ A dependency is drawn as a line from the end of one bar to the start of the othe
 
 ## With the mouse
 
-**✎ Edit** opens the timeline editor: dragging a bar moves the period, dragging its ends changes start and end. Dragging over a period on empty space adds a bar there, a double-click in the row "All" adds a milestone. Renaming a bar renames it in the dependencies too. Exactly that one line changes in the text.
+**✎ Edit** opens the timeline editor: dragging a bar moves the period, dragging its ends changes start and end. Dragging over a period on empty space adds a bar there, a double-click in the row "All" adds a milestone. Renaming a bar renames it in the dependencies too. Exactly that one line changes in the text. On a phone a tap selects, and you drag bars and their ends with your finger. One finger on empty space scrolls the timeline there, a double tap adds a bar. The properties come up from below, ✕ closes them.

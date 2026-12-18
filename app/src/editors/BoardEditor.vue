@@ -31,6 +31,8 @@ const selected = ref<Set<string>>(new Set());
 let itemEls: { key: string; el: HTMLElement }[] = [];
 function markSelection() { itemEls.forEach((x) => x.el.classList.toggle('sel', selected.value.has(x.key))); }
 const filter = ref('');
+/** Phone: the palette is a sheet from below, opened by the button in the toolbar */
+const adding = ref(false);
 /** Palette grouped by category like the diagram picker, filtered by name; groups without a match disappear. */
 const palette = computed(() => {
   const f = filter.value.trim().toLowerCase();
@@ -64,6 +66,11 @@ function render() {
   // Selection frame on an empty area
   board.addEventListener('pointerdown', (ev) => {
     if (ev.target !== board) return;
+    // A finger on an empty area scrolls; a tap clears the selection
+    if (ev.pointerType === 'touch') {
+      startDrag(ev, null, { end: () => { selected.value = new Set(); markSelection(); } });
+      return;
+    }
     ev.preventDefault();
     const br = board.getBoundingClientRect();
     const sx = ev.clientX - br.left, sy = ev.clientY - br.top;
@@ -371,6 +378,13 @@ const EDIT_CSS = `
 .bi-bar button { border: 0; background: color-mix(in srgb, var(--doc-primary-ink) 20%, transparent); color: inherit; border-radius: var(--doc-radius-s); cursor: pointer; font-size: 12px; padding: 0 6px; height: 18px; }
 .bi-resize { position: absolute; right: -6px; bottom: -6px; width: 14px; height: 14px; border-radius: var(--doc-radius-s); background: var(--doc-primary); cursor: nwse-resize; display: none; z-index: 30; }
 .board-item:hover .bi-resize, .board-item.sel .bi-resize { display: block; }
+/* A finger drags the bar and the corner instead of scrolling; both are large enough for it */
+.bi-bar, .bi-resize { touch-action: none; }
+@media (pointer: coarse) {
+  .bi-bar { top: -38px; height: 36px; }
+  .bi-bar button { height: 28px; padding: 0 10px; }
+  .bi-resize { width: 24px; height: 24px; right: -12px; bottom: -12px; }
+}
 .block { background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: var(--doc-radius); padding: 12px 16px; height: 100%; box-sizing: border-box; }
 .block > :first-child { margin-top: 0; }
 .guide { position: absolute; z-index: 40; pointer-events: none; background: var(--doc-primary); }
@@ -381,16 +395,18 @@ const EDIT_CSS = `
 </script>
 
 <template>
-  <div class="be" data-scope="editor.board">
+  <div class="be sd-ed" :class="{ 'has-sel': adding }" data-scope="editor.board">
     <div class="toolbar">
+      <button class="btn primary narrow-only" :aria-expanded="adding" @click="adding = !adding"><Icon name="plus" :size="15" />{{ t('diagramEditor.boardAdd') }}</button>
       <span class="hint">{{ t('diagramEditor.boardHint') }}</span>
     </div>
-    <div class="work">
-      <nav class="palette" :aria-label="t('diagramEditor.boardAdd')">
+    <div class="work body">
+      <nav class="palette sheet" :aria-label="t('diagramEditor.boardAdd')">
+        <button class="icon-btn sheet-close" :title="t('common.close')" @click="adding = false"><Icon name="x" :size="16" /></button>
         <input v-model="filter" type="search" :placeholder="t('diagramEditor.boardSearch')" :aria-label="t('diagramEditor.boardSearch')" />
         <template v-for="g in palette" :key="g.key">
           <div class="group">{{ g.label }}</div>
-          <button v-for="e in g.list" :key="e.key" class="item" @click="add(e.template())"><Icon :name="e.icon" />{{ e.title }}</button>
+          <button v-for="e in g.list" :key="e.key" class="item" @click="add(e.template()); adding = false"><Icon :name="e.icon" />{{ e.title }}</button>
         </template>
         <p v-if="!palette.length" class="hint">{{ t('ui.paletteNothingFound') }}</p>
       </nav>
@@ -411,4 +427,6 @@ const EDIT_CSS = `
 .item { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border: 0; border-radius: var(--ui-r-m); background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .item:hover, .item:focus-visible { background: var(--ui-hover); }
 .item .sd-icon { flex: none; color: var(--ui-muted); }
+/* Phone: the palette is a sheet across the whole width, with entries large enough for a finger */
+@container sd-ed (max-width: 640px) { .palette { width: auto; } .palette .item { padding: 10px 8px; } }
 </style>
