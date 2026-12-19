@@ -8,6 +8,7 @@ import { createPage, createViz, relocate, movesFor, deleteWithCompanion, embedLi
 import { allPlugins, type PluginDef } from '../core/registry';
 import DiagramPicker from './DiagramPicker.vue';
 import { focusRegion, requestFocus } from './regions';
+import { EditorView } from '@codemirror/view';
 import {
   createType, missingExamples, addExamples, typeStatuses, markCatalogSeen, updateUnchanged, planTypeUpdate, buildTypeDef,
 } from '../core/components';
@@ -85,11 +86,19 @@ const plugins = computed(() => allPlugins());
 // Focus: remember on open, return on close (or to the tree if the entry is gone)
 let returnFocus: Element | null = null;
 let openedKind = '';
+/** The dialog opened a file it just created: the focus belongs in its editor, not back where it was. */
+let createdFile = false;
 watch(d, async (v, before) => {
-  if (v && !before) { returnFocus = document.activeElement; openedKind = v.kind; }
+  if (v && !before) { returnFocus = document.activeElement; openedKind = v.kind; createdFile = false; }
   if (!v) {
     await nextTick();
     await nextTick();
+    if (createdFile) {
+      returnFocus = null;
+      createdFile = false;
+      void focusNewFile();
+      return;
+    }
     // Rename/delete/folder from within the tree: keep working in the tree, even if a page was newly opened
     const fromTree = returnFocus instanceof Element && !!returnFocus.closest('[data-region="tree"]');
     if (fromTree && ['rename', 'delete', 'newFolder'].includes(openedKind)) {
@@ -128,6 +137,25 @@ watch(d, async (v, before) => {
 
 function close() { nav.dialog = null; }
 
+/** Open a file the dialog has just created; its editor takes the focus once the dialog is closed. */
+async function openCreated(file: string) {
+  createdFile = true;
+  await openFile(file);
+}
+
+/** Focus the editor of the new file, cursor at the end (below the heading). It may still be mounting: wait up to a second. */
+async function focusNewFile() {
+  for (let i = 0; i < 20; i++) {
+    if (focusRegion('editor')) {
+      const el = document.activeElement?.closest('.cm-editor')?.querySelector('.cm-content');
+      const view = el instanceof HTMLElement ? EditorView.findFromDOM(el) : null;
+      if (view) view.dispatch({ selection: { anchor: view.state.doc.length }, scrollIntoView: true });
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+}
+
 const target = computed(() => childDirOf(node.value));
 
 async function run(fn: () => Promise<void>) {
@@ -144,12 +172,12 @@ function submit() {
     return run(async () => {
       const p = uniquePath(TEMPLATES_DIR, n, '.md');
       await createFile(p, templateStarter(n));
-      openFile(p);
+      await openCreated(p);
     });
   }
   if (v.kind === 'newPage') {
     if (!n) return;
-    return run(async () => { openFile(await createPage(target.value, n)); });
+    return run(async () => { await openCreated(await createPage(target.value, n)); });
   }
   if (v.kind === 'newFolder') {
     if (!n) return;
@@ -177,7 +205,7 @@ function submit() {
     return run(async () => {
       const files = await addExamples(picked.value);
       picked.value = [];
-      if (files.length === 1) openFile(files[0]);
+      if (files.length === 1) await openCreated(files[0]);
       else state.notice = t('ui.dialogExamplesAdded', { n: files.length });
     });
   }
@@ -191,7 +219,7 @@ function submit() {
   if (v.kind === 'newType') {
     const slug = typeSlug.value;
     if (!n || !slug) return;
-    return run(async () => { openFile(await createType(slug, n, typeKind.value === 'block' ? 'block' : 'graph', typeDir.value)); });
+    return run(async () => { await openCreated(await createType(slug, n, typeKind.value === 'block' ? 'block' : 'graph', typeDir.value)); });
   }
   if (v.kind === 'rename') {
     const nd = node.value!;
