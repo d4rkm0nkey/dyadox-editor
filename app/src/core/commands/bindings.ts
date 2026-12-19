@@ -6,7 +6,7 @@ import { getPref, setPref } from '../prefs';
 import { getSetting, onSetting, setSetting } from '../settings';
 import { showNotice } from '../notice';
 import { t } from '../i18n';
-import { keysFor, displayKey, findConflicts, type Layout, type Preset } from '../keys';
+import { keysFor, layoutFromKey, displayKey, findConflicts, type Layout, type Preset } from '../keys';
 import { commandDef, allCommands } from './registry';
 
 export const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -32,9 +32,20 @@ export async function detectLayout() {
     const kbd = (navigator as unknown as { keyboard?: { getLayoutMap(): Promise<Map<string, string>> } }).keyboard;
     const map = await kbd?.getLayoutMap();
     const y = map?.get('KeyY');
+    // A real key press (learnLayout) is more reliable than the map: it wins
+    if (learned) return;
     if (y === 'z') kb.detected = 'de';
     else if (y === 'y') kb.detected = 'us';
   } catch { /* not available: the browser language stays */ }
+}
+
+/** Every key press can reveal the layout (keys.ts layoutFromKey); counts only while the setting is "auto". */
+let learned = false;
+export function learnLayout(e: KeyboardEvent) {
+  const l = layoutFromKey(e);
+  if (!l) return;
+  learned = true;
+  if (l !== kb.detected) kb.detected = l;
 }
 
 export function setLayout(s: LayoutSetting) {

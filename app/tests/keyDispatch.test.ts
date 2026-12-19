@@ -65,6 +65,23 @@ try {
   await waitCurrent(/Start|README|Dyadox/, 'G H opens the start page');
   await page.context().close();
 
+  // Ctrl+# on a QWERTZ keyboard opens the shortcuts, even when the browser speaks English and so guesses QWERTY:
+  // the key itself reveals the layout. Without that CodeMirror reads keyCode 191 as Ctrl+/ and comments the line.
+  {
+    const en = await h.open('#/Einstieg.md', { locale: 'en' });
+    const text = en.locator('main .cm-content').first();
+    await text.click();
+    const cdp = await en.context().newCDPSession(en);
+    const hash = { modifiers: 2, key: '#', code: 'Backslash', windowsVirtualKeyCode: 191, nativeVirtualKeyCode: 191 };
+    const before = await text.innerText();
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...hash });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...hash });
+    await en.waitForTimeout(300);
+    assert.equal(await text.innerText(), before, 'Ctrl+# does not comment the line');
+    assert.equal(await en.locator('.sc[role="dialog"]').count(), 1, 'Ctrl+# opens the shortcuts');
+    await en.context().close();
+  }
+
   // In the text editor a G stays text and starts no sequence
   const ed = await h.open('#/Einstieg.md');
   await ed.locator('main .cm-content').first().click();
@@ -72,6 +89,7 @@ try {
   await ed.keyboard.press('g');
   await ed.waitForTimeout(600);
   assert.equal(await ed.locator('.which').count(), 0, 'no sequence while typing');
+
 
   // An open palette locks the keys below it: Ctrl+Shift+B does not hide the tree
   await ed.keyboard.press('Control+k');

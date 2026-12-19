@@ -91,6 +91,23 @@ function codeKey(code: string): string | null {
   return k ? k[1].toLowerCase() : null;
 }
 
+/**
+ * Which layout a key press reveals: the character a physical key types differs between QWERTZ and QWERTY
+ * (KeyY types z, Backslash types #, Semicolon types ö). Undefined for keys that are the same on both.
+ * Works in every browser, unlike navigator.keyboard (missing in Firefox and Safari, often wrong on Linux/Wayland).
+ */
+export function layoutFromKey(e: Pick<KeyInput, 'key' | 'code' | 'altKey'>): Layout | undefined {
+  if (e.altKey) return undefined; // Alt/AltGr types other characters
+  const k = e.key.toLowerCase();
+  if ('äöüß'.includes(k) && k.length === 1) return 'de';
+  if (e.code === 'KeyY') return k === 'z' ? 'de' : k === 'y' ? 'us' : undefined;
+  if (e.code === 'KeyZ') return k === 'y' ? 'de' : k === 'z' ? 'us' : undefined;
+  if (e.code === 'Backslash' && (k === '#' || k === "'")) return 'de';
+  if (e.code === 'Slash' && (k === '-' || k === '_')) return 'de';
+  if (e.code === 'Slash' && (k === '/' || k === '?')) return 'us';
+  return undefined;
+}
+
 /** Only match via `code` if `key` is not a Latin letter or digit (otherwise Ctrl+Z on QWERTZ would also match Ctrl+Y). */
 export function needsCodeFallback(e: KeyInput): boolean {
   return !/^[a-z0-9]$/i.test(e.key);

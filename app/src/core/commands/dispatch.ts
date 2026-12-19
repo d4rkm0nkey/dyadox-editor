@@ -6,7 +6,7 @@ import { EditorView, ViewPlugin } from '@codemirror/view';
 import type { CommandDef, Scope } from '../commandDefs';
 import { parseBinding, parseSequence, isSequence, matches, needsCodeFallback, isChord, displayKey, type Binding } from '../keys';
 import { allCommands, commandDef, hasHandler, canRun, runCommand } from './registry';
-import { bindingsOf, mac, detectLayout, loadUserKeys } from './bindings';
+import { bindingsOf, mac, detectLayout, learnLayout, loadUserKeys } from './bindings';
 import { activeScopes, modalOpen, topModal } from './scopes';
 import { ranByKey, ui } from './overlays';
 
@@ -228,6 +228,8 @@ export function installKeyDispatcher(): () => void {
     if (scope === undefined) return;
     dispatch(e, [scope]);
   };
+  // First of all listeners: the layout is known before any shortcut is matched (Ctrl+# on QWERTZ)
+  window.addEventListener('keydown', learnLayout, true);
   window.addEventListener('keydown', onKey);
   window.addEventListener('keydown', onSeqKey, true);
   window.addEventListener('keydown', onModalKey, true);
@@ -238,6 +240,7 @@ export function installKeyDispatcher(): () => void {
   void detectLayout();
   void loadUserKeys();
   return () => {
+    window.removeEventListener('keydown', learnLayout, true);
     window.removeEventListener('keydown', onKey);
     window.removeEventListener('keydown', onSeqKey, true);
     window.removeEventListener('keydown', onModalKey, true);

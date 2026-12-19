@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { bindingFromEvent, parseBinding, parseSequence, isSequence, matches, needsCodeFallback, displayKey, findConflicts, keysFor, fuzzyScore, type KeyInput } from '../src/core/keys';
+import { bindingFromEvent, parseBinding, parseSequence, isSequence, matches, needsCodeFallback, displayKey, findConflicts, keysFor, fuzzyScore, layoutFromKey, type KeyInput } from '../src/core/keys';
 import { COMMANDS, SCOPE_NAMES, commandKey } from '../src/core/commandDefs';
 import { setLocale, hasMessage } from '../src/core/i18n/index';
 
@@ -141,3 +141,20 @@ assert.equal(displayKey('G H', false), 'G then H');
 assert.throws(() => parseBinding('Strg+P'), /Unknown modifier/); // i18n-ok
 assert.match(findConflicts([{ id: 'a', keys: ['Mod+B'] }, { id: 'b', keys: ['Mod+b'] }], 'de')[0], /twice in global: a and b/);
 console.log('keys (English): ok');
+
+// The layout from single key presses
+{
+  const k = (key: string, code: string, altKey = false) => layoutFromKey({ key, code, altKey });
+  assert.equal(k('z', 'KeyY'), 'de');
+  assert.equal(k('Z', 'KeyY'), 'de');
+  assert.equal(k('y', 'KeyY'), 'us');
+  assert.equal(k('#', 'Backslash'), 'de');
+  assert.equal(k("'", 'Backslash'), 'de');
+  assert.equal(k('-', 'Slash'), 'de');
+  assert.equal(k('/', 'Slash'), 'us');
+  assert.equal(k('ö', 'Semicolon'), 'de');
+  assert.equal(k('a', 'KeyA'), undefined);
+  assert.equal(k('\\', 'Backslash'), undefined);
+  assert.equal(k('@', 'KeyQ', true), undefined);
+  console.log('keys (layout from key): ok');
+}
