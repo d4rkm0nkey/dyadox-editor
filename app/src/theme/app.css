@@ -115,6 +115,9 @@ button { font: inherit; color: inherit; }
   transition: background var(--ui-fast), border-color var(--ui-fast); }
 .btn:hover { background: color-mix(in srgb, var(--ui-text) 8%, var(--ui-well)); }
 .btn.primary { background: var(--ui-accent); color: var(--ui-on-accent); border-color: transparent; }
+/* Shortcut inside a primary button: on the accent colour, not muted grey */
+.btn.primary kbd { color: inherit; background: color-mix(in srgb, var(--ui-on-accent) 18%, transparent); }
+.btn.primary .keys { margin-left: 8px; }
 .btn.primary:hover { background: color-mix(in srgb, var(--ui-text) 12%, var(--ui-accent)); }
 .btn.ghost { border-color: transparent; background: none; box-shadow: none; color: var(--ui-muted); }
 .btn.ghost:hover { background: var(--ui-hover); color: var(--ui-text); }

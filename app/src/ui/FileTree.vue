@@ -278,7 +278,8 @@ useCommands({
   'tree.menu': () => current()?.openMenu(),
 
   // The same actions for the open page, from anywhere
-  'page.newSub': { run: () => { nav.dialog = { kind: 'newPage', node: pageNode() }; }, enabled: () => canChildren(pageNode()) },
+  // Without an open page (e.g. an empty repo) it creates a page at the top level
+  'page.newSub': { run: () => { nav.dialog = { kind: 'newPage', node: pageNode() ?? null }; }, enabled: () => (currentFile.value ? canChildren(pageNode()) : true) },
   'page.newViz': { run: () => { nav.dialog = { kind: 'newViz', node: pageNode() }; }, enabled: () => canChildren(pageNode()) },
   'page.fromTemplate': () => { nav.dialog = { kind: 'fromTemplate', node: pageNode() }; },
   'page.backlinks': { run: () => pickBacklinks(), enabled: () => !!currentFile.value },

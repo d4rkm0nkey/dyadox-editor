@@ -300,7 +300,7 @@ onBeforeUnmount(() => {
         <Icon name="file-plus" :size="28" />
         <h2>{{ t('ui.emptyNoPagesTitle') }}</h2>
         <p>{{ t('ui.emptyNoPagesText') }}</p>
-        <p class="actions"><button class="btn primary" @click="nav.dialog = { kind: 'newPage', node: null }">{{ t('ui.treeCreateFirst') }}</button></p>
+        <p class="actions"><CmdButton cmd="page.newSub" class="btn primary" :label="t('ui.treeCreateFirst')" kbd>{{ t('ui.treeCreateFirst') }}</CmdButton></p>
       </div>
       <div v-else class="empty">
         <Icon name="book" :size="28" />
