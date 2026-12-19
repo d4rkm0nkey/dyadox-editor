@@ -298,6 +298,9 @@ export const en = {
   shortcutsFooterBefore: 'Commands without a shortcut are in the',
   shortcutsFooterOwn: 'Custom shortcuts:',
   shortcutsFooterEdit: '(can also be edited by hand, e.g. key sequences such as',
+  shortcutsKeysChoose: 'choose',
+  shortcutsKeysChange: 'change shortcut',
+  shortcutsKeysRemove: 'remove',
   // TemplateDialog.vue
   templateTitle: 'New page from template',
   templateNoneBefore: 'This documentation has no templates yet. A template is a page in',
@@ -623,6 +626,9 @@ export const de: Translation<typeof en> = {
   shortcutsFooterBefore: 'Befehle ohne Kürzel stehen in der',
   shortcutsFooterOwn: 'Eigene Kürzel:',
   shortcutsFooterEdit: '(auch von Hand bearbeitbar, z. B. Tastenfolgen wie',
+  shortcutsKeysChoose: 'auswählen',
+  shortcutsKeysChange: 'Kürzel ändern',
+  shortcutsKeysRemove: 'entfernen',
   // TemplateDialog.vue
   templateTitle: 'Neue Seite aus Vorlage',
   templateNoneBefore: 'Diese Doku hat noch keine Vorlagen. Eine Vorlage ist eine Seite in',

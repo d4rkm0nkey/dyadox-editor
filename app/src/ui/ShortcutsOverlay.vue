@@ -2,7 +2,7 @@
 import Icon from './Icon.vue';
 // Overview of all keyboard shortcuts, generated from the command registry. Scopes that currently apply are on top.
 // Every shortcut can be changed here ("✎", then press the new combination) – stored per user.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   ui, allCommands, bindingsOf, pushModal, kb, setLayout, openPalette, preset, setPreset, vimSettings, setVim, mac, useCommands,
   userKeys, setUserBinding, isCustomized, currentConflicts, formatBinding, type LayoutSetting,
@@ -44,6 +44,40 @@ const groups = computed(() => {
     .map(([scope, defs]) => ({ scope, name: SCOPE_NAMES[scope] ?? scope, active: active(scope), defs }));
 });
 
+// --- Keyboard: arrows in the search field choose a row, Enter records, Mod+Delete removes ----------
+const rows = computed(() => groups.value.flatMap((g) => g.defs));
+const active = ref(0);
+const body = ref<HTMLElement | null>(null);
+watch([query, showAll], () => { active.value = 0; });
+watch(active, async () => {
+  await nextTick();
+  body.value?.querySelector('.row.on')?.scrollIntoView({ block: 'nearest' });
+});
+
+function onSearchKey(e: KeyboardEvent) {
+  const n = rows.value.length;
+  if (!n) return;
+  const mod = mac ? e.metaKey : e.ctrlKey;
+  const move = (d: number) => { e.preventDefault(); active.value = Math.max(0, Math.min(n - 1, active.value + d)); };
+  if (e.key === 'ArrowDown') move(1);
+  else if (e.key === 'ArrowUp') move(-1);
+  else if (e.key === 'PageDown') move(8);
+  else if (e.key === 'PageUp') move(-8);
+  else if (e.key === 'Enter') { e.preventDefault(); void startRecord(rows.value[Math.min(active.value, n - 1)].id); }
+  else if (mod && e.key === 'Delete') {
+    e.preventDefault();
+    const id = rows.value[Math.min(active.value, n - 1)].id;
+    if (bindingsOf(id).length) void save(id, '');
+  }
+}
+
+/** Recording ended without a new key (Esc, click elsewhere): back to the search field, if the focus has nowhere to go. */
+async function stopRecord() {
+  recording.value = null;
+  await nextTick();
+  if (!document.activeElement || document.activeElement === document.body) input.value?.focus();
+}
+
 const layoutSel = computed({ get: () => kb.setting, set: (v: LayoutSetting) => setLayout(v) });
 const presetSel = computed({ get: () => preset.value, set: (v: Preset) => setPreset(v) });
 const conflicts = computed(() => { void userKeys.list; void kb.layout; void preset.value; return currentConflicts(); });
@@ -76,7 +110,7 @@ async function save(id: string, key: string | null) {
 function onRecordKey(e: KeyboardEvent) {
   e.preventDefault();
   e.stopPropagation();
-  if (e.key === 'Escape') { recording.value = null; return; }
+  if (e.key === 'Escape') { void stopRecord(); return; }
   const b = bindingFromEvent(e, mac);
   if (!b) return;
   recorded.value = b;
@@ -107,7 +141,7 @@ onMounted(() => input.value?.focus());
       <header>
         <h2>{{ t('ui.shortcutsButton') }}</h2>
         <button class="icon-btn" :title="t('ui.closeEsc')" @click="close"><Icon name="x" :size="16" /></button>
-        <input ref="input" v-model="query" class="q" :placeholder="t('ui.shortcutsSearch')" spellcheck="false" />
+        <input ref="input" v-model="query" class="q" :placeholder="t('ui.shortcutsSearch')" spellcheck="false" @keydown="onSearchKey" />
         <label class="opt" :title="t('ui.shortcutsLayoutTitle')">
           {{ t('ui.shortcutsLayout') }}
           <select v-model="layoutSel">
@@ -131,18 +165,18 @@ onMounted(() => input.value?.focus());
         <div v-if="userKeys.error">{{ userKeys.error }}</div>
         <div v-for="c in conflicts" :key="c">{{ t('ui.shortcutsConflict', { what: c }) }}</div>
       </div>
-      <div class="body">
+      <div ref="body" class="body">
         <section v-for="g in groups" :key="g.scope" :class="{ act: g.active }">
           <h3>{{ g.name }} <span v-if="g.active && g.scope !== 'global'" class="here">{{ t('ui.shortcutsActive') }}</span></h3>
           <dl>
-            <div v-for="d in g.defs" :key="d.id" class="row">
+            <div v-for="d in g.defs" :key="d.id" class="row" :class="{ on: rows[active]?.id === d.id }" @mousemove="active = rows.indexOf(d)">
               <dt>
                 <span>{{ d.title }} <span v-if="isCustomized(d.id)" class="own" :title="t('ui.shortcutsOwnTitle')">{{ t('ui.shortcutsOwn') }}</span></span>
                 <span v-if="d.hint" class="hint">{{ d.hint }}</span>
               </dt>
               <dd>
                 <template v-if="recording === d.id">
-                  <input class="rec-sink" readonly :value="recorded ? formatBinding(recorded) : t('ui.shortcutsPress')" :aria-label="t('ui.shortcutsPressLabel')" @keydown="onRecordKey" @blur="recording = null" />
+                  <input class="rec-sink" readonly :value="recorded ? formatBinding(recorded) : t('ui.shortcutsPress')" :aria-label="t('ui.shortcutsPressLabel')" @keydown="onRecordKey" @blur="stopRecord" />
                 </template>
                 <template v-else>
                   <template v-for="(b, i) in bindingsOf(d.id)" :key="b">
@@ -150,9 +184,9 @@ onMounted(() => input.value?.focus());
                     <Kbd :binding="b" />
                   </template>
                   <span v-if="!bindingsOf(d.id).length" class="none">–</span>
-                  <button class="edit" :title="t('ui.shortcutsChange', { title: d.title })" @click="startRecord(d.id)"><Icon name="pencil" :size="13" /></button>
-                  <button v-if="isCustomized(d.id)" class="edit" :title="t('ui.shortcutsReset')" @click="save(d.id, null)">↺</button>
-                  <button v-if="bindingsOf(d.id).length" class="edit" :title="t('ui.shortcutsRemove')" @click="save(d.id, '')"><Icon name="x" :size="13" /></button>
+                  <button class="edit" tabindex="-1" :title="t('ui.shortcutsChange', { title: d.title })" @click="startRecord(d.id)"><Icon name="pencil" :size="13" /></button>
+                  <button v-if="isCustomized(d.id)" class="edit" tabindex="-1" :title="t('ui.shortcutsReset')" @click="save(d.id, null)">↺</button>
+                  <button v-if="bindingsOf(d.id).length" class="edit" tabindex="-1" :title="t('ui.shortcutsRemove')" @click="save(d.id, '')"><Icon name="x" :size="13" /></button>
                 </template>
               </dd>
             </div>
@@ -162,6 +196,11 @@ onMounted(() => input.value?.focus());
         <p v-if="error" class="err">{{ error }}</p>
       </div>
       <footer>
+        <p class="keys-help">
+          <Kbd binding="ArrowUp" /><Kbd binding="ArrowDown" /> {{ t('ui.shortcutsKeysChoose') }} ·
+          <Kbd binding="Enter" /> {{ t('ui.shortcutsKeysChange') }} ·
+          <Kbd binding="Mod+Delete" /> {{ t('ui.shortcutsKeysRemove') }}
+        </p>
         {{ t('ui.shortcutsFooterBefore') }} <button class="link" @click="toPalette">{{ t('ui.paletteLabel') }}</button> (<Kbd cmd="app.commandPalette" />).
         {{ t('ui.shortcutsFooterOwn') }} <code>{{ userKeys.path || '~/.config/dyadox/keybindings.json' }}</code>
         {{ t('ui.shortcutsFooterEdit') }} <code>"G X"</code>).
@@ -188,7 +227,11 @@ section.act h3 { color: var(--ui-accent); }
 .here { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 12px; background: color-mix(in srgb, var(--ui-accent) 12%, transparent); color: color-mix(in srgb, var(--ui-accent) 85%, var(--ui-text)); border-radius: var(--ui-r-s); padding: 0 7px; }
 dl { display: flex; flex-direction: column; gap: 4px; margin: 0; }
 /* one row per command: the description takes what its own keys leave free */
-.row { display: flex; align-items: center; gap: 12px; }
+.row { display: flex; align-items: center; gap: 12px; position: relative; padding: 1px 6px; margin: 0 -6px; border-radius: var(--ui-r-s); }
+/* chosen row (arrows in the search field): bar on the left, as in the palette */
+.row.on { background: var(--ui-well); }
+.row.on::before { content: ''; position: absolute; left: -4px; top: 50%; width: 4px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--ui-accent); }
+.row.on .edit { opacity: 1; }
 dt { font-size: 14px; display: flex; flex-direction: column; flex: 1; min-width: 0; }
 dt .hint { font-size: 13px; }
 .own { font-size: 12px; background: color-mix(in srgb, var(--ui-accent) 12%, transparent); border-radius: var(--ui-r-s); padding: 0 6px; color: color-mix(in srgb, var(--ui-accent) 85%, var(--ui-text)); font-weight: 600; }
@@ -201,5 +244,6 @@ dd:hover .edit, .edit:focus-visible { opacity: 1; }
 .err { color: var(--ui-danger); }
 footer { background: var(--ui-surface); padding: 8px 14px; font-size: 13px; color: var(--ui-muted); }
 footer code { font-size: 12px; }
+.keys-help { margin: 0 0 4px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .link { border: 0; background: none; padding: 0; color: var(--ui-accent); cursor: pointer; text-decoration: underline; }
 </style>
