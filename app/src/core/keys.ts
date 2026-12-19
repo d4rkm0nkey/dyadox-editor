@@ -93,13 +93,13 @@ function codeKey(code: string): string | null {
 
 /**
  * Which layout a key press reveals: the character a physical key types differs between QWERTZ and QWERTY
- * (KeyY types z, Backslash types #, Semicolon types ö). Undefined for keys that are the same on both.
+ * (KeyY types z, Backslash types #, Semicolon types an umlaut). Undefined for keys that are the same on both.
  * Works in every browser, unlike navigator.keyboard (missing in Firefox and Safari, often wrong on Linux/Wayland).
  */
 export function layoutFromKey(e: Pick<KeyInput, 'key' | 'code' | 'altKey'>): Layout | undefined {
   if (e.altKey) return undefined; // Alt/AltGr types other characters
   const k = e.key.toLowerCase();
-  if ('äöüß'.includes(k) && k.length === 1) return 'de';
+  if ('äöüß'.includes(k) && k.length === 1) return 'de'; // i18n-ok: the umlauts of QWERTZ
   if (e.code === 'KeyY') return k === 'z' ? 'de' : k === 'y' ? 'us' : undefined;
   if (e.code === 'KeyZ') return k === 'y' ? 'de' : k === 'z' ? 'us' : undefined;
   if (e.code === 'Backslash' && (k === '#' || k === "'")) return 'de';
