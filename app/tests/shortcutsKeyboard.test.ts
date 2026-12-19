@@ -3,6 +3,7 @@
 // a row, Enter records a new shortcut for it, Esc cancels and leaves the focus in the search field.
 // Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { skipReason, startHarness } from './a11y/harness';
 
@@ -14,6 +15,9 @@ if (skip) {
 }
 
 const h = await startHarness(dist, path.resolve('fixtures/handbuch'));
+// The hints below name the QWERTZ keys: fix the layout, the machine running the test may have another one
+fs.mkdirSync(path.join(process.env.XDG_CONFIG_HOME!, 'dyadox'), { recursive: true });
+fs.writeFileSync(path.join(process.env.XDG_CONFIG_HOME!, 'dyadox', 'settings.json'), JSON.stringify({ 'keyboard.layout': 'de' }));
 try {
   const page = await h.open('#/Einstieg.md');
   // Keyboard mode (hint bar) starts with an F key: F6 cycles the regions, until the editor has the focus

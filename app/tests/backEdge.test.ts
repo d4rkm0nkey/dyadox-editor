@@ -52,7 +52,21 @@ try {
   });
   assert.deepEqual(off, [], 'line ends beside the hexagon');
 
-  fs.copyFileSync(path.resolve('fixtures/beispiel-doku-lokal/Architektur/LoanService/lebenszyklus.viz'), path.join(h.root, 'lebenszyklus.viz'));
+  // A state flow with back edges and long labels in both directions
+  fs.writeFileSync(path.join(h.root, 'lebenszyklus.viz'), `<flow id="states" direction="tb">
+  Order received [start] -> imported: ImportedEvent
+  Order received -> Dead Letter Queue [fehler]: import fails
+  imported -> processed: pipeline, ProcessedEvent
+  imported -> ProcessingFailed [fehler]: retry limit
+  ProcessingFailed --> imported: RetryProcessingFailedJob
+  ProcessingFailed --> ExportedToManual: export job or API
+  processed [frage] -> Finished [ende]: corrected, out topic
+  processed -> ExportedToManual: not correctable
+  processed -> ExportingFailed [fehler]: broker unreachable
+  ExportingFailed --> processed: RetryExportingFailedJob
+  ExportedToManual -> Finished: corrected by hand
+</flow>
+`);
   fs.writeFileSync(path.join(h.root, 'Lebenszyklus.md'), '# Lebenszyklus\n\n![Zustände](lebenszyklus.viz)\n');
   const p2 = await h.open('#/Lebenszyklus.md');
   const svg = p2.locator('.sd-graph-edges').first();

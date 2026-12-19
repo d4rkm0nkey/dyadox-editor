@@ -169,7 +169,12 @@ if (exe && fs.existsSync('dist/index.html')) {
   const stretched = await timeline();
   assert.ok(stretched.host > 900 && stretched.drawn === stretched.host, `stretches on a wide page (${JSON.stringify(stretched)})`);
   // The button copies the page's Markdown (fetch needs http, not file://)
-  const server = http.createServer((q, res) => res.end(fs.readFileSync(path.join(out, decodeURIComponent(q.url!.split('?')[0])))));
+  const server = http.createServer((q, res) => {
+    const file = path.join(out, decodeURIComponent(q.url!.split('?')[0]));
+    // The browser also asks for files the site does not have, e.g. /favicon.ico
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; res.end(); return; }
+    res.end(fs.readFileSync(file));
+  });
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
   const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
   const copyPage = await ctx.newPage();
