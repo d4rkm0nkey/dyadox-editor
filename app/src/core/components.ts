@@ -300,6 +300,27 @@ export async function addCatalogType(name: string): Promise<string> {
   return file;
 }
 
+/**
+ * Adds every shipped type the docs do not have yet, in the variant `dyadox init` copies for the document language
+ * (German starter types for German, otherwise the examples). For docs opened without `dyadox init`. Returns the files.
+ */
+export async function addShippedTypes(): Promise<string[]> {
+  const variant: Variant = docLang() === 'de' ? 'de' : 'en';
+  const out: string[] = [];
+  for (const [name, e] of Object.entries(CATALOG.types)) {
+    const rel = e.files[variant];
+    if (e.removed || !rel || types.byName[name]) continue;
+    const file = `${COMPONENTS_DIR}/${rel}`;
+    const text = await catalogText(name, e.version, variant);
+    if (text === undefined || hasFile(file)) continue;
+    await createFile(file, withOrigin(text, name, e.version, variant));
+    out.push(file);
+  }
+  // All of them are known now: none counts as "new in this update"
+  markCatalogSeen();
+  return out;
+}
+
 /** Can a missing type be restored from the catalog? */
 export const inCatalog = (name: string) => !!CATALOG.types[name] && !CATALOG.types[name].removed;
 

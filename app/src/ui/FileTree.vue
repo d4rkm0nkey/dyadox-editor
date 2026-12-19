@@ -17,6 +17,8 @@ import { TREE_KEY, type RowApi, takeRevealKey } from './treeContext';
 import { getPref, setPref } from '../core/prefs';
 import { t } from '../core/i18n';
 import { vGlideBar } from './motion';
+import CmdButton from './CmdButton.vue';
+import { missingShipped, addShipped } from '../core/shipped';
 
 const tree = computed(() => { void state.files; void state.version; return buildTree(); });
 // Pages on top, tool entries (diagram types) set apart at the bottom
@@ -228,7 +230,29 @@ function pickMoveTarget(n: TreeNode) {
   openPicker(t('ui.treeMoveTo', { name: n.name }), moveTargets(n));
 }
 
+// Docs opened without `dyadox init`: offer the shipped types and templates (written only on request)
+const shipped = computed(() => missingShipped());
+const shippedText = computed(() => {
+  const m = shipped.value;
+  return m.types && m.templates ? t('ui.shippedNone') : m.types ? t('ui.shippedNoTypes') : t('ui.shippedNoTemplates');
+});
+// Stays visible (and disabled) until all files are written: the folders appear with the first file
+const addingShipped = ref(false);
+async function runAddShipped() {
+  if (addingShipped.value) return;
+  addingShipped.value = true;
+  try {
+    const files = await addShipped();
+    state.notice = t('ui.shippedAdded', { n: files.length });
+  } catch (e) {
+    state.error = (e as Error).message;
+  } finally {
+    addingShipped.value = false;
+  }
+}
+
 useCommands({
+  'docs.addShipped': { run: runAddShipped, enabled: () => !addingShipped.value && (shipped.value.types || shipped.value.templates) },
   'tree.up': () => step(-1),
   'tree.down': () => step(1),
   'tree.first': () => step(-1e6),
@@ -367,6 +391,10 @@ function onType(e: KeyboardEvent) {
     </div>
     <div class="tools" role="none">
       <TreeItem v-for="n in tools" :key="n.key" :node="n" :depth="0" :expanded="expanded" :current="currentFile" :referenced="referenced" :current-page="currentPage" :toggled-elements="toggledElements" />
+      <div v-if="addingShipped || shipped.types || shipped.templates" class="shipped">
+        <span>{{ shippedText }}</span>
+        <CmdButton cmd="docs.addShipped" class="btn" :label="t('ui.shippedAdd')">{{ t('ui.shippedAdd') }}</CmdButton>
+      </div>
     </div>
   </div>
 </template>
@@ -403,5 +431,7 @@ function onType(e: KeyboardEvent) {
 /* Tools below the pages: set apart by space, not by a line */
 .tools { margin-top: auto; padding-top: 16px; }
 .empty-tree { padding: 8px; font-size: 14px; color: var(--ui-muted); }
+/* Offer for docs without types and templates, below their sections */
+.shipped { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 6px 8px 2px 10px; font-size: 13px; color: var(--ui-muted); }
 .link { border: 0; background: none; padding: 0; color: var(--ui-accent); cursor: pointer; }
 </style>

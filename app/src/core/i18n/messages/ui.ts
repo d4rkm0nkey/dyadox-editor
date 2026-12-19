@@ -233,6 +233,11 @@ export const en = {
   treeNewRootPage: 'New page at the top level',
   treeEmpty: 'No pages yet.',
   treeCreateFirst: 'Create the first page',
+  shippedNone: 'No diagram types and templates yet.',
+  shippedNoTypes: 'No diagram types yet.',
+  shippedNoTemplates: 'No templates yet.',
+  shippedAdd: 'Add the shipped ones',
+  shippedAdded: 'Added {n} files: diagram types and templates as in the handbook.',
   // JumpOverlay.vue, NodeDialog.vue
   jumpLabel: 'Jump mode: type letters, Esc cancels',
   jumpInfo: 'Jump mode: type letters',
@@ -565,6 +570,11 @@ export const de: Translation<typeof en> = {
   treeNewRootPage: 'Neue Seite auf oberster Ebene',
   treeEmpty: 'Noch keine Seiten.',
   treeCreateFirst: 'Erste Seite anlegen',
+  shippedNone: 'Noch keine Diagrammtypen und Vorlagen.',
+  shippedNoTypes: 'Noch keine Diagrammtypen.',
+  shippedNoTemplates: 'Noch keine Vorlagen.',
+  shippedAdd: 'Mitgelieferte übernehmen',
+  shippedAdded: '{n} Dateien übernommen: Diagrammtypen und Vorlagen wie im Handbuch.',
   // JumpOverlay.vue, NodeDialog.vue
   jumpLabel: 'Sprungmodus: Buchstaben tippen, Esc bricht ab',
   jumpInfo: 'Sprungmodus: Buchstaben tippen',

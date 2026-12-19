@@ -119,6 +119,7 @@ const SPECS: CommandSpec[] = [
   { id: 'app.gotoHeading', category: 'navigation' },
   { id: 'app.brokenLinks', category: 'search' },
   { id: 'app.trust', category: 'file' },
+  { id: 'docs.addShipped', category: 'file' },
   { id: 'app.untrust', category: 'file' },
   { id: 'app.print', category: 'file', keys: ['Mod+Alt+P'], forms: true, code: true },
   { id: 'viz.editFile', category: 'file' },
