@@ -124,6 +124,12 @@ subscribe('theme.css', (text) => { themeEl.textContent = text; });
 
 /** Documentation without pages (templates and types do not count): offer the first one */
 const noPages = computed(() => !buildTree().some((n) => !n.special));
+/** The search button looks like a field: typing on it opens the search with what was typed (Space and Enter still press it) */
+function typeIntoSearch(e: KeyboardEvent) {
+  if (e.key.length !== 1 || e.key === ' ' || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  e.preventDefault();
+  openPalette(e.key);
+}
 /** Pages opened before (in this documentation) that still exist: shown as cards instead of "no page open" */
 const hasRecent = computed(() => { void state.version; return recentFiles().some((f) => f.endsWith('.md') && hasFile(f)); });
 
@@ -231,7 +237,7 @@ onBeforeUnmount(() => {
         <span class="mark" aria-hidden="true"><svg width="27" height="18" viewBox="0 0 720 480" fill="currentColor"><rect width="336" height="72" rx="24"/><rect x="36" y="180" width="264" height="264" rx="48" fill="none" stroke="currentColor" stroke-width="72"/><path d="M468 0H696a24 24 0 0 1 24 24V48a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V192a12 12 0 0 0 12 12H648a24 24 0 0 1 24 24V252a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V396a12 12 0 0 0 12 12H696a24 24 0 0 1 24 24V456a24 24 0 0 1-24 24H468a84 84 0 0 1-84-84V84a84 84 0 0 1 84-84Z"/></svg></span>
         <span class="brand-text"><b>{{ docName }}</b><small>Dyadox</small></span>
       </div>
-      <button class="search" :title="tip('app.quickOpen')" @click="openPalette('')">
+      <button class="search" :title="tip('app.quickOpen')" @click="openPalette('')" @keydown="typeIntoSearch">
         <Icon name="search" :size="15" />
         <span class="search-label">{{ t('common.search') }}</span>
         <Kbd cmd="app.quickOpen" class="search-key" />
