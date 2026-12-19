@@ -4,7 +4,8 @@
 // changes what a key does. Nothing typed into a password field is shown.
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useEventListener } from '../composables/useEventListener';
-import { mac, ranByKey, useCommands } from '../core/commands';
+import { mac, kb, ranByKey, useCommands } from '../core/commands';
+import { localKey } from '../core/keys';
 import { addKey, type KeyEntry } from '../core/keyDisplay';
 import { getSetting, setSetting } from '../core/settings';
 import Kbd from './Kbd.vue';
@@ -28,7 +29,7 @@ useEventListener(window, 'keydown', (e) => {
   const el = target instanceof Element ? target : null;
   if (el?.matches('input[type="password"]')) return;
   const typing = !!el?.closest('input, textarea, [contenteditable=""], [contenteditable="true"]');
-  entries.value = addKey(entries.value, e, mac, typing, e.getModifierState('AltGraph'));
+  entries.value = addKey(entries.value, localKey(e, kb.layout), mac, typing, e.getModifierState('AltGraph'));
   lastEvent = e;
   addTitle();
   clearTimeout(timer);

@@ -92,6 +92,24 @@ function codeKey(code: string): string | null {
 }
 
 /**
+ * Chrome on Linux reports the US character instead of an umlaut while Ctrl is held (Ctrl with the umlaut o arrives as Ctrl+;), so
+ * that shortcuts work on non-Latin layouts. On QWERTZ this gives the umlaut back, by the physical key.
+ */
+const QWERTZ_UMLAUTS: Record<string, Record<string, string>> = {
+  Semicolon: { ';': 'ö', ':': 'Ö' }, // i18n-ok: keys of the German layout
+  Quote: { "'": 'ä', '"': 'Ä' }, // i18n-ok
+  BracketLeft: { '[': 'ü', '{': 'Ü' }, // i18n-ok
+  Minus: { '-': 'ß' }, // i18n-ok
+};
+
+/** The key press with the character the layout really has on that key (see QWERTZ_UMLAUTS). */
+export function localKey(e: KeyInput, layout: Layout): KeyInput {
+  const key = layout === 'de' ? QWERTZ_UMLAUTS[e.code]?.[e.key] : undefined;
+  if (!key) return e;
+  return { key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey };
+}
+
+/**
  * Which layout a key press reveals: the character a physical key types differs between QWERTZ and QWERTY
  * (KeyY types z, Backslash types #, Semicolon types an umlaut). Undefined for keys that are the same on both.
  * Works in every browser, unlike navigator.keyboard (missing in Firefox and Safari, often wrong on Linux/Wayland).

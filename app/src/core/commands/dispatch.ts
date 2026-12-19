@@ -4,9 +4,9 @@
 import { Prec, type Extension } from '@codemirror/state';
 import { EditorView, ViewPlugin } from '@codemirror/view';
 import type { CommandDef, Scope } from '../commandDefs';
-import { parseBinding, parseSequence, isSequence, matches, needsCodeFallback, isChord, displayKey, type Binding } from '../keys';
+import { parseBinding, parseSequence, isSequence, matches, needsCodeFallback, isChord, displayKey, localKey, type Binding, type KeyInput } from '../keys';
 import { allCommands, commandDef, hasHandler, canRun, runCommand } from './registry';
-import { bindingsOf, mac, detectLayout, learnLayout, loadUserKeys } from './bindings';
+import { bindingsOf, mac, kb, detectLayout, learnLayout, loadUserKeys } from './bindings';
 import { activeScopes, modalOpen, topModal } from './scopes';
 import { ranByKey, ui } from './overlays';
 
@@ -81,8 +81,9 @@ function candidatesFor(scopes: string[]): CommandDef[] {
 }
 
 /** Finds the matching command for the key press: first via the character in all scopes, then via the physical key. */
-function findMatch(e: KeyboardEvent, scopes: string[], ctx: Ctx): Match | undefined {
+function findMatch(ev: KeyboardEvent, scopes: string[], ctx: Ctx): Match | undefined {
   const candidates = candidatesFor(scopes);
+  const e = localKey(ev, kb.layout);
   for (const viaCode of [false, true]) {
     if (viaCode && !needsCodeFallback(e)) break;
     for (const d of candidates) {
@@ -111,7 +112,10 @@ interface SeqCandidate { def: CommandDef; rest: Binding[]; keys: string }
 let pending: { cands: SeqCandidate[]; timer: number; hintTimer: number } | null = null;
 
 const isModifierKey = (e: KeyboardEvent) => ['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock'].includes(e.key);
-const keyMatches = (b: Binding, e: KeyboardEvent) => matches(b, e, mac) || (needsCodeFallback(e) && matches(b, e, mac, true));
+const keyMatches = (b: Binding, ev: KeyboardEvent) => {
+  const e: KeyInput = localKey(ev, kb.layout);
+  return matches(b, e, mac) || (needsCodeFallback(e) && matches(b, e, mac, true));
+};
 
 function clearPending() {
   if (!pending) return;

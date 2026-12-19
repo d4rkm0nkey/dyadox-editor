@@ -8,7 +8,7 @@ import {
   userKeys, setUserBinding, isCustomized, currentConflicts, formatBinding, type LayoutSetting,
 } from '../core/commands';
 import { SCOPE_NAMES, type CommandDef } from '../core/commandDefs';
-import { PRESETS, fuzzyScore, bindingFromEvent, type Layout, type Preset } from '../core/keys';
+import { PRESETS, fuzzyScore, bindingFromEvent, localKey, type Layout, type Preset } from '../core/keys';
 import Kbd from './Kbd.vue';
 import { t } from '../core/i18n';
 
@@ -111,7 +111,7 @@ function onRecordKey(e: KeyboardEvent) {
   e.preventDefault();
   e.stopPropagation();
   if (e.key === 'Escape') { void stopRecord(); return; }
-  const b = bindingFromEvent(e, mac);
+  const b = bindingFromEvent(localKey(e, kb.layout), mac);
   if (!b) return;
   recorded.value = b;
   void save(recording.value!, b);

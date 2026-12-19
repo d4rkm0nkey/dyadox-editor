@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { bindingFromEvent, parseBinding, parseSequence, isSequence, matches, needsCodeFallback, displayKey, findConflicts, keysFor, fuzzyScore, layoutFromKey, type KeyInput } from '../src/core/keys';
+import { bindingFromEvent, parseBinding, parseSequence, isSequence, matches, needsCodeFallback, displayKey, findConflicts, keysFor, fuzzyScore, layoutFromKey, localKey, type KeyInput } from '../src/core/keys';
 import { COMMANDS, SCOPE_NAMES, commandKey } from '../src/core/commandDefs';
 import { setLocale, hasMessage } from '../src/core/i18n/index';
 
@@ -157,4 +157,19 @@ console.log('keys (English): ok');
   assert.equal(k('\\', 'Backslash'), undefined);
   assert.equal(k('@', 'KeyQ', true), undefined);
   console.log('keys (layout from key): ok');
+}
+
+// Chrome on Linux sends Ctrl+ö as Ctrl+; (the US character): on QWERTZ the umlaut comes back, by the physical key
+{
+  const ev = (key: string, code: string, shiftKey = false): KeyInput => ({ key, code, ctrlKey: true, metaKey: false, altKey: false, shiftKey });
+  assert.equal(localKey(ev(';', 'Semicolon'), 'de').key, 'ö'); // i18n-ok
+  assert.equal(localKey(ev(':', 'Semicolon', true), 'de').key, 'Ö'); // i18n-ok
+  assert.equal(localKey(ev("'", 'Quote'), 'de').key, 'ä'); // i18n-ok
+  assert.equal(localKey(ev('[', 'BracketLeft'), 'de').key, 'ü'); // i18n-ok
+  assert.equal(localKey(ev('-', 'Minus'), 'de').key, 'ß'); // i18n-ok
+  assert.equal(localKey(ev(';', 'Semicolon'), 'us').key, ';', 'QWERTY keeps its semicolon');
+  assert.equal(localKey(ev('-', 'Slash'), 'de').key, '-', 'the real minus of QWERTZ stays');
+  assert.ok(matches(parseBinding('Mod+ö'), localKey(ev(';', 'Semicolon'), 'de'), false)); // i18n-ok
+  assert.equal(bindingFromEvent(localKey(ev(';', 'Semicolon'), 'de'), false), 'Mod+ö'); // i18n-ok
+  console.log('keys (umlauts with Ctrl): ok');
 }

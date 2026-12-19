@@ -82,6 +82,18 @@ try {
     await en.context().close();
   }
 
+  // Ctrl+ö on QWERTZ: Chrome on Linux sends the US character ";". The jump labels open all the same.
+  {
+    const de = await h.open('#/Einstieg.md');
+    await de.locator('main .cm-content').first().click();
+    const cdp = await de.context().newCDPSession(de);
+    const oe = { modifiers: 2, key: ';', code: 'Semicolon', windowsVirtualKeyCode: 186, nativeVirtualKeyCode: 186 };
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...oe });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...oe });
+    await de.locator('.sd-jump').waitFor({ timeout: 3000 });
+    await de.context().close();
+  }
+
   // In the text editor a G stays text and starts no sequence
   const ed = await h.open('#/Einstieg.md');
   await ed.locator('main .cm-content').first().click();
