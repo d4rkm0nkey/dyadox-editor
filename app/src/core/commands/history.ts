@@ -11,13 +11,16 @@ export function noteRecent(id: string) {
 }
 
 
-let files: string[] = getPref<string[]>('project', 'files.recent', []).filter((x) => typeof x === 'string');
+// Read on first use, not on import: the preferences may not be loaded yet when this module is
+let files: string[] | null = null;
+const stored = () => (files ??= getPref<string[]>('project', 'files.recent', []).filter((x) => typeof x === 'string'));
 
 export function noteRecentFile(f: string) {
-  files = [f, ...files.filter((x) => x !== f)].slice(0, 15);
+  files = [f, ...stored().filter((x) => x !== f)].slice(0, 15);
   setPref('project', 'files.recent', files);
 }
 
+/** Recently opened files of this documentation, most recent first. */
 export function recentFiles(): string[] {
-  return files;
+  return stored();
 }

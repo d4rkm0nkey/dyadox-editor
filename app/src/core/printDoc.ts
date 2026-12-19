@@ -213,3 +213,21 @@ export function countSheets(blocks: FlowBlock[], pageH: number, landscapeH: numb
   }
   return sheets;
 }
+
+/** First paragraph after the heading, as a short text (for llms.txt and the previews of recently opened pages). */
+export function summaryOf(text: string): string {
+  const body = stripFrontmatter(text).replace(/\r\n/g, '\n').replace(/<!--[\s\S]*?-->/g, '').replace(/```[\s\S]*?```/g, '');
+  for (const para of body.split(/\n\s*\n/)) {
+    // only the text lines up to the first tag, image, list item …
+    const kept: string[] = [];
+    for (const line of para.trim().split('\n')) {
+      if (/^\s*(#|<|!\[|\||>|[-*+] |\d+\. |---)/.test(line)) break;
+      kept.push(line);
+    }
+    const t = kept.join(' ').trim();
+    if (!t) continue;
+    const plain = t.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*_~]/g, '').replace(/\s+/g, ' ').trim();
+    return plain.length > 200 ? `${plain.slice(0, 197).replace(/\s+\S*$/, '')} …` : plain;
+  }
+  return '';
+}

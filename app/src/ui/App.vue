@@ -7,7 +7,7 @@ import { useNavigation } from './app/useNavigation';
 import { useBreadcrumbs, parentPage } from './app/useBreadcrumbs';
 import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, getCached, subscribe, flushAll, brokenLinks, undo, redo } from '../core/store';
 import { nav, top, openFile, hashOf, popTo, backIndex, hasMoreThanDiagram, entryLabel, entryFile, validateStack, pageNameOf } from './nav';
-import { useCommands, runCommand, canRun, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip } from '../core/commands';
+import { useCommands, runCommand, canRun, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, recentFiles } from '../core/commands';
 import JumpOverlay from './JumpOverlay.vue';
 import { ext } from '../core/paths';
 import { START_FILE, pageTitle } from '../core/start';
@@ -15,6 +15,7 @@ import { buildTree } from '../core/tree';
 import CmdButton from './CmdButton.vue';
 import { askPrint } from './print';
 import Kbd from './Kbd.vue';
+import RecentPages from './RecentPages.vue';
 import Icon from './Icon.vue';
 import StatusDot from './StatusDot.vue';
 import CommandPalette from './CommandPalette.vue';
@@ -123,6 +124,8 @@ subscribe('theme.css', (text) => { themeEl.textContent = text; });
 
 /** Documentation without pages (templates and types do not count): offer the first one */
 const noPages = computed(() => !buildTree().some((n) => !n.special));
+/** Pages opened before (in this documentation) that still exist: shown as cards instead of "no page open" */
+const hasRecent = computed(() => { void state.version; return recentFiles().some((f) => f.endsWith('.md') && hasFile(f)); });
 
 // App commands (definitions and shortcuts: core/commandDefs.ts)
 useCommands({
@@ -303,10 +306,16 @@ onBeforeUnmount(() => {
         <p class="actions"><CmdButton cmd="page.newSub" class="btn primary" :label="t('ui.treeCreateFirst')" kbd>{{ t('ui.treeCreateFirst') }}</CmdButton></p>
       </div>
       <div v-else class="empty">
-        <Icon name="book" :size="28" />
-        <h2>{{ t('ui.emptyTitle') }}</h2>
-        <p>{{ t('ui.emptyChoose') }}</p>
-        <p class="actions"><CmdButton cmd="app.quickOpen" class="btn primary" /></p>
+        <template v-if="hasRecent">
+          <RecentPages />
+          <p class="actions"><CmdButton cmd="app.quickOpen" class="btn" /></p>
+        </template>
+        <template v-else>
+          <Icon name="book" :size="28" />
+          <h2>{{ t('ui.emptyTitle') }}</h2>
+          <p>{{ t('ui.emptyChoose') }}</p>
+          <p class="actions"><CmdButton cmd="app.quickOpen" class="btn primary" /></p>
+        </template>
       </div>
       <HintBar />
     </main>

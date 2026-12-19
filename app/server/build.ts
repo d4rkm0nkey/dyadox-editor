@@ -15,7 +15,9 @@ import { createHash } from 'node:crypto';
 import { walk } from './check';
 import { openRenderer, type Renderer } from './render';
 import { readOrder } from '../src/core/order';
-import { stripFrontmatter, pageTitle } from '../src/core/printDoc';
+import { stripFrontmatter, pageTitle, summaryOf } from '../src/core/printDoc';
+
+export { summaryOf };
 import { resolveLink } from '../src/core/paths';
 import { START_FILE, START_DIR, START_TITLE } from '../src/core/start';
 import { COMPONENTS_DIR } from '../src/core/typePaths';
@@ -83,24 +85,6 @@ export function navTree(paths: string[], read: (p: string) => string): NavNode[]
 export function flatPages(nav: NavNode[], out: string[] = []): string[] {
   for (const n of nav) { if (n.file) out.push(n.file); flatPages(n.children, out); }
   return out;
-}
-
-/** First paragraph after the heading, as a short text (for llms.txt). */
-export function summaryOf(text: string): string {
-  const body = stripFrontmatter(text).replace(/\r\n/g, '\n').replace(/<!--[\s\S]*?-->/g, '').replace(/```[\s\S]*?```/g, '');
-  for (const para of body.split(/\n\s*\n/)) {
-    // only the text lines up to the first tag, image, list item …
-    const kept: string[] = [];
-    for (const line of para.trim().split('\n')) {
-      if (/^\s*(#|<|!\[|\||>|[-*+] |\d+\. |---)/.test(line)) break;
-      kept.push(line);
-    }
-    const t = kept.join(' ').trim();
-    if (!t) continue;
-    const plain = t.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*_~]/g, '').replace(/\s+/g, ' ').trim();
-    return plain.length > 200 ? `${plain.slice(0, 197).replace(/\s+\S*$/, '')} …` : plain;
-  }
-  return '';
 }
 
 /** Page for llms-full.txt: without front matter, embedded .viz files as shorthand in their place (comments in the document language). */
