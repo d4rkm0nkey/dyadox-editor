@@ -7,7 +7,7 @@ import { activeScopes } from './scopes';
 export interface PickItem { key: string; label: string; detail?: string; icon?: string; /** Status: a dot in its color instead of an icon */ status?: string; run: () => unknown }
 
 export const ui = reactive({
-  /** Open palette with initial content ('' = pages, '>' = commands, '@' = headings) or a custom picker */
+  /** Open palette with initial content ('' = pages, '>' = commands, '#' or '@' = headings) or a custom picker */
   palette: null as null | { id: number; initial: string; scopes: string[]; returnFocus: Element | null; pick?: { placeholder: string; items: PickItem[] } },
   shortcuts: null as null | { scopes: string[]; returnFocus: Element | null },
   /** Settings dialog open (ui/SettingsDialog.vue) */

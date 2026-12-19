@@ -137,7 +137,7 @@ const hasRecent = computed(() => { void state.version; return recentFiles().some
 useCommands({
   'app.quickOpen': () => openPalette(''),
   'app.commandPalette': () => openPalette('>'),
-  'app.gotoHeading': { run: () => openPalette('@'), enabled: () => nav.stack[0]?.kind === 'page' },
+  'app.gotoHeading': { run: () => openPalette('#'), enabled: () => nav.stack[0]?.kind === 'page' },
   'app.shortcuts': () => openShortcuts(),
   'app.settings': () => openSettings(),
   'settings.theme.auto': () => setSetting('ui.theme', 'auto'),

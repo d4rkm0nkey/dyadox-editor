@@ -9,7 +9,7 @@ Dieses Handbuch schreibt die Kürzel für Windows und Linux. Auf dem Mac gilt: <
 ## Die drei wichtigsten Kürzel
 
 <columns>
-  <card title="Strg + K" tone="info">**Suchen.** Seiten und Darstellungen finden. Mit `>` am Anfang: Befehle. Mit `@`: Überschriften der Seite. Auch <kbd>/</kbd> oder <kbd>Strg</kbd>+<kbd>P</kbd>.</card>
+  <card title="Strg + K" tone="info">**Suchen.** Seiten und Darstellungen finden. Mit `>` am Anfang: Befehle. Mit `#` oder `@`: Überschriften der Seite. Auch <kbd>/</kbd> oder <kbd>Strg</kbd>+<kbd>P</kbd>.</card>
   <card title="Strg + Umschalt + P" tone="info">**Befehlspalette.** Alle Befehle mit ihren Kürzeln, auch Einstellungen. Auch <kbd>F1</kbd>.</card>
   <card title="?" tone="info">**Kürzel-Übersicht.** Alles, was gerade geht. Im Text: <kbd>Strg</kbd>+<kbd>#</kbd> (US-Tastatur: <kbd>Strg</kbd>+<kbd>/</kbd>).</card>
 </columns>

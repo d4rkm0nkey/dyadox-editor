@@ -54,7 +54,7 @@ export const en = {
 
   // --- commands: app ---
   cmdAppQuickOpen: 'Search …',
-  cmdAppQuickOpenHint: 'Search pages and views. With “>” commands, with “@” headings of the page.',
+  cmdAppQuickOpenHint: 'Search pages and views. With “>” commands, with “#” or “@” headings of the page.',
   cmdAppCommandPalette: 'Command palette',
   cmdAppGotoHeading: 'Go to heading …',
   cmdAppBrokenLinks: 'Show broken links',
@@ -462,7 +462,7 @@ export const de: Translation<typeof en> = {
   moveHintPinned: 'Mit Umschalt großer Schritt (fixiert die Position)',
 
   cmdAppQuickOpen: 'Suchen …',
-  cmdAppQuickOpenHint: 'Seiten und Darstellungen suchen. Mit „>“ Befehle, mit „@“ Überschriften der Seite.',
+  cmdAppQuickOpenHint: 'Seiten und Darstellungen suchen. Mit „>“ Befehle, mit „#“ oder „@“ Überschriften der Seite.',
   cmdAppCommandPalette: 'Befehlspalette',
   cmdAppGotoHeading: 'Zu Überschrift springen …',
   cmdAppBrokenLinks: 'Kaputte Links anzeigen',

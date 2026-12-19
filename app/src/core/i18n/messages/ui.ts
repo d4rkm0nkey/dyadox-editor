@@ -113,7 +113,7 @@ export const en = {
   chatStop: 'Stop',
   chatSend: 'Send',
   // CommandPalette.vue
-  paletteSearchFiles: 'Search pages and text …   ">" commands · "@" headings',
+  paletteSearchFiles: 'Search pages and text …   ">" commands · "#" headings',
   paletteSearchCommand: 'Search command …',
   paletteSearchHeading: 'Search heading …',
   paletteSectionTitle: 'Title',
@@ -450,7 +450,7 @@ export const de: Translation<typeof en> = {
   chatStop: 'Stopp',
   chatSend: 'Senden',
   // CommandPalette.vue
-  paletteSearchFiles: 'Seiten und Text durchsuchen …   „>“ Befehle · „@“ Überschriften',
+  paletteSearchFiles: 'Seiten und Text durchsuchen …   „>“ Befehle · „#“ Überschriften',
   paletteSearchCommand: 'Befehl suchen …',
   paletteSearchHeading: 'Überschrift suchen …',
   paletteSectionTitle: 'Titel',

@@ -132,7 +132,7 @@ setLocale('en');
 assert.equal(bold.title, 'Bold');
 assert.equal(bold.category, 'Text');
 assert.equal(COMMANDS.find((c) => c.id === 'graph.moveLeft')!.title, 'Move selected elements left');
-assert.equal(COMMANDS.find((c) => c.id === 'app.quickOpen')!.hint, 'Search pages and views. With “>” commands, with “@” headings of the page.');
+assert.equal(COMMANDS.find((c) => c.id === 'app.quickOpen')!.hint, 'Search pages and views. With “>” commands, with “#” or “@” headings of the page.');
 assert.equal(SCOPE_NAMES.tree, 'File tree');
 assert.deepEqual(Object.keys(SCOPE_NAMES).slice(0, 2), ['global', 'tree']);
 assert.equal(displayKey('Mod+Shift+P', false), 'Ctrl+Shift+P');

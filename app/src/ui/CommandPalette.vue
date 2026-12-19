@@ -4,7 +4,7 @@ import StatusDot from './StatusDot.vue';
 // One input field for everything (as in VS Code):
 //   text  → open pages and views, below them hits in the text (full-text search, core/search.ts)
 //   >     → commands
-//   @     → headings of the current page
+//   # @   → headings of the current page (# as in Markdown, @ as in VS Code)
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { ui, allCommands, hasHandler, canRun, runCommand, bindingsOf, pushModal, recent, recentFiles, mac } from '../core/commands';
 import { SCOPE_NAMES } from '../core/commandDefs';
@@ -41,7 +41,7 @@ const list = ref<HTMLElement | null>(null);
 const popModal = pushModal('palette');
 onBeforeUnmount(popModal);
 
-const mode = computed(() => (p.pick ? 'pick' : query.value.startsWith('>') ? 'cmd' : query.value.startsWith('@') ? 'heading' : 'file'));
+const mode = computed(() => (p.pick ? 'pick' : query.value.startsWith('>') ? 'cmd' : /^[#@]/.test(query.value) ? 'heading' : 'file'));
 const q = computed(() => (mode.value === 'file' || mode.value === 'pick' ? query.value : query.value.slice(1)).trim());
 
 const placeholder = computed(() => ({
@@ -305,7 +305,7 @@ onMounted(() => { input.value?.focus(); });
         <template v-if="mode !== 'pick'">
         <span :class="{ on: mode === 'file' }">{{ t('ui.palettePages') }}</span>
         <span :class="{ on: mode === 'cmd' }"><kbd>&gt;</kbd> {{ t('ui.paletteCommands') }}</span>
-        <span :class="{ on: mode === 'heading' }"><kbd>@</kbd> {{ t('ui.paletteHeadings') }}</span>
+        <span :class="{ on: mode === 'heading' }"><kbd>#</kbd> {{ t('ui.paletteHeadings') }}</span>
         </template>
       </div>
     </div>

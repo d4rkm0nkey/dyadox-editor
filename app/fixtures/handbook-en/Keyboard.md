@@ -9,7 +9,7 @@ This handbook writes the shortcuts for Windows and Linux. On the Mac: <kbd>Ctrl<
 ## The three most important shortcuts
 
 <columns>
-  <card title="Ctrl + K" tone="info">**Search.** Find pages and visuals. With `>` at the start: commands. With `@`: headings of the page. Also <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>P</kbd>.</card>
+  <card title="Ctrl + K" tone="info">**Search.** Find pages and visuals. With `>` at the start: commands. With `#` or `@`: headings of the page. Also <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>P</kbd>.</card>
   <card title="Ctrl + Shift + P" tone="info">**Command palette.** All commands with their shortcuts, settings included. Also <kbd>F1</kbd>.</card>
   <card title="?" tone="info">**Shortcut overview.** Everything that works right now. In the text: <kbd>Ctrl</kbd>+<kbd>/</kbd> (German keyboard: <kbd>Ctrl</kbd>+<kbd>#</kbd>).</card>
 </columns>
