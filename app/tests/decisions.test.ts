@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { frontmatterRange, readFrontmatter, setFrontmatterValue, frontmatterEdit, removeFrontmatterKey, frontmatterRemoveEdit, frontmatterLinks, keyLines } from '../src/core/frontmatter';
+import { frontmatterRange, bodyStart, readFrontmatter, setFrontmatterValue, frontmatterEdit, removeFrontmatterKey, frontmatterRemoveEdit, frontmatterLinks, keyLines } from '../src/core/frontmatter';
 import { linksIn, relinkText, mover, checkLinks } from '../src/core/linkCheck';
 import { parseTemplate, instantiate, nextNumber, leadingNumber, fillPlaceholders, leftoverPlaceholders, readTemplates } from '../src/core/templates';
 import { statusLook, isClosedStatus, supersededWord, statusClass, statusChoices, canonicalStatus, statusColor } from '../src/core/status';
@@ -46,6 +46,13 @@ Siehe [Kafka](0001-kafka.md).
   assert.equal(page.slice(r.to, r.to + 11), '# 3. Pulsar');
   assert.equal(frontmatterRange('# ohne'), null);
   assert.equal(frontmatterRange('---\n---\n# leer')!.bodyTo, 4);
+  // A page opens below the header, on the first line of text
+  assert.equal(bodyStart('---\nstatus: offen\n---\n\n# Titel'), 23);
+  assert.equal(bodyStart('---\r\na: 1\r\n---\r\n\r\n# T'), 18);
+  assert.equal(bodyStart('# ohne'), 0);
+  assert.equal(bodyStart('\n\n# Titel'), 2);
+  assert.equal(bodyStart('---\na: 1\n---\n'), 13);
+  assert.equal(bodyStart(''), 0);
   const fm = readFrontmatter(page).data;
   assert.equal(fm.status, 'angenommen');
   assert.equal(fm.date, '2026-11-20', 'date stays text');

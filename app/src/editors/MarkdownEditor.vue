@@ -33,7 +33,7 @@ import DiagramPicker, { type PickMode } from '../ui/DiagramPicker.vue';
 import CmdButton from '../ui/CmdButton.vue';
 import Icon from '../ui/Icon.vue';
 import type { PluginDef } from '../core/registry';
-import { readFrontmatter, frontmatterEdit, frontmatterRemoveEdit, frontmatterRange } from '../core/frontmatter';
+import { readFrontmatter, frontmatterEdit, frontmatterRemoveEdit, frontmatterRange, bodyStart } from '../core/frontmatter';
 import { headingsOf } from '../core/linkCheck';
 import { pageWidth, type PageWidth } from '../core/properties';
 import { t } from '../core/i18n';
@@ -172,8 +172,9 @@ onMounted(() => {
   const jump = takePendingJump(file);
   if (jump !== null) gotoLine(jump);
   else if (pendingLine !== null) gotoLine(pendingLine);
-  // Back from a diagram (Esc, breadcrumbs): continue where one was
-  else restoreView(props.entry.id, ed.view);
+  // Back from a diagram (Esc, breadcrumbs): continue where one was; otherwise start on the first line of text,
+  // not in the hidden header (the page stays scrolled to the top, so the header bar is still in view)
+  else if (!restoreView(props.entry.id, ed.view)) ed.view.dispatch({ selection: { anchor: bodyStart(ed.view.state.doc.toString()) } });
 });
 useEventListener(window, 'sd-plugins-changed', onPlugins);
 function showHighlight() {

@@ -36,6 +36,16 @@ export function frontmatterRange(text: string): FrontmatterRange | null {
   return { from: 0, to: bodyFrom + m.index + m[0].length, bodyFrom, bodyTo };
 }
 
+/**
+ * Where the text of a page begins: the first line that is not blank, below the YAML header. A page opens with the
+ * cursor there, usually on the heading, and not in the header that the editor hides.
+ */
+export function bodyStart(text: string): number {
+  const from = frontmatterRange(text)?.to ?? 0;
+  const blank = /^(?:[ \t]*\r?\n)*/.exec(text.slice(from))![0].length;
+  return Math.min(from + blank, text.length);
+}
+
 export interface Frontmatter {
   data: Record<string, unknown>;
   /** YAML not readable (message of the parser) */
