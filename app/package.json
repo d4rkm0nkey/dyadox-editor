@@ -1,8 +1,27 @@
 {
   "name": "dyadox",
   "version": "0.1.0",
-  "description": "Technische Doku im Git-Repo: Markdown mit Diagrammen als Text, Editor und Prüfungen für Mensch, Pipeline und KI-Agent",
-  "private": true,
+  "description": "Technical docs in the Git repo: Markdown with diagrams as text, an editor and checks for people, pipelines and AI agents",
+  "keywords": [
+    "documentation",
+    "docs-as-code",
+    "markdown",
+    "diagrams",
+    "c4",
+    "architecture",
+    "mcp",
+    "editor"
+  ],
+  "homepage": "https://dyadox.md",
+  "bugs": {
+    "url": "https://github.com/d4rkm0nkey/dyadox-editor/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/d4rkm0nkey/dyadox-editor.git",
+    "directory": "app"
+  },
+  "author": "Tim Jeske",
   "type": "module",
   "bin": {
     "dyadox": "bin/dyadox.mjs"
@@ -21,7 +40,9 @@
     "fixtures/handbuch/",
     "fixtures/handbook-en/",
     "src/plugins/examples/",
-    "src/plugins/catalog/"
+    "src/plugins/catalog/",
+    "!dist-cli/*.tgz",
+    "!dist*/.vite/"
   ],
   "imports": {
     "#cli-messages": {
@@ -51,7 +72,8 @@
     "build:lib": "vite build --config vite.lib.config.ts",
     "dev:handbuch": "DOCS=fixtures/handbuch vite --open",
     "dev:handbook": "DOCS=fixtures/handbook-en vite --open",
-    "paket": "npm run build && npm pack"
+    "paket": "npm run build && npm pack",
+    "prepublishOnly": "npm run build"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
