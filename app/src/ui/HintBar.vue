@@ -5,7 +5,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useEventListener } from '../composables/useEventListener';
 import { HINTS } from '../core/commandDefs';
-import { activeScopes, bindingsOf, canRun, commandDef, hasHandler, modalOpen, ui, useCommands } from '../core/commands';
+import { activeScopes, canRun, commandDef, hasHandler, modalOpen, ui, usableBindings, useCommands } from '../core/commands';
 import { nav } from './nav';
 import { getSetting, setSetting } from '../core/settings';
 import Kbd from './Kbd.vue';
@@ -18,7 +18,9 @@ useCommands({
 
 // Scopes change with the focus; it is not reactive, so re-read on focus changes
 const scopes = ref<string[]>(['global']);
-const refresh = () => { if (!modalOpen.value) scopes.value = activeScopes(); };
+// The focused element decides which shortcut works: in the text editor Ctrl+# instead of "?"
+const focused = ref<Element | null>(null);
+const refresh = () => { if (!modalOpen.value) { scopes.value = activeScopes(); focused.value = document.activeElement; } };
 const later = () => setTimeout(refresh, 0);
 onMounted(refresh);
 useEventListener(document, 'focusin', refresh);
@@ -28,16 +30,17 @@ const hints = computed(() => {
   void nav.stack.length; // "Back one level" depends on the stack
   const scope = scopes.value.find((s) => HINTS[s]) ?? 'global';
   return HINTS[scope]
-    .filter((id) => hasHandler(id) && canRun(id) && bindingsOf(id).length)
+    .map((id) => ({ id, keys: usableBindings(id, focused.value)[0] }))
+    .filter(({ id, keys }) => hasHandler(id) && canRun(id) && keys)
     .slice(0, 5)
     // On the page itself "back" leads to the navigation
-    .map((id) => ({ id, title: id === 'nav.back' && nav.stack.length <= 1 ? t('ui.hintToNavigation') : commandDef(id)?.title ?? id }));
+    .map(({ id, keys }) => ({ id, keys, title: id === 'nav.back' && nav.stack.length <= 1 ? t('ui.hintToNavigation') : commandDef(id)?.title ?? id }));
 });
 </script>
 
 <template>
   <footer v-if="on && ui.keyboardMode && hints.length" class="hints" :aria-label="t('ui.hintBarLabel')">
-    <span v-for="h in hints" :key="h.id" class="h"><Kbd :cmd="h.id" /> {{ h.title }}</span>
+    <span v-for="h in hints" :key="h.id" class="h"><Kbd :binding="h.keys" /> {{ h.title }}</span>
   </footer>
 </template>
 

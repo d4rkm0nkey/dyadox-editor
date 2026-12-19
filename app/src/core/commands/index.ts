@@ -17,7 +17,7 @@ export {
 } from './bindings';
 export type { LayoutSetting, UserBinding } from './bindings';
 export { pushModal, modalOpen, focusedElement, activeScopes } from './scopes';
-export { setEditorKeyFilter, dispatchToApp, passKeysToBrowser, findCommand, startsSequence, installKeyDispatcher, commandKeys } from './dispatch';
+export { setEditorKeyFilter, dispatchToApp, passKeysToBrowser, findCommand, startsSequence, usableBindings, installKeyDispatcher, commandKeys } from './dispatch';
 export { ui, ranByKey, openPalette, openPicker, openSettings, openShortcuts } from './overlays';
 export type { PickItem } from './overlays';
 export { recent, noteRecentFile, recentFiles } from './history';

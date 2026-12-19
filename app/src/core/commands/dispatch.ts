@@ -5,7 +5,7 @@ import { Prec, type Extension } from '@codemirror/state';
 import { EditorView, ViewPlugin } from '@codemirror/view';
 import type { CommandDef, Scope } from '../commandDefs';
 import { parseBinding, parseSequence, isSequence, matches, needsCodeFallback, isChord, displayKey, type Binding } from '../keys';
-import { allCommands, hasHandler, canRun, runCommand } from './registry';
+import { allCommands, commandDef, hasHandler, canRun, runCommand } from './registry';
 import { bindingsOf, mac, detectLayout, loadUserKeys } from './bindings';
 import { activeScopes, modalOpen, topModal } from './scopes';
 import { ranByKey, ui } from './overlays';
@@ -44,6 +44,22 @@ function textContext(target: EventTarget | null): Ctx {
   return null;
 }
 
+/** Is the shortcut used where the focus is? In text fields and editors only chords, unless the command allows more. */
+function usableIn(d: CommandDef, b: Binding, ctx: Ctx): boolean {
+  if (ctx === 'form') return d.forms ?? isChord(b);
+  if (ctx === 'code') return d.code ?? isChord(b);
+  return true;
+}
+
+/** Shortcuts of the command that work with the focus on `target` (e.g. "Ctrl+#" instead of "?" in the editor). */
+export function usableBindings(id: string, target: EventTarget | null = document.activeElement): string[] {
+  const d = commandDef(id);
+  if (!d) return [];
+  const ctx = textContext(target);
+  // Sequences (G T) only start outside text fields (see dispatch)
+  return bindingsOf(id).filter((k) => (isSequence(k) ? ctx === null : usableIn(d, bindingOf(k), ctx)));
+}
+
 const parsed = new Map<string, Binding>();
 function bindingOf(s: string): Binding {
   let b = parsed.get(s);
@@ -74,8 +90,7 @@ function findMatch(e: KeyboardEvent, scopes: string[], ctx: Ctx): Match | undefi
         if (isSequence(k)) continue;
         const b = bindingOf(k);
         if (!matches(b, e, mac, viaCode)) continue;
-        if (ctx === 'form' && !(d.forms ?? isChord(b))) continue;
-        if (ctx === 'code' && !(d.code ?? isChord(b))) continue;
+        if (!usableIn(d, b, ctx)) continue;
         if (!canRun(d.id)) continue;
         return { def: d, binding: b };
       }
