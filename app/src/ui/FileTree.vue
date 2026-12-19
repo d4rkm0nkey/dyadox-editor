@@ -372,8 +372,9 @@ function onType(e: KeyboardEvent) {
 
 <style scoped>
 /* The tree reaches to the right edge of the sidebar (--tree-bleed, App.vue), so the active entry can meet the sheet. Its
-   scroll bar sits on the left (rtl container, ltr content): on the right it would stand between entry and sheet. */
-.tree { flex: 1; overflow: auto; display: flex; flex-direction: column; direction: rtl;
+   scroll bar sits on the left (rtl container, ltr content): on the right it would stand between entry and sheet.
+   Its gutter is always reserved, so the entries do not shift when it appears. */
+.tree { flex: 1; overflow: auto; scrollbar-gutter: stable; display: flex; flex-direction: column; direction: rtl;
   margin: 0 calc(-1 * var(--tree-bleed, 0px)) 0 -2px; padding: 0 var(--tree-bleed, 0px) 8px 2px; }
 .tree > * { direction: ltr; }
 /* Rows: 8 px corners like every control; the active one has the color of the sheet, a bar before it and reaches into
