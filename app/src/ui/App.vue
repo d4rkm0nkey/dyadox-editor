@@ -403,8 +403,10 @@ onBeforeUnmount(() => {
 @media (prefers-contrast: more) { .search { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-text) 40%, transparent); } }
 /* The key on the well: a key cap in the color of the sheet, so its muted text stays readable */
 .search :deep(kbd) { background: var(--ui-sheet); }
-.broken { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 7px 8px; font-size: 13px; color: var(--ui-warn); border: 0; background: none;
+.broken { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 7px 8px; font-size: 13px; color: var(--ui-text); border: 0; background: none;
   border-radius: var(--ui-r-m); cursor: pointer; text-align: left; }
+/* The warning color only on the symbol: as text it is too light on the frame (WCAG 1.4.3), the symbol carries the meaning */
+.broken :deep(svg) { color: var(--ui-warn); flex: none; }
 .broken:hover { background: var(--ui-hover); }
 .broken.on { background: var(--ui-well); }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
