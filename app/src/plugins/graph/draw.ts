@@ -241,6 +241,8 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   // Measure exactly (getBoundingClientRect has decimals; offsetWidth also rounds down, then the last
   // character wraps). A scaled ancestor (editor or fullscreen zoom) is factored out via the measuring area.
   const scale = scaleOf(wrap);
+  // A node that may not wrap (one line per row, e.g. file tree) would be cut off by the default max-width
+  for (const el of nodeEls.values()) if (getComputedStyle(el).whiteSpace === 'nowrap') el.style.maxWidth = 'none';
   for (const [id, el] of nodeEls) {
     const b = el.getBoundingClientRect();
     const w = b.width / scale, h = b.height / scale;

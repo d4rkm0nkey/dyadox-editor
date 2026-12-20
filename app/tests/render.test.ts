@@ -61,6 +61,12 @@ if (!exe || !fs.existsSync(path.join(dist, 'index.html'))) {
   assert.ok(c.png.endsWith('C.md-block1-dark.png'));
   await assert.rejects(renderPage(root, dist, { file: 'C.md', block: 5 }), /Block 5 gibt es nicht/);
 
+  // A file tree keeps every row on one line: a long row with a note is not cut off by the default max-width of nodes
+  put('components/file-tree.plugin.yaml', fs.readFileSync('fixtures/handbuch/components/architektur/file-tree.plugin.yaml', 'utf8'));
+  put('T.md', '# T\n\n<file-tree>\n  docs/\n    Entscheidungen.md: Übersicht mit page-list\n    Entscheidungen/: datiert, eine Seite pro Entscheidung\n      0001-retouren-im-bestelldienst.md\n</file-tree>\n');
+  const tree = await renderPage(root, dist, { file: 'T.md' });
+  assert.deepEqual([tree.findings, tree.errors], [[], []]);
+
   // Theme pairs --x-fill / --x-ink: the default theme (C.md above) and the example themes reach 4.5 : 1 in both
   // schemes; a bad pair is reported once per run, with both names and the scheme
   const renderer = await openRenderer(dist);
