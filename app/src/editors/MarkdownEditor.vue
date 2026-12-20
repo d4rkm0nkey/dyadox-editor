@@ -148,7 +148,8 @@ function openLink(href: string) {
   openLinkFrom(file, href);
 }
 
-const lp = () => (raw.value ? [] : livePreview(file, openLink));
+// Visual or with Markdown (setting editor.writing, editors/visual.ts); the text view is the same in both
+const lp = () => (raw.value ? [] : livePreview(file, openLink, { visual: getSetting('editor.writing') === 'visual' }));
 // Line numbers as the setting says, none in read mode; in text mode always, as in code
 const numbersKind = () => (viewMode.value === 'read' ? 'none' : raw.value ? 'code' : 'page');
 
@@ -200,7 +201,7 @@ function setMode(m: ViewMode) {
   void nextTick(() => ed?.view.focus());
 }
 // Reconfigure on every change, also when it comes from the settings dialog
-watch(viewMode, () => {
+watch([viewMode, () => getSetting('editor.writing')], () => {
   if (!ed) return;
   ed.view.dispatch({ effects: [mode.reconfigure(lp()), readonly.reconfigure(readExt())] });
   setLineNumbers(ed.view, numbersKind());

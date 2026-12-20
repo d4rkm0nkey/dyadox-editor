@@ -12,6 +12,7 @@ import { iconEl } from '../ui/iconDom';
 import { segment, type DetailsBlock } from '../core/scan';
 import { isPluginTag } from '../core/registry';
 import { engagement, engagedChanged, isEngaged } from './engaged';
+import { isVisual, shownAsText } from './visual';
 import { spaced } from './blockSpace';
 import { t } from '../core/i18n';
 
@@ -146,7 +147,10 @@ function detailsDecorations(state: EditorState): DecorationSet {
   const engaged = state.facet(EditorView.editable) && isEngaged(state);
   const sel = state.selection.main;
   // As with views: a cursor exactly at the edge keeps the head
-  const touching = (from: number, to: number) => engaged && (sel.empty ? sel.head > from && sel.head < to : sel.from <= to && sel.to >= from);
+  // The visual mode shows head and end as text only after "Edit as text" (editors/visual.ts)
+  const visual = isVisual(state);
+  const touching = (from: number, to: number) => (visual ? shownAsText(state, from, to)
+    : engaged && (sel.empty ? sel.head > from && sel.head < to : sel.from <= to && sel.to >= from));
   // Cursor anywhere in the section (also without editing, e.g. jump from the search)
   const within = (from: number, to: number) => sel.from > from && sel.to <= to;
   const out: Range<Decoration>[] = [];
@@ -166,7 +170,7 @@ function detailsDecorations(state: EditorState): DecorationSet {
       hiddenUntil = end;
       continue;
     }
-    if (!touching(d.start, headTo) && !(engaged && sel.head === headTo)) {
+    if (!touching(d.start, headTo) && !(engaged && !visual && sel.head === headTo)) {
       out.push(Decoration.replace({ widget: new HeadWidget(d.start, d.summary ?? '', true, lines, d.closeStart >= 0), block: true }).range(d.start, headTo));
     }
     for (let p = bodyFrom; p < bodyTo;) {
@@ -174,7 +178,7 @@ function detailsDecorations(state: EditorState): DecorationSet {
       out.push(bodyLine.range(line.from));
       p = line.to + 1;
     }
-    if (d.closeStart >= 0 && !touching(d.closeStart, end) && !(engaged && sel.head === end)) {
+    if (d.closeStart >= 0 && !touching(d.closeStart, end) && !(engaged && !visual && sel.head === end)) {
       out.push(Decoration.replace({ widget: endWidget, block: true }).range(d.closeStart, end));
     }
   }

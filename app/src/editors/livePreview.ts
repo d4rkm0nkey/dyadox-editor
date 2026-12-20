@@ -9,8 +9,9 @@ import { vimIdleNormal } from './vim';
 import { BLOCK_KEYS, blockAction, verticalKey } from './vimPolicy';
 import { hasPlayer } from '../plugins/spotlight';
 import { syntaxTree } from '@codemirror/language';
-import { segment, findElements, readOpenTag, INLINE_TAGS } from '../core/scan';
-import { sanitizedTag } from '../core/trust';
+import { segment, findElements } from '../core/scan';
+import { hiddenSyntax, inlineTagPair } from './hiddenSyntax';
+import { isVisual, shownAsText, showAsText, visualEditing } from './visual';
 import { getCached } from '../core/store';
 import { graphPlugins } from '../plugins';
 import { isPluginTag, pluginFor } from '../core/registry';
@@ -58,6 +59,7 @@ class PadWidget extends WidgetType {
 }
 
 class BulletWidget extends WidgetType {
+  eq() { return true; }
   toDOM() {
     const s = document.createElement('span');
     s.className = 'cm-lp-bullet';
@@ -65,6 +67,7 @@ class BulletWidget extends WidgetType {
     return s;
   }
 }
+const bulletMark = Decoration.replace({ widget: new BulletWidget() });
 
 function activeLines(state: EditorState): Set<number> {
   const s = new Set<number>();
@@ -77,10 +80,12 @@ function activeLines(state: EditorState): Set<number> {
 
 function inlineDecorations(view: EditorView): DecorationSet {
   const { state } = view;
+  const visual = isVisual(state);
   // The cursor line shows its Markdown as soon as the editor has the focus, also untouched right after opening: the
   // cursor stands before the "#" of a heading, and typing has to land where it appears. (Untouched only keeps blocks
-  // such as tables and code formatted, see engaged.ts.) The read view never shows the Markdown, even with the focus in it.
-  const active = view.hasFocus && state.facet(EditorView.editable) ? activeLines(state) : new Set<number>();
+  // such as tables and code formatted, see engaged.ts.) The read view never shows the Markdown, even with the focus in it,
+  // and neither does the visual mode (visual.ts).
+  const active = !visual && view.hasFocus && state.facet(EditorView.editable) ? activeLines(state) : new Set<number>();
   const deco: { from: number; to: number; d: Decoration }[] = [];
   const onActive = (pos: number) => active.has(state.doc.lineAt(pos).number);
 
@@ -94,64 +99,22 @@ function inlineDecorations(view: EditorView): DecorationSet {
           const line = state.doc.lineAt(node.from);
           deco.push({ from: line.from, to: line.from, d: Decoration.line({ class: `cm-lp-h cm-lp-h${h[1]}`, attributes: { role: 'heading', 'aria-level': h[1] } }) });
           if (!onActive(node.from)) deco.push({ from: line.to, to: line.to, d: headingLinkMark });
-          return;
-        }
-        if (n === 'HeaderMark') {
-          if (!onActive(node.from)) {
-            const after = state.doc.sliceString(node.to, node.to + 1) === ' ' ? node.to + 1 : node.to;
-            deco.push({ from: node.from, to: after, d: hide });
-          }
-          return;
+          return undefined;
         }
         if (n === 'StrongEmphasis') deco.push({ from: node.from, to: node.to, d: Decoration.mark({ class: 'cm-lp-strong' }) });
         if (n === 'Emphasis') deco.push({ from: node.from, to: node.to, d: Decoration.mark({ class: 'cm-lp-em' }) });
         if (n === 'Strikethrough') deco.push({ from: node.from, to: node.to, d: Decoration.mark({ class: 'cm-lp-strike' }) });
         if (n === 'InlineCode') deco.push({ from: node.from, to: node.to, d: Decoration.mark({ class: 'cm-lp-code' }) });
-        if ((n === 'EmphasisMark' || n === 'CodeMark' || n === 'StrikethroughMark') && !onActive(node.from)) {
-          const parent = node.node.parent?.name;
-          if (parent !== 'FencedCode') deco.push({ from: node.from, to: node.to, d: hide });
-        }
         if (n === 'HTMLTag') {
-          const html = state.doc.sliceString(node.from, node.to);
-          if (/^<br\s*\/?>$/i.test(html)) {
-            if (!onActive(node.from)) deco.push({ from: node.from, to: node.to, d: brMark });
-            return;
-          }
-          // Inline HTML (<mark>, <kbd>, <span style> …) as on the built page: the content stays editable text in an
-          // element with the sanitized tag; the tags only on the cursor line. Pairs within one line, not nested.
-          const open = readOpenTag(html, 0);
-          const name = open?.name.toLowerCase() ?? '';
-          if (!open || open.end !== html.length || open.selfClosing || !INLINE_TAGS.has(name) || ['a', 'br', 'img'].includes(name)) return;
-          const line = state.doc.lineAt(node.from);
-          let close = node.node.nextSibling;
-          for (; close && close.from <= line.to; close = close.nextSibling) {
-            if (close.name !== 'HTMLTag') continue;
-            const tag = state.doc.sliceString(close.from, close.to);
-            if (new RegExp(`^</${name}\\s*>$`, 'i').test(tag)) break;
-            if (readOpenTag(tag, 0)?.name.toLowerCase() === name) return;
-          }
-          const el = close && close.to <= line.to && close.from > node.to ? sanitizedTag(html) : null;
-          if (!close || !el) return;
-          deco.push({ from: node.to, to: close.from, d: Decoration.mark(el) });
-          if (!onActive(node.from)) {
-            deco.push({ from: node.from, to: node.to, d: hide });
-            deco.push({ from: close.from, to: close.to, d: hide });
-          }
-          return;
+          // Inline HTML (<mark>, <kbd>, <span style> …) as on the built page: the content in an element with the sanitized tag
+          const pair = inlineTagPair(state, node.node);
+          if (pair) deco.push({ from: node.to, to: pair.closeFrom, d: Decoration.mark(pair.el) });
+          return undefined;
         }
         if (n === 'Link') {
           const urlNode = node.node.getChild('URL');
           const url = urlNode ? state.doc.sliceString(urlNode.from, urlNode.to) : '';
           deco.push({ from: node.from, to: node.to, d: Decoration.mark({ class: 'cm-lp-link', attributes: { 'data-href': url, title: t('editor.linkOpenHint') } }) });
-          if (!onActive(node.from)) {
-            for (const c of ['LinkMark', 'URL', 'LinkTitle']) {
-              let ch = node.node.firstChild;
-              while (ch) {
-                if (ch.name === c) deco.push({ from: ch.from, to: ch.to, d: hide });
-                ch = ch.nextSibling;
-              }
-            }
-          }
           return false;
         }
         // Bare URL (GFM autolink) or <url>: a link as in read mode (markdown-it linkify)
@@ -160,31 +123,15 @@ function inlineDecorations(view: EditorView): DecorationSet {
           deco.push({ from: node.from, to: node.to, d: Decoration.mark({ class: 'cm-lp-link', attributes: { 'data-href': url.startsWith('www.') ? `https://${url}` : url, title: t('editor.linkOpenHint') } }) });
         }
         if (n === 'ListMark') {
-          // Todo: "- [ ] " becomes a checkbox (editors/tasks.ts), on the cursor line the raw text stays
+          // A done task greys its line; the checkbox itself comes with the hidden syntax (editors/tasks.ts)
           const line = state.doc.lineAt(node.to);
-          const box = taskBoxAfter(state.doc.sliceString(node.to, line.to), node.to);
-          if (box) {
-            if (box.checked) deco.push({ from: line.from, to: line.from, d: Decoration.line({ class: 'cm-lp-done' }) });
-            if (!onActive(node.from)) {
-              const end = state.doc.sliceString(box.end, box.end + 1) === ' ' ? box.end + 1 : box.end;
-              deco.push({ from: node.from, to: end, d: Decoration.replace({ widget: new TaskWidget(box.checked) }) });
-            }
-            return;
-          }
-        }
-        if (n === 'ListMark' && !onActive(node.from)) {
-          const t = state.doc.sliceString(node.from, node.to);
-          if (t === '-' || t === '*' || t === '+') deco.push({ from: node.from, to: node.to, d: Decoration.replace({ widget: new BulletWidget() }) });
+          if (taskBoxAfter(state.doc.sliceString(node.to, line.to), node.to)?.checked) deco.push({ from: line.from, to: line.from, d: Decoration.line({ class: 'cm-lp-done' }) });
         }
         if (n === 'Blockquote') {
           for (let l = state.doc.lineAt(node.from).number; l <= state.doc.lineAt(node.to).number; l++) {
             const line = state.doc.line(l);
             deco.push({ from: line.from, to: line.from, d: Decoration.line({ class: 'cm-lp-quote' }) });
           }
-        }
-        if (n === 'QuoteMark' && !onActive(node.from)) {
-          const after = state.doc.sliceString(node.to, node.to + 1) === ' ' ? node.to + 1 : node.to;
-          deco.push({ from: node.from, to: after, d: hide });
         }
         if (n === 'FencedCode') {
           for (let l = state.doc.lineAt(node.from).number; l <= state.doc.lineAt(node.to).number; l++) {
@@ -196,10 +143,16 @@ function inlineDecorations(view: EditorView): DecorationSet {
         if (n === 'HorizontalRule' && !onActive(node.from)) {
           deco.push({ from: node.from, to: node.from, d: Decoration.line({ class: 'cm-lp-hr' }) });
         }
-        if (n === 'FrontMatter' || (n === 'Paragraph' && false)) return false;
+        if (n === 'FrontMatter') return false;
         return undefined;
       },
     });
+    // The Markdown characters themselves (editors/hiddenSyntax.ts, shared with the visual mode)
+    for (const x of hiddenSyntax(state, from, to, { active: onActive, visual })) {
+      const d = x.kind === 'hide' ? hide : x.kind === 'br' ? brMark : x.kind === 'bullet' ? bulletMark
+        : x.kind === 'task' || x.kind === 'taskDone' ? Decoration.replace({ widget: new TaskWidget(x.kind === 'taskDone') }) : null;
+      if (d) deco.push({ from: x.from, to: x.to, d });
+    }
     // The source of a table (the one the cursor is in; the others are drawn): every character as typed in monospace,
     // the pipes lined up by padding widgets. Not by the syntax tree: while a row has a cell too many it is no table there.
     for (const t of tablesIn(state, from, to)) {
@@ -278,7 +231,8 @@ class BlockWidget extends WidgetType {
       e.preventDefault();
       const p = posOf();
       view.focus();
-      view.dispatch({ selection: { anchor: p + 1 }, scrollIntoView: true });
+      // The visual mode shows the source only on request ("Edit as text", editors/visual.ts)
+      view.dispatch({ selection: { anchor: p + 1 }, effects: isVisual(view.state) ? showAsText.of({ from: p, to: p + this.text.length }) : [], scrollIntoView: true });
     };
     const body = document.createElement('div');
     body.className = 'cm-lp-body';
@@ -432,7 +386,9 @@ function blockDecorations(state: EditorState, file: string): DecorationSet {
   // Ctrl+Enter opens it). Only a cursor inside it or a selection touching it shows the raw text.
   // Before the first use of the cursor (editors/engaged.ts) nothing is "touched".
   const engaged = isEngaged(state);
-  const touching = (from: number, to: number) => engaged && (sel.empty ? sel.head > from && sel.head < to : sel.from <= to && sel.to >= from);
+  const visual = isVisual(state);
+  const touching = (from: number, to: number) => (visual ? shownAsText(state, from, to)
+    : engaged && (sel.empty ? sel.head > from && sel.head < to : sel.from <= to && sel.to >= from));
 
   for (const s of segment(text, isPluginTag)) {
     let end = s.end;
@@ -608,7 +564,7 @@ const widgetResize = ViewPlugin.fromClass(class {
 function blockField(file: string) {
   return StateField.define<DecorationSet>({
     create: (s) => blockDecorations(s, file),
-    update: (deco, tr) => (tr.docChanged || tr.selection || tr.effects.some((e) => e.is(refreshBlocks)) || detailsToggled(tr) || engagedChanged(tr) ? blockDecorations(tr.state, file) : deco),
+    update: (deco, tr) => (tr.docChanged || tr.selection || tr.effects.some((e) => e.is(refreshBlocks) || e.is(showAsText)) || detailsToggled(tr) || engagedChanged(tr) ? blockDecorations(tr.state, file) : deco),
     provide: (f) => EditorView.decorations.from(f),
   });
 }
@@ -705,9 +661,15 @@ export const livePreviewTheme = EditorView.theme({
   '&.sd-read .cm-cursorLayer': { display: 'none' },
 });
 
-export function livePreview(file: string, onOpenLink: (href: string) => void): Extension {
+export interface LivePreviewOptions {
+  /** The visual mode: no Markdown visible, also not on the cursor line (editors/visual.ts). */
+  visual?: boolean;
+}
+
+export function livePreview(file: string, onOpenLink: (href: string) => void, o: LivePreviewOptions = {}): Extension {
   const blocks = blockField(file);
   return [
+    o.visual ? visualEditing() : [],
     engagement(),
     inlinePlugin,
     details(),

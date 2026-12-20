@@ -41,6 +41,8 @@ export const SETTINGS = {
   'ui.language': choice('appearance', ['auto', 'en', 'de'] as const, 'auto', { reload: true }),
   // Only the default for new windows, the window's own mode: getViewMode()
   'editor.mode': choice('editor', ['edit', 'read', 'raw'] as const, 'edit'),
+  // How pages are edited: with Markdown in the cursor line, or visually without any Markdown (editors/visual.ts)
+  'editor.writing': choice('editor', ['markdown', 'visual'] as const, 'markdown'),
   // Values stored before 2026-12-03 were German
   'editor.pageWidth': choice('editor', ['readable', 'wide', 'full'] as const, 'readable', { legacy: { lesbar: 'readable', breit: 'wide', voll: 'full' } }), // i18n-ok
   'editor.lineNumbers': choice('editor', ['off', 'on', 'relative'] as const, 'off'),

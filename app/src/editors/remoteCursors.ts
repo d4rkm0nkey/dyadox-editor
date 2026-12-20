@@ -1,9 +1,12 @@
 // Cursors and selections of other people in a live file (core/live.ts): a bar in their colour with their name above
 // it, the selection tinted. The name always shows, so the colours need not be told apart (theme/app.css, --ui-peer-*).
 // Positions come from the server as the other browser sent them; between two updates they move with the text.
-import { StateEffect, StateField } from '@codemirror/state';
+import { Facet, StateEffect, StateField, type EditorState } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
 import type { LivePerson } from '../core/live';
+
+/** Where a position of someone else is drawn (the visual mode moves it out of hidden characters, editors/visual.ts). */
+export const peerPosition = Facet.define<(state: EditorState, pos: number) => number>();
 
 /** The people with this file open (without the own tab). */
 export const setPeers = StateEffect.define<LivePerson[]>();
@@ -24,8 +27,9 @@ class Caret extends WidgetType {
   ignoreEvent() { return true; }
 }
 
-function build(length: number, people: LivePerson[]): DecorationSet {
-  const clamp = (n: number) => Math.max(0, Math.min(length, n));
+function build(state: EditorState, people: LivePerson[]): DecorationSet {
+  const adjust = state.facet(peerPosition);
+  const clamp = (n: number) => adjust.reduce((p, f) => f(state, p), Math.max(0, Math.min(state.doc.length, n)));
   const marks = [];
   for (const p of people) {
     const color = ((p.color % 8) + 8) % 8;
@@ -41,7 +45,7 @@ function build(length: number, people: LivePerson[]): DecorationSet {
 const peers = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(value, tr) {
-    for (const e of tr.effects) if (e.is(setPeers)) return build(tr.state.doc.length, e.value);
+    for (const e of tr.effects) if (e.is(setPeers)) return build(tr.state, e.value);
     return tr.docChanged ? value.map(tr.changes) : value;
   },
   provide: (f) => EditorView.decorations.from(f),

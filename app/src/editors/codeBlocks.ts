@@ -14,6 +14,7 @@ import { isPluginTag } from '../core/registry';
 import { parseInfo, findFences, fenceBody, showLineNumbers, startsCollapsed, diffKind, COLLAPSED_LINES, type Fence } from '../core/codeInfo';
 import { languageFor } from '../core/codeHighlight';
 import { engagement, engagedChanged, isEngaged } from './engaged';
+import { isVisual, shownAsText } from './visual';
 import { spaced } from './blockSpace';
 import { t } from '../core/i18n';
 
@@ -160,7 +161,9 @@ function codeDecorations(state: EditorState): DecorationSet {
   const sel = state.selection.main;
   // Cursor in the block (also at the very start or end, otherwise one types invisibly into the fence) or a
   // touching selection shows the raw text. In read mode the header line always stays.
-  const touching = (from: number, to: number) => editable && (sel.empty ? sel.head >= from && sel.head <= to : sel.from <= to && sel.to >= from);
+  const visual = isVisual(state);
+  const touching = (from: number, to: number) => (visual ? shownAsText(state, from, to)
+    : editable && (sel.empty ? sel.head >= from && sel.head <= to : sel.from <= to && sel.to >= from));
   const out: Range<Decoration>[] = [];
 
   for (const f of codeFences(text)) {
