@@ -542,10 +542,22 @@ function activeBlockEl(view: EditorView, field: StateField<DecorationSet>): HTML
   });
 }
 
+/** The block field of each editor with a live preview, for selectedBlockEl. */
+const blockFields = new WeakMap<EditorView, StateField<DecorationSet>>();
+
+/**
+ * The selected rendering, from the cursor in the editor state. Unlike the class cm-lp-active, which is set one
+ * frame later, it is right at once: a key pressed right after the cursor moved acts on the right block.
+ */
+export function selectedBlockEl(view: EditorView): HTMLElement | null {
+  const field = blockFields.get(view);
+  return (field && activeBlockEl(view, field)) || null;
+}
+
 /** Marks the selected block (cursor at its edge) and shows what one can do with it. */
 function activeBlockMarker(field: StateField<DecorationSet>) {
   return ViewPlugin.fromClass(class {
-    constructor(view: EditorView) { this.mark(view); }
+    constructor(view: EditorView) { blockFields.set(view, field); this.mark(view); }
     update(u: ViewUpdate) { if (u.selectionSet || u.docChanged || u.viewportChanged || u.geometryChanged) this.mark(u.view); }
     mark(view: EditorView) {
       const active = activeBlock(view, field);

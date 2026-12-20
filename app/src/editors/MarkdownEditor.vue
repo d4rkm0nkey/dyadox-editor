@@ -4,7 +4,7 @@ import { useEventListener } from '../composables/useEventListener';
 import { Compartment } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { codeEditor, setLineNumbers } from './cm';
-import { livePreview, refreshBlocks, exportBlock } from './livePreview';
+import { livePreview, refreshBlocks, exportBlock, selectedBlockEl } from './livePreview';
 import { hasPlayer, playIn } from '../plugins/spotlight';
 import { readRole } from './readRole';
 import { attachments, pickAttachments } from './media';
@@ -288,9 +288,9 @@ useCommands({
   'md.exportJpg': { run: () => { exportBlock(activeBlock()!, 'jpg'); }, enabled: () => !!activeBlock() },
 });
 
-/** Selected rendering (block widget) in the live preview */
+/** Selected rendering (block widget) in the live preview, from the cursor (the mark follows one frame later) */
 function activeBlock() {
-  return ed?.view.contentDOM.querySelector<HTMLElement>('.cm-lp-active.cm-lp-block') ?? null;
+  return ed ? selectedBlockEl(ed.view) : null;
 }
 
 /** Full screen button of the selected rendering in the live preview */
