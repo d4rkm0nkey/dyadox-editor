@@ -18,6 +18,8 @@ if (skip) {
 const doc = `---
 status: offen
 ---
+Intro, where the cursor starts: the line of the cursor shows its Markdown, so the heading must not be it.
+
 # Heading
 
 A paragraph.
@@ -110,7 +112,8 @@ try {
     await page.setViewportSize({ width: 1440, height: 1200 });
     await page.waitForTimeout(300);
     top[f] = await page.evaluate(() => ({
-      y: [...document.querySelectorAll('main .cm-line')].find((l) => l.textContent === 'Heading')!.getBoundingClientRect().top,
+      // The cursor starts on the heading, which then shows its "#"
+      y: [...document.querySelectorAll('main .cm-line')].find((l) => l.textContent!.replace(/^# /, '') === 'Heading')!.getBoundingClientRect().top,
       props: document.querySelector('main .cm-lp-props')?.textContent ?? null,
       status: document.querySelector('main .cm-lp-props-status')?.shadowRoot?.textContent ?? null,
     }));

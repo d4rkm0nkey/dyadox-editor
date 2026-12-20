@@ -1,8 +1,9 @@
 // "Has the user already worked with the cursor?" – shared by all renderings of the live preview.
 //
-// On opening, the cursor is at 0. Without this distinction a code block, a table or an
-// image at the very start of the page showed the raw text right away (and the first line its Markdown). Therefore a
-// rendering only counts as "touched" once the user moves the cursor, types or clicks. Programmatic
+// On opening, the cursor is at the start of the text. Without this distinction a code block, a table or an
+// image at the very start of the page showed the raw text right away. Therefore such a block only counts as
+// "touched" once the user moves the cursor, types or clicks. (The Markdown of the cursor line, e.g. the "#" of a
+// heading, shows as soon as the editor has the focus: livePreview.ts, inlineDecorations.) Programmatic
 // setting (jump from the search, opening the page) does not count.
 import { StateEffect, StateField, type EditorState, type Extension, type Transaction } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';

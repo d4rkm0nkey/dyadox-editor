@@ -1,6 +1,6 @@
 // A page created with Mod+Alt+N opens with the focus in its editor, cursor below the heading: typing right away
 // goes into the new page, without clicking into it first. An existing page with a YAML header opens with the cursor
-// on its heading, not in the hidden header.
+// on its heading, not in the hidden header, and shows the "#" of that heading once the editor has the focus.
 // Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -36,6 +36,10 @@ try {
   const active = adr.locator('main .cm-activeLine').first();
   await active.waitFor();
   assert.match(await active.innerText(), /Entscheidungen als Seiten festhalten/, 'the cursor starts on the heading');
+  // Untouched, with the focus in the editor, the heading shows its "#": the cursor stands before it, and typing lands
+  // where it appears
+  await adr.locator('main .cm-content').first().focus();
+  await adr.waitForFunction(() => /^# /.test((document.querySelector('main .cm-activeLine') as HTMLElement | null)?.innerText ?? ''));
   await adr.context().close();
 } finally {
   await h.close();

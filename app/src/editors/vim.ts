@@ -42,15 +42,6 @@ export function vimIdleNormal(view: EditorView): boolean {
   return !!s && !s.insertMode && !s.visualMode && !!i && !i.keyBuffer.length && !i.prefixRepeat.length && !i.operator && !i.registerName;
 }
 
-/**
- * Vim draws a block cursor (normal or visual mode). It shows the document's character under it, also one
- * a decoration hides (e.g. the "#" of a heading), so the line under it has to show its raw text.
- */
-export function vimBlockCursor(view: EditorView): boolean {
-  const s = vimState(view);
-  return !!s && !s.insertMode;
-}
-
 // --- Clipboard -------------------------------------------------------------------------------
 
 /** What Dyadox last wrote to the clipboard; by this `p` recognizes foreign content. */

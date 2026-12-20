@@ -73,11 +73,11 @@ try {
     await text.click();
     const cdp = await en.context().newCDPSession(en);
     const hash = { modifiers: 2, key: '#', code: 'Backslash', windowsVirtualKeyCode: 191, nativeVirtualKeyCode: 191 };
-    const before = await text.innerText();
     await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...hash });
     await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...hash });
     await en.waitForTimeout(300);
-    assert.equal(await text.innerText(), before, 'Ctrl+# does not comment the line');
+    // The shortcuts take the focus, so the cursor line may show its Markdown or not: look for the comment itself
+    assert.ok(!(await text.innerText()).includes('<!--'), 'Ctrl+# does not comment the line');
     assert.equal(await en.locator('.sc[role="dialog"]').count(), 1, 'Ctrl+# opens the shortcuts');
     await en.context().close();
   }

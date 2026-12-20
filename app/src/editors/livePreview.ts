@@ -5,7 +5,7 @@ import { iconEl } from '../ui/iconDom';
 import { EditorView, Decoration, ViewPlugin, WidgetType, keymap, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { StateField, StateEffect, RangeSetBuilder, Prec, EditorSelection, type EditorState, type Extension } from '@codemirror/state';
 import { shortcut, openPicker, showNotice } from '../core/commands';
-import { vimIdleNormal, vimBlockCursor } from './vim';
+import { vimIdleNormal } from './vim';
 import { BLOCK_KEYS, blockAction, verticalKey } from './vimPolicy';
 import { hasPlayer } from '../plugins/spotlight';
 import { syntaxTree } from '@codemirror/language';
@@ -77,9 +77,10 @@ function activeLines(state: EditorState): Set<number> {
 
 function inlineDecorations(view: EditorView): DecorationSet {
   const { state } = view;
-  // Untouched (engaged.ts), the cursor line stays formatted, unless Vim's block cursor sits on it: it would draw the
-  // hidden "#" over the first letter of the heading. The read view never shows the Markdown, even with the focus in it.
-  const active = view.hasFocus && state.facet(EditorView.editable) && (isEngaged(state) || vimBlockCursor(view)) ? activeLines(state) : new Set<number>();
+  // The cursor line shows its Markdown as soon as the editor has the focus, also untouched right after opening: the
+  // cursor stands before the "#" of a heading, and typing has to land where it appears. (Untouched only keeps blocks
+  // such as tables and code formatted, see engaged.ts.) The read view never shows the Markdown, even with the focus in it.
+  const active = view.hasFocus && state.facet(EditorView.editable) ? activeLines(state) : new Set<number>();
   const deco: { from: number; to: number; d: Decoration }[] = [];
   const onActive = (pos: number) => active.has(state.doc.lineAt(pos).number);
 
