@@ -8,6 +8,7 @@ import { parseSpec, graphDialect, graphAttributes, graphSyntax, graphTemplate, S
 import { parseGraph, isRef, isTeam, teamsOf, type GraphModel } from '../src/plugins/graph/model';
 import { parseBlockSpec, parseExtendSpec, buildBlockPlugin, extendPlugin, specKind } from '../src/plugins/block/block';
 import { findElements, findClose } from '../src/core/scan';
+import { webPanelProblems } from '../src/core/frameSources';
 import { findFences } from '../src/core/codeInfo';
 import { lineCol, closest } from '../src/core/linkCheck';
 import type { CheckIssue } from './check';
@@ -36,7 +37,7 @@ export interface TypeTable {
 }
 
 /**
- * Fixed part of the format, always available (attributes as in src/plugins/codeFile.ts).
+ * Fixed part of the format, always available (attributes as in src/plugins/codeFile.ts and webPanel.ts).
  * Texts in the document language: they end up in AGENTS.md (dyadox docs).
  */
 function coreTypes(): TypeInfo[] {
@@ -44,11 +45,12 @@ function coreTypes(): TypeInfo[] {
   const tr = (key: Parameters<typeof translate>[1]) => translate(lang, key);
   // Texts shared with the codeFile plugin come from its catalog (graph.codeFile*); the description here adds the path rule
   return [
+    { alias: 'web-panel', title: tr('graph.webPanelTitle'), description: tr('graph.webPanelDescription'), useWhen: tr('graph.webPanelUseWhen'), template: tr('graph.webPanelTemplate'), attributes: { src: { label: 'URL', type: 'text' }, title: { label: tr('graph.codeFileTitleAttr'), type: 'text' }, height: { label: tr('graph.webPanelHeight'), type: 'text' } }, validate: (_raw, attrs) => webPanelProblems(attrs) },
     { alias: 'code-file', title: tr('graph.codeFileTitle'), description: tr('cli.codeFileDescription'), template: tr('graph.codeFileTemplate'), attributes: { src: { label: tr('common.file'), type: 'text' }, lines: { label: tr('graph.codeFileLines'), type: 'text' }, title: { label: tr('graph.codeFileTitleAttr'), type: 'text' } } },
   ];
 }
 /** Number of fixed types (see coreTypes). */
-const CORE_COUNT = 1;
+const CORE_COUNT = 2;
 
 /** Loads all types from the spec files (path → text). Faulty files are reported. */
 export function loadTypes(specFiles: Map<string, string>): TypeTable {

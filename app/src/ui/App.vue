@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { readOnly } from '../core/lock';
 import { isTrusted } from '../core/trust';
 import { setTrusted } from '../core/trustPrefs';
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, watch } from 'vue';
@@ -279,6 +280,7 @@ onBeforeUnmount(() => {
         </div>
       </nav>
       <div class="editor" v-if="current" data-editor-root data-region="editor">
+        <div v-if="readOnly" class="lock-bar" role="status"><Icon name="lock" :size="14" /><span>{{ t('ui.readOnlyBar', { reason: readOnly }) }}</span></div>
         <div v-if="fileLevel >= 0" class="file-bar">
           <span>{{ t('ui.fileBarText', { file: entryLabel(nav.stack[fileLevel]) }) }}</span>
           <CmdButton cmd="viz.editFile" class="btn">{{ t('ui.fileBarButton') }}</CmdButton>
@@ -445,6 +447,10 @@ onBeforeUnmount(() => {
 .editor > * { min-height: 0; }
 .file-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 4px 12px; font-size: 13px; color: var(--ui-muted); background: var(--ui-surface); }
 .file-bar .btn { padding: 2px 10px; font-size: 13px; }
+/* Read only (core/lock.ts): a quiet line with a bar as its mark, not a warning */
+.lock-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 5px 12px; font-size: 13px; color: var(--ui-muted);
+  background: var(--ui-surface); box-shadow: inset 3px 0 var(--ui-accent); }
+.lock-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ui-muted); text-align: center; padding: 40px; }
 .empty h2 { margin: 10px 0 2px; font-size: 17px; font-weight: 600; color: var(--ui-text); }
 .empty p { margin: 2px 0; }

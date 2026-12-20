@@ -11,6 +11,7 @@
 // Another undo removes the inserted link; the file stays and then counts as orphaned
 // (notice + dimmed in the tree). Deleting via the notice keeps the bytes in memory, "Undo" on the following
 // notice writes them back. Binary files themselves are not in the history (store.ts only knows texts).
+import { readOnly } from '../core/lock';
 import { EditorView, Decoration, ViewPlugin, WidgetType, keymap, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { StateField, StateEffect, Prec, RangeSetBuilder, type EditorState, type Extension, type Line } from '@codemirror/state';
 import { syntaxTree } from '@codemirror/language';
@@ -45,6 +46,7 @@ function notice(text: string, action?: { label: string; run: () => void }) {
 
 /** Attachments are replaced without a version check (core/backend.ts, writeRaw). */
 function writeRaw(path: string, bytes: Uint8Array): Promise<void> {
+  if (readOnly.value !== null) return Promise.reject(new Error(t('content.storeReadOnly', { reason: readOnly.value })));
   return backend().writeRaw(path, bytes, hasFile(path));
 }
 

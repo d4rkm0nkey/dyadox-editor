@@ -22,7 +22,7 @@ Kommt es dazu, kennzeichnen sich neue Dateien mit `format: 2`. Dyadox liest Form
 
 **Formatversion.** Alles ohne Angabe ist Format 1. Die Angabe steht im Seitenkopf einer Seite oder oben in einer Beschreibungsdatei: `format: 1`. Verlangt eine Datei eine neuere Version, als die installierte kennt, meldet `dyadox check` den Fehler `format-newer`, statt die Datei still falsch zu lesen.
 
-**Mitgelieferte Typen.** Die Diagrammtypen, die `dyadox init` nach `components/` kopiert, sind Dateien der Doku, kein fester Teil des Programms. Eine Doku behält ihre Kopie, auch wenn spätere Versionen andere Vorlagen mitbringen. Neuere Fassungen kommen nur auf Wunsch in die Doku (`dyadox types update` oder in der App), nie automatisch. Fest eingebaut sind nur `<code-file>` und die Verhalten, auf die `extends:` verweist (siehe unten).
+**Mitgelieferte Typen.** Die Diagrammtypen, die `dyadox init` nach `components/` kopiert, sind Dateien der Doku, kein fester Teil des Programms. Eine Doku behält ihre Kopie, auch wenn spätere Versionen andere Vorlagen mitbringen. Neuere Fassungen kommen nur auf Wunsch in die Doku (`dyadox types update` oder in der App), nie automatisch. Fest eingebaut sind nur `<code-file>`, `<web-panel>` und die Verhalten, auf die `extends:` verweist (siehe unten).
 
 ## Ordner
 
@@ -182,6 +182,14 @@ Gleicher Name heißt gleiches Element. Soll derselbe Name mehrmals als eigenes E
 ```
 
 `src` ist relativ zur Seite und darf aus dem Doku-Ordner hinaus bis zum Git-Root zeigen. `lines` ist optional (`40-72`, `40-`, `40`). Fehlt die Datei oder der Bereich, ist das ein kaputter Verweis. Wird die Datei im MR umbenannt oder verschoben, meldet `dyadox drift` den neuen Pfad und `dyadox drift --fix` trägt ihn ein, ebenso bei Markdown-Links auf Code.
+
+### Webseite im Rahmen
+
+```html
+<web-panel src="https://grafana.example.com/d/abc?kiosk" title="Bestellungen" height="420"></web-panel>
+```
+
+Zeigt eine Webseite in einem Rahmen in der Seite, z. B. ein Grafana-Dashboard oder ein Ticket-Board. `src` muss eine `https`-Adresse sein, `http` nur für `localhost`. `title` steht über dem Rahmen (ohne Angabe der Host), `height` ist die Höhe in px (120 bis 2000, Standard 420). Der Rahmen ist abgeschirmt (`sandbox`) und sendet keinen Referrer. Ob die Seite erscheint, entscheidet auch die Seite selbst: Verbietet sie das Einbetten, bleibt der Rahmen leer, der Link „In neuem Tab öffnen“ geht immer. Ein Server, der den Editor einbettet, kann die erlaubten Quellen beschränken; andere Adressen zeigen dann einen Hinweis statt des Rahmens. Im Druck steht nur der Kopf mit dem Link.
 
 ## Darstellungen (.viz)
 

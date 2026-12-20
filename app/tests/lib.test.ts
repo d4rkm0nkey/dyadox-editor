@@ -2,6 +2,7 @@
 // backend, here one in the page's memory. The page shows and saves its files, a change by someone else ends in a
 // conflict instead of being overwritten, a command of the page runs from the palette, the page's frame (rail, header and
 // footer of the sidebar) and its search hits appear in the editor, and mounting again with other files shows only those. The page's own frame keeps its path; the editor uses the hash.
+// Mounted read only, the reason shows and nothing is written; a web panel shows only the origins the page allows.
 // Runs in a headless Chromium; skipped without Chromium or dist-lib/ (npm run build:lib).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,7 +26,8 @@ fs.writeFileSync(path.join(site, 'index.html'), `<!doctype html><html lang="en">
 <div id="host" style="position:absolute;top:40px;left:0;right:0;bottom:0"></div>
 <script type="module">
 const files = { a: new Map([['README.md', { text: '# Start A\\n\\nHello.\\n', version: 'v1' }]]),
-                b: new Map([['README.md', { text: '# Other B\\n', version: 'v1' }]]) };
+                b: new Map([['README.md', { text: '# Other B\\n', version: 'v1' }]]),
+                c: new Map([['README.md', { text: '# Locked C\\n\\nText.\\n\\n<web-panel src="https://allowed.example.com/d/1" title="Allowed"></web-panel>\\n\\n<web-panel src="https://other.example.org/x"></web-panel>\\n', version: 'v1' }]]) };
 let n = 1;
 window.ran = [];
 window.opened = [];
@@ -55,7 +57,7 @@ window.files = files;
 const lib = await import('/editor/dyadox-editor.js');
 window.api = lib.EDITOR_API;
 const part = (id, text) => { const el = document.createElement('div'); el.id = id; el.textContent = text; return el; };
-window.mount = async (set) => {
+window.mount = async (set, extra = {}) => {
   if (window.editor) await window.editor.unmount();
   window.editor = await lib.mountEditor(document.getElementById('host'), {
     backend: memory(set), locale: 'en',
@@ -67,6 +69,7 @@ window.mount = async (set) => {
     onOpen: (p) => window.opened.push(set + ':' + p),
     onMissing: (p) => window.missing.push(set + ':' + p),
     frame: { rail: part('rail', 'Rail ' + set), railWidth: 48, sideHeader: part('head', 'Head ' + set), sideFooter: part('foot', 'Foot ' + set) },
+    ...extra,
   });
 };
 await window.mount('a');
@@ -90,7 +93,7 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${origin}/space/a`);
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready);
-  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 2, 'interface version');
+  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 3, 'interface version');
   const content = page.locator('main .cm-content');
   await content.waitFor();
   assert.ok((await content.innerText()).includes('Hello.'), 'shows the start page of the backend');
@@ -158,6 +161,35 @@ try {
   assert.equal(await page.getByRole('option', { name: /Hub f\b/ }).count(), 0, 'the late answer to "f" is dropped');
   await latest.click();
   assert.deepEqual(await page.evaluate(() => (window as unknown as { ran: string[] }).ran), ['hello', 'set', 'hub far']);
+
+  // Read only with a reason: the page opens in the read view, typing changes nothing, nothing is written
+  type W = { mount(s: string, extra?: object): Promise<void>; writes: unknown[]; editor: { setReadOnly(r: string | null): void; run(c: string): boolean } };
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => (window as unknown as W).mount('c', { readOnly: 'The space comes from a repo.', frameSources: ['https://allowed.example.com'] }));
+  const bar = page.locator('#host .lock-bar');
+  await bar.waitFor();
+  assert.equal(await bar.innerText(), 'Read only: The space comes from a repo.');
+  const writesBefore = await page.evaluate(() => (window as unknown as W).writes.length);
+  await page.locator('main .cm-content').click();
+  await page.keyboard.type('xyz');
+  assert.equal(await page.evaluate(() => (window as unknown as W).editor.run('page.newSub')), false, 'no new page while read only');
+  await page.waitForTimeout(600);
+  assert.equal(await page.evaluate(() => (window as unknown as W).writes.length), writesBefore, 'nothing written');
+  assert.ok(!(await page.locator('main').innerText()).includes('xyz'), 'typing changes nothing');
+
+  // Web panels: the allowed origin in a sandboxed frame, another one as a note with a link
+  const panels = page.locator('main sd-web-panel');
+  await panels.nth(1).locator('.wp-note').waitFor();
+  const frame = panels.nth(0).locator('iframe');
+  assert.equal(await frame.getAttribute('src'), 'https://allowed.example.com/d/1');
+  assert.match((await frame.getAttribute('sandbox'))!, /allow-scripts/);
+  assert.equal(await frame.getAttribute('referrerpolicy'), 'no-referrer');
+  assert.match(await panels.nth(1).locator('.wp-note').innerText(), /https:\/\/other\.example\.org is not among the sources/);
+
+  // Writable again (setReadOnly(null)): the bar goes
+  await page.evaluate(() => (window as unknown as W).editor.setReadOnly(null));
+  await bar.waitFor({ state: 'detached' });
+  assert.equal(await page.evaluate(() => (window as unknown as W).editor.run('md.mode.edit')), true);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

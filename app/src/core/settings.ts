@@ -5,6 +5,7 @@
 // Read with getSetting() (reactive in Vue), change with setSetting(). Modules that must react to a change beyond
 // re-rendering (e.g. switching the color scheme) register with onSetting(). The settings dialog
 // (ui/SettingsDialog.vue) is built from SETTINGS, so a new setting appears there without further work.
+import { readOnly } from './lock';
 import { reactive, ref } from 'vue';
 import { flushPrefs, getRawPref, setPref } from './prefs';
 
@@ -146,6 +147,8 @@ try {
 } catch { /* no sessionStorage (Node, blocked storage): the window starts with the default */ }
 
 export function getViewMode(): ViewMode {
+  // Read only (core/lock.ts): pages open in the read view, whatever the window had
+  if (readOnly.value !== null) return 'read';
   return windowMode.value ?? getSetting('editor.mode');
 }
 

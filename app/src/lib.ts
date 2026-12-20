@@ -16,6 +16,8 @@
 // Further points (side panels, assistant) follow as hosts need them; anything a single host needs stays with it.
 //
 // Fonts and theme as in main.ts (src/libStyles.ts). The page may use the same variables (--ui-*, --doc-*) for its frame.
+import { setReadOnly } from './core/lock';
+import { setFrameSources } from './core/frameSources';
 import { setBackend, type Backend } from './core/backend';
 import { loadPrefs, flushPrefs } from './core/prefs';
 import { initTrust } from './core/trustPrefs';
@@ -30,7 +32,7 @@ import { setHost, type HostFrame, type HostSearchHit } from './ui/host';
  * Version of this interface (mountEditor, Backend, EditorCommand). It counts up with every change a page has to
  * follow; a page checks it before mounting and keeps its own copy of the types for exactly this version.
  */
-export const EDITOR_API = 2;
+export const EDITOR_API = 3;
 
 export type { Backend, Change, PathText, FileEvent, TextFile, WriteBase, WriteResult, PrefKind, Prefs, PrefsStore, KeyBinding, KeyBindingStore } from './core/backend';
 export type { FileEntry } from './core/store';
@@ -63,6 +65,17 @@ export interface MountOptions {
   onOpen?(path: string): void;
   /** The address names a file that does not exist (or was deleted while open); the page may know where it went. */
   onMissing?(path: string): void;
+  /**
+   * Open the files for reading only, with the reason shown to the person (since EDITOR_API 3). Nothing can be changed
+   * then, see core/lock.ts. Changeable later with MountedEditor.setReadOnly.
+   */
+  readOnly?: string | null;
+  /**
+   * Origins that web panels (<web-panel>) may show, e.g. `https://grafana.example.com` or `https://*.example.com`
+   * (since EDITOR_API 3). Without it every https address is shown, as in the local editor; with it, other addresses
+   * show a note instead. The page's Content-Security-Policy (frame-src) must allow the same.
+   */
+  frameSources?: string[];
 }
 
 export interface MountedEditor {
@@ -70,6 +83,8 @@ export interface MountedEditor {
   unmount(): Promise<void>;
   /** Runs a command of the editor (as in the palette); false if it is unknown or not possible right now. */
   run(command: string): boolean;
+  /** Read only with this reason, or writable again with null (e.g. when the licence ran out while open). */
+  setReadOnly(reason: string | null): void;
 }
 
 let mounted = false;
@@ -107,6 +122,8 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
     defineCommands(commands.map((c) => ({ id: c.id, title: c.title, category: c.category ?? '', keys: c.keys, hint: c.hint })));
     const unbind = commands.map((c) => bindCommand(c.id, () => c.run(), c.enabled));
     setHost(options.frame, options.search);
+    setFrameSources(options.frameSources);
+    setReadOnly(options.readOnly);
     const app = startApp(el);
     const stopOpen = options.onOpen ? watch(() => (nav.stack[0] ? entryFile(nav.stack[0]) : null), (f) => { if (f) options.onOpen!(f); }, { immediate: true }) : null;
     const stopMissing = options.onMissing ? watch(() => nav.missing?.file ?? null, (f) => { if (f) options.onMissing!(f); }, { immediate: true }) : null;
@@ -117,11 +134,14 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
         app.unmount();
         unbind.forEach((u) => u());
         setHost(undefined, undefined);
+        setReadOnly(null);
+        setFrameSources(null);
         await resetStore();
         await flushPrefs();
         mounted = false;
       },
       run: (command) => runCommand(command),
+      setReadOnly,
     };
   } catch (e) {
     mounted = false;

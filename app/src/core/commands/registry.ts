@@ -4,6 +4,7 @@ import { reactive, getCurrentInstance, onBeforeUnmount, markRaw } from 'vue';
 import { COMMANDS, type CommandDef } from '../commandDefs';
 import { findConflicts } from '../keys';
 import { noteRecent } from './history';
+import { blockedByReadOnly } from '../lock';
 
 export type Run = (arg?: unknown) => unknown;
 export interface Handler { run: Run; enabled?: () => boolean }
@@ -59,12 +60,12 @@ export function hasHandler(id: string): boolean {
 
 export function canRun(id: string): boolean {
   const h = handler(id);
-  return !!h && (h.enabled ? h.enabled() : true);
+  return !!h && !blockedByReadOnly(id) && (h.enabled ? h.enabled() : true);
 }
 
 export function runCommand(id: string, arg?: unknown): boolean {
   const h = handler(id);
-  if (!h || (h.enabled && !h.enabled())) return false;
+  if (!h || blockedByReadOnly(id) || (h.enabled && !h.enabled())) return false;
   if (reg.defs.get(id)?.palette !== false) noteRecent(id);
   void h.run(arg);
   return true;

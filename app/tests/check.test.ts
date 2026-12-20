@@ -8,6 +8,7 @@ import { formatGitlab, formatSarif, formatJunit } from '../server/report';
 import { selectChanged } from '../server/changed';
 import { mergeAgents, generateSection, writeAgents, beginMarker, projectDocLang, typesInLang, END } from '../server/agentDocs';
 import { formatText } from '../server/check';
+import { checkComponents, loadTypes } from '../server/checkComponents';
 import { setLocale } from '../src/core/i18n/index';
 import { setDocLang } from '../src/core/i18n/docLang';
 
@@ -263,6 +264,17 @@ const base = {
   });
   assert.deepEqual(codes(r), ['A.md:3 link-missing', 'B.md:8 element-team']);
   assert.ok(r.issues.find((i) => i.code === 'element-team')!.message.includes('A.md:5'));
+}
+
+// <web-panel>: part of the format; the address must be https (http only for localhost)
+{
+  setLocale('en');
+  const table = loadTypes(new Map());
+  const panel = (src: string) => checkComponents('A.md', `# A\n\n<web-panel src="${src}"></web-panel>\n`, table).map((i) => i.message);
+  assert.deepEqual(panel('https://grafana.example.com/d/1?kiosk'), []);
+  assert.deepEqual(panel('http://localhost:3000/d/1'), []);
+  assert.match(panel('http://grafana.example.com/')[0], /must be an https address/);
+  assert.match(panel('javascript:alert(1)')[0], /must be an https address/);
 }
 
 console.log('check: ok');

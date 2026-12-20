@@ -156,6 +156,23 @@ export const en = {
   codeFileOpenPath: 'Open {path}',
   codeFileRangeMissing: 'Lines {lines} do not exist: {file} has {n} lines.',
   codeFileRangePastEnd: 'Note: lines {lines} reach past the end of the file ({n} lines). Has the range shifted?',
+
+  // web page in a frame (webPanel.ts)
+  webPanelTitle: 'Web panel',
+  webPanelDescription: 'Shows a web page (Grafana, a ticket board, a status page) in a frame within the page',
+  webPanelUseWhen: 'Keep a live view next to the text that explains it, instead of a screenshot that ages.',
+  webPanelSrcHelp: 'Address of the page, https://…; the page must allow being embedded',
+  webPanelTitleHelp: 'Name above the frame; without it the host of the address',
+  webPanelHeight: 'Height',
+  webPanelHeightHelp: 'in px, 120 to 2000; default 420',
+  webPanelSyntaxSrc: 'the page to show (https)',
+  webPanelSyntaxTitle: 'name above the frame',
+  webPanelSyntaxHeight: 'height in px',
+  webPanelTemplate: '<web-panel src="https://grafana.example.com/d/abc?kiosk" title="Orders" height="420"></web-panel>',
+  webPanelSrcMissing: 'Address missing: set src="https://…"',
+  webPanelSrcInvalid: 'src must be an https address (http only for localhost): {src}',
+  webPanelNotAllowed: '{origin} is not among the sources this hub may show. An admin adds it under Administration › Look.',
+  webPanelOpen: 'Open in a new tab',
 } satisfies Messages;
 
 export const de: Translation<typeof en> = {
@@ -302,4 +319,20 @@ export const de: Translation<typeof en> = {
   codeFileOpenPath: '{path} öffnen',
   codeFileRangeMissing: 'Zeilen {lines} gibt es nicht: {file} hat {n} Zeilen.',
   codeFileRangePastEnd: 'Hinweis: Zeilen {lines} reichen über das Dateiende ({n} Zeilen). Ist der Bereich verrutscht?',
+
+  webPanelTitle: 'Web-Panel',
+  webPanelDescription: 'Zeigt eine Webseite (Grafana, ein Ticket-Board, eine Statusseite) in einem Rahmen in der Seite',
+  webPanelUseWhen: 'Eine Live-Ansicht neben dem Text halten, der sie erklärt, statt eines Bildschirmfotos, das veraltet.',
+  webPanelSrcHelp: 'Adresse der Seite, https://…; die Seite muss das Einbetten erlauben',
+  webPanelTitleHelp: 'Name über dem Rahmen; ohne Angabe der Host der Adresse',
+  webPanelHeight: 'Höhe',
+  webPanelHeightHelp: 'in px, 120 bis 2000; Voreinstellung 420',
+  webPanelSyntaxSrc: 'die Seite, die erscheint (https)',
+  webPanelSyntaxTitle: 'Name über dem Rahmen',
+  webPanelSyntaxHeight: 'Höhe in px',
+  webPanelTemplate: '<web-panel src="https://grafana.example.com/d/abc?kiosk" title="Bestellungen" height="420"></web-panel>',
+  webPanelSrcMissing: 'Adresse fehlt: src="https://…" setzen',
+  webPanelSrcInvalid: 'src muss eine https-Adresse sein (http nur für localhost): {src}',
+  webPanelNotAllowed: '{origin} gehört nicht zu den Quellen, die dieser Hub zeigen darf. Ein Admin trägt sie unter Verwaltung › Aussehen ein.',
+  webPanelOpen: 'In neuem Tab öffnen',
 };

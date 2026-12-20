@@ -19,6 +19,7 @@ import { htmlBlocks } from './htmlBlocks';
 import { yaml } from '@codemirror/lang-yaml';
 import { codeLanguageWrap } from '../core/codeHighlight';
 import { findInPage } from './find';
+import { readOnly } from '../core/lock';
 
 export const highlight = HighlightStyle.define([
   { tag: t.heading, fontWeight: '700' },
@@ -120,6 +121,13 @@ watch(() => vimSettings.on, () => {
   for (const v of openViews) v.dispatch({ effects: vimMode.reconfigure(vimExtension()) });
 });
 
+// Read only (core/lock.ts): no editor takes input; changes from outside (set) still arrive
+const locked = new Compartment();
+const lockExtension = () => readOnly.value !== null ? EditorState.readOnly.of(true) : [];
+watch(readOnly, () => {
+  for (const v of openViews) v.dispatch({ effects: locked.reconfigure(lockExtension()) });
+});
+
 // Line numbers (lineNumbers.ts): kind per editor; a page changes it with its view (MarkdownEditor.vue)
 const numbers = new Compartment();
 const numbersOf = new WeakMap<EditorView, NumbersKind>();
@@ -212,6 +220,7 @@ export function codeEditor(o: CodeEditorOptions) {
       extensions: [
         // must come before all other key bindings
         vimMode.of(vimExtension()),
+        locked.of(lockExtension()),
         numbers.of(lineNumbersFor(kind)),
         drawSelection(),
         highlightActiveLine(),

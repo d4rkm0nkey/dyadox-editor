@@ -8,6 +8,7 @@ import { parseLineRange } from './codeInfo';
 import { linksIn, linkProblem, makeLinkSpace, type LinkRef } from './linkCheck';
 import { readFrontmatter } from './frontmatter';
 import { t } from './i18n';
+import { readOnly } from './lock';
 import { docLang, setDocLang, resolveDocLang, parseProjectConfig, withProjectLang, PROJECT_CONFIG_FILE, DEFAULT_DOC_LANG } from './i18n/docLang';
 
 export interface FileEntry { path: string; type: 'file' | 'dir'; /** Bytes, if the server provides them */ size?: number }
@@ -171,7 +172,28 @@ function mapRanges(file: string, from: number, oldEnd: number, newEnd: number) {
 }
 
 /** New whole text of a file. Ranges are shifted via a prefix/suffix diff. */
+let readOnlyNoticeAt = 0;
+
+/**
+ * True while read only (core/lock.ts): a change to a file is refused, and the notice names the reason (at most every
+ * few seconds, so dragging in a diagram does not flood the toasts).
+ */
+export function refusedReadOnly(): boolean {
+  if (readOnly.value === null) return false;
+  const now = Date.now();
+  if (now - readOnlyNoticeAt > 4000) {
+    readOnlyNoticeAt = now;
+    state.notice = t('content.storeReadOnly', { reason: readOnly.value });
+  }
+  return true;
+}
+
+function readOnlyError(): Error {
+  return new Error(t('content.storeReadOnly', { reason: readOnly.value ?? '' }));
+}
+
 export function setText(path: string, text: string, origin?: unknown) {
+  if (refusedReadOnly()) return;
   const old = texts.get(path) ?? '';
   if (old === text) return;
   record(path, texts.has(path) || hasFile(path) ? old : null, text, origin);
@@ -188,6 +210,7 @@ export function setText(path: string, text: string, origin?: unknown) {
 
 /** Replaces exactly one range. Ranges that span exactly this range grow with it. */
 export function replaceRange(path: string, start: number, end: number, insert: string, origin?: unknown) {
+  if (refusedReadOnly()) return;
   const old = texts.get(path) ?? '';
   const text = old.slice(0, start) + insert + old.slice(end);
   if (text === old) return;
@@ -207,7 +230,7 @@ export async function saveNow(path: string, overwrite?: string) {
   clearTimeout(saveTimers.get(path));
   saveTimers.delete(path);
   const body = texts.get(path);
-  if (body === undefined || deletedOutside.has(path)) return;
+  if (body === undefined || deletedOutside.has(path) || readOnly.value !== null) return;
   state.saving++;
   try {
     // The version the change is based on; `overwrite` is the other version after a conflict, saved over on purpose.
@@ -244,6 +267,7 @@ export async function flushAll() {
 }
 
 export async function createFile(path: string, text: string) {
+  if (readOnly.value !== null) throw readOnlyError();
   deletedOutside.delete(path);
   record(path, null, text, 'create');
   texts.set(path, text);
@@ -253,6 +277,7 @@ export async function createFile(path: string, text: string) {
 }
 
 export async function removePath(path: string) {
+  if (readOnly.value !== null) throw readOnlyError();
   await flushAll();
   await backend().remove(path);
   for (const k of [...texts.keys()]) {
@@ -266,6 +291,7 @@ export async function removePath(path: string) {
 }
 
 export async function renamePath(from: string, to: string) {
+  if (readOnly.value !== null) throw readOnlyError();
   await flushAll();
   await backend().rename(from, to);
   moveLoaded(from, to);
@@ -278,6 +304,7 @@ export async function renamePath(from: string, to: string) {
  * rename by rename and file by file. `updates`: new path → new text; `base`: the path the text was loaded under.
  */
 export async function moveWithTexts(moves: { from: string; to: string }[], updates: { path: string; base: string; text: string }[]) {
+  if (readOnly.value !== null) throw readOnlyError();
   const b = backend();
   if (!b.apply) {
     for (const m of moves) await renamePath(m.from, m.to);
@@ -325,6 +352,7 @@ async function removeEmptyDirs(dir: string) {
 }
 
 export async function makeDir(path: string) {
+  if (readOnly.value !== null) throw readOnlyError();
   await backend().mkdir(path);
   await loadFiles();
 }

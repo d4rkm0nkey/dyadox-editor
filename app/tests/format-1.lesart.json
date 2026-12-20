@@ -293,6 +293,15 @@
         "today",
         "year"
       ]
+    },
+    {
+      "name": "web-panel",
+      "file": null,
+      "attributes": [
+        "height",
+        "src",
+        "title"
+      ]
     }
   ],
   "layout": {
