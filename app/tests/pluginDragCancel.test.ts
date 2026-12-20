@@ -100,6 +100,8 @@ try {
 
     // Selection frame from the empty canvas below the drawing: no frame stays, the selection stays as it was
     await page.locator('.ge .canvas').click({ position: { x: 5, y: 5 } });
+    // The click clears the selection when the drawing is drawn again: wait for it, or the check below compares with a stale one
+    await page.locator('.ge .sd-node.sd-selected').first().waitFor({ state: 'detached' });
     const selection = () => page.locator('.ge .sd-node.sd-selected').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id).sort().join());
     const selBefore = await selection();
     const wrap = await box(page, page.locator('.ge .sd-graph:not([style*="visibility: hidden"])'));

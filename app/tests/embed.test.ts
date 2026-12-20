@@ -22,6 +22,8 @@ fs.cpSync(bundle, path.join(site, 'dyadox'), { recursive: true });
 fs.mkdirSync(path.join(site, 'docs/order'), { recursive: true });
 fs.writeFileSync(path.join(site, 'docs/order.viz'), '<sequence>\n  Shop -> Stock: reserve\n  Stock --> Shop: ok\n</sequence>\n\n<flow>\n  Start [start] -> [Done](Guide.md#setup)\n</flow>\n');
 fs.writeFileSync(path.join(site, 'docs/order/layout.json'), JSON.stringify({ 'flow#0': { Done: { x: 400, y: 0 } } }));
+// Target of the link in the flow: a missing page would end on Chrome's own error page, with another URL
+fs.writeFileSync(path.join(site, 'docs/Guide.html'), '<!doctype html><title>Guide</title><h1 id="setup">Setup</h1>');
 fs.writeFileSync(path.join(site, 'index.html'), `<!doctype html><html lang="en"><body>
 <dyadox-diagram src="docs/order.viz"></dyadox-diagram>
 <dyadox-diagram id="inline"><script type="text/plain"><flow>
