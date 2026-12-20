@@ -4,6 +4,7 @@
 // embeds the editor (src/lib.ts, mountEditor) passes its own backend, e.g. for a server that keeps the docs in a
 // database. Such a backend lives with that page, not in this repo: the editor knows no particular server.
 import type { FileEntry } from './store';
+import type { LiveConnect } from './live';
 import { localBackend } from './localBackend';
 
 /** A change to a file or folder from outside the editor (another tab, another person, Git, an editor on disk). */
@@ -102,6 +103,12 @@ export interface Backend {
    * code from outside the docs is not checked.
    */
   service?(path: string): string;
+  /**
+   * Optional (since EDITOR_API 4): live editing. Opens a connection to a server that puts the changes of everybody in
+   * one order (protocol in core/live.ts). The texts of open files then go there as changes and arrive from there
+   * from others at once, without saving and without conflicts. Without it every file is saved with writeText.
+   */
+  live?: LiveConnect;
 }
 
 let current: Backend | null = null;

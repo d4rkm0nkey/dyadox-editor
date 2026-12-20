@@ -20,8 +20,8 @@ const ORIGIN = Symbol('file');
 onMounted(async () => {
   if (!isText) return;
   const lang: Lang = e === '.css' ? 'css' : e === '.json' || e === '.js' ? 'js' : e === '.html' ? 'html' : 'text';
-  ed = codeEditor({ parent: host.value!, doc: await getText(file), lang, onChange: (d) => setText(file, d, ORIGIN) });
-  unsub = subscribe(file, (t, o) => { if (o !== ORIGIN) ed?.set(t); });
+  ed = codeEditor({ parent: host.value!, doc: await getText(file), lang, onChange: (d, c) => setText(file, d, ORIGIN, c) });
+  unsub = subscribe(file, (t, o, c) => { if (o !== ORIGIN) ed?.set(t, c); });
 });
 onBeforeUnmount(() => { ed?.destroy(); unsub?.(); });
 </script>

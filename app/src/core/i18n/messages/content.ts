@@ -77,6 +77,10 @@ export const en = {
   storeChangedOutside: '{path} was changed outside and reloaded.',
   storeChangedOutsideOthers: { one: '{path} was changed outside and reloaded.', other: '{n} files were changed outside and reloaded.' },
   storeErrorStatus: 'Error {status}',
+  storeLiveReadOnly: 'You may only read {path}.',
+  storeLiveAccess: 'You may no longer read {path}. It stays open to copy from.',
+  storeLiveDeleted: '{path} was deleted. The text stays open to copy from.',
+  storeLiveRefused: 'Your change to {path} was not taken ({code}) and was taken back.',
 } satisfies Messages;
 
 export const de: Translation<typeof en> = {
@@ -153,4 +157,8 @@ export const de: Translation<typeof en> = {
   storeChangedOutside: '{path} wurde außerhalb geändert und neu geladen.',
   storeChangedOutsideOthers: { one: '{path} wurde außerhalb geändert und neu geladen.', other: '{n} Dateien wurden außerhalb geändert und neu geladen.' },
   storeErrorStatus: 'Fehler {status}',
+  storeLiveReadOnly: 'Du darfst {path} nur lesen.',
+  storeLiveAccess: 'Du darfst {path} nicht mehr lesen. Der Text bleibt zum Kopieren offen.',
+  storeLiveDeleted: '{path} wurde gelöscht. Der Text bleibt zum Kopieren offen.',
+  storeLiveRefused: 'Deine Änderung an {path} wurde nicht übernommen ({code}) und zurückgenommen.',
 };

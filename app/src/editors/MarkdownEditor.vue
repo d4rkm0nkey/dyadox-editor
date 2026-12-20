@@ -19,7 +19,8 @@ import { openLinkFrom } from '../ui/linkFix';
 import { copyCodeBlock, codeBlockAt } from './codeBlocks';
 import { rememberView, restoreView } from './viewMemory';
 import { searchMarks, searchHighlight, applyHighlight, clearHighlight, takePendingJump } from './searchMarks';
-import { getCached, setText, subscribe, state, updateDocLang } from '../core/store';
+import { getCached, setText, subscribe, state, updateDocLang, live, liveCursor } from '../core/store';
+import { remoteCursors, setPeers } from './remoteCursors';
 import { pushViz, pushPlugin, type Entry } from '../ui/nav';
 import { targetAt, type EnterTarget } from './enterTarget';
 import { isPluginTag } from '../core/registry';
@@ -133,6 +134,11 @@ const pageName = file.split('/').pop()!.replace(/\.md$/, '');
 const langExt = () => EditorView.contentAttributes.of({ spellcheck: 'true', lang: state.docLang, 'aria-label': t('editor.pageAria', { name: pageName }) });
 watch(() => state.docLang, () => ed?.view.dispatch({ effects: langAttr.reconfigure(langExt()) }));
 const ORIGIN = Symbol('md');
+// Live editing: the own selection goes to the others, theirs is drawn here (editors/remoteCursors.ts)
+const ownCursor = EditorView.updateListener.of((u) => {
+  if (u.selectionSet || u.docChanged) liveCursor(file, u.state.selection.ranges.map((r) => ({ anchor: r.anchor, head: r.head })));
+});
+watch(() => live.people[file], (people) => ed?.view.dispatch({ effects: setPeers.of(people ?? []) }), { deep: true });
 let ed: ReturnType<typeof codeEditor> | null = null;
 let unsub: (() => void) | null = null;
 let pendingLine: number | null = null;
@@ -153,15 +159,16 @@ onMounted(() => {
     lang: 'md',
     lineNumbers: 'page',
     placeholder: t('editor.placeholder'),
-    onChange: (doc) => { setText(file, doc, ORIGIN); pageText.value = doc; },
-    extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), landedHighlight(), attachments(file), langAttr.of(langExt())],
+    onChange: (doc, changes) => { setText(file, doc, ORIGIN, changes); pageText.value = doc; },
+    extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), landedHighlight(), attachments(file), langAttr.of(langExt()), remoteCursors(), ownCursor],
   });
   setLineNumbers(ed.view, numbersKind());
+  if (live.people[file]) ed.view.dispatch({ effects: setPeers.of(live.people[file]) });
   pageText.value = ed.view.state.doc.toString();
   ed.view.scrollDOM.addEventListener('scroll', markSection, { passive: true });
-  unsub = subscribe(file, (text, origin) => {
+  unsub = subscribe(file, (text, origin, changes) => {
     if (origin === ORIGIN || !ed) return;
-    ed.set(text);
+    ed.set(text, changes);
     pageText.value = text;
   });
   // Only take the focus if it is nowhere else (e.g. it stays in the file tree when working there)

@@ -6,7 +6,7 @@ import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, watch 
 import { useSidebar, TREE_W } from './app/useSidebar';
 import { useNavigation } from './app/useNavigation';
 import { useBreadcrumbs, parentPage } from './app/useBreadcrumbs';
-import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, getCached, subscribe, flushAll, brokenLinks, undo, redo } from '../core/store';
+import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, getCached, subscribe, flushAll, brokenLinks, undo, redo, live, followLive, layoutPath, hasLayout } from '../core/store';
 import { nav, top, openFile, hashOf, popTo, backIndex, hasMoreThanDiagram, entryLabel, entryFile, validateStack, pageNameOf } from './nav';
 import { useCommands, runCommand, canRun, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, recentFiles } from '../core/commands';
 import JumpOverlay from './JumpOverlay.vue';
@@ -80,7 +80,19 @@ const fileLevel = computed(() => {
 
 const { narrow, sideOpen, treeWidth, treeOff, treeShown, toggleTree, showTree, closeSide, onGripDown, onGripKey } = useSidebar();
 /** "saving …" only once saving takes a moment (ui/motion.ts) */
-const savingShown = useLate(() => state.saving > 0);
+const savingShown = useLate(() => state.saving > 0 || live.unconfirmed > 0);
+// Live editing (core/live.ts): the files of the open editors and their layout.json are edited live; others save as before
+watch(() => [...new Set(nav.stack.map(entryFile))].flatMap((f) => (hasLayout(f) ? [f, layoutPath(f)] : [f])).join('\n') + '\n' + state.files.length,
+  () => followLive([...new Set(nav.stack.map(entryFile))].flatMap((f) => (hasLayout(f) ? [f, layoutPath(f)] : [f]))), { immediate: true });
+/** Without a connection changes wait in the browser; the save state says so instead of "saved". */
+const offline = computed(() => live.status === 'offline');
+/** Who else has the current file open (pills, as for people everywhere). */
+const peers = computed(() => {
+  const f = current.value ? entryFile(current.value) : null;
+  const seen = new Map<string, { name: string; color: number }>();
+  for (const p of (f && live.people[f]) || []) if (!seen.has(p.user)) seen.set(p.user, { name: p.name || p.user, color: ((p.color % 8) + 8) % 8 });
+  return [...seen.values()];
+});
 // Opening a page closes the drawer, so the page is visible right away
 watch(() => current.value?.id, () => { sideOpen.value = false; });
 // So does opening a side panel, which would otherwise open below the scrim. Closing it shows the page again
@@ -205,7 +217,11 @@ useCommands({
 });
 let uninstallKeys: (() => void) | null = null;
 let stopEvents: (() => void) | null = null;
-const flushOnUnload = () => { void flushAll(); };
+// Changes the live server has not confirmed yet would be lost: the browser asks before leaving
+const flushOnUnload = (e: BeforeUnloadEvent) => {
+  void flushAll();
+  if (live.unconfirmed > 0) e.preventDefault();
+};
 setTipSink((text) => { state.notice = text; });
 
 onMounted(async () => {
@@ -269,7 +285,10 @@ onBeforeUnmount(() => {
           </template>
         </div>
         <span class="spacer" />
-        <span class="save" :class="{ busy: savingShown }" role="status"><span :key="String(savingShown)" class="save-text">{{ savingShown ? t('ui.saving') : t('ui.saved') }}</span></span>
+        <ul v-if="peers.length" class="peers" :aria-label="t('ui.peersLabel')">
+          <li v-for="p in peers" :key="p.name" class="peer" :class="`sd-peer-${p.color}`">{{ p.name }}</li>
+        </ul>
+        <span class="save" :class="{ busy: savingShown, offline }" role="status"><span :key="offline ? 'offline' : String(savingShown)" class="save-text">{{ offline ? t('ui.offline') : savingShown ? t('ui.saving') : t('ui.saved') }}</span></span>
         <CmdButton cmd="app.undo" class="icon-btn phone-moved"><Icon name="undo" /></CmdButton>
         <CmdButton cmd="app.redo" class="icon-btn phone-moved"><Icon name="redo" /></CmdButton>
         <div id="sd-bar-tools" class="bar-tools" />
@@ -428,6 +447,15 @@ onBeforeUnmount(() => {
 .save::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-success); transition: background var(--ui-fast); }
 .save.busy { color: var(--ui-muted); }
 .save.busy::before { background: var(--ui-accent); }
+/* Not connected: changes wait in the browser. A hollow ring besides the word, not only another colour. */
+.save.offline { color: var(--ui-text); }
+.save.offline::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ui-warn); }
+.peers { display: flex; gap: 4px; margin: 0 8px 0 0; padding: 0; list-style: none; min-width: 0; overflow: hidden; }
+.peer { padding: 0 8px; border-radius: 999px; font: 600 12px/20px var(--ui-font); white-space: nowrap; background: var(--sd-peer); color: var(--ui-peer-ink); }
+.peer.sd-peer-0 { --sd-peer: var(--ui-peer-0); } .peer.sd-peer-1 { --sd-peer: var(--ui-peer-1); }
+.peer.sd-peer-2 { --sd-peer: var(--ui-peer-2); } .peer.sd-peer-3 { --sd-peer: var(--ui-peer-3); }
+.peer.sd-peer-4 { --sd-peer: var(--ui-peer-4); } .peer.sd-peer-5 { --sd-peer: var(--ui-peer-5); }
+.peer.sd-peer-6 { --sd-peer: var(--ui-peer-6); } .peer.sd-peer-7 { --sd-peer: var(--ui-peer-7); }
 /* "saved" and "saving …" cross over quickly; "saving …" only shows once saving takes longer than 200 ms (savingShown) */
 .save-text { animation: sd-fade var(--ui-dur-quick) var(--ui-ease-snap); }
 .bar-tools { display: contents; }

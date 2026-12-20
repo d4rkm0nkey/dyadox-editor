@@ -93,7 +93,7 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${origin}/space/a`);
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready);
-  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 3, 'interface version');
+  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 4, 'interface version');
   const content = page.locator('main .cm-content');
   await content.waitFor();
   assert.ok((await content.innerText()).includes('Hello.'), 'shows the start page of the backend');

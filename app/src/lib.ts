@@ -32,10 +32,11 @@ import { setHost, type HostFrame, type HostSearchHit } from './ui/host';
  * Version of this interface (mountEditor, Backend, EditorCommand). It counts up with every change a page has to
  * follow; a page checks it before mounting and keeps its own copy of the types for exactly this version.
  */
-export const EDITOR_API = 3;
+export const EDITOR_API = 4;
 
 export type { Backend, Change, PathText, FileEvent, TextFile, WriteBase, WriteResult, PrefKind, Prefs, PrefsStore, KeyBinding, KeyBindingStore } from './core/backend';
 export type { FileEntry } from './core/store';
+export type { LiveConnect, LiveLink, LiveIn, LiveOut, LivePerson } from './core/live';
 export type { HostFrame as EditorFrame, HostSearchHit as EditorSearchHit, HostSearch as EditorSearch } from './ui/host';
 
 /** A command of the page, offered in the command palette next to the editor's own. */
@@ -113,8 +114,9 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
     }
     initTrust();
     // The app's modules read their settings at load time: imported only now (as in main.ts)
-    const { startApp, resetStore, nav, entryFile, defineCommands, bindCommand, runCommand } = await import('./app');
+    const { startApp, resetStore, startLive, nav, entryFile, defineCommands, bindCommand, runCommand } = await import('./app');
     await resetStore();
+    startLive();
     nav.stack.splice(0);
     nav.dialog = null;
     nav.missing = null;

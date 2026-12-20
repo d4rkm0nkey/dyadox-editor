@@ -1,6 +1,6 @@
 // Basic CodeMirror setup for all text editors of the app.
 import { EditorView, keymap, type Command, type KeyBinding, highlightActiveLine, drawSelection, placeholder as ph } from '@codemirror/view';
-import { EditorState, Compartment, Prec, type Extension } from '@codemirror/state';
+import { EditorState, Compartment, Prec, type ChangeSet, type Extension } from '@codemirror/state';
 import { acceptCompletion } from '@codemirror/autocomplete';
 import { watch } from 'vue';
 import { vimSettings } from '../core/commands';
@@ -107,7 +107,8 @@ export interface CodeEditorOptions {
   parent: HTMLElement;
   doc: string;
   lang: Lang;
-  onChange?(doc: string): void;
+  /** The text changed by the person; `changes` turn the previous text into `doc`. */
+  onChange?(doc: string, changes: ChangeSet): void;
   /** false: never; 'page': as the setting editor.lineNumbers says (Markdown); default: always (code) */
   lineNumbers?: false | 'page';
   placeholder?: string;
@@ -237,7 +238,7 @@ export function codeEditor(o: CodeEditorOptions) {
         langExt(o.lang),
         o.placeholder ? ph(o.placeholder) : [],
         EditorView.updateListener.of((u) => {
-          if (u.docChanged && !silent) o.onChange?.(u.state.doc.toString());
+          if (u.docChanged && !silent) o.onChange?.(u.state.doc.toString(), u.changes);
         }),
         ...(o.extensions ?? []),
       ],
@@ -247,11 +248,13 @@ export function codeEditor(o: CodeEditorOptions) {
   numbersOf.set(view, kind);
   return {
     view,
-    set(doc: string) {
-      const cur = view.state.doc.toString();
-      if (cur === doc) return;
+    /** `changes`, if given and fitting, are applied as they are: several places changed by someone else stay apart. */
+    set(doc: string, changes?: ChangeSet) {
+      const cur = view.state.doc;
+      const fits = changes && changes.length === cur.length && changes.newLength === doc.length;
+      if (!fits && cur.toString() === doc) return;
       silent = true;
-      view.dispatch({ changes: minimalChange(cur, doc) });
+      view.dispatch({ changes: fits ? changes : minimalChange(cur.toString(), doc) });
       silent = false;
     },
     destroy() { openViews.delete(view); view.destroy(); },
