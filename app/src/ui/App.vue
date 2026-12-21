@@ -42,6 +42,7 @@ import { pluginFor } from '../core/registry';
 import { loadComponents, isSpecFile } from '../core/components';
 // The workshop for diagram types is rarely opened: loaded on first use, not at start (tests/size.test.ts)
 const PluginWorkshop = defineAsyncComponent(() => import('../editors/PluginWorkshop.vue'));
+const WritingDialog = defineAsyncComponent(() => import('./WritingDialog.vue'));
 import ChatPanel from './ChatPanel.vue';
 import SearchReplacePanel from './SearchReplacePanel.vue';
 import { replacePanel, openReplacePanel } from './searchJump';
@@ -52,6 +53,7 @@ import { installLinkWatch } from './linkWatch';
 import { warmUp } from '../core/liveSearch';
 import { getPref, setPref } from '../core/prefs';
 import { getSetting, setSetting } from '../core/settings';
+import { writingQuestion } from '../core/writing';
 import { t } from '../core/i18n';
 import { leaveInert, useLate } from './motion';
 
@@ -378,6 +380,7 @@ onBeforeUnmount(() => {
     </div>
     <Transition name="sd-out-flow" @before-leave="leaveInert"><ShortcutsOverlay v-if="ui.shortcuts" /></Transition>
     <Transition name="sd-out-flow" @before-leave="leaveInert"><SettingsDialog v-if="ui.settings" /></Transition>
+    <Transition name="sd-out-flow" @before-leave="leaveInert"><WritingDialog v-if="writingQuestion.open" /></Transition>
   </div>
   <!-- While loading: the frame with placeholders in the shape of tree and page -->
   <div v-else class="app" v-bind="frame" aria-busy="true">

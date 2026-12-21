@@ -222,6 +222,13 @@ watch([viewMode, () => getSetting('editor.writing')], () => {
   setLineNumbers(ed.view, numbersKind());
 });
 function toggleRaw() { setMode(raw.value ? 'edit' : 'raw'); }
+/** Writing visually or in Markdown, also from the page's menu (docs/30-editor-ohne-markdown.md) */
+const WRITINGS = ['visual', 'markdown'] as const;
+function setWriting(w: (typeof WRITINGS)[number]) {
+  moreMenu.value = false;
+  setSetting('editor.writing', w);
+  void nextTick(() => ed?.view.focus());
+}
 function toggleToolbar() {
   moreMenu.value = false;
   setSetting('editor.toolbar', !showToolbar.value);
@@ -302,6 +309,7 @@ useCommands({
   'md.mode.edit': () => setMode('edit'),
   'md.mode.read': () => setMode('read'),
   'md.mode.raw': () => setMode('raw'),
+  'md.toggleWriting': () => setWriting(getSetting('editor.writing') === 'visual' ? 'markdown' : 'visual'),
   'md.toggleToolbar': () => toggleToolbar(),
   'md.width.default': widthCmd(undefined),
   'md.width.readable': widthCmd('readable'),
@@ -367,6 +375,11 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
           </button>
           <button v-for="(_, w) in WIDTHS" :key="w" role="menuitemradio" :aria-checked="ownWidth === w" :disabled="viewMode === 'read'" @click="setWidth(w)">
             <span>{{ WIDTH_LABEL[w] }}</span><Icon v-if="ownWidth === w" name="check" :size="15" />
+          </button>
+          <hr />
+          <div class="mm-title">{{ t('settings.editorWritingLabel') }}</div>
+          <button v-for="w in WRITINGS" :key="w" role="menuitemradio" :aria-checked="getSetting('editor.writing') === w" @click="setWriting(w)">
+            <span>{{ t(w === 'visual' ? 'settings.editorWritingOptVisual' : 'settings.editorWritingOptMarkdown') }}</span><Icon v-if="getSetting('editor.writing') === w" name="check" :size="15" />
           </button>
           <hr />
           <button role="menuitemcheckbox" :aria-checked="showToolbar" @click="toggleToolbar">
