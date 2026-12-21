@@ -34,7 +34,7 @@ import { details, collapsedRanges, detailsToggled } from './details';
 import { pageProperties } from './properties';
 import { t } from '../core/i18n';
 import { tablePads, tableRanges } from '../core/mdTable';
-import { alignOnLeave, tablesIn, editableTable, tableKeys, tableTheme } from './tableEdit';
+import { alignOnLeave, tablesIn, editableTable, tableKeys, tableTheme, preloadTableView } from './tableEdit';
 
 // ---------------------------------------------------------------------------------------------
 // Inline formatting
@@ -226,7 +226,9 @@ class BlockWidget extends WidgetType {
     const btnEdit = document.createElement('button');
     const btnSrc = document.createElement('button');
     btnSrc.dataset.act = 'src';
-    setBtn(btnSrc, 'code', '', t('editor.blockShowSource'), '→', t('editor.blockArrowWhenSelected'));
+    // The visual mode: "Edit as text", without the → shortcut of the live preview
+    if (isVisual(view.state)) setBtn(btnSrc, 'code', '', t('editor.editAsText'), '');
+    else setBtn(btnSrc, 'code', '', t('editor.blockShowSource'), '→', t('editor.blockArrowWhenSelected'));
     const posOf = () => view.posAtDOM(wrap);
     btnSrc.onclick = (e) => {
       e.preventDefault();
@@ -684,6 +686,7 @@ export function livePreview(file: string, onOpenLink: (href: string) => void, o:
     headingLinkTheme,
     alignOnLeave,
     tableKeys,
+    preloadTableView,
     tableTheme,
     stopAtBlocks(blocks),
     activeBlockMarker(blocks),

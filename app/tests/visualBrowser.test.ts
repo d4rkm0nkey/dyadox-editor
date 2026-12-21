@@ -106,6 +106,47 @@ try {
   assert.ok(fs.readFileSync(file, 'utf8').includes('wird erstattet.'));
 
   await page.context().close();
+
+  // Tables: the arrows lead into the cells, a cell change is one changed line, the menu deletes the table,
+  // a new table opens at its first cell; the source only through "Edit as text"
+  const tfile = path.join(h.root, 'Tabelle.md');
+  const TABLE = '# T\n\nDavor\n\n| Name | Ort |\n|---|---|\n| Anna | Köln |\n\nDanach\n';
+  fs.writeFileSync(tfile, TABLE);
+  const tsaved = async (want: string) => {
+    for (let i = 0; i < 40 && fs.readFileSync(tfile, 'utf8') !== want; i++) await new Promise((r) => setTimeout(r, 100));
+    assert.equal(fs.readFileSync(tfile, 'utf8'), want);
+  };
+  const tp = await h.open('#/Tabelle.md');
+  const tbox = tp.locator('.cm-lp-tablebox');
+  const cell = tbox.getByRole('textbox');
+  await tp.locator('main .cm-content').getByText('Davor').click();
+  await tp.keyboard.press('ArrowDown');
+  await tp.keyboard.press('ArrowDown');
+  assert.equal(await cell.getAttribute('aria-label'), 'Zelle in Zeile 1, Spalte Name', '↓ above the table edits its first cell');
+  await tp.keyboard.press('Enter');
+  await tp.keyboard.press('Tab');
+  await cell.waitFor();
+  await tp.keyboard.type('Bonn');
+  await tp.keyboard.press('Escape');
+  await tsaved(TABLE.replace('| Anna | Köln |', '| Anna | Bonn |'));
+  assert.equal(await cell.count(), 0, 'Esc leaves the table');
+  await tp.keyboard.press('ArrowUp');
+  await cell.waitFor();
+  assert.equal(await cell.getAttribute('aria-label'), 'Zelle in Zeile 2, Spalte Ort', '↑ below the table edits its last cell');
+  assert.equal(await tbox.getByRole('button', { name: 'Als Text bearbeiten' }).count(), 1);
+  await tp.keyboard.press('Shift+F10');
+  await tp.getByText('Tabelle löschen').click();
+  await tsaved('# T\n\nDavor\n\nDanach\n');
+  // A new table from the toolbar: its first cell is being edited
+  await tp.locator('main .cm-content').getByText('Danach').click();
+  await tp.locator('main .tb[aria-label^="Tabelle"]').click();
+  await cell.waitFor();
+  assert.equal(await cell.getAttribute('aria-label'), 'Zelle in Zeile 1, Spalte Column 1');
+  await tp.keyboard.type('Name');
+  await tp.keyboard.press('Escape');
+  for (let i = 0; i < 40 && !fs.readFileSync(tfile, 'utf8').includes('| Name | Column 2 |'); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.ok(fs.readFileSync(tfile, 'utf8').includes('Danach\n\n| Name | Column 2 |'), fs.readFileSync(tfile, 'utf8'));
+  await tp.context().close();
   console.log('visualBrowser: ok');
 } finally {
   await h.close();
