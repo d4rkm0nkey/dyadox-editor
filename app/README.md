@@ -63,6 +63,7 @@ dyadox drift [ordner] [--fix]      # Seiten, deren Code sich geändert hat, ohne
 dyadox drift [ordner] --all        # jede Seite mit ihrer eigenen letzten Änderung vergleichen: findet, was in früheren MRs übersehen wurde
 dyadox build [ordner] --out public # statische Seite mit Navigation, dazu llms.txt und llms-full.txt
 dyadox mcp [ordner] [--read-only] # MCP-Server für KI-Clients (stdio)
+dyadox mcp --tools                # die Werkzeuge zum Lesen als JSON (der Hub bettet sie ein)
 dyadox convert [ordner|datei] [--write]  # Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow, sequenceDiagram → sequence, pie und xychart → bars)
 dyadox convert [ordner|datei] --to mermaid  # umgekehrt: Graph- und Sequenzdiagramme als Mermaid, was wegfällt, steht auf stderr
 dyadox publish [ordner] --hub <url> --token <t>  # prüfen, packen und als Repo-Space an einen Dyadox Hub schicken (in der Pipeline)

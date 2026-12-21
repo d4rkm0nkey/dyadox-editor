@@ -54,6 +54,8 @@ const out = async (name: string, args: Record<string, unknown> = {}) => {
   assert.equal(list.find((t) => t.name === 'replace_text')!.annotations.readOnlyHint, false);
   assert.equal(list.find((t) => t.name === 'render')!.annotations.readOnlyHint, true);
   assert.ok(!mcpTools(true).some((t) => t.name === 'replace_text'), 'read-only hides write tools');
+  // The Dyadox Hub embeds `dyadox mcp --tools` (= mcpTools(true)) and serves these read tools under /mcp
+  for (const n of ['list_pages', 'search_pages', 'get_outline', 'read_section', 'read_lines']) assert.ok(mcpTools(true).some((t) => t.name === n), `read-only keeps ${n}`);
 }
 
 // --- reading ------------------------------------------------------------------------------------

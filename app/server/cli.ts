@@ -13,6 +13,7 @@
 //   dyadox new <template> "Title" [--folder …] [--json]      create a page from templates/<template>.md
 //   dyadox adr import <folder> [--write]                     take over ADRs from adr-tools (add front matter)
 //   dyadox mcp [folder] [--read-only]                        MCP server over stdio for AI clients
+//   dyadox mcp --tools                                       the read-only tools as JSON (the hub embeds them)
 //   dyadox convert [folder|file] [--write] [--json]          Mermaid blocks → Dyadox diagrams (--to mermaid: back)
 //   dyadox publish [folder] --hub <url> --token <t> …        check, pack and send the docs to a Dyadox Hub
 //
@@ -39,7 +40,7 @@ import { runDiff, formatDiffText } from './diff';
 import { runBuild, formatBuild } from './build';
 import { runDrift, formatDrift } from './drift';
 import { isSpecFile } from '../src/core/typePaths';
-import { startMcp } from './mcp';
+import { startMcp, mcpTools } from './mcp';
 import { runConvert, formatConvert, runExport, formatExport } from './convert';
 import { runPublish, formatPublish } from './publish';
 import { runNew, fixSupersedes, planAdrImport, formatAdrImport, writeAdrImport } from './newPage';
@@ -589,9 +590,11 @@ function adr(argv: string[]) {
   } catch (e) { fail((e as Error).message); }
 }
 
-/** `dyadox mcp [folder] [--read-only]`: MCP server on stdin/stdout, see server/mcp.ts. */
+/** `dyadox mcp [folder] [--read-only]`: MCP server on stdin/stdout, see server/mcp.ts. `--tools` prints the read-only tools. */
 async function mcp(argv: string[]) {
-  const { opts, rest } = parseOpts(argv, [], ['read-only']);
+  const { opts, rest } = parseOpts(argv, [], ['read-only', 'tools']);
+  // The Dyadox Hub serves the same read tools over HTTP and embeds this list, so the descriptions exist only once
+  if (opts.tools) return void process.stdout.write(JSON.stringify(mcpTools(true), null, 2) + '\n');
   if (rest.length > 1) fail(t('cli.oneFolder'));
   // Clients often start servers in the home folder: without a folder only use a recognizable docs folder
   const root = rest[0] ? resolveProject(rest[0]) : docRootAbove(process.cwd()) ?? resolveProject(undefined);
