@@ -27,7 +27,8 @@ fs.writeFileSync(path.join(site, 'index.html'), `<!doctype html><html lang="en">
 <script type="module">
 const files = { a: new Map([['README.md', { text: '# Start A\\n\\nHello.\\n', version: 'v1' }]]),
                 b: new Map([['README.md', { text: '# Other B\\n', version: 'v1' }]]),
-                c: new Map([['README.md', { text: '# Locked C\\n\\nText.\\n\\n<web-panel src="https://allowed.example.com/d/1" title="Allowed"></web-panel>\\n\\n<web-panel src="https://other.example.org/x"></web-panel>\\n', version: 'v1' }]]) };
+                c: new Map([['README.md', { text: '# Locked C\\n\\nText.\\n\\n<web-panel src="https://allowed.example.com/d/1" title="Allowed"></web-panel>\\n\\n<web-panel src="https://other.example.org/x"></web-panel>\\n', version: 'v1' }]]),
+                d: new Map([['README.md', { text: '# Visual D\\n\\nText.\\n', version: 'v1' }]]) };
 let n = 1;
 window.ran = [];
 window.opened = [];
@@ -93,7 +94,7 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${origin}/space/a`);
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready);
-  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 3, 'interface version');
+  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 5, 'interface version');
   const content = page.locator('main .cm-content');
   await content.waitFor();
   assert.ok((await content.innerText()).includes('Hello.'), 'shows the start page of the backend');
@@ -190,6 +191,12 @@ try {
   await page.evaluate(() => (window as unknown as W).editor.setReadOnly(null));
   await bar.waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => (window as unknown as W).editor.run('md.mode.edit')), true);
+
+  // The page's default writing mode (writingDefault): visual, with its toolbar; the editor asks no question itself
+  await page.evaluate(() => (window as unknown as W).mount('d', { writingDefault: 'visual' }));
+  await page.locator('main .cm-content').first().waitFor();
+  await page.locator('main .fmt').first().waitFor();
+  assert.equal(await page.getByRole('dialog').count(), 0, 'no question inside the page');
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

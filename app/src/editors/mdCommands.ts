@@ -8,6 +8,8 @@ import { EditorSelection, StateField, type EditorState, type Extension } from '@
 import { searchPanelOpen } from '@codemirror/search';
 import { translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
+import { isVisual } from './visual';
+import { editNewTable } from './tableEdit';
 
 /** Wraps the selection in a marker (e.g. **), or removes it again. Logic: wrap.ts */
 export function toggleWrap(view: EditorView, mark: string, placeholder = 'Text') {
@@ -92,7 +94,11 @@ export function tableTemplate(lang = docLang()): string {
 | ${cell} | ${cell} | ${cell} |`;
 }
 
-export function insertTable(view: EditorView) { insertBlock(view, tableTemplate(), translate(docLang(), 'editor.docTableColumn', { n: 1 })); }
+export function insertTable(view: EditorView) {
+  insertBlock(view, tableTemplate(), translate(docLang(), 'editor.docTableColumn', { n: 1 }));
+  // The visual mode shows no source: the new table opens at its first cell
+  if (isVisual(view.state)) editNewTable(view);
+}
 export function insertRule(view: EditorView) { insertBlock(view, '---'); }
 export function insertCodeBlock(view: EditorView) {
   const r = view.state.selection.main;

@@ -69,6 +69,11 @@
   --ui-fast: var(--ui-dur-quick) var(--ui-ease-snap);
 
   --code-tag: #6d3fd8; --code-attr: #b45309; --code-string: #0f766e; --code-number: #be185d;
+  /* Other people in a live file (core/live.ts gives each a number 0–7): cursor, selection and the pill with the name.
+     The name always shows, so no one depends on telling the colours apart; the ink on each colour has 4.5:1. */
+  --ui-peer-0: #1f5fa8; --ui-peer-1: #9a4d00; --ui-peer-2: #00755a; --ui-peer-3: #b0400a;
+  --ui-peer-4: #8a3f86; --ui-peer-5: #0b6e8f; --ui-peer-6: #6f5c00; --ui-peer-7: #4f5866;
+  --ui-peer-ink: #ffffff;
   color-scheme: light dark;
 }
 /* Dark is no inversion: the frame is darker than the sheet, so the page stays in front in both schemes */
@@ -84,6 +89,9 @@
     --ui-raised: color-mix(in srgb, var(--ui-tone) 8%, var(--ui-bg));
     --ui-on-accent: #0e0f12;
     --ui-accent: #8192ee;
+    --ui-peer-0: #8bb8f2; --ui-peer-1: #f0a95a; --ui-peer-2: #5fd1ae; --ui-peer-3: #f2906a;
+    --ui-peer-4: #e3a2de; --ui-peer-5: #74cdea; --ui-peer-6: #ddc45c; --ui-peer-7: #b6bdc9;
+    --ui-peer-ink: #0e0f12;
     --ui-warn: #f5b453; --ui-danger: #f87171; --ui-success: #5cc466; --ui-badge: #3a3110;
     --ui-shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
     /* Shadows hardly show on dark ground: a light top edge (as if lit from above) lifts popovers and dialogs */

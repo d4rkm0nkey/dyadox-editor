@@ -1,8 +1,12 @@
 // File store: holds the file list and texts, saves with a delay, distributes changes
 // and shifts registered text ranges (RangeRef) when a file changes.
 // Also keeps the document language of the open page (state.docLang, see updateDocLang()).
+// With a live backend (core/live.ts) the texts of open files go to the server as changes instead of being saved.
 import { backend, serviceUrl, type Change, type FileEvent } from './backend';
 import { reactive } from 'vue';
+import { ChangeSet, Text } from '@codemirror/state';
+import { diffChanges } from './textDiff';
+import { LiveFiles, live, type WritingMode } from './live';
 import { ext, dirname, isOutside } from './paths';
 import { parseLineRange } from './codeInfo';
 import { linksIn, linkProblem, makeLinkSpace, type LinkRef } from './linkCheck';
@@ -20,7 +24,11 @@ export interface RangeRef {
   valid: boolean;
 }
 
-type Listener = (text: string, origin: unknown) => void;
+/**
+ * Called after a change of a file. `changes` (if known) turn the previous text into `text`: an editor applies them
+ * instead of comparing texts, so its cursor keeps its place also when someone else changes several places at once.
+ */
+type Listener = (text: string, origin: unknown, changes?: ChangeSet) => void;
 
 export const state = reactive({
   root: '',
@@ -107,6 +115,7 @@ export async function getText(path: string): Promise<string> {
       keepVersion(path, file?.version);
     }
     loading.delete(path);
+    liveFiles.loaded(path);
     return texts.get(path)!;
   });
   loading.set(path, p);
@@ -142,9 +151,9 @@ export function subscribeAny(fn: (file: string) => void): () => void {
   return () => anyListeners.delete(fn);
 }
 
-function notify(path: string, origin: unknown) {
+function notify(path: string, origin: unknown, changes?: ChangeSet) {
   const text = texts.get(path) ?? '';
-  for (const l of listeners.get(path) ?? []) l(text, origin);
+  for (const l of listeners.get(path) ?? []) l(text, origin, changes);
   for (const l of anyListeners) l(path);
   state.version++;
   // `lang:` in the front matter of the open page or in dyadox.yaml may have changed
@@ -160,6 +169,13 @@ export function untrackRange(r: RangeRef) {
   ranges.delete(r);
 }
 
+/** Shifts the ranges of `file` by every changed range of `changes`, from the last to the first. */
+function mapRangesBy(file: string, changes: ChangeSet) {
+  const parts: [number, number, number][] = [];
+  changes.iterChangedRanges((fromA, toA, fromB, toB) => parts.push([fromA, toA, toB - fromB]));
+  for (let i = parts.length - 1; i >= 0; i--) mapRanges(file, parts[i][0], parts[i][1], parts[i][0] + parts[i][2]);
+}
+
 function mapRanges(file: string, from: number, oldEnd: number, newEnd: number) {
   const delta = newEnd - oldEnd;
   for (const r of ranges) {
@@ -171,7 +187,6 @@ function mapRanges(file: string, from: number, oldEnd: number, newEnd: number) {
   }
 }
 
-/** New whole text of a file. Ranges are shifted via a prefix/suffix diff. */
 let readOnlyNoticeAt = 0;
 
 /**
@@ -192,33 +207,115 @@ function readOnlyError(): Error {
   return new Error(t('content.storeReadOnly', { reason: readOnly.value ?? '' }));
 }
 
-export function setText(path: string, text: string, origin?: unknown) {
-  if (refusedReadOnly()) return;
+/** The server of live editing lets this person only read `path` (another space role than the editor's lock). */
+function refusedLive(path: string): boolean {
+  if (liveFiles.canEdit(path)) return false;
+  const now = Date.now();
+  if (now - readOnlyNoticeAt > 4000) {
+    readOnlyNoticeAt = now;
+    state.notice = t('content.storeLiveReadOnly', { path });
+  }
+  return true;
+}
+
+/**
+ * New whole text of a file. The change is found line by line and within lines (core/textDiff.ts); `hint` are the
+ * changes if the caller knows them (an editor's own transaction), used if they fit the texts.
+ */
+export function setText(path: string, text: string, origin?: unknown, hint?: ChangeSet) {
+  if (refusedReadOnly() || refusedLive(path)) return;
   const old = texts.get(path) ?? '';
   if (old === text) return;
-  record(path, texts.has(path) || hasFile(path) ? old : null, text, origin);
-  let p = 0;
-  const max = Math.min(old.length, text.length);
-  while (p < max && old.charCodeAt(p) === text.charCodeAt(p)) p++;
-  let s = 0;
-  while (s < max - p && old.charCodeAt(old.length - 1 - s) === text.charCodeAt(text.length - 1 - s)) s++;
-  mapRanges(path, p, old.length - s, text.length - s);
-  texts.set(path, text);
-  scheduleSave(path);
-  notify(path, origin);
+  const changes = hint && hint.length === old.length && hint.newLength === text.length ? hint : diffChanges(old, text);
+  record(path, texts.has(path) || hasFile(path) ? old : null, text, origin, changes);
+  commit(path, text, changes, origin);
 }
 
 /** Replaces exactly one range. Ranges that span exactly this range grow with it. */
 export function replaceRange(path: string, start: number, end: number, insert: string, origin?: unknown) {
-  if (refusedReadOnly()) return;
+  if (refusedReadOnly() || refusedLive(path)) return;
   const old = texts.get(path) ?? '';
   const text = old.slice(0, start) + insert + old.slice(end);
   if (text === old) return;
-  record(path, old, text, origin);
-  mapRanges(path, start, end, start + insert.length);
+  const changes = ChangeSet.of({ from: start, to: end, insert }, old.length);
+  record(path, old, text, origin, changes);
+  commit(path, text, changes, origin);
+}
+
+/** An own change: ranges follow, a live file sends it, any other file is saved shortly after. */
+function commit(path: string, text: string, changes: ChangeSet, origin: unknown) {
+  mapRangesBy(path, changes);
   texts.set(path, text);
-  scheduleSave(path);
-  notify(path, origin);
+  if (!liveFiles.change(path, changes)) scheduleSave(path);
+  notify(path, origin, changes);
+}
+
+/** A change of someone else to a live file (or the merge after opening it): ranges and history follow. */
+function applyRemote(path: string, text: string, changes: ChangeSet) {
+  const old = texts.get(path) ?? '';
+  if (changes.length !== old.length) changes = diffChanges(old, text);
+  mapRangesBy(path, changes);
+  rebaseHistory(path, changes);
+  texts.set(path, text);
+  notify(path, 'remote', changes);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Live editing (core/live.ts): the store keeps the texts, the module talks to the server.
+
+const liveFiles = new LiveFiles({
+  text: (path) => texts.get(path),
+  apply: applyRemote,
+  moved(from, to) {
+    moveLoaded(from, to);
+    void loadFiles();
+    state.version++;
+  },
+  gone(path, reason) {
+    state.notice = t(reason === 'access' ? 'content.storeLiveAccess' : 'content.storeLiveDeleted', { path });
+  },
+  released: (path) => void refreshVersion(path),
+  fallback(paths) {
+    for (const path of paths) scheduleSave(path);
+  },
+  problem(path, code) {
+    state.error = t('content.storeLiveRefused', { path, code });
+  },
+});
+
+/** Connection, people per file and unconfirmed changes of live editing (reactive, for the UI). */
+export { live };
+
+/** Starts live editing if the backend has it (lib.ts, after resetStore). */
+export function startLive() {
+  liveFiles.start(backend().live);
+}
+
+/** The files shown in an editor right now: they are edited live (App.vue). Others are saved as before. */
+export function followLive(paths: string[]) {
+  liveFiles.follow(paths.filter((p) => TEXT_EXT.has(ext(p)) && hasFile(p)));
+}
+
+/** The own selection in `path` and how the person writes, for the cursors other people see. */
+export function liveCursor(path: string, ranges: { anchor: number; head: number }[], mode?: WritingMode) {
+  liveFiles.cursor(path, ranges, mode);
+}
+
+/**
+ * A file that was live is saved as before again: its version (e.g. an ETag) is read anew, and with it the text if
+ * someone changed it since.
+ */
+async function refreshVersion(path: string) {
+  const file = await backend().readText(path).catch(() => null);
+  if (!file || liveFiles.has(path) || !texts.has(path)) return;
+  keepVersion(path, file.version);
+  const old = texts.get(path)!;
+  if (file.text === old || saveTimers.has(path)) return;
+  const changes = diffChanges(old, file.text);
+  mapRangesBy(path, changes);
+  rebaseHistory(path, changes);
+  texts.set(path, file.text);
+  notify(path, 'external', changes);
 }
 
 function scheduleSave(path: string) {
@@ -229,6 +326,8 @@ function scheduleSave(path: string) {
 export async function saveNow(path: string, overwrite?: string) {
   clearTimeout(saveTimers.get(path));
   saveTimers.delete(path);
+  // A live file is saved by the server with every confirmed change
+  if (liveFiles.has(path)) return;
   const body = texts.get(path);
   if (body === undefined || deletedOutside.has(path) || readOnly.value !== null) return;
   state.saving++;
@@ -264,6 +363,7 @@ function showConflict(path: string, conflict: { current?: string; message: strin
 
 export async function flushAll() {
   await Promise.all([...saveTimers.keys()].map((p) => saveNow(p)));
+  await liveFiles.flush();
 }
 
 export async function createFile(path: string, text: string) {
@@ -315,16 +415,23 @@ export async function moveWithTexts(moves: { from: string; to: string }[], updat
     return;
   }
   await flushAll();
+  // A live file has no version to write on: it gets its new text as a live change after the renames.
+  const liveUpdates = updates.filter((u) => liveFiles.has(u.base));
   const changes: Change[] = [
     ...moves.map((m) => ({ op: 'rename' as const, ...m })),
-    ...updates.map((u) => ({ op: 'write' as const, path: u.path, text: u.text, version: versions.get(u.base) })),
+    ...updates.filter((u) => !liveUpdates.includes(u)).map((u) => ({ op: 'write' as const, path: u.path, text: u.text, version: versions.get(u.base) })),
   ];
   const { versions: written } = await b.apply(changes);
   for (const m of moves) moveLoaded(m.from, m.to);
   for (const u of updates) {
+    if (liveUpdates.includes(u)) {
+      setText(u.path, u.text, 'relocate');
+      continue;
+    }
+    const old = texts.get(u.path);
     texts.set(u.path, u.text);
     keepVersion(u.path, written[u.path]);
-    notify(u.path, 'relocate');
+    notify(u.path, 'relocate', old !== undefined ? diffChanges(old, u.text) : undefined);
   }
   await loadFiles();
   state.version++;
@@ -344,6 +451,7 @@ function moveLoaded(from: string, to: string) {
     }
   }
   for (const r of ranges) if (r.file === from) r.file = to;
+  liveFiles.renamed(from, to);
 }
 
 /** Removes the folder `dir` and its parents as long as they are empty. */
@@ -366,7 +474,13 @@ export async function makeDir(path: string) {
 //   finished transact step, so that typing right after replacing is not undone with it
 // - typing in the same editor in the same file (pauses < 900 ms, at most 5 s per step)
 
-interface FileChange { before: string | null; after: string | null }   // null = file does not exist
+/**
+ * A file's part of a step. `edit`: the file existed before and after the step; `changes` apply to the current text and
+ * give the text the step goes to: the text before it on the undo stack, after it on the redo stack. Changes of other
+ * people are mapped into them (rebaseHistory), so undo takes back only the own change, also when others changed the
+ * file since. `exists`: the file was created or deleted in the step (null = it does not exist).
+ */
+type FileChange = { kind: 'edit'; changes: ChangeSet } | { kind: 'exists'; before: string | null; after: string | null };
 /** Rename of a (binary) file that belongs to the step (e.g. attachment named after inserting) */
 interface Rename { from: string; to: string }
 interface Step { id: number; files: Map<string, FileChange>; origin: unknown; start: number; time: number; renames?: Rename[] }
@@ -377,6 +491,8 @@ let applying = false;
 let group: Step | null = null;
 let groupDepth = 0;
 let lastId = 0;
+
+const docOf = (text: string) => Text.of(text.split('\n'));
 
 function syncFlags() {
   state.canUndo = undoStack.length > 0;
@@ -398,20 +514,35 @@ export function resumeHistory(path: string) { paused.delete(path); }
 export function recordStep(path: string, before: string, after: string, renames: Rename[] = []) {
   if (before === after && !renames.length) return;
   const now = Date.now();
+  const back = diffChanges(before, after).invert(docOf(before));
   // own step: do not merge with the next typing (time lies outside the 120 ms)
-  undoStack.push({ id: ++lastId, files: new Map([[path, { before, after }]]), origin: 'rename', start: now, time: now - 1000, renames });
+  undoStack.push({ id: ++lastId, files: new Map([[path, { kind: 'edit', changes: back }]]), origin: 'rename', start: now, time: now - 1000, renames });
   if (undoStack.length > 500) undoStack.shift();
   redoStack.length = 0;
   syncFlags();
 }
 
-function record(path: string, before: string | null, after: string | null, origin: unknown) {
+/** The part of a new step for a change from `before` to `after` (`changes` between them if both exist). */
+function entryOf(before: string | null, after: string | null, changes?: ChangeSet): FileChange {
+  if (before === null || after === null) return { kind: 'exists', before, after };
+  return { kind: 'edit', changes: (changes ?? diffChanges(before, after)).invert(docOf(before)) };
+}
+
+/** Adds a later change of the same file to a step's part. */
+function merged(f: FileChange, before: string | null, after: string | null, changes?: ChangeSet): FileChange {
+  if (f.kind === 'exists') return { ...f, after };
+  if (before === null) return f;
+  // Edited and then deleted in one step: undo brings back the text from before the step
+  if (after === null) return { kind: 'exists', before: f.changes.apply(docOf(before)).toString(), after: null };
+  return { kind: 'edit', changes: (changes ?? diffChanges(before, after)).invert(docOf(before)).compose(f.changes) };
+}
+
+function record(path: string, before: string | null, after: string | null, origin: unknown, changes?: ChangeSet) {
   if (applying || origin === 'external' || paused.has(path)) return;
   const now = Date.now();
   const add = (step: Step) => {
     const f = step.files.get(path);
-    if (f) f.after = after;
-    else step.files.set(path, { before, after });
+    step.files.set(path, f ? merged(f, before, after, changes) : entryOf(before, after, changes));
     step.time = now;
   };
   if (group) { add(group); return; }
@@ -420,11 +551,30 @@ function record(path: string, before: string | null, after: string | null, origi
     && last.files.size === 1 && last.files.has(path) && now - last.time < 900 && now - last.start < 5000;
   if (last && ((now - last.time < 120 && last.origin !== 'transact') || typing)) add(last);
   else {
-    undoStack.push({ id: ++lastId, files: new Map([[path, { before, after }]]), origin, start: now, time: now });
+    undoStack.push({ id: ++lastId, files: new Map([[path, entryOf(before, after, changes)]]), origin, start: now, time: now });
     if (undoStack.length > 500) undoStack.shift();
   }
   redoStack.length = 0;
   syncFlags();
+}
+
+/**
+ * Someone else changed `path` by `m` (applies to the current text). Every step of both stacks that edits the file is
+ * moved over it, newest first: each step's changes and the remaining change of the other then fit again.
+ */
+function rebaseHistory(path: string, m: ChangeSet) {
+  for (const steps of [group ? [...undoStack, group] : undoStack, redoStack]) {
+    let other = m;
+    for (let i = steps.length - 1; i >= 0; i--) {
+      const f = steps[i].files.get(path);
+      if (!f) continue;
+      // Created or deleted in this step: what lies before it was another file
+      if (f.kind === 'exists' || f.changes.length !== other.length) break;
+      const mapped = f.changes.map(other);
+      other = other.map(f.changes, true);
+      steps[i].files.set(path, { kind: 'edit', changes: mapped });
+    }
+  }
 }
 
 /** Runs several changes as one step. */
@@ -451,8 +601,10 @@ export function clearHistory() {
   syncFlags();
 }
 
-async function applyStep(step: Step, dir: 'before' | 'after') {
+/** Carries out a step (to the text before it when undoing) and returns it for the other stack. */
+async function applyStep(step: Step, dir: 'before' | 'after'): Promise<Step> {
   applying = true;
+  const back = new Map<string, FileChange>();
   try {
     // Renames first (reversed when undoing), then the texts match the file names again
     const renames = dir === 'before' ? [...(step.renames ?? [])].reverse().map((r) => ({ from: r.to, to: r.from })) : step.renames ?? [];
@@ -460,6 +612,15 @@ async function applyStep(step: Step, dir: 'before' | 'after') {
       if (hasFile(r.from) && !hasFile(r.to)) await renamePath(r.from, r.to).catch((e) => { state.error = t('content.storeRenameFailed', { message: (e as Error).message }); });
     }
     for (const [path, ch] of step.files) {
+      if (ch.kind === 'edit') {
+        const cur = texts.get(path) ?? '';
+        if (ch.changes.length !== cur.length) continue;
+        const doc = docOf(cur);
+        back.set(path, { kind: 'edit', changes: ch.changes.invert(doc) });
+        setText(path, ch.changes.apply(doc).toString(), 'history', ch.changes);
+        continue;
+      }
+      back.set(path, ch);
       const target = ch[dir];
       if (target === null) {
         if (hasFile(path)) await removePath(path);
@@ -473,25 +634,24 @@ async function applyStep(step: Step, dir: 'before' | 'after') {
     }
     await flushAll();
     // Also clean up folders that became empty through the removal
-    for (const [path, ch] of step.files) if (ch[dir] === null) await removeEmptyDirs(dirname(path));
+    for (const [path, ch] of step.files) if (ch.kind === 'exists' && ch[dir] === null) await removeEmptyDirs(dirname(path));
   } finally {
     applying = false;
   }
+  return { ...step, files: back };
 }
 
 export async function undo() {
-  const step = undoStack.pop();
-  if (!step) return;
-  await applyStep(step, 'before');
-  redoStack.push(step);
+  if (!undoStack.length || refusedReadOnly()) return;
+  const step = undoStack.pop()!;
+  redoStack.push(await applyStep(step, 'before'));
   syncFlags();
 }
 
 export async function redo() {
-  const step = redoStack.pop();
-  if (!step) return;
-  await applyStep(step, 'after');
-  undoStack.push(step);
+  if (!redoStack.length || refusedReadOnly()) return;
+  const step = redoStack.pop()!;
+  undoStack.push(await applyStep(step, 'after'));
   syncFlags();
 }
 
@@ -523,6 +683,8 @@ export function connectEvents(isOpen: (path: string) => boolean): () => void {
       listTimer = window.setTimeout(loadFiles, 150);
     }
     if (own) return;
+    // A live file gets every change from the server; the event is about the version saved from it
+    if (liveFiles.has(path) && (event === 'change' || event === 'add')) return;
     // New page from outside: load its text, otherwise its links are missing from the index until reload
     if (event === 'add' && !texts.has(path) && (ext(path) === '.md' || ext(path) === '.viz')) {
       await getText(path);
@@ -766,6 +928,7 @@ if (import.meta.hot) import.meta.hot.accept(() => location.reload());
  */
 export async function resetStore() {
   await flushAll();
+  liveFiles.stop();
   texts.clear();
   loading.clear();
   versions.clear();

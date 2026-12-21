@@ -1,5 +1,5 @@
 // Vim mode at a drawn diagram in the page editor: dd removes the whole block, not only its first line (the opening
-// tag); with a count the block counts as one line, like for j/k (editors/vim.ts, expandToLine).
+// tag); with a count the block counts as one line, like for j/k (editors/vimMode.ts, expandToLine).
 // Runs the built app in a headless Chromium (tests/a11y/harness.ts); skipped without Chromium or dist/.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

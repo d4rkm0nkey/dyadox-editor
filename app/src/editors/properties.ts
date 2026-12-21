@@ -17,6 +17,7 @@ import { pageTitle } from '../core/printDoc';
 import { mount, docSheet } from '../core/render';
 import { openPicker } from '../core/commands';
 import { isEngaged, engagedChanged } from './engaged';
+import { isVisual, shownAsText } from './visual';
 import { spaced } from './blockSpace';
 import { isTemplateFile } from '../core/templates';
 import { t } from '../core/i18n';
@@ -180,7 +181,8 @@ function build(state: EditorState, file: string): DecorationSet {
     const bar = !!html || !!readFrontmatter(text).error;
     const to = bar ? r.to : r.to + /^(?:[ \t]*\n)*/.exec(text.slice(r.to))![0].length;
     const end = text[to - 1] === '\n' ? to - 1 : to;
-    const touching = isEngaged(state) && (sel.empty ? sel.head > 0 && sel.head <= end : sel.from <= end);
+    // The visual mode never shows the YAML, the bar is the way to edit it (editors/visual.ts)
+    const touching = isVisual(state) ? shownAsText(state, 0, end) : isEngaged(state) && (sel.empty ? sel.head > 0 && sel.head <= end : sel.from <= end);
     if (!touching) {
       const items = html ? propertyItems(file, text, opts) : [];
       const status = items.find((i) => i.key === 'status')?.html ?? '';

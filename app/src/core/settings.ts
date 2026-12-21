@@ -41,6 +41,8 @@ export const SETTINGS = {
   'ui.language': choice('appearance', ['auto', 'en', 'de'] as const, 'auto', { reload: true }),
   // Only the default for new windows, the window's own mode: getViewMode()
   'editor.mode': choice('editor', ['edit', 'read', 'raw'] as const, 'edit'),
+  // How pages are edited: with Markdown in the cursor line, or visually without any Markdown (editors/visual.ts)
+  'editor.writing': choice('editor', ['markdown', 'visual'] as const, 'markdown'),
   // Values stored before 2026-12-03 were German
   'editor.pageWidth': choice('editor', ['readable', 'wide', 'full'] as const, 'readable', { legacy: { lesbar: 'readable', breit: 'wide', voll: 'full' } }), // i18n-ok
   'editor.lineNumbers': choice('editor', ['off', 'on', 'relative'] as const, 'off'),
@@ -68,7 +70,17 @@ const defs = SETTINGS as Record<SettingKey, SettingDef>;
 const values = reactive<Partial<Record<SettingKey, string | boolean>>>({});
 const listeners = new Map<SettingKey, ((value: never) => void)[]>();
 
+/** Defaults a page that embeds the editor sets for itself (lib.ts), e.g. the hub's writing mode. */
+const overrides: Partial<Record<SettingKey, string | boolean>> = {};
+
+/** Sets or clears (`undefined`) the default of a setting; call before initSettings. A setting with such a default is always written. */
+export function setSettingDefault(key: SettingKey, value: string | boolean | undefined) {
+  if (value === undefined) delete overrides[key];
+  else overrides[key] = value;
+}
+
 function defaultOf(key: SettingKey): string | boolean {
+  if (key in overrides) return overrides[key]!;
   const d = defs[key].default;
   return typeof d === 'function' ? d() : d;
 }
@@ -82,7 +94,7 @@ function read(key: SettingKey): string | boolean {
     if ((def.options as readonly string[]).includes(stored)) return stored;
     if (def.legacy?.[stored]) return def.legacy[stored];
   }
-  return def.default;
+  return defaultOf(key);
 }
 
 /** Reads all settings once the files are loaded (main.ts, after loadPrefs). */
@@ -105,7 +117,9 @@ export function setSetting<K extends SettingKey>(key: K, value: SettingValue<K>)
   if (def.kind === 'toggle' && typeof value !== 'boolean') throw new Error(`Setting ${key} expects true or false`);
   const old = getSetting(key);
   values[key] = value;
-  setPref('settings', key, typeof def.default !== 'function' && value === def.default ? undefined : value);
+  // A choice equal to the default is not written; one against a page's own default is (the page may change it later)
+  const always = typeof def.default === 'function' || key in overrides;
+  setPref('settings', key, !always && value === def.default ? undefined : value);
   if (old === value) return;
   for (const fn of listeners.get(key) ?? []) (fn as (v: SettingValue<K>) => void)(value);
   if (def.reload) void flushPrefs().then(() => location.reload());

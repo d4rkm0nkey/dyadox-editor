@@ -30,6 +30,7 @@ import { getSetting } from '../core/settings';
 import { backend } from '../core/backend';
 import { showFullscreen } from '../ui/fullscreen';
 import { engagedChanged, isEngaged } from './engaged';
+import { isVisual } from './visual';
 import { spaced } from './blockSpace';
 import { t } from '../core/i18n';
 
@@ -190,7 +191,7 @@ class InlineImageWidget extends WidgetType {
 function inlineImages(view: EditorView, file: string): DecorationSet {
   const { state } = view;
   const active = new Set<number>();
-  if (view.hasFocus && state.facet(EditorView.editable) && isEngaged(state)) for (const r of state.selection.ranges) {
+  if (view.hasFocus && state.facet(EditorView.editable) && isEngaged(state) && !isVisual(state)) for (const r of state.selection.ranges) {
     for (let l = state.doc.lineAt(r.from).number; l <= state.doc.lineAt(r.to).number; l++) active.add(l);
   }
   const b = new RangeSetBuilder<Decoration>();

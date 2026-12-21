@@ -136,6 +136,7 @@ const SPECS: CommandSpec[] = [
   { id: 'app.jump', category: 'navigation', keys: { de: ['Mod+ö'], us: ['Mod+;'] } }, // i18n-ok: key on the German layout
   { id: 'app.settings', category: 'settings', keys: ['Mod+,'] },
   { id: 'settings.close', category: 'settings', scope: 'settings', keys: ['Escape'], forms: true, palette: false },
+  { id: 'writing.close', category: 'settings', scope: 'writing', keys: ['Escape'], forms: true, palette: false },
   { id: 'settings.theme.auto', category: 'settings' },
   { id: 'settings.theme.light', category: 'settings' },
   { id: 'settings.theme.dark', category: 'settings' },
@@ -216,6 +217,7 @@ const SPECS: CommandSpec[] = [
   { id: 'md.ol', category: 'text', scope: 'editor.md', keys: ['Mod+Shift+7'] },
   { id: 'md.task', category: 'text', scope: 'editor.md', keys: ['Mod+Shift+9'] },
   { id: 'md.quote', category: 'text', scope: 'editor.md', keys: ['Mod+Alt+Z'] },
+  { id: 'md.codeBlock', category: 'text', scope: 'editor.md' },
   { id: 'md.table', category: 'insert', scope: 'editor.md', keys: ['Mod+Alt+G'] },
   { id: 'md.rule', category: 'insert', scope: 'editor.md', keys: ['Mod+Alt+H'] },
   { id: 'md.insertFile', category: 'insert', scope: 'editor.md', keys: ['Mod+Alt+B'] },
@@ -224,6 +226,7 @@ const SPECS: CommandSpec[] = [
   { id: 'md.mode.edit', category: 'view', scope: 'editor.md' },
   { id: 'md.mode.read', category: 'view', scope: 'editor.md' },
   { id: 'md.mode.raw', category: 'view', scope: 'editor.md' },
+  { id: 'md.toggleWriting', category: 'view', scope: 'editor.md' },
   { id: 'md.toggleToolbar', category: 'view', scope: 'editor.md' },
   { id: 'md.fullscreen', category: 'view', scope: 'editor.md', keys: ['Mod+Shift+Enter'] },
   { id: 'md.export', category: 'view', scope: 'editor.md', keys: ['Mod+Shift+S'] },

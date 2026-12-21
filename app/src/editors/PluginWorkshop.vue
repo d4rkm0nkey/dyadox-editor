@@ -163,10 +163,10 @@ onMounted(() => {
     parent: src.value!,
     doc: getCached(file) ?? '',
     lang: 'yaml',
-    onChange: (d) => setText(file, d, ORIGIN),
+    onChange: (d, c) => setText(file, d, ORIGIN, c),
     extensions: [errField, errTheme],
   });
-  unsubs.push(subscribe(file, (t, o) => { if (o !== ORIGIN) ed?.set(t); }));
+  unsubs.push(subscribe(file, (t, o, c) => { if (o !== ORIGIN) ed?.set(t, c); }));
   srS = shadow(pvSample.value!);
   sample = codeEditor({ parent: sampleHost.value!, doc: templateBody(), lang: 'text', lineNumbers: false, onChange: () => renderSample(),
     // Graph: the text is the content of the diagram; otherwise the whole markup with tag

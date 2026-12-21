@@ -22,7 +22,7 @@ import { setBackend, type Backend } from './core/backend';
 import { loadPrefs, flushPrefs } from './core/prefs';
 import { initTrust } from './core/trustPrefs';
 import { resolveLocale, setLocale, getLocale } from './core/i18n/index';
-import { getSetting, initSettings, onSetting } from './core/settings';
+import { getSetting, initSettings, onSetting, setSettingDefault } from './core/settings';
 import { applyTheme } from './core/colorScheme';
 import type { KeySpec } from './core/keys';
 import { watch } from 'vue';
@@ -32,10 +32,11 @@ import { setHost, type HostFrame, type HostSearchHit } from './ui/host';
  * Version of this interface (mountEditor, Backend, EditorCommand). It counts up with every change a page has to
  * follow; a page checks it before mounting and keeps its own copy of the types for exactly this version.
  */
-export const EDITOR_API = 3;
+export const EDITOR_API = 5;
 
 export type { Backend, Change, PathText, FileEvent, TextFile, WriteBase, WriteResult, PrefKind, Prefs, PrefsStore, KeyBinding, KeyBindingStore } from './core/backend';
 export type { FileEntry } from './core/store';
+export type { LiveConnect, LiveLink, LiveIn, LiveOut, LivePerson } from './core/live';
 export type { HostFrame as EditorFrame, HostSearchHit as EditorSearchHit, HostSearch as EditorSearch } from './ui/host';
 
 /** A command of the page, offered in the command palette next to the editor's own. */
@@ -76,6 +77,11 @@ export interface MountOptions {
    * show a note instead. The page's Content-Security-Policy (frame-src) must allow the same.
    */
   frameSources?: string[];
+  /**
+   * How a person writes who has not chosen yet (since EDITOR_API 5): visual mode or Markdown
+   * (docs/30-editor-ohne-markdown.md). Without it Markdown, as in the local editor. The page asks the question itself.
+   */
+  writingDefault?: 'visual' | 'markdown';
 }
 
 export interface MountedEditor {
@@ -100,6 +106,7 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
     await import('./libStyles');
     setBackend(options.backend);
     await loadPrefs();
+    setSettingDefault('editor.writing', options.writingDefault);
     initSettings();
     // Texts are resolved once at load time (core/i18n): the language of the first mount stays.
     if (!localeSet) {
@@ -113,8 +120,9 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
     }
     initTrust();
     // The app's modules read their settings at load time: imported only now (as in main.ts)
-    const { startApp, resetStore, nav, entryFile, defineCommands, bindCommand, runCommand } = await import('./app');
+    const { startApp, resetStore, startLive, nav, entryFile, defineCommands, bindCommand, runCommand } = await import('./app');
     await resetStore();
+    startLive();
     nav.stack.splice(0);
     nav.dialog = null;
     nav.missing = null;

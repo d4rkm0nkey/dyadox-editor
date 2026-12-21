@@ -53,6 +53,9 @@ export async function startHarness(distDir: string, fixture: string): Promise<Ha
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sd-a11y-home-'));
   process.env.XDG_CONFIG_HOME = path.join(home, 'config');
   process.env.XDG_STATE_HOME = path.join(home, 'state');
+  // The question about writing (core/writing.ts) counts as answered; tests/writing.test.ts asks it on purpose
+  fs.mkdirSync(path.join(home, 'state', 'dyadox'), { recursive: true });
+  fs.writeFileSync(path.join(home, 'state', 'dyadox', 'state.json'), JSON.stringify({ 'writing.asked': true }));
   const docs = docsHandler(fsStorage(root));
   const prefs = prefsHandler(root);
   const server = http.createServer((req, res) => {

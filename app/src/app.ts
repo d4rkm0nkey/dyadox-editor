@@ -10,7 +10,7 @@ import { setupElements } from './core/render';
 import { installI18n } from './core/i18n/vue';
 import App from './ui/App.vue';
 
-export { resetStore } from './core/store';
+export { resetStore, startLive } from './core/store';
 export { nav, entryFile } from './ui/nav';
 export { defineCommands, bindCommand, runCommand } from './core/commands';
 
