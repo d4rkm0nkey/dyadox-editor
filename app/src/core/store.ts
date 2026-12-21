@@ -6,7 +6,7 @@ import { backend, serviceUrl, type Change, type FileEvent } from './backend';
 import { reactive } from 'vue';
 import { ChangeSet, Text } from '@codemirror/state';
 import { diffChanges } from './textDiff';
-import { LiveFiles, live } from './live';
+import { LiveFiles, live, type WritingMode } from './live';
 import { ext, dirname, isOutside } from './paths';
 import { parseLineRange } from './codeInfo';
 import { linksIn, linkProblem, makeLinkSpace, type LinkRef } from './linkCheck';
@@ -296,9 +296,9 @@ export function followLive(paths: string[]) {
   liveFiles.follow(paths.filter((p) => TEXT_EXT.has(ext(p)) && hasFile(p)));
 }
 
-/** The own selection in `path`, for the cursors other people see. */
-export function liveCursor(path: string, ranges: { anchor: number; head: number }[]) {
-  liveFiles.cursor(path, ranges);
+/** The own selection in `path` and how the person writes, for the cursors other people see. */
+export function liveCursor(path: string, ranges: { anchor: number; head: number }[], mode?: WritingMode) {
+  liveFiles.cursor(path, ranges, mode);
 }
 
 /**

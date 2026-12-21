@@ -4,7 +4,7 @@ import { EditorState, Compartment, Prec, type ChangeSet, type Extension } from '
 import { acceptCompletion } from '@codemirror/autocomplete';
 import { watch } from 'vue';
 import { vimSettings } from '../core/commands';
-import { vimExtension } from './vim';
+import { vimExtension, vimLoaded } from './vim';
 import { lineNumbersFor, type NumbersKind } from './lineNumbers';
 import { getSetting } from '../core/settings';
 import { defaultKeymap, indentWithTab, indentMore, indentLess } from '@codemirror/commands';
@@ -118,7 +118,7 @@ export interface CodeEditorOptions {
 // Vim mode (docs/19-vim-modus.md): toggleable in all open editors
 const vimMode = new Compartment();
 const openViews = new Set<EditorView>();
-watch(() => vimSettings.on, () => {
+watch([() => vimSettings.on, vimLoaded], () => {
   for (const v of openViews) v.dispatch({ effects: vimMode.reconfigure(vimExtension()) });
 });
 

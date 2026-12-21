@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue';
 import { useEventListener } from '../composables/useEventListener';
-import { Compartment } from '@codemirror/state';
+import { Compartment, type EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { codeEditor, setLineNumbers } from './cm';
 import { livePreview, refreshBlocks, exportBlock, selectedBlockEl } from './livePreview';
@@ -138,8 +138,10 @@ const langExt = () => EditorView.contentAttributes.of({ spellcheck: 'true', lang
 watch(() => state.docLang, () => ed?.view.dispatch({ effects: langAttr.reconfigure(langExt()) }));
 const ORIGIN = Symbol('md');
 // Live editing: the own selection goes to the others, theirs is drawn here (editors/remoteCursors.ts)
+// with the writing mode, which the others see in the name above the cursor
+const sendCursor = (s: EditorState) => liveCursor(file, s.selection.ranges.map((r) => ({ anchor: r.anchor, head: r.head })), getSetting('editor.writing'));
 const ownCursor = EditorView.updateListener.of((u) => {
-  if (u.selectionSet || u.docChanged) liveCursor(file, u.state.selection.ranges.map((r) => ({ anchor: r.anchor, head: r.head })));
+  if (u.selectionSet || u.docChanged) sendCursor(u.state);
 });
 watch(() => live.people[file], (people) => ed?.view.dispatch({ effects: setPeers.of(people ?? []) }), { deep: true });
 let ed: ReturnType<typeof codeEditor> | null = null;
@@ -220,6 +222,7 @@ watch([viewMode, () => getSetting('editor.writing')], () => {
   if (!ed) return;
   ed.view.dispatch({ effects: [mode.reconfigure(lp()), readonly.reconfigure(readExt())] });
   setLineNumbers(ed.view, numbersKind());
+  sendCursor(ed.view.state);
 });
 function toggleRaw() { setMode(raw.value ? 'edit' : 'raw'); }
 /** Writing visually or in Markdown, also from the page's menu (docs/30-editor-ohne-markdown.md) */

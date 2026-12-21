@@ -4,6 +4,7 @@
 import { Facet, StateEffect, StateField, type EditorState } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
 import type { LivePerson } from '../core/live';
+import { t } from '../core/i18n';
 
 /** Where a position of someone else is drawn (the visual mode moves it out of hidden characters, editors/visual.ts). */
 export const peerPosition = Facet.define<(state: EditorState, pos: number) => number>();
@@ -33,10 +34,12 @@ function build(state: EditorState, people: LivePerson[]): DecorationSet {
   const marks = [];
   for (const p of people) {
     const color = ((p.color % 8) + 8) % 8;
+    // The name with how the person writes, so one knows whether they see the Markdown characters
+    const label = p.mode ? `${p.name || p.user} · ${t(p.mode === 'visual' ? 'settings.editorWritingOptVisual' : 'settings.editorWritingOptMarkdown')}` : p.name || p.user;
     for (const r of p.ranges) {
       const from = clamp(Math.min(r.anchor, r.head)), to = clamp(Math.max(r.anchor, r.head));
       if (from < to) marks.push(Decoration.mark({ class: `sd-peer-sel sd-peer-${color}` }).range(from, to));
-      marks.push(Decoration.widget({ widget: new Caret(p.name || p.user, color), side: 1 }).range(clamp(r.head)));
+      marks.push(Decoration.widget({ widget: new Caret(label, color), side: 1 }).range(clamp(r.head)));
     }
   }
   return Decoration.set(marks, true);

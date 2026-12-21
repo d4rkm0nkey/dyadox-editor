@@ -21,7 +21,10 @@ import { reactive } from 'vue';
 import { diffChanges } from './textDiff';
 
 /** A person with the file open, with the selection; `color` is an index 0–7, the colours come from the theme. */
-export interface LivePerson { client: string; user: string; name: string; color: number; ranges: { anchor: number; head: number }[] }
+/** `mode`: how the person writes (visual or Markdown, docs/30-editor-ohne-markdown.md), if their editor says so. */
+export interface LivePerson { client: string; user: string; name: string; color: number; ranges: { anchor: number; head: number }[]; mode?: WritingMode }
+
+export type WritingMode = 'visual' | 'markdown';
 
 /** Messages of the server. `file` is the server's id of a file; `opened` names its path. */
 export type LiveIn =
@@ -38,7 +41,7 @@ export type LiveIn =
 export type LiveOut =
   | { t: 'open'; path: string; since?: number }
   | { t: 'push'; file: string; version: number; steps: unknown[] }
-  | { t: 'cursor'; file: string; ranges: { anchor: number; head: number }[] }
+  | { t: 'cursor'; file: string; ranges: { anchor: number; head: number }[]; mode?: WritingMode }
   | { t: 'close'; file: string };
 
 /** The connection a backend opens (Backend.live). It reconnects by itself and calls `hello` again each time. */
@@ -87,6 +90,7 @@ interface Doc {
   cursorAt: number;
   cursorTimer: number;
   cursor: { anchor: number; head: number }[] | null;
+  mode?: WritingMode;
 }
 
 const CURSOR_INTERVAL = 200;
@@ -192,17 +196,18 @@ export class LiveFiles {
     return true;
   }
 
-  /** Own selection in `path`, sent at most every 200 ms. */
-  cursor(path: string, ranges: { anchor: number; head: number }[]) {
+  /** Own selection in `path` and how the person writes, sent at most every 200 ms. */
+  cursor(path: string, ranges: { anchor: number; head: number }[], mode?: WritingMode) {
     const d = this.docs.get(path);
     if (!d) return;
     d.cursor = ranges;
+    if (mode) d.mode = mode;
     if (d.cursorTimer) return;
     const wait = Math.max(0, d.cursorAt + CURSOR_INTERVAL - Date.now());
     d.cursorTimer = window.setTimeout(() => {
       d.cursorTimer = 0;
       d.cursorAt = Date.now();
-      if (d.id && d.cursor && this.connected && !d.waiting) this.link?.send({ t: 'cursor', file: d.id, ranges: d.cursor });
+      if (d.id && d.cursor && this.connected && !d.waiting) this.link?.send({ t: 'cursor', file: d.id, ranges: d.cursor, ...(d.mode ? { mode: d.mode } : {}) });
     }, wait);
   }
 
