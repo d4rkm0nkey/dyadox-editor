@@ -146,6 +146,20 @@ try {
   await tp.keyboard.press('Escape');
   for (let i = 0; i < 40 && !fs.readFileSync(tfile, 'utf8').includes('| Name | Column 2 |'); i++) await new Promise((r) => setTimeout(r, 100));
   assert.ok(fs.readFileSync(tfile, 'utf8').includes('Danach\n\n| Name | Column 2 |'), fs.readFileSync(tfile, 'utf8'));
+  // Pasting HTML (editors/pasteHtml.ts): from Word it becomes Markdown, on a line of its own; in code the plain text
+  await tp.locator('main .cm-content').getByText('Davor').click();
+  await tp.keyboard.press('End');
+  const pasteInto = (html: string, plain: string) => tp.evaluate(([h, t]) => {
+    const dt = new DataTransfer();
+    dt.setData('text/html', h);
+    dt.setData('text/plain', t);
+    document.querySelector('main .cm-content')!.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, [html, plain]);
+  await pasteInto('<html><body><!--StartFragment--><h2><b>Ablauf</b></h2><p class=MsoNormal style="mso-list:l0 level1 lfo1"><span style="mso-list:Ignore">·&nbsp;</span>Erster <b>Schritt</b></p><table><tr><td>A</td><td>B</td></tr><tr><td>1</td><td>2</td></tr></table><!--EndFragment--></body></html>', 'Ablauf');
+  for (let i = 0; i < 40 && !fs.readFileSync(tfile, 'utf8').includes('| 1 | 2 |'); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.ok(fs.readFileSync(tfile, 'utf8').startsWith('# T\n\nDavor\n\n## Ablauf\n\n- Erster **Schritt**\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\nDanach'), fs.readFileSync(tfile, 'utf8'));
+  const shownAfterPaste = await tp.locator('main .cm-content').innerText();
+  assert.ok(!shownAfterPaste.includes('**') && !shownAfterPaste.includes('## '), 'no Markdown shows after pasting');
   await tp.context().close();
   console.log('visualBrowser: ok');
 } finally {
