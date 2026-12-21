@@ -45,6 +45,9 @@ const git = (cwd: string, ...args: string[]) =>
   assert.deepEqual(bad.warnings.map((w) => w.params.field), ['theme']);
   assert.equal(readConfig('space: [retoure\n').errors[0].key, 'publishYmlInvalid');
   assert.deepEqual(readConfig('').errors, []);
+  // ai: false keeps the space away from AI tools in the hub
+  assert.deepEqual(readConfig('space: personal\nai: false\n').errors, []);
+  assert.deepEqual(readConfig('space: personal\nai: nein\n').errors.map((e) => e.key), ['publishYmlAi']);
 
   // Catalog details: the hub's rules, but as warnings, so the pipeline still publishes
   const catalog = readConfig([

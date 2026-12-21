@@ -25,7 +25,7 @@ export interface Collected { files: PublishFile[]; skipped: string[] }
 
 /** A problem in dyadox.yml as a message key of the CLI catalog with its parameters. */
 export interface ConfigProblem {
-  key: 'publishYmlInvalid' | 'publishYmlSpace' | 'publishYmlField' | 'publishYmlVisibility' | 'publishYmlRole' | 'publishYmlGroups' | 'publishYmlUnknown'
+  key: 'publishYmlInvalid' | 'publishYmlSpace' | 'publishYmlField' | 'publishYmlVisibility' | 'publishYmlAi' | 'publishYmlRole' | 'publishYmlGroups' | 'publishYmlUnknown'
     | 'publishYmlDetailSingle' | 'publishYmlDetailValue' | 'publishYmlDetailText' | 'publishYmlContact' | 'publishYmlLinks' | 'publishYmlLink' | 'publishYmlLinksMax';
   params: Record<string, string>;
 }
@@ -94,7 +94,7 @@ export function collectFiles(root: string, extensions = PUBLISH_EXTENSIONS): Col
 // dyadox.yml: the same rules as the hub, so a mistake shows before the upload
 
 const ROLES = new Set(['read', 'comment', 'edit']);
-const FIELDS = new Set(['space', 'name', 'parent', 'access', 'visibility', 'type', 'team', 'status', 'description', 'contact', 'links']);
+const FIELDS = new Set(['space', 'name', 'parent', 'access', 'visibility', 'ai', 'type', 'team', 'status', 'description', 'contact', 'links']);
 
 // Catalog details (hub decision 5): mistakes are warnings, the hub leaves the field or link out and publishes anyway
 const DETAIL_VALUES: Record<string, string[]> = {
@@ -181,6 +181,7 @@ export function readConfig(text: string): PublishConfig {
     if (detail) { checkDetail(key, v, warnings); continue; }
     if (key === 'space' && v) space = v;
     if (key === 'visibility' && v && v !== 'internal' && v !== 'restricted') errors.push({ key: 'publishYmlVisibility', params: { value: v } });
+    if (key === 'ai' && v && v !== 'true' && v !== 'false') errors.push({ key: 'publishYmlAi', params: { value: v } });
   }
   return { space, errors, warnings };
 }
