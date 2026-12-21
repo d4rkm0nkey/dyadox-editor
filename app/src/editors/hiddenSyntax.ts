@@ -173,3 +173,17 @@ export function inText(state: EditorState, pos: number, side: -1 | 1 = 1): boole
   }
   return true;
 }
+
+/** The text of a formatting between its marks (for a link: the link text). */
+export function contentOf(n: SyntaxNode): { from: number; to: number } | null {
+  const first = n.firstChild;
+  if (!first || first.from !== n.from || !/Mark$/.test(first.name)) return null;
+  if (n.name === 'Link') {
+    let m = first.nextSibling;
+    while (m && m.name !== 'LinkMark') m = m.nextSibling;
+    return m ? { from: first.to, to: m.from } : null;
+  }
+  const last = n.lastChild;
+  if (!last || last === first || last.to !== n.to || !/Mark$/.test(last.name)) return null;
+  return { from: first.to, to: last.from };
+}

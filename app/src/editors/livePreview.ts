@@ -12,6 +12,7 @@ import { syntaxTree } from '@codemirror/language';
 import { segment, findElements } from '../core/scan';
 import { hiddenSyntax, inlineTagPair } from './hiddenSyntax';
 import { isVisual, shownAsText, showAsText, visualEditing } from './visual';
+import { linkWindow } from './linkWindow';
 import { getCached } from '../core/store';
 import { graphPlugins } from '../plugins';
 import { isPluginTag, pluginFor } from '../core/registry';
@@ -669,7 +670,7 @@ export interface LivePreviewOptions {
 export function livePreview(file: string, onOpenLink: (href: string) => void, o: LivePreviewOptions = {}): Extension {
   const blocks = blockField(file);
   return [
-    o.visual ? visualEditing() : [],
+    o.visual ? [visualEditing(), linkWindow(file, onOpenLink)] : [],
     engagement(),
     inlinePlugin,
     details(),

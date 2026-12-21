@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue';
 import { useEventListener } from '../composables/useEventListener';
 import { Compartment } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
@@ -21,6 +21,8 @@ import { rememberView, restoreView } from './viewMemory';
 import { searchMarks, searchHighlight, applyHighlight, clearHighlight, takePendingJump } from './searchMarks';
 import { getCached, setText, subscribe, state, updateDocLang, live, liveCursor } from '../core/store';
 import { remoteCursors, setPeers } from './remoteCursors';
+import { activeFormats, blockFormat, setBlockFormat, toggleFormat, type BlockFormat, type InlineFormat } from './visualFormat';
+import { editLink } from './linkWindow';
 import { pushViz, pushPlugin, type Entry } from '../ui/nav';
 import { targetAt, type EnterTarget } from './enterTarget';
 import { isPluginTag } from '../core/registry';
@@ -63,7 +65,8 @@ const host = ref<HTMLElement | null>(null);
 const viewMode = computed(getViewMode);
 const raw = computed(() => viewMode.value === 'raw');
 // Settings (core/settings.ts): they also change from the settings dialog while the page is open
-const showToolbar = computed(() => getSetting('editor.toolbar'));
+// The visual mode always has its toolbar: it is the way to headings, links and lists there
+const showToolbar = computed(() => getSetting('editor.toolbar') || (getSetting('editor.writing') === 'visual' && !raw.value));
 const moreMenu = ref(false);
 const moreWrap = ref<HTMLElement | null>(null);
 // The menu closes on a click elsewhere, on Esc or when the focus leaves it; not when the mouse leaves it,
@@ -149,7 +152,19 @@ function openLink(href: string) {
 }
 
 // Visual or with Markdown (setting editor.writing, editors/visual.ts); the text view is the same in both
-const lp = () => (raw.value ? [] : livePreview(file, openLink, { visual: getSetting('editor.writing') === 'visual' }));
+const visual = computed(() => !raw.value && getSetting('editor.writing') === 'visual');
+const lp = () => (raw.value ? [] : livePreview(file, openLink, { visual: visual.value }));
+// What applies at the cursor, for the toolbar of the visual mode: paragraph format and bold, italic …
+const here = reactive({ block: 'p' as BlockFormat, inline: new Set<InlineFormat>() });
+const BLOCK_LABEL: Record<BlockFormat, () => string> = {
+  p: () => t('core.cmdMdParagraph'), h1: () => t('core.cmdMdH1'), h2: () => t('core.cmdMdH2'), h3: () => t('core.cmdMdH3'), quote: () => t('core.cmdMdQuote'), code: () => t('core.cmdMdCodeBlock'),
+};
+const trackFormat = EditorView.updateListener.of((u) => {
+  if (!u.docChanged && !u.selectionSet && !u.focusChanged) return;
+  if (!visual.value) return;
+  here.block = blockFormat(u.state);
+  here.inline = activeFormats(u.state);
+});
 // Line numbers as the setting says, none in read mode; in text mode always, as in code
 const numbersKind = () => (viewMode.value === 'read' ? 'none' : raw.value ? 'code' : 'page');
 
@@ -161,7 +176,7 @@ onMounted(() => {
     lineNumbers: 'page',
     placeholder: t('editor.placeholder'),
     onChange: (doc, changes) => { setText(file, doc, ORIGIN, changes); pageText.value = doc; },
-    extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), landedHighlight(), attachments(file), langAttr.of(langExt()), remoteCursors(), ownCursor],
+    extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), landedHighlight(), attachments(file), langAttr.of(langExt()), remoteCursors(), ownCursor, trackFormat],
   });
   setLineNumbers(ed.view, numbersKind());
   if (live.people[file]) ed.view.dispatch({ effects: setPeers.of(live.people[file]) });
@@ -232,6 +247,18 @@ function gotoLine(n: number) {
   setTimeout(again, 350);
 }
 
+/** Bold and the like: in the visual mode as in Word, for the whole word at the cursor (editors/visualFormat.ts). */
+function wrap(v: EditorView, mark: '**' | '*' | '~~' | '`') {
+  const spec = visual.value ? toggleFormat(v.state, mark) : null;
+  if (spec) v.dispatch(spec);
+  else toggleWrap(v, mark, mark === '`' ? 'Code' : undefined);
+}
+/** Paragraph format: in the visual mode it is set, in the Markdown mode toggled as before. */
+function block(v: EditorView, kind: BlockFormat) {
+  if (visual.value) v.dispatch(setBlockFormat(v.state, kind));
+  else if (kind !== 'code') toggleLinePrefix(v, kind);
+}
+
 /** Apply a command to the editor; afterwards the focus stays in the text. Off in read mode, which must not change the page. */
 function cmd(fn: (v: EditorView) => void) {
   return {
@@ -253,19 +280,20 @@ function scrollCmd(dir: 1 | -1) {
 
 // Definitions and shortcuts: core/commandDefs.ts
 useCommands({
-  'md.bold': cmd((v) => toggleWrap(v, '**')),
-  'md.italic': cmd((v) => toggleWrap(v, '*')),
-  'md.strike': cmd((v) => toggleWrap(v, '~~')),
-  'md.code': cmd(insertCodeBlock),
-  'md.link': cmd(insertLink),
-  'md.paragraph': cmd((v) => toggleLinePrefix(v, 'p')),
-  'md.h1': cmd((v) => toggleLinePrefix(v, 'h1')),
-  'md.h2': cmd((v) => toggleLinePrefix(v, 'h2')),
-  'md.h3': cmd((v) => toggleLinePrefix(v, 'h3')),
+  'md.bold': cmd((v) => wrap(v, '**')),
+  'md.italic': cmd((v) => wrap(v, '*')),
+  'md.strike': cmd((v) => wrap(v, '~~')),
+  'md.code': cmd((v) => (visual.value && v.state.selection.main.empty ? wrap(v, '`') : insertCodeBlock(v))),
+  'md.link': cmd((v) => (visual.value ? editLink(v) : insertLink(v))),
+  'md.paragraph': cmd((v) => block(v, 'p')),
+  'md.h1': cmd((v) => block(v, 'h1')),
+  'md.h2': cmd((v) => block(v, 'h2')),
+  'md.h3': cmd((v) => block(v, 'h3')),
+  'md.codeBlock': cmd((v) => (visual.value ? block(v, 'code') : insertCodeBlock(v))),
   'md.ul': cmd((v) => toggleLinePrefix(v, 'ul')),
   'md.ol': cmd((v) => toggleLinePrefix(v, 'ol')),
   'md.task': cmd((v) => toggleLinePrefix(v, 'task')),
-  'md.quote': cmd((v) => toggleLinePrefix(v, 'quote')),
+  'md.quote': cmd((v) => (visual.value ? block(v, 'quote') : toggleLinePrefix(v, 'quote'))),
   'md.table': cmd(insertTable),
   'md.rule': cmd(insertRule),
   'md.insertFile': { run: () => { if (ed) pickAttachments(ed.view, file); }, enabled: () => viewMode.value !== 'read' },
@@ -353,7 +381,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
     <div v-if="showToolbar && viewMode !== 'read'" class="fmt">
       <div class="dd">
         <button class="tb wide" :title="t('editor.headingMenuTitle', { from: shortcut('md.paragraph'), to: shortcut('md.h3') })" @mousedown.prevent @click="headMenu = !headMenu">
-          <Icon name="type" :size="15" /> {{ t('editor.paragraph') }} <Icon name="chevron-down" :size="13" />
+          <Icon name="type" :size="15" /> {{ visual ? BLOCK_LABEL[here.block]() : t('editor.paragraph') }} <Icon name="chevron-down" :size="13" />
         </button>
         <Transition name="sd-out" @before-leave="leaveInert">
           <div v-if="headMenu" class="menu" @mouseleave="headMenu = false">
@@ -361,15 +389,19 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
             <CmdButton cmd="md.h1" class="h1" keep-focus kbd />
             <CmdButton cmd="md.h2" class="h2" keep-focus kbd />
             <CmdButton cmd="md.h3" class="h3" keep-focus kbd />
+            <template v-if="visual">
+              <CmdButton cmd="md.quote" keep-focus kbd />
+              <CmdButton cmd="md.codeBlock" class="mono" keep-focus kbd />
+            </template>
           </div>
         </Transition>
       </div>
       <span class="div" />
-      <CmdButton cmd="md.bold" class="tb" keep-focus><Icon name="bold" /></CmdButton>
-      <CmdButton cmd="md.italic" class="tb" keep-focus><Icon name="italic" /></CmdButton>
-      <CmdButton cmd="md.strike" class="tb" keep-focus><Icon name="strike" /></CmdButton>
-      <CmdButton cmd="md.code" class="tb" keep-focus><Icon name="code" /></CmdButton>
-      <CmdButton cmd="md.link" class="tb" keep-focus><Icon name="link" /></CmdButton>
+      <CmdButton cmd="md.bold" class="tb" :class="{ on: visual && here.inline.has('bold') }" :aria-pressed="visual ? here.inline.has('bold') : undefined" keep-focus><Icon name="bold" /></CmdButton>
+      <CmdButton cmd="md.italic" class="tb" :class="{ on: visual && here.inline.has('italic') }" :aria-pressed="visual ? here.inline.has('italic') : undefined" keep-focus><Icon name="italic" /></CmdButton>
+      <CmdButton cmd="md.strike" class="tb" :class="{ on: visual && here.inline.has('strike') }" :aria-pressed="visual ? here.inline.has('strike') : undefined" keep-focus><Icon name="strike" /></CmdButton>
+      <CmdButton cmd="md.code" class="tb" :class="{ on: visual && here.inline.has('code') }" :aria-pressed="visual ? here.inline.has('code') : undefined" keep-focus><Icon name="code" /></CmdButton>
+      <CmdButton cmd="md.link" class="tb" :class="{ on: visual && here.inline.has('link') }" :aria-pressed="visual ? here.inline.has('link') : undefined" keep-focus><Icon name="link" /></CmdButton>
       <span class="div" />
       <CmdButton cmd="md.ul" class="tb" keep-focus><Icon name="list" /></CmdButton>
       <CmdButton cmd="md.ol" class="tb" keep-focus><Icon name="list-ordered" /></CmdButton>

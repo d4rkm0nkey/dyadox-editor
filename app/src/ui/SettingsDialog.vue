@@ -60,8 +60,9 @@ useCommands({ 'settings.close': close });
 // Tab stays in the dialog (aria-modal alone does not stop the keyboard focus)
 function onKeydown(e: KeyboardEvent) {
   if (e.key !== 'Tab' || !box.value) return;
+  // A radio group is one Tab stop, its checked radio: an unchecked one is never focused by Tab, so it cannot be "last"
   const focusable = Array.from(box.value.querySelectorAll<HTMLElement>('button, input, select, [tabindex]:not([tabindex="-1"])'))
-    .filter((el) => !el.hasAttribute('disabled') && el.offsetParent !== null);
+    .filter((el) => !el.hasAttribute('disabled') && el.offsetParent !== null && !(el instanceof HTMLInputElement && el.type === 'radio' && !el.checked));
   if (!focusable.length) return;
   const first = focusable[0], last = focusable[focusable.length - 1];
   if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }

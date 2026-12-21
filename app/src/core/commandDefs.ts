@@ -216,6 +216,7 @@ const SPECS: CommandSpec[] = [
   { id: 'md.ol', category: 'text', scope: 'editor.md', keys: ['Mod+Shift+7'] },
   { id: 'md.task', category: 'text', scope: 'editor.md', keys: ['Mod+Shift+9'] },
   { id: 'md.quote', category: 'text', scope: 'editor.md', keys: ['Mod+Alt+Z'] },
+  { id: 'md.codeBlock', category: 'text', scope: 'editor.md' },
   { id: 'md.table', category: 'insert', scope: 'editor.md', keys: ['Mod+Alt+G'] },
   { id: 'md.rule', category: 'insert', scope: 'editor.md', keys: ['Mod+Alt+H'] },
   { id: 'md.insertFile', category: 'insert', scope: 'editor.md', keys: ['Mod+Alt+B'] },

@@ -70,6 +70,41 @@ try {
   assert.ok(after.includes('const a = 1;\n```\nx') || after.includes('const a = 1;\n```\n\nx'), `fence whole: ${JSON.stringify(after)}`);
   const lines = await text();
   assert.ok(!lines.includes('```'), 'the fences stay hidden');
+
+  // Toolbar: the paragraph format shows what applies and sets it
+  const editor = page.locator('main .cm-content');
+  await editor.getByText('Ende').click();
+  const format = page.locator('main .fmt .dd > button');
+  assert.match(await format.innerText(), /Normaler Text/);
+  await format.click();
+  await page.locator('main .fmt .menu').getByRole('button', { name: /Überschrift 2/ }).click();
+  for (let i = 0; i < 40 && !fs.readFileSync(file, 'utf8').includes('## Ende'); i++) await page.waitForTimeout(100);
+  assert.ok(fs.readFileSync(file, 'utf8').endsWith('\n## Ende\n'));
+  assert.match(await format.innerText(), /Überschrift 2/);
+  // Ctrl+B in a word makes the word bold, the button shows it
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Control+b');
+  for (let i = 0; i < 40 && !fs.readFileSync(file, 'utf8').includes('## **Ende**'); i++) await page.waitForTimeout(100);
+  assert.ok(fs.readFileSync(file, 'utf8').includes('## **Ende**'));
+  assert.equal(await page.locator('main .fmt button.on').count(), 1, 'bold is pressed');
+
+  // Link window: a click shows the target; "Change" searches pages
+  await editor.getByText('erstattet').click();
+  const win = page.locator('.cm-sd-linkwin');
+  await win.waitFor();
+  assert.match(await win.innerText(), /Einstieg\.md/);
+  await win.getByRole('button', { name: 'Ändern' }).click();
+  await page.keyboard.type('Bearb');
+  await win.getByRole('option').first().waitFor();
+  await page.keyboard.press('Enter');
+  for (let i = 0; i < 40 && !fs.readFileSync(file, 'utf8').includes('[erstattet](Bearbeiten.md)'); i++) await page.waitForTimeout(100);
+  assert.ok(fs.readFileSync(file, 'utf8').includes('[erstattet](Bearbeiten.md)'), fs.readFileSync(file, 'utf8'));
+  // Remove: the text stays
+  await editor.getByText('erstattet').click();
+  await win.getByRole('button', { name: 'Entfernen' }).click();
+  for (let i = 0; i < 40 && fs.readFileSync(file, 'utf8').includes('[erstattet]'); i++) await page.waitForTimeout(100);
+  assert.ok(fs.readFileSync(file, 'utf8').includes('wird erstattet.'));
+
   await page.context().close();
   console.log('visualBrowser: ok');
 } finally {

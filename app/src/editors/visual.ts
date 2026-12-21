@@ -16,7 +16,7 @@ import { EditorSelection, EditorState, Facet, Prec, StateEffect, StateField, Tra
 import { EditorView, keymap, type Command } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
 import type { SyntaxNode } from '@lezer/common';
-import { hiddenSyntax, inText, linePrefix } from './hiddenSyntax';
+import { contentOf, hiddenSyntax, inText, linePrefix } from './hiddenSyntax';
 import { segment } from '../core/scan';
 import { isPluginTag } from '../core/registry';
 import { findFences, type Fence } from '../core/codeInfo';
@@ -95,7 +95,8 @@ export interface Guard { from: number; to: number; stopFrom: boolean; stopTo: bo
 
 const fenceCache = new WeakMap<Text, Fence[]>();
 
-function fencesOf(doc: Text): Fence[] {
+/** The code blocks of a page (cached per document version). */
+export function fencesOf(doc: Text): Fence[] {
   let out = fenceCache.get(doc);
   if (!out) {
     const text = doc.toString();
@@ -186,20 +187,6 @@ export function stepLeft(state: EditorState, p: number): number {
 const FORMATS = new Set(['StrongEmphasis', 'Emphasis', 'Strikethrough', 'InlineCode', 'Link']);
 const SPLITS = new Set(['StrongEmphasis', 'Emphasis', 'Strikethrough', 'InlineCode']);
 const NOTHING: TransactionSpec = {};
-
-/** The text of a formatting between its marks (for a link: the link text). */
-function contentOf(n: SyntaxNode): Span | null {
-  const first = n.firstChild;
-  if (!first || first.from !== n.from || !/Mark$/.test(first.name)) return null;
-  if (n.name === 'Link') {
-    let m = first.nextSibling;
-    while (m && m.name !== 'LinkMark') m = m.nextSibling;
-    return m ? { from: first.to, to: m.from } : null;
-  }
-  const last = n.lastChild;
-  if (!last || last === first || last.to !== n.to || !/Mark$/.test(last.name)) return null;
-  return { from: first.to, to: last.from };
-}
 
 /** Widens a deletion to whole formattings whose text it removes entirely, so no empty `****` stays behind. */
 function widenEmpty(state: EditorState, from: number, to: number): Span {
