@@ -146,6 +146,9 @@ button { font: inherit; color: inherit; }
 .icon-btn:hover:not(:disabled) { background: var(--ui-hover); color: var(--ui-text); }
 /* Switched on (panel open, sidebar shown): a well with the icon in the text color; a bar only where the button marks a place */
 .icon-btn.on, .icon-btn.on:hover:not(:disabled) { background: var(--ui-well); color: var(--ui-text); }
+/* Something waits behind the button: a dot at its corner (the title says what) */
+.icon-btn.has-mark { position: relative; }
+.icon-btn.has-mark::after { content: ''; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--ui-accent); box-shadow: 0 0 0 2px var(--ui-frame); }
 .icon-btn:disabled { opacity: .35; cursor: default; }
 /* Icon with a word; in a narrow header bar (App.vue) only the icon is left */
 .icon-btn.labeled { display: inline-flex; gap: 5px; width: auto; padding: 0 8px 0 6px; font-size: 13px; }

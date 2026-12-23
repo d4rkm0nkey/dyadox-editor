@@ -38,11 +38,12 @@ export type WriteResult =
   | { ok: false; conflict: true; current?: string; message: string };
 
 /**
- * One change of Backend.apply: rename a file or folder, or write a text file based on `version` (as WriteBase; without
+ * One change of Backend.apply: rename or remove (since EDITOR_API 6) a file or folder, or write a text file based on `version` (as WriteBase; without
  * one the file must be new).
  */
 export type Change =
   | { op: 'rename'; from: string; to: string }
+  | { op: 'remove'; path: string }
   | { op: 'write'; path: string; text: string; version?: string };
 
 /** A text file of Backend.readTexts. */

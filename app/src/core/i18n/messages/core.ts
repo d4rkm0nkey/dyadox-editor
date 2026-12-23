@@ -151,6 +151,9 @@ export const en = {
   cmdTreeMoveDown: 'Move down',
   cmdTreeMoveDownHint: 'Order among siblings; stored as “order:” in the parent page',
   cmdTreeMoveTo: 'Move to …',
+  cmdTreeSelect: 'Select entry',
+  cmdTreeSelectUp: 'Extend selection up',
+  cmdTreeSelectDown: 'Extend selection down',
   cmdTreeMenu: 'Action menu',
 
   // --- commands: overlays, panel, settings ---
@@ -561,6 +564,9 @@ export const de: Translation<typeof en> = {
   cmdTreeMoveDown: 'Nach unten schieben',
   cmdTreeMoveDownHint: 'Reihenfolge unter Geschwistern; steht als „order:“ in der Elternseite',
   cmdTreeMoveTo: 'Verschieben nach …',
+  cmdTreeSelect: 'Eintrag auswählen',
+  cmdTreeSelectUp: 'Auswahl nach oben erweitern',
+  cmdTreeSelectDown: 'Auswahl nach unten erweitern',
   cmdTreeMenu: 'Aktionsmenü',
 
   cmdShortcutsClose: 'Kürzel-Übersicht schließen',

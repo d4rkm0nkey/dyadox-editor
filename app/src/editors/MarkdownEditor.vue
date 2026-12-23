@@ -58,6 +58,10 @@ function enter() {
   else pushPlugin(file, target.start);
 }
 
+import { host as page } from '../ui/host';
+import PageActions from '../ui/PageActions.vue';
+import { pageMenuMarked, pageMenuTitle } from '../ui/pageMenu';
+
 const props = defineProps<{ entry: Entry }>();
 const file = (props.entry as { file: string }).file;
 const host = ref<HTMLElement | null>(null);
@@ -369,9 +373,10 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
       <CmdButton :cmd="`md.mode.${NEXT_MODE[viewMode]}`" class="icon-btn mode-btn" :label="t('editor.modeNext', { mode: MODE_LABEL[viewMode], next: MODE_LABEL[NEXT_MODE[viewMode]] })"><Icon :name="MODE_ICON[viewMode]" /></CmdButton>
       <CmdButton cmd="app.print" class="icon-btn print-btn" :label="t('editor.print')"><Icon name="printer" /></CmdButton>
       <div ref="moreWrap" class="more-wrap" @keydown.esc.stop="moreMenu = false" @focusout="onMoreFocusOut">
-        <button class="icon-btn" :class="{ on: moreMenu }" :title="t('editor.moreSettings')" aria-haspopup="menu" :aria-expanded="moreMenu" @click="moreMenu = !moreMenu"><Icon name="more" /></button>
+        <button class="icon-btn" :class="{ on: moreMenu, 'has-mark': pageMenuMarked }" :title="page.pageActions.length ? pageMenuTitle : t('editor.moreSettings')" aria-haspopup="menu" :aria-expanded="moreMenu" @click="moreMenu = !moreMenu"><Icon name="more" /></button>
         <Transition name="sd-out" @before-leave="leaveInert">
         <div v-if="moreMenu" class="more-menu" role="menu">
+          <template v-if="page.pageActions.length"><PageActions @ran="moreMenu = false" /><hr /></template>
           <div class="mm-title">{{ t('editor.pageWidth') }}</div>
           <button role="menuitemradio" :aria-checked="!ownWidth" :disabled="viewMode === 'read'" @click="setWidth(undefined)">
             <span>{{ t('editor.widthDefault', { width: WIDTH_LABEL[getSetting('editor.pageWidth')] }) }}</span><Icon v-if="!ownWidth" name="check" :size="15" />
@@ -484,11 +489,11 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 .more-wrap { position: relative; }
 .more-menu { position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 50; min-width: 220px; white-space: nowrap; display: flex; flex-direction: column; background: var(--ui-raised);
   border-radius: var(--ui-r-l); padding: 4px; box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-dur-base) var(--ui-ease-snap); transform-origin: top right; }
-.more-menu button { border: 0; background: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: var(--ui-r-m);
+.more-menu button:not(.page-action) { border: 0; background: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: var(--ui-r-m);
   cursor: pointer; text-align: left; }
 .more-menu button:hover:not(:disabled) { background: var(--ui-hover); }
 .more-menu button:disabled { color: var(--ui-faint); cursor: default; }
-.more-menu .sd-icon { color: var(--ui-accent); }
+.more-menu button:not(.page-action) .sd-icon { color: var(--ui-accent); }
 .mm-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); padding: 6px 8px 2px; }
 /* Tight bar (App.vue, not phones): the commands in MOVED_TO_MENU but not in PHONE_MOVED move from the bar into this menu, the mode switch gets narrower */
 .more-menu :is(.moved, .phone-only), .mode-btn { display: none; }

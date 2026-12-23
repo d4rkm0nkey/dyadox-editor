@@ -3,6 +3,7 @@
 // conflict instead of being overwritten, a command of the page runs from the palette, the page's frame (rail, header and
 // footer of the sidebar) and its search hits appear in the editor, and mounting again with other files shows only those. The page's own frame keeps its path; the editor uses the hash.
 // Mounted read only, the reason shows and nothing is written; a web panel shows only the origins the page allows.
+// Its actions stand in the menu of the open file and work on selected entries of the tree; it can show a side panel.
 // Runs in a headless Chromium; skipped without Chromium or dist-lib/ (npm run build:lib).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -28,17 +29,19 @@ fs.writeFileSync(path.join(site, 'index.html'), `<!doctype html><html lang="en">
 const files = { a: new Map([['README.md', { text: '# Start A\\n\\nHello.\\n', version: 'v1' }]]),
                 b: new Map([['README.md', { text: '# Other B\\n', version: 'v1' }]]),
                 c: new Map([['README.md', { text: '# Locked C\\n\\nText.\\n\\n<web-panel src="https://allowed.example.com/d/1" title="Allowed"></web-panel>\\n\\n<web-panel src="https://other.example.org/x"></web-panel>\\n', version: 'v1' }]]),
+                e: new Map(['README.md', 'A.md', 'A/One.md', 'B.md', 'C.md', 'D.md'].map((p) => [p, { text: '# ' + p + '\\n', version: 'v1' }])),
                 d: new Map([['README.md', { text: '# Visual D\\n\\nText.\\n', version: 'v1' }]]) };
 let n = 1;
 window.ran = [];
 window.opened = [];
 window.missing = [];
 window.writes = [];
+window.applied = [];
 const memory = (set) => {
   const m = files[set];
   return {
     fileUrl: (p) => '/blob/' + p,
-    listFiles: async () => ({ root: set, files: [...m.keys()].map((p) => ({ path: p, type: 'file' })) }),
+    listFiles: async () => ({ root: set, files: [...[...new Set([...m.keys()].filter((p) => p.includes('/')).map((p) => p.slice(0, p.lastIndexOf('/'))))].map((p) => ({ path: p, type: 'dir' })), ...[...m.keys()].map((p) => ({ path: p, type: 'file' }))] }),
     readText: async (p) => m.has(p) ? { ...m.get(p) } : null,
     async writeText(p, text, base) {
       window.writes.push({ set, p, text, base });
@@ -50,6 +53,18 @@ const memory = (set) => {
     },
     writeRaw: async () => {}, remove: async (p) => { m.delete(p); }, rename: async () => {}, mkdir: async () => {},
     subscribe: () => () => {},
+    async apply(changes) {
+      window.applied.push(changes);
+      for (const c of changes) {
+        const at = c.op === 'rename' ? c.from : c.path;
+        for (const p of [...m.keys()].filter((k) => k === at || k.startsWith(at + '/'))) {
+          if (c.op === 'rename') m.set(c.to + p.slice(at.length), m.get(p));
+          if (c.op !== 'write') m.delete(p);
+        }
+        if (c.op === 'write') m.set(c.path, { text: c.text, version: 'v' + ++n });
+      }
+      return { versions: {} };
+    },
     prefs: { load: async () => ({ data: {} }), save: async () => {}, saveOnExit: () => {} },
     keyBindings: { load: async () => ({ list: [] }), save: async () => {} },
   };
@@ -92,9 +107,10 @@ try {
   const page = await browser.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript('globalThis.__name = (f) => f'); // tsx names the functions inside evaluate with it
   await page.goto(`${origin}/space/a`);
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready);
-  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 5, 'interface version');
+  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 6, 'interface version');
   const content = page.locator('main .cm-content');
   await content.waitFor();
   assert.ok((await content.innerText()).includes('Hello.'), 'shows the start page of the backend');
@@ -197,6 +213,95 @@ try {
   await page.locator('main .cm-content').first().waitFor();
   await page.locator('main .fmt').first().waitFor();
   assert.equal(await page.getByRole('dialog').count(), 0, 'no question inside the page');
+
+  // Actions of the page for the open file: at the top of its "…" menu, a mark shows as a dot on the button
+  type X = { mount(s: string, extra?: object): Promise<void>; ran: unknown[]; applied: unknown[][]; editor: { setActions(a: object): void; setPanel(p: object | null): void; run(c: string): boolean } };
+  await page.evaluate(() => {
+    const w = window as unknown as X;
+    w.ran.length = 0;
+    return w.mount('e', {
+      deleteHint: 'The trash keeps it.',
+      actions: { page: [{ id: 'versions', title: 'Versions', run: (p: string) => w.ran.push(['versions', p]) }], tree: [{ id: 'away', title: 'Move away', run: (list: unknown) => w.ran.push(list) }] },
+    });
+  });
+  const more = page.locator('main .more-wrap > .icon-btn');
+  await more.waitFor();
+  assert.equal(await page.locator('main .has-mark').count(), 0);
+  await more.click();
+  await page.getByRole('menuitem', { name: 'Versions' }).click();
+  assert.deepEqual(await page.evaluate(() => (window as unknown as X).ran), [['versions', 'README.md']]);
+  await page.evaluate(() => (window as unknown as X).editor.setActions({ page: [{ id: 'versions', title: 'Two reports', mark: true, run() {} }], tree: [{ id: 'away', title: 'Move away', run: (list: unknown) => (window as unknown as X).ran.push(list) }] }));
+  await page.locator('main .has-mark').waitFor();
+  assert.equal(await more.getAttribute('title'), 'Page actions: Two reports');
+
+  // A side panel of the page; one of the editor's own takes its place, and the page hears of it
+  await page.evaluate(() => {
+    const w = window as unknown as X, el = document.createElement('p');
+    el.textContent = 'Context of the page';
+    w.editor.setPanel({ title: 'Context', el, onClose: () => w.ran.push('closed') });
+  });
+  const panel = page.getByRole('complementary', { name: 'Context' });
+  await panel.getByText('Context of the page').waitFor();
+  await page.keyboard.press('Escape');
+  await panel.waitFor({ state: 'detached' });
+  assert.equal(await page.evaluate(() => (window as unknown as X).ran.at(-1)), 'closed');
+  await page.evaluate(() => (window as unknown as X).editor.setPanel({ title: 'Context', el: document.createElement('p') }));
+  await panel.waitFor();
+  await page.evaluate(() => (window as unknown as X).editor.run('app.searchReplace'));
+  await panel.waitFor({ state: 'detached' });
+  await page.locator('.srp').waitFor();
+  await page.keyboard.press('Escape');
+
+  // Several entries of the tree: Mod and Shift with a click, then plain clicks; Esc ends it, nothing was opened
+  const row = (key: string) => page.locator(`[role="treeitem"][data-key="${key}"]`);
+  const selbar = page.locator('.selbar');
+  const hash = page.url();
+  await row('A.md').click({ modifiers: ['ControlOrMeta'] });
+  assert.match(await selbar.innerText(), /1 selected/);
+  await row('C.md').click({ modifiers: ['Shift'] });
+  assert.match(await selbar.innerText(), /3 selected/);
+  assert.equal(await row('B.md').getAttribute('aria-checked'), 'true');
+  await row('B.md').click();
+  assert.match(await selbar.innerText(), /2 selected/);
+  assert.equal(page.url(), hash, 'selecting opens nothing');
+  await selbar.getByRole('button', { name: 'Move away' }).click();
+  assert.deepEqual(await page.evaluate(() => JSON.parse(JSON.stringify((window as unknown as X).ran.at(-1)))), [{ name: 'A', file: 'A.md', dir: 'A' }, { name: 'C', file: 'C.md' }]);
+  await row('A.md').focus();
+  await page.keyboard.press('Escape');
+  await selbar.waitFor({ state: 'detached' });
+
+  // By keyboard, and all of it deleted in one call; a page inside a chosen one goes along and does not count twice
+  await row('B.md').focus();
+  await page.keyboard.press('Shift+ArrowDown');
+  assert.match(await selbar.innerText(), /2 selected/);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Space');
+  assert.match(await selbar.innerText(), /1 selected/);
+  await page.keyboard.press('Escape');
+  await row('A.md').locator('.chev').click();
+  await row('A/One.md').click({ modifiers: ['ControlOrMeta'] });
+  await row('A.md').click();
+  assert.match(await selbar.innerText(), /1 selected/);
+  await row('B.md').click();
+  await page.keyboard.press('Delete');
+  const ask = page.getByRole('dialog');
+  assert.match(await ask.innerText(), /Delete 2 entries\?[\s\S]*3 files\. The trash keeps it\./);
+  await ask.getByRole('button', { name: 'Delete' }).click();
+  await row('B.md').waitFor({ state: 'detached' });
+  assert.deepEqual(await page.evaluate(() => (window as unknown as X).applied.at(-1)), ['A.md', 'A', 'B.md'].map((path) => ({ op: 'remove', path })));
+  await selbar.waitFor({ state: 'detached' });
+
+  // Moved together in one step
+  await row('C.md').click({ modifiers: ['ControlOrMeta'] });
+  await selbar.getByRole('button', { name: 'Move …' }).click();
+  await page.getByRole('option', { name: /^D/ }).click();
+  await page.waitForFunction(() => (window as unknown as { files: { e: Map<string, unknown> } }).files.e.has('D/C.md'));
+
+  // Read only: nothing to select
+  await page.evaluate(() => (window as unknown as { editor: { setReadOnly(r: string | null): void } }).editor.setReadOnly('Locked.'));
+  await row('D.md').click({ modifiers: ['ControlOrMeta'] });
+  assert.equal(await selbar.count(), 0);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

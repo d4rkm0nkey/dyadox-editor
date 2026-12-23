@@ -27,7 +27,9 @@ import KeyDisplay from './KeyDisplay.vue';
 import { focusRegion, cycleRegion, canFocusRegion, currentRegion, keepFocusInEditor } from './regions';
 import FileTree from './FileTree.vue';
 import HostSlot from './HostSlot.vue';
-import { host } from './host';
+import { host, closeHostPanel } from './host';
+import HostPanel from './HostPanel.vue';
+import PageMenu from './PageMenu.vue';
 import DialogHost from './DialogHost.vue';
 import TemplateDialog from './TemplateDialog.vue';
 import NodeDialog from './NodeDialog.vue';
@@ -99,13 +101,15 @@ const peers = computed(() => {
 watch(() => current.value?.id, () => { sideOpen.value = false; });
 // So does opening a side panel, which would otherwise open below the scrim. Closing it shows the page again
 // (hidden behind the panel on phones), which then takes the focus.
-watch(() => [chatOpen.value, linkPanel.open, replacePanel.open, replacePanel.seq], () => {
-  if (chatOpen.value || linkPanel.open || replacePanel.open) sideOpen.value = false;
+watch(() => [chatOpen.value, linkPanel.open, replacePanel.open, replacePanel.seq, host.panel], (now, before) => {
+  // One panel at a time: opening one of the editor's closes the page's
+  if (host.panel && now[4] === before[4]) closeHostPanel();
+  if (chatOpen.value || linkPanel.open || replacePanel.open || host.panel) sideOpen.value = false;
   else keepFocusInEditor();
 });
 /** Columns of the app, also for the placeholder while loading */
 const frame = computed(() => ({
-  class: { 'with-chat': chatOpen.value || replacePanel.open || linkPanel.open, narrow: narrow.value, 'side-open': sideOpen.value, 'tree-off': treeOff.value, 'has-rail': !!host.rail },
+  class: { 'with-chat': !!host.panel || chatOpen.value || replacePanel.open || linkPanel.open, narrow: narrow.value, 'side-open': sideOpen.value, 'tree-off': treeOff.value, 'has-rail': !!host.rail },
   style: { '--tree-w': treeOff.value ? '0px' : treeWidth.value + 'px', '--rail-w': host.rail ? `${host.railWidth ?? 52}px` : '0px' },
 }));
 const { start: startNavigation, missingView, missingSimilar, createMissing } = useNavigation();
@@ -294,6 +298,7 @@ onBeforeUnmount(() => {
         <CmdButton cmd="app.undo" class="icon-btn phone-moved"><Icon name="undo" /></CmdButton>
         <CmdButton cmd="app.redo" class="icon-btn phone-moved"><Icon name="redo" /></CmdButton>
         <div id="sd-bar-tools" class="bar-tools" />
+        <PageMenu v-if="host.pageActions.length && current && editorKind !== 'page'" />
         <div class="app-tools">
           <CmdButton cmd="app.shortcuts" class="icon-btn shortcuts-btn" :label="t('ui.shortcutsButton')"><Icon name="keyboard" /></CmdButton>
           <CmdButton cmd="app.settings" class="icon-btn settings-btn" :label="t('settings.title')"><Icon name="settings" /></CmdButton>
@@ -348,7 +353,8 @@ onBeforeUnmount(() => {
       </div>
       <HintBar />
     </main>
-    <SearchReplacePanel v-if="replacePanel.open" />
+    <HostPanel v-if="host.panel" :key="host.panel.title" :panel="host.panel" />
+    <SearchReplacePanel v-else-if="replacePanel.open" />
     <BrokenLinksPanel v-else-if="linkPanel.open" />
     <ChatPanel v-else-if="chatOpen" @close="setChat(false)" />
     <div class="toasts" aria-live="polite">
@@ -515,7 +521,7 @@ onBeforeUnmount(() => {
    so a side panel overlays the page from the right, below the header bar (46px), which stays usable. */
 @media (min-width: 761px) and (max-width: 1099px) {
   .app.with-chat { grid-template-columns: var(--tree-w) minmax(0, 1fr); }
-  .app > :is(.srp, .blp, .chat) { position: fixed; z-index: 40; top: 46px; bottom: 0; right: 0; width: 400px; box-shadow: var(--ui-shadow-3); }
+  .app > :is(.srp, .blp, .chat, .host-panel) { position: fixed; z-index: 40; top: 46px; bottom: 0; right: 0; width: 400px; box-shadow: var(--ui-shadow-3); }
 }
 
 /* Phones: one column. The sidebar is a drawer (hidden, so it takes no focus while closed), a side panel
@@ -542,7 +548,7 @@ onBeforeUnmount(() => {
 .app.narrow .shortcuts-btn { display: none; }
 /* Where the page editor has its "…" menu, these move into it (MarkdownEditor.vue), so the page title has room and
    the bar need not scroll, which would cut off the menu */
-.app.narrow .crumbs:has(.more-wrap) { overflow-x: clip; }
+.app.narrow .crumbs:has(.more-wrap, .page-menu) { overflow-x: clip; }
 .app.narrow .crumbs:has(.more-wrap) :is(.phone-moved, .settings-btn) { display: none; }
 .app.narrow .search-key { display: none; }
 .app.narrow .toasts { bottom: 16px; }

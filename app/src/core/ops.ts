@@ -1,6 +1,6 @@
 // File operations with link adjustment: rename, move, delete, extract.
 import {
-  state, hasFile, hasDir, getText, getCached, replaceRange, loadAllTexts, moveWithTexts, removePath,
+  state, hasFile, hasDir, getText, getCached, replaceRange, loadAllTexts, moveWithTexts, removePath, removePaths,
   createFile, flushAll, saveNow, clearHistory, ensureLayoutLoaded, readLayout, writeLayout,
 } from './store';
 import { mover, planRelinks, isLinkSource, type Move } from './linkCheck';
@@ -49,6 +49,13 @@ export async function deleteWithCompanion(file: string | undefined, dir: string 
   if (file) await removePath(file);
   if (dir) await removePath(dir);
   await cleanupEmpty(dirname(file ?? dir ?? ''));
+  clearHistory();
+}
+
+/** Deletes several entries of the tree with everything in them (none of them lies inside another). */
+export async function deleteEntries(entries: { file?: string; dir?: string }[]) {
+  await removePaths(entries.flatMap((e) => [e.file, e.dir].filter((p): p is string => !!p)));
+  for (const parent of new Set(entries.map((e) => dirname(e.file ?? e.dir ?? '')))) await cleanupEmpty(parent);
   clearHistory();
 }
 

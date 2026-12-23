@@ -376,12 +376,24 @@ export async function createFile(path: string, text: string) {
   notify(path, 'create');
 }
 
-export async function removePath(path: string) {
+export const removePath = (path: string) => removePaths([path]);
+
+/** Several files and folders: with Backend.apply in one call, all or none, otherwise one by one. */
+export async function removePaths(paths: string[]) {
+  if (!paths.length) return;
   if (readOnly.value !== null) throw readOnlyError();
   await flushAll();
-  await backend().remove(path);
+  const b = backend();
+  try {
+    if (b.apply && paths.length > 1) await b.apply(paths.map((path) => ({ op: 'remove', path })));
+    else for (const path of paths) await b.remove(path);
+  } catch (e) {
+    // One by one, some may be gone already: the list shows what is left
+    if (!b.apply && paths.length > 1) await loadFiles();
+    throw e;
+  }
   for (const k of [...texts.keys()]) {
-    if (k === path || k.startsWith(path + '/')) {
+    if (paths.some((path) => k === path || k.startsWith(path + '/'))) {
       texts.delete(k);
       versions.delete(k);
     }

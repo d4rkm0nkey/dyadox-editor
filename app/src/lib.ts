@@ -12,8 +12,9 @@
 // Extension points: `commands` appear in the command palette (Ctrl+K) and may have a shortcut. `search` adds the
 // page's hits to the search (Ctrl+K). `frame` takes elements the page renders into itself (e.g. with a Vue Teleport):
 // a rail left of the sidebar, a header on top of the sidebar (in place of the editor's name) and a part below the file
-// tree. `onOpen` tells the page which file is open. `run` on the mounted editor runs one of its commands, e.g. `app.quickOpen` from a search button of the page.
-// Further points (side panels, assistant) follow as hosts need them; anything a single host needs stays with it.
+// tree. `actions` puts the page's entries into the "…" menu of the open file and into the file tree, for one entry or
+// several selected ones; `setPanel` shows an element of the page as a side panel. `onOpen` tells the page which file is open. `run` on the mounted editor runs one of its commands, e.g. `app.quickOpen` from a search button of the page.
+// Further points (assistant) follow as hosts need them; anything a single host needs stays with it.
 //
 // Fonts and theme as in main.ts (src/libStyles.ts). The page may use the same variables (--ui-*, --doc-*) for its frame.
 import { setReadOnly } from './core/lock';
@@ -26,18 +27,19 @@ import { getSetting, initSettings, onSetting, setSettingDefault } from './core/s
 import { applyTheme } from './core/colorScheme';
 import type { KeySpec } from './core/keys';
 import { watch } from 'vue';
-import { setHost, type HostFrame, type HostSearchHit } from './ui/host';
+import { host, setHost, setHostActions, type HostActions, type HostFrame, type HostPanel, type HostSearchHit } from './ui/host';
 
 /**
  * Version of this interface (mountEditor, Backend, EditorCommand). It counts up with every change a page has to
  * follow; a page checks it before mounting and keeps its own copy of the types for exactly this version.
  */
-export const EDITOR_API = 5;
+export const EDITOR_API = 6;
 
 export type { Backend, Change, PathText, FileEvent, TextFile, WriteBase, WriteResult, PrefKind, Prefs, PrefsStore, KeyBinding, KeyBindingStore } from './core/backend';
 export type { FileEntry } from './core/store';
 export type { LiveConnect, LiveLink, LiveIn, LiveOut, LivePerson } from './core/live';
-export type { HostFrame as EditorFrame, HostSearchHit as EditorSearchHit, HostSearch as EditorSearch } from './ui/host';
+export type { HostFrame as EditorFrame, HostSearchHit as EditorSearchHit, HostSearch as EditorSearch, HostActions as EditorActions,
+  HostPageAction as EditorPageAction, HostTreeAction as EditorTreeAction, HostTreeEntry as EditorTreeEntry, HostPanel as EditorPanel } from './ui/host';
 
 /** A command of the page, offered in the command palette next to the editor's own. */
 export interface EditorCommand {
@@ -62,6 +64,10 @@ export interface MountOptions {
   search?(query: string): HostSearchHit[] | Promise<HostSearchHit[]>;
   /** Elements of the page in the editor's frame. */
   frame?: HostFrame;
+  /** Actions of the page for the open file and for entries of the tree (since EDITOR_API 6). */
+  actions?: HostActions;
+  /** What the dialog says when something is deleted, e.g. that a trash keeps it (since EDITOR_API 6). Without it: it cannot be undone. */
+  deleteHint?: string;
   /** A file was opened (path in the backend), e.g. for a list of recently opened pages. */
   onOpen?(path: string): void;
   /** The address names a file that does not exist (or was deleted while open); the page may know where it went. */
@@ -91,6 +97,10 @@ export interface MountedEditor {
   run(command: string): boolean;
   /** Read only with this reason, or writable again with null (e.g. when the licence ran out while open). */
   setReadOnly(reason: string | null): void;
+  /** Other actions, e.g. with a new title or mark (since EDITOR_API 6). */
+  setActions(actions: HostActions): void;
+  /** Shows this side panel, or none with null (since EDITOR_API 6). */
+  setPanel(panel: HostPanel | null): void;
 }
 
 let mounted = false;
@@ -130,6 +140,8 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
     defineCommands(commands.map((c) => ({ id: c.id, title: c.title, category: c.category ?? '', keys: c.keys, hint: c.hint })));
     const unbind = commands.map((c) => bindCommand(c.id, () => c.run(), c.enabled));
     setHost(options.frame, options.search);
+    setHostActions(options.actions);
+    host.deleteHint = options.deleteHint ?? '';
     setFrameSources(options.frameSources);
     setReadOnly(options.readOnly);
     const app = startApp(el);
@@ -142,6 +154,9 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
         app.unmount();
         unbind.forEach((u) => u());
         setHost(undefined, undefined);
+        setHostActions(undefined);
+        host.deleteHint = '';
+        host.panel = null;
         setReadOnly(null);
         setFrameSources(null);
         await resetStore();
@@ -150,6 +165,8 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
       },
       run: (command) => runCommand(command),
       setReadOnly,
+      setActions: setHostActions,
+      setPanel: (panel) => { host.panel = panel; },
     };
   } catch (e) {
     mounted = false;

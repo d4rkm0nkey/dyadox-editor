@@ -189,6 +189,9 @@ const SPECS: CommandSpec[] = [
   { id: 'tree.moveUp', category: 'tree', scope: 'tree', keys: ['Alt+ArrowUp'] },
   { id: 'tree.moveDown', category: 'tree', scope: 'tree', keys: ['Alt+ArrowDown'] },
   { id: 'tree.moveTo', category: 'tree', scope: 'tree', keys: ['Mod+Alt+M'] },
+  { id: 'tree.select', category: 'tree', scope: 'tree', keys: ['Mod+Space'] },
+  { id: 'tree.selectUp', category: 'tree', scope: 'tree', keys: ['Shift+ArrowUp'], palette: false },
+  { id: 'tree.selectDown', category: 'tree', scope: 'tree', keys: ['Shift+ArrowDown'], palette: false },
   { id: 'tree.menu', category: 'tree', scope: 'tree', keys: ['Shift+F10', 'ContextMenu'] },
 
   // --- Properties panel --------------------------------------------------------------------

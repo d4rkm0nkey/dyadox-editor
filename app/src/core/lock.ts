@@ -16,7 +16,7 @@ const WRITING = new Set([
   'app.undo', 'app.redo', 'app.searchReplace', 'docs.addShipped', 'viz.editFile',
   'page.newSub', 'page.newViz', 'page.fromTemplate', 'page.rename', 'page.delete', 'page.moveTo',
   'tree.rename', 'tree.delete', 'tree.newPage', 'tree.fromTemplate', 'tree.newViz', 'tree.newFolder', 'tree.cut', 'tree.paste',
-  'tree.moveUp', 'tree.moveDown', 'tree.moveTo',
+  'tree.moveUp', 'tree.moveDown', 'tree.moveTo', 'tree.select', 'tree.selectUp', 'tree.selectDown',
   'md.bold', 'md.italic', 'md.strike', 'md.code', 'md.link', 'md.paragraph', 'md.h1', 'md.h2', 'md.h3', 'md.ul', 'md.ol', 'md.task',
   'md.quote', 'md.table', 'md.rule', 'md.insertFile', 'md.diagram', 'md.enter', 'md.fixLink', 'md.mode.edit', 'md.mode.raw', 'md.toggleRaw',
   'md.width.default', 'md.width.full', 'md.width.readable', 'md.width.wide',

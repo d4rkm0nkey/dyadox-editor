@@ -4,7 +4,7 @@ import { computed, ref, watch, nextTick } from 'vue';
 import { nav, openFile } from './nav';
 import { state, makeDir, getCached, setText, createFile } from '../core/store';
 import { childDirOf, type TreeNode } from '../core/tree';
-import { createPage, createViz, relocate, movesFor, deleteWithCompanion, embedLine, uniquePath } from '../core/ops';
+import { createPage, createViz, relocate, movesFor, deleteWithCompanion, deleteEntries, embedLine, uniquePath } from '../core/ops';
 import { allPlugins, type PluginDef } from '../core/registry';
 import DiagramPicker from './DiagramPicker.vue';
 import { focusRegion, requestFocus } from './regions';
@@ -18,11 +18,12 @@ import { compareUsages } from '../core/usages';
 import { pluginFor as typeDef } from '../core/registry';
 import { isSpecFile, specFileName } from '../core/typePaths';
 import { COMPONENTS_DIR, specPath, typeFolder, folderLabel, compareFolders } from '../core/typePaths';
-import { dirname, join, stem } from '../core/paths';
+import { basename, dirname, join, stem } from '../core/paths';
 import { START_FILE } from '../core/start';
 import { TEMPLATES_DIR, templateStarter } from '../core/templates';
 import { t, translate } from '../core/i18n';
 import { leaveInert } from './motion';
+import { host } from './host';
 import { docLang } from '../core/i18n/docLang';
 
 const d = computed(() => nav.dialog);
@@ -101,7 +102,7 @@ watch(d, async (v, before) => {
     }
     // Rename/delete/folder from within the tree: keep working in the tree, even if a page was newly opened
     const fromTree = returnFocus instanceof Element && !!returnFocus.closest('[data-region="tree"]');
-    if (fromTree && ['rename', 'delete', 'newFolder'].includes(openedKind)) {
+    if (fromTree && ['rename', 'delete', 'deleteMany', 'newFolder'].includes(openedKind)) {
       if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus();
       else requestFocus('tree');
       returnFocus = null;
@@ -160,7 +161,7 @@ const target = computed(() => childDirOf(node.value));
 
 async function run(fn: () => Promise<void>) {
   busy.value = true;
-  if (returnFocus instanceof Element && returnFocus.closest('[data-region="tree"]') && ['rename', 'delete', 'newFolder'].includes(openedKind)) requestFocus('tree', false);
+  if (returnFocus instanceof Element && returnFocus.closest('[data-region="tree"]') && ['rename', 'delete', 'deleteMany', 'newFolder'].includes(openedKind)) requestFocus('tree', false);
   try { await fn(); close(); } catch (e) { state.error = (e as Error).message; busy.value = false; }
 }
 
@@ -259,6 +260,20 @@ function del(mode: 'all' | 'lift') {
   });
 }
 
+/** Several entries (treeSelection.ts), with the files in them */
+const many = computed(() => (d.value?.kind === 'deleteMany' ? d.value.nodes as TreeNode[] : []));
+const manyFiles = computed(() => state.files.filter((f) => f.type === 'file' && basename(f.path) !== 'layout.json'
+  && many.value.some((n) => f.path === n.file || (n.dir && f.path.startsWith(n.dir + '/')))).length);
+function delMany() {
+  const nodes = many.value;
+  return run(async () => {
+    const cur = nav.stack[0] && 'file' in nav.stack[0] ? nav.stack[0].file : '';
+    await deleteEntries(nodes);
+    if (nodes.some((n) => cur === n.file || (n.dir && cur.startsWith(n.dir + '/')))) openFile(START_FILE);
+  });
+}
+const deleteHint = computed(() => host.deleteHint || t('ui.dialogDeleteIrreversible'));
+
 function act(a: { run: () => unknown }) {
   run(async () => { await a.run(); });
 }
@@ -293,12 +308,24 @@ void uniquePath; void stem;
       <template v-else-if="d.kind === 'delete'">
         <h3 id="sd-dialog-title">{{ t('ui.dialogDeleteTitle', { name: node?.name ?? '' }) }}</h3>
         <p v-if="node?.dir && node?.file" class="text">{{ node.kind === 'page' ? t('ui.dialogDeleteCompanionPage') : t('ui.dialogDeleteCompanionViz') }} <code>{{ node.dir }}/</code>{{ t('ui.dialogDeleteCompanionQuestion') }}</p>
-        <p v-else class="text">{{ t('ui.dialogDeleteIrreversible') }}</p>
+        <p v-else class="text">{{ deleteHint }}</p>
         <p v-if="deleteUsages" class="text warn-text">{{ t('ui.dialogDeleteTypeUsed', { n: deleteUsages }) }}</p>
         <div class="actions">
           <button type="button" class="btn" @click="close">{{ t('common.cancel') }}</button>
           <button v-if="node?.dir && node?.file" type="button" class="btn" :disabled="busy" @click="del('lift')">{{ t('ui.dialogDeleteLift') }}</button>
           <button type="button" class="btn primary danger-bg" :disabled="busy" @click="del('all')">{{ node?.dir ? t('ui.dialogDeleteAll') : t('common.delete') }}</button>
+        </div>
+      </template>
+
+      <template v-else-if="d.kind === 'deleteMany'">
+        <h3 id="sd-dialog-title">{{ t('ui.dialogDeleteManyTitle', { n: many.length }) }}</h3>
+        <ul class="many">
+          <li v-for="n in many" :key="n.key">{{ n.name }}</li>
+        </ul>
+        <p class="text">{{ t('ui.dialogDeleteManyFiles', { n: manyFiles }) }} {{ deleteHint }}</p>
+        <div class="actions">
+          <button type="button" class="btn" @click="close">{{ t('common.cancel') }}</button>
+          <button type="button" class="btn primary danger-bg" :disabled="busy" @click="delMany">{{ t('common.delete') }}</button>
         </div>
       </template>
 
@@ -405,6 +432,7 @@ void uniquePath; void stem;
 </template>
 
 <style scoped>
+.many { margin: 0 0 8px; padding-left: 20px; max-height: 30vh; overflow: auto; overflow-wrap: anywhere; }
 .backdrop { position: fixed; inset: 0; background: var(--ui-scrim); display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 100; animation: sd-fade var(--ui-dur-flow) var(--ui-ease-flow); }
 .dialog { background: var(--ui-raised); border-radius: var(--ui-r-l); padding: 20px 22px; width: min(560px, 92vw); box-shadow: var(--ui-shadow-2); max-height: 76vh; overflow: auto; animation: sd-grow var(--ui-dur-flow) var(--ui-ease-flow); }
 h3 { margin: 0 0 12px; font-size: 16px; font-weight: 700; }
