@@ -18,7 +18,7 @@ import { readOrder } from '../src/core/order';
 import { stripFrontmatter, pageTitle, summaryOf } from '../src/core/printDoc';
 
 export { summaryOf };
-import { resolveLink } from '../src/core/paths';
+import { resolveLink, isPage, withoutPageExt } from '../src/core/paths';
 import { START_FILE, START_DIR, START_TITLE } from '../src/core/start';
 import { COMPONENTS_DIR } from '../src/core/typePaths';
 import { TEMPLATES_DIR } from '../src/core/templates';
@@ -55,11 +55,11 @@ export function navTree(paths: string[], read: (p: string) => string): NavNode[]
     for (const p of direct) {
       const name = p.slice(prefix.length);
       if (!dir && (name === START_FILE || name === START_DIR || name === COMPONENTS_DIR)) continue;
-      if (p.endsWith('.md') && set.has(p)) {
-        const sub = p.slice(0, -3);
+      if (isPage(p) && set.has(p)) {
+        const sub = withoutPageExt(p);
         const hasDir = isDir(sub);
         if (hasDir) used.add(sub);
-        nodes.push({ name: name.slice(0, -3), title: title(p), file: p, children: hasDir ? level(sub, p) : [] });
+        nodes.push({ name: withoutPageExt(name), title: title(p), file: p, children: hasDir ? level(sub, p) : [] });
       }
     }
     for (const p of direct) {
@@ -129,7 +129,7 @@ export function llmsFullTxt(pages: string[], read: (p: string) => string | null)
 // ---------------------------------------------------------------------------------------------
 // HTML
 
-export const htmlName = (page: string) => (page === START_FILE ? 'index.html' : page.replace(/\.(md|viz)$/, '.html'));
+export const htmlName = (page: string) => (page === START_FILE ? 'index.html' : page.replace(/\.(md|markdown|mdown|mkd|viz)$/i, '.html'));
 
 /** Relative, URL-encoded path from a page to a file in the output folder. */
 export function relHref(fromFile: string, to: string): string {
@@ -232,7 +232,7 @@ ${links}
 </head>
 <body>
 <nav class="sd-nav" aria-label="${esc(translate(lang, 'cli.buildPages'))}">${navHtml(o.nav, o.page)}</nav>
-<main>${o.page.endsWith('.md') ? mdBar(lang, relHref(own, o.page)) : ''}<div class="sd-doc"${o.width && o.width !== 'readable' ? ` data-width="${o.width}"` : ''}>${o.body}</div></main>
+<main>${isPage(o.page) ? mdBar(lang, relHref(own, o.page)) : ''}<div class="sd-doc"${o.width && o.width !== 'readable' ? ` data-width="${o.width}"` : ''}>${o.body}</div></main>
 ${/class="sd-(play|tags|variants)"/.test(o.body) ? `<script>${SPOTLIGHT_SCRIPT}</script>\n` : ''}</body>
 </html>
 `;

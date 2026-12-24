@@ -16,6 +16,7 @@
 // Languages: findings and errors follow the UI language (t()). Before drawing, the document language of the page
 // is set (front matter `lang`, then dyadox.yaml, then detected from the text), so that number and date
 // formats, sorting and the `lang` attribute match the page.
+import { isPage } from './core/paths';
 import './plugins';
 import './ui/uiHost';
 import { setupElements, mount, docSheet, openAllDetails } from './core/render';
@@ -392,8 +393,7 @@ async function run(): Promise<RenderOutcome> {
   setDocLang(params.get('lang') || resolveDocLang({ page: readFrontmatter(full).data.lang, project, text }));
   host.lang = docLang();
   // Properties bar from the front matter (core/properties.ts) and, in the static build, "Linked from"
-  const isPage = file.endsWith('.md');
-  const index = isPage ? buildBacklinks(state.files.filter((f) => f.type === 'file' && f.path.endsWith('.md')).map((f) => [f.path, getCached(f.path) ?? ''] as [string, string])) : null;
+  const index = isPage(file) ? buildBacklinks(state.files.filter((f) => f.type === 'file' && isPage(f.path)).map((f) => [f.path, getCached(f.path) ?? ''] as [string, string])) : null;
   const titleOf = (p: string) => { const t = getCached(p); return t === undefined ? undefined : pageTitle(p, t); };
   const opts = { titleOf, supersededBy: index ? supersededBy(index, file) : [] };
   const props = index ? statusBandHtml(file, full, opts) + propertiesHtml(file, full, opts) : '';

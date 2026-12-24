@@ -1,4 +1,5 @@
 // Backlinks in the app: index over all loaded pages, computed once per text state (state.version).
+import { isPage } from './paths';
 import { state, getCached } from './store';
 import { buildBacklinks, countPages, type Backlink } from './backlinkIndex';
 
@@ -10,7 +11,7 @@ function current(): Map<string, Backlink[]> {
     version = state.version;
     const texts: [string, string][] = [];
     for (const f of state.files) {
-      if (f.type !== 'file' || !f.path.endsWith('.md')) continue;
+      if (f.type !== 'file' || !isPage(f.path)) continue;
       const t = getCached(f.path);
       if (t !== undefined) texts.push([f.path, t]);
     }

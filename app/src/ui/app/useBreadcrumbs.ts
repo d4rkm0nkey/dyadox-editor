@@ -3,7 +3,7 @@ import { state, hasFile } from '../../core/store';
 import { nav, openFile, popTo, pageNameOf } from '../nav';
 import { tip } from '../../core/commands';
 import { START_FILE, START_TITLE, isStart } from '../../core/start';
-import { dirname, basename } from '../../core/paths';
+import { dirname, basename, pageOfDir } from '../../core/paths';
 import { setRevealKey } from '../treeContext';
 import { registerFocuser, focusRegion, keepFocusInEditor } from '../regions';
 import { t } from '../../core/i18n';
@@ -17,7 +17,8 @@ export function parentPage(): string | undefined {
   if (!cur || isStart(cur)) return undefined;
   let d = dirname(cur);
   while (d) {
-    if (hasFile(d + '.md')) return d + '.md';
+    const page = pageOfDir(d, hasFile);
+    if (page) return page;
     d = dirname(d);
   }
   return hasFile(START_FILE) ? START_FILE : undefined;
@@ -52,8 +53,8 @@ export function useBreadcrumbs(o: { showTree: () => Promise<void> }) {
     const out: Ancestor[] = [];
     const parent = parentPage();
     for (let d = dirname(b.file); d; d = dirname(d)) {
-      const page = d + '.md';
-      out.unshift(hasFile(page)
+      const page = pageOfDir(d, hasFile);
+      out.unshift(page
         ? { label: pageNameOf(page).label, file: page, title: page === parent ? tip('nav.parent', t('ui.crumbParent')) : t('ui.crumbOpenPage') }
         : { label: basename(d), folder: d + '/', title: t('ui.crumbShowFolder') });
     }

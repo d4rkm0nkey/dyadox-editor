@@ -7,7 +7,7 @@ import { buildTree, ownerPage, type TreeNode } from '../core/tree';
 import { nav, openFile } from './nav';
 import TreeItem from './TreeItem.vue';
 import SelectionBar from './SelectionBar.vue';
-import { dirname } from '../core/paths';
+import { dirname, pageOfDir } from '../core/paths';
 import { START_FILE, isStart } from '../core/start';
 import { useCommands, findCommand, startsSequence, openPicker, tip } from '../core/commands';
 import Icon from './Icon.vue';
@@ -49,7 +49,7 @@ watch(currentFile, (f) => {
   if (!f) return;
   let d = dirname(f);
   while (d) {
-    expanded.add(d + '.md');
+    expanded.add(pageOfDir(d, hasFile) ?? d + '.md');
     expanded.add(d + '.viz');
     expanded.add(d + '/');
     d = dirname(d);
@@ -390,7 +390,7 @@ async function revealEntry(path: string) {
   const page = path ? ownerPage(path) : '';
   if (page && page !== path) {
     toggledElements.add(page);
-    for (let d = dirname(page); d; d = dirname(d)) { expanded.add(d + '.md'); expanded.add(d + '/'); }
+    for (let d = dirname(page); d; d = dirname(d)) { expanded.add(pageOfDir(d, hasFile) ?? d + '.md'); expanded.add(d + '/'); }
     pendingKey = path;
     await nextTick();
   } else pendingKey = pageNode()?.key ?? '';

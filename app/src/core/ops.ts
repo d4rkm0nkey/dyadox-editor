@@ -4,7 +4,7 @@ import {
   createFile, flushAll, saveNow, clearHistory, ensureLayoutLoaded, readLayout, writeLayout,
 } from './store';
 import { mover, planRelinks, isLinkSource, type Move } from './linkCheck';
-import { dirname, stem, ext, join, relativeFrom, encodeLinkPath, basename } from './paths';
+import { dirname, stem, join, relativeFrom, encodeLinkPath, basename, suffix, pageOfDir } from './paths';
 import { pageDir } from './start';
 import { readElement, readOpenTag, buildOpenTag, dedent, type Attr } from './scan';
 import { pluginFor } from './registry';
@@ -31,7 +31,7 @@ export async function relocate(moves: Move[]) {
 /** Moves for a tree node: file + folder of the same name. */
 export function movesFor(file: string | undefined, dir: string | undefined, newDir: string, newStem: string): Move[] {
   const moves: Move[] = [];
-  if (file) moves.push({ from: file, to: join(newDir, newStem + ext(file)) });
+  if (file) moves.push({ from: file, to: join(newDir, newStem + suffix(file)) });
   if (dir) moves.push({ from: dir, to: join(newDir, newStem) });
   return moves.filter((m) => m.from !== m.to);
 }
@@ -63,7 +63,7 @@ export async function deleteEntries(entries: { file?: string; dir?: string }[]) 
 export async function cleanupEmpty(dir: string) {
   let d = dir;
   while (d) {
-    const hasOwner = hasFile(d + '.md') || hasFile(d + '.viz');
+    const hasOwner = !!pageOfDir(d, hasFile) || hasFile(d + '.viz');
     const empty = !state.files.some((f) => dirname(f.path) === d);
     if (!(hasOwner && empty)) break;
     await removePath(d);

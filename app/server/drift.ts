@@ -22,7 +22,7 @@ import { walk, type CheckIssue, type CheckResult } from './check';
 import { gitRoot } from './changed';
 import { linksIn, lineCol, isLinkSource } from '../src/core/linkCheck';
 import { parseLineRange } from '../src/core/codeInfo';
-import { resolveLink } from '../src/core/paths';
+import { resolveLink, isPage } from '../src/core/paths';
 import { maskCode } from './checkComponents';
 import { t } from '../src/core/i18n/index';
 
@@ -236,7 +236,7 @@ export function runDrift(root: string, o: DriftOptions): DriftResult {
     const text = fs.readFileSync(path.join(root, page), 'utf8').replace(/\r\n/g, '\n');
     texts.set(page, text);
     // Closed pages (superseded or rejected decisions) no longer describe current code
-    const pageStatus = page.endsWith('.md') ? asText(readFrontmatter(text).data.status) : '';
+    const pageStatus = isPage(page) ? asText(readFrontmatter(text).data.status) : '';
     if (isClosedStatus(pageStatus)) continue;
     const refs = driftRefs(page, text, toTop, (p) => paths.includes(p) && isDoc(p));
     if (!refs.length) continue;

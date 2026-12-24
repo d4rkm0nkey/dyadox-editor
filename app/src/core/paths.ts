@@ -15,10 +15,35 @@ export function stem(p: string): string {
   return i <= 0 ? b : b.slice(0, i);
 }
 
-export function ext(p: string): string {
+/** The other endings Markdown files have; everywhere else they count as `.md` (ext). */
+const MARKDOWN_EXT = new Set(['.markdown', '.mdown', '.mkd']);
+
+/** The ending as it is written in the name ("Page.Markdown" → ".Markdown"), for a new name of the same file. */
+export function suffix(p: string): string {
   const b = basename(p);
   const i = b.lastIndexOf('.');
-  return i <= 0 ? '' : b.slice(i).toLowerCase();
+  return i <= 0 ? '' : b.slice(i);
+}
+
+/** What kind of file it is: the ending in lower case, `.md` for every Markdown file. */
+export function ext(p: string): string {
+  const e = suffix(p).toLowerCase();
+  return MARKDOWN_EXT.has(e) ? '.md' : e;
+}
+
+/** A page: a Markdown file, whatever its ending. */
+export function isPage(p: string): boolean {
+  return ext(p) === '.md';
+}
+
+/** The path of a page without its ending. */
+export function withoutPageExt(p: string): string {
+  return isPage(p) ? p.slice(0, -suffix(p).length) : p;
+}
+
+/** The page the folder `dir` belongs to: X.md for X/, or X.markdown and the like if there is no X.md. */
+export function pageOfDir(dir: string, has: (p: string) => boolean): string | undefined {
+  return ['.md', ...MARKDOWN_EXT].map((e) => dir + e).find(has);
 }
 
 export function join(...parts: string[]): string {

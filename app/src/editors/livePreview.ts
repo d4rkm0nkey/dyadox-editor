@@ -18,7 +18,7 @@ import { getCached } from '../core/store';
 import { graphPlugins } from '../plugins';
 import { isPluginTag, pluginFor } from '../core/registry';
 import { mount, openEditor, openViz, docSheet } from '../core/render';
-import { resolveLink, ext } from '../core/paths';
+import { resolveLink, ext, isPage } from '../core/paths';
 import { VIZ_LINE } from './enterTarget';
 import { verticalTarget } from './vertical';
 import { showFullscreen } from '../ui/fullscreen';
@@ -688,7 +688,7 @@ export function livePreview(file: string, onOpenLink: (href: string) => void, o:
     details(),
     blocks,
     // .viz files have no page header and no backlinks
-    ...(file.endsWith('.md') ? [pageProperties(file)] : []),
+    ...(isPage(file) ? [pageProperties(file)] : []),
     codeBlocks(),
     inlineMedia(file),
     mediaTheme,

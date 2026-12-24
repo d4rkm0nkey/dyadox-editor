@@ -4,6 +4,7 @@
 //
 // Quiet when the page refers to code already, and when it has a `covers:` key at all: an empty `covers: []`
 // says that the page only mentions the code. No --fix for the same reason: whoever keeps the page decides.
+import { isPage } from '../src/core/paths';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { driftRefs } from './drift';
@@ -76,7 +77,7 @@ export function checkCovers(root: string, texts: Map<string, string>, only?: str
   const issues: CheckIssue[] = [];
   let files: Map<string, string[]> | null | undefined;   // only read when a page names a path
   for (const [file, text] of texts) {
-    if (!file.endsWith('.md') || (only && !only.includes(file)) || isTemplateFile(file)) continue;
+    if (!isPage(file) || (only && !only.includes(file)) || isTemplateFile(file)) continue;
     const named = namedPaths(text);
     if (!named.size) continue;
     const { data } = readFrontmatter(text);
