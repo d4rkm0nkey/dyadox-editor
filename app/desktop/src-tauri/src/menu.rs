@@ -145,7 +145,9 @@ pub fn on_event(app: &AppHandle, event: MenuEvent) {
         _ if id.starts_with("recent-") => {
             let recent = id[7..].parse::<usize>().ok().and_then(|i| app.state::<Prefs>().app().recent.into_iter().nth(i));
             if let Some(r) = recent {
-                windows::open_paths(app, &[PathBuf::from(r.path)]);
+                // Looking for it can take long (a drive that hangs), and this is the thread of all windows
+                let app = app.clone();
+                tauri::async_runtime::spawn_blocking(move || windows::open_paths(&app, &[PathBuf::from(r.path)]));
             }
         }
         _ if EDITOR.iter().any(|(e, _)| *e == id) && front != START => {

@@ -1,6 +1,7 @@
 //! The desktop app: Rust reads and writes the files the person opened and watches them; the editor (app/src) runs in
 //! the web view of the system and reaches them only through the commands here. Overview: desktop/README.md.
 pub mod apply;
+pub mod busy;
 mod closing;
 mod commands;
 pub mod error;
@@ -34,15 +35,19 @@ impl Started {
     }
 }
 
-/// Where it was called. An AppImage changes the folder and leaves the original one in OWD.
+/// Where it was called. An AppImage changes the folder before it starts this program.
 fn called_in() -> PathBuf {
-    std::env::var_os("OWD").map(PathBuf::from).or_else(|| std::env::current_dir().ok()).unwrap_or_default()
+    let here = std::env::current_dir().unwrap_or_default();
+    windows::original_folder(&here, &std::env::current_exe().unwrap_or_default(), |name| std::env::var_os(name).map(PathBuf::from)).unwrap_or(here)
 }
 
-/// Starts itself again with the arguments as text, if they are not (windows::plain_arguments). Same process, same id.
+/// Starts itself again with arguments that a running app understands as well, if they are not (windows::plain_arguments).
+/// Same process, same id.
 fn start_plain(args: &[OsString]) {
     #[cfg(unix)]
-    if let Some((plain, program)) = windows::plain_arguments(args, &called_in()).zip(std::env::current_exe().ok()) {
+    if let Some((plain, program)) =
+        windows::plain_arguments(args, &called_in(), called_in() != std::env::current_dir().unwrap_or_default()).zip(std::env::current_exe().ok())
+    {
         use std::os::unix::process::CommandExt;
         let e = std::process::Command::new(program).args(plain).exec();
         eprintln!("dyadox-desktop: {e}"); // goes on as it is; only a running app would not find the file
@@ -104,6 +109,7 @@ pub fn run() {
             commands::watch,
             commands::opened,
             commands::open_parent,
+            commands::drop_changes,
             commands::reveal,
             commands::open_link,
             commands::save_as,
@@ -180,6 +186,7 @@ pub fn run() {
             if !app.state::<Windows>().quitting.load(Ordering::SeqCst) {
                 windows::save_session(app);
             }
+            busy::clean_up();
         }
         _ => {}
     });

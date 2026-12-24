@@ -2,7 +2,7 @@
 import { mountEditor, type EditorCommand, type MountedEditor } from '../src/lib';
 import { bridge, failure, type Boot } from './bridge';
 import { desktopBackend, lockText, type DesktopBackend } from './backend';
-import { ask, isAsking, type Question } from './question';
+import { ask, decide, isAsking, type Question } from './question';
 import { td } from './i18n';
 import { followLinks, mendMedia, preventReload, refreshMedia } from './webview';
 
@@ -32,6 +32,8 @@ export async function openDocument(el: HTMLElement, boot: Boot): Promise<void> {
 
   async function mount(kind: 'file' | 'folder', page: string | null) {
     const single = kind === 'file' ? page! : null;
+    // A folder does not show hidden files: the way there would end at a page that does not exist
+    const hasFolder = single !== null && !single.startsWith('.');
     current = single;
     backend = desktopBackend({
       bridge,
@@ -46,7 +48,8 @@ export async function openDocument(el: HTMLElement, boot: Boot): Promise<void> {
       },
       onMedia: (path) => refreshMedia(backend.fileUrl(path)),
       askLockedLinks: (pages) => ask({ title: 'linksTitle', lines: pages.map((p) => td('errorLocked', p)), text: 'linksText', go: 'linksAnyway', stay: 'linksStay' }),
-      onLinksLeft: (paths) => notice(td('linksLeft', { paths: paths.join(', ') })),
+      onLinksLeft: (left, unread) => notice([left.length && td('linksLeft', { paths: left.join(', ') }), unread.length && td('linksUnread', { paths: unread.join(', ') })].filter(Boolean).join(' ')),
+      onLarge: (path) => notice(td('large', { path })),
     });
     // After a reload (another language) the address still names the page
     if (page && location.hash.length < 3) history.replaceState(null, '', `#/${encodeURI(page)}`);
@@ -57,7 +60,7 @@ export async function openDocument(el: HTMLElement, boot: Boot): Promise<void> {
       { id: 'desktop.new', title: td('commandNew'), category, run: () => act('choose', { what: 'new' }) },
       { id: 'desktop.openFile', title: td('commandOpenFile'), category, run: () => act('choose', { what: 'open-file' }) },
       { id: 'desktop.openFolder', title: td('commandOpenFolder'), category, run: () => act('choose', { what: 'open-folder' }) },
-      ...(single ? [{ id: 'desktop.parent', title: td('commandParent'), category, run: openParent }] : []),
+      ...(hasFolder ? [{ id: 'desktop.parent', title: td('commandParent'), category, run: openParent }] : []),
       { id: 'desktop.reveal', title: td('commandReveal'), category, run: () => reveal(current ?? '') },
     ];
     const action = { id: 'desktop.reveal', title: td('commandReveal'), icon: 'folder' };
@@ -67,7 +70,7 @@ export async function openDocument(el: HTMLElement, boot: Boot): Promise<void> {
       actions: {
         page: [
           { ...action, run: reveal },
-          ...(single ? [{ id: 'desktop.parent', title: td('commandParent'), icon: 'panel-left', run: openParent }] : []),
+          ...(hasFolder ? [{ id: 'desktop.parent', title: td('commandParent'), icon: 'panel-left', run: openParent }] : []),
         ],
         tree: [{ ...action, run: ([e]) => reveal(e.file ?? e.dir ?? '') }],
       },
@@ -77,7 +80,7 @@ export async function openDocument(el: HTMLElement, boot: Boot): Promise<void> {
         updateLock();
         if (kind === 'folder') act('opened', { path });
       },
-      single: single ? { path: single, openFolder: openParent } : undefined,
+      single: single ? { path: single, openFolder: hasFolder ? openParent : undefined } : undefined,
       scripts: 'never',
       external: 'ask',
       shippedTypes: true,
@@ -91,12 +94,24 @@ export async function openDocument(el: HTMLElement, boot: Boot): Promise<void> {
    */
   async function mayLeave(q: Pick<Question, 'text' | 'go' | 'stay'>): Promise<'saved' | 'drop' | 'stay'> {
     if (!editor) return 'saved';
-    const left = await inTime(editor.save());
+    const { pending } = editor;
+    const saving = editor.save();
+    let left = await inTime(saving);
+    // The editor saves nothing while the person is asked about a rename: that answer comes first
+    while (left === 'late' && isAsking()) left = await inTime(saving);
     if (left !== 'late' && !left.length) return 'saved';
-    return (await ask({ ...q, title: 'closeTitle', lines: left === 'late' ? [td('closeSaving')] : left })) ? 'drop' : 'stay';
+    const answer = await decide(
+      { ...q, title: 'closeTitle', lines: left === 'late' ? [td('closeSaving')] : left, settled: () => !pending() },
+      // The save came to an end after all, but not a good one
+      (show) => { if (left === 'late') void saving.then((files) => { if (files.length) show(files); }); },
+    );
+    return answer === 'go' ? 'drop' : answer === 'settled' ? 'saved' : 'stay';
   }
 
-  /** The folder of the file, in this window: Rust allows it for exactly this folder, no dialog asks for it again. */
+  /**
+   * The folder of the file, in this window: Rust allows it for exactly this folder, no dialog asks for it again. If another
+   * window shows it already, that one comes to the front with the page and this one closes.
+   */
   function openParent() {
     turn = turn.then(async () => {
       // Chosen twice: it is open already
@@ -107,7 +122,9 @@ export async function openDocument(el: HTMLElement, boot: Boot): Promise<void> {
       // Nothing is typed any more that nobody would save
       el.inert = true;
       try {
-        if (!(await bridge.invoke<boolean>('open_parent'))) return;
+        const where = await bridge.invoke<'here' | 'elsewhere' | null>('open_parent', { discard: how === 'drop' });
+        if (!where) return;
+        if (where === 'elsewhere') { await leave(how); return; }
         const old = editor!;
         editor = undefined;
         await old.unmount({ discard: how === 'drop' });
@@ -122,8 +139,15 @@ export async function openDocument(el: HTMLElement, boot: Boot): Promise<void> {
     while (await inTime(before) === 'late' && isAsking());
     const how = await mayLeave({ text: 'closeText', go: 'nativeCloseAnyway', stay: 'nativeKeepOpen' });
     if (how === 'stay') return void bridge.invoke('close_answer', { answer: 'keep' });
+    await leave(how);
+  }
+
+  async function leave(how: 'saved' | 'drop') {
     leaving = true;
-    await inTime(editor?.unmount({ discard: how === 'drop' }) ?? Promise.resolve(), how === 'drop' ? 500 : SLOW);
+    const gone = editor?.unmount({ discard: how === 'drop' }) ?? Promise.resolve();
+    // Also a save that is under way: Rust stops it before it changes the file
+    if (how === 'drop') await bridge.invoke('drop_changes');
+    await inTime(gone, how === 'drop' ? 500 : SLOW);
     await bridge.invoke('close_answer', { answer: 'close' });
   }
 
@@ -140,6 +164,8 @@ export async function openDocument(el: HTMLElement, boot: Boot): Promise<void> {
     const work = close(turn).catch(problem).finally(() => { closing = false; });
     turn = work;
   });
+  // Another window had this page open and the folder is here already
+  await bridge.listen<string>('show', (page) => { location.hash = `#/${encodeURI(page)}`; });
   await bridge.listen<string>('command', (id) => { editor?.run(id); });
   await mount(boot.kind as 'file' | 'folder', boot.page);
 }

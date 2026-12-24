@@ -23,6 +23,8 @@ pub enum Code {
     TooLarge,
     /// No space left on the disk, or no quota.
     Full,
+    /// Not written any more: the person gave the text up while it was on its way.
+    Dropped,
     /// Could not be moved to the trash.
     Trash,
     /// Not possible with this window, e.g. writing another file while only one is open.

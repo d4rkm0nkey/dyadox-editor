@@ -37,8 +37,10 @@ export interface DesktopOptions {
   onMedia?(path: string): void;
   /** A rename would change links in pages that can only be read: go on without these? Without this function it fails. */
   askLockedLinks?(pages: { path: string; reason: string }[]): Promise<boolean>;
-  /** These pages kept their links. */
-  onLinksLeft?(paths: string[]): void;
+  /** After a rename: `left` kept their links, and what links are in `unread` nobody knows, as they cannot be read. */
+  onLinksLeft?(left: string[], unread: string[]): void;
+  /** A file has grown so much that it could not be opened again. Said once for each. */
+  onLarge?(path: string): void;
 }
 
 export interface DesktopBackend extends Backend {
@@ -61,6 +63,9 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
     o.bridge.invoke<T>(command, args, headers && { headers }).catch((e: unknown) => { throw failure(e, command); });
 
   const known = new Map<string, Known>();
+  /** Files that exist but could not be read. */
+  const unread = new Set<string>();
+  const large = new Set<string>();
   let listener: { file(e: FileEvent): void } | undefined;
 
   /** The answer of `read_text`: a byte (may be changed), the version (32 bytes), the content. */
@@ -69,6 +74,7 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
     const lock: Lock | null = !text.editable ? text.reason : answer[0] ? null : 'file';
     const before = known.get(path);
     known.set(path, { format: text.format, lock });
+    unread.delete(path);
     if ((before?.lock ?? null) !== lock) o.onLock?.();
     return { text: text.text, version: hex(answer.subarray(1, 33)) };
   }
@@ -78,18 +84,19 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
     try {
       return decode(path, new Uint8Array(await call<ArrayBuffer>('read_text', { path })));
     } catch (e) {
-      if ((e as { code?: string }).code === 'not-found') return null;
+      if ((e as { code?: string }).code === 'not-found') { unread.delete(path); return null; }
+      unread.add(path);
       throw e;
     }
   }
 
   /** What is gone has no form any more: a new file under the same name starts afresh. */
-  function forget(path: string) {
-    for (const k of [...known.keys()]) if (k === path || k.startsWith(path + '/')) known.delete(k);
+  function forget(path: string, of: { keys(): Iterable<string>; delete(path: string): unknown }[] = [known, unread, large]) {
+    for (const all of of) for (const k of [...all.keys()]) if (k === path || k.startsWith(path + '/')) all.delete(k);
   }
 
   /** The text as it goes into the file; as a string, because it crosses to Rust as JSON. */
-  const encode = (path: string, text: string) => decoder.decode(encodeText(text, known.get(path)?.format ?? DEFAULT_FORMAT));
+  const encode = (path: string, text: string, from = known) => decoder.decode(encodeText(text, from.get(path)?.format ?? DEFAULT_FORMAT));
 
   // --- A single file: what it shows of the files next to it ---------------------------------------
 
@@ -113,49 +120,55 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
 
   // --- Several changes in one step ------------------------------------------------------------------
 
-  function moveKnown(from: string, to: string) {
-    for (const [path, k] of [...known]) {
+  function moveKnown(from: string, to: string, all = known) {
+    for (const [path, k] of [...all]) {
       if (path !== from && !path.startsWith(from + '/')) continue;
-      known.delete(path);
-      known.set(to + path.slice(from.length), k);
+      all.delete(path);
+      all.set(to + path.slice(from.length), k);
     }
   }
 
   async function apply(changes: Change[]): Promise<{ versions: Record<string, string> }> {
-    const before = new Map(known);
-    const left: { path: string; reason: string }[] = [];
-    try {
-      const out: Change[] = [];
-      for (const c of changes) {
-        if (c.op === 'rename') moveKnown(c.from, c.to);
-        if (c.op === 'remove') forget(c.path);
-        if (c.op !== 'write') { out.push(c); continue; }
-        const lock = known.get(c.path)?.lock;
-        if (lock) left.push({ path: c.path, reason: lockText(lock) });
-        else out.push({ ...c, text: encode(c.path, c.text) });
-      }
-      if (left.length) {
-        if (!o.askLockedLinks || !changes.some((c) => c.op === 'rename')) throw new Error(td('errorLocked', left[0]));
-        if (!(await o.askLockedLinks(left))) throw new Error(td('linksCancelled'));
-      }
-      const versions = await call<Record<string, string>>('apply', { changes: out });
-      for (const c of out) if (c.op === 'write' && !known.has(c.path)) known.set(c.path, { format: DEFAULT_FORMAT, lock: null });
-      if (left.length) window.setTimeout(() => void keepAsOnDisk(left.map((l) => l.path)));
-      return { versions };
-    } catch (e) {
-      // Nothing has changed on disk
-      known.clear();
-      before.forEach((k, path) => known.set(path, k));
-      throw e;
+    // How the files are named after each change. What is known stays under the old names until it has happened: the person
+    // may think about the question for a while, or say no.
+    const then = new Map(known);
+    const left: { path: string; reason: string; version?: string }[] = [];
+    const out: Change[] = [];
+    for (const c of changes) {
+      if (c.op === 'rename') moveKnown(c.from, c.to, then);
+      if (c.op === 'remove') forget(c.path, [then]);
+      if (c.op !== 'write') { out.push(c); continue; }
+      const lock = then.get(c.path)?.lock;
+      if (lock) left.push({ path: c.path, reason: lockText(lock), version: c.version });
+      else out.push({ ...c, text: encode(c.path, c.text, then) });
     }
+    const renames = changes.filter((c) => c.op === 'rename');
+    if (left.length) {
+      if (!o.askLockedLinks || !renames.length) throw new Error(td('errorLocked', { path: left[0].path, reason: left[0].reason }));
+      if (!(await o.askLockedLinks(left))) throw new Error(td('linksCancelled'));
+    }
+    const versions = await call<Record<string, string>>('apply', { changes: out });
+    for (const c of out) {
+      if (c.op === 'rename') {
+        moveKnown(c.from, c.to);
+        for (const p of [...unread]) if (p === c.from || p.startsWith(c.from + '/')) { unread.delete(p); unread.add(c.to + p.slice(c.from.length)); }
+      } else if (c.op === 'remove') forget(c.path);
+      else if (!known.has(c.path)) known.set(c.path, { format: DEFAULT_FORMAT, lock: null });
+    }
+    // Pages and views only: nothing else has links
+    const blind = renames.length ? [...unread].filter((p) => ['.md', '.viz'].includes(ext(p))) : [];
+    if (left.length || blind.length) window.setTimeout(() => void keepAsOnDisk(left.map((l) => l.path), blind));
+    // Those that were left out are still at the version they had
+    for (const l of left) if (l.version) versions[l.path] = l.version;
+    return { versions };
   }
 
   /** The editor counts every text of a step as written. For those that were left out it reads the disk again. */
-  async function keepAsOnDisk(paths: string[]) {
+  async function keepAsOnDisk(paths: string[], blind: string[]) {
     for (const path of paths) listener?.file({ event: 'change', path, own: false });
     await Promise.all(paths.map((p) => readText(p).catch(() => null)));
     // After the editor's own notice that they have changed
-    window.setTimeout(() => o.onLinksLeft?.(paths), 100);
+    window.setTimeout(() => o.onLinksLeft?.(paths, blind), 100);
   }
 
   return {
@@ -194,9 +207,10 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
       const lock = known.get(path)?.lock;
       if (lock) throw new Error(lockText(lock));
       // Without a version the file must be new: Rust never writes over one the editor has not read (base.exists says nothing more)
-      const answer = await call<{ version: string } | { conflict: true; current: string | null }>('write_text', { path, text: encode(path, text), version: base.version ?? null });
+      const answer = await call<{ version: string; large?: boolean } | { conflict: true; current: string | null }>('write_text', { path, text: encode(path, text), version: base.version ?? null });
       if ('conflict' in answer) return { ok: false, conflict: true, current: answer.current ?? undefined, message: td('errorConflict', { path }) };
       if (!known.has(path)) known.set(path, { format: DEFAULT_FORMAT, lock: null });
+      if (answer.large && !large.has(path)) { large.add(path); o.onLarge?.(path); }
       if (path === only) void showNeighbours(text).catch(() => {});
       return { ok: true, version: answer.version };
     },

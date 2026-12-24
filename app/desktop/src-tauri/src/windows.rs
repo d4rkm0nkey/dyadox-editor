@@ -7,7 +7,7 @@ use crate::frame;
 use crate::prefs::{Kind, Prefs, Session};
 use crate::protocol;
 use crate::watch::{Batch, Watch, Watched};
-use crate::workspace::Workspace;
+use crate::workspace::{Workspace, hidden};
 use crate::write::{hash, hex};
 use crate::{menu, messages, webview};
 use serde::Serialize;
@@ -234,17 +234,52 @@ pub fn open(app: &AppHandle, ws: Workspace, page: Option<String>) -> Result<()> 
     Ok(())
 }
 
+/// Where the folder of a file is shown now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Parent {
+    Here,
+    Elsewhere,
+}
+
 /// The folder of the open file in the same window. No dialog is needed: the person chose the file in it and asks for
 /// exactly this folder with a click; the window is allowed to use it from here on.
-pub fn open_parent(app: &AppHandle, label: &str) -> Option<()> {
+///
+/// `discard`: what is not saved was given up. If another window already shows the folder, that one comes to the front with
+/// the page, and this one has nothing left to do.
+pub fn open_parent(app: &AppHandle, label: &str, discard: bool) -> Option<Parent> {
     let windows = app.state::<Windows>();
     let target = {
         let mut open = windows.lock();
+        let (page, ws) = {
+            let ws = &open.get(label)?.watched.ws;
+            (ws.only.clone()?, Workspace { root: ws.root.clone(), only: None })
+        };
+        // The folder would not show it
+        if hidden(&page) {
+            return None;
+        }
+        if discard {
+            open.get(label)?.watched.drop_changes();
+        }
+        let target = ws.target();
+        let closing = app.state::<Closing>();
+        let other = open.iter().find(|(l, o)| *l != label && o.watched.ws.target() == target && !closing.is_leaving(l)).map(|(l, _)| l.clone());
+        if let Some(other) = other {
+            drop(open);
+            if let Some(window) = app.get_webview_window(&other) {
+                let _ = app.emit_to(other.as_str(), "show", page);
+                focus(&window);
+            }
+            return Some(Parent::Elsewhere);
+        }
         let o = open.get_mut(label)?;
-        let page = o.watched.ws.only.clone()?;
-        let ws = Workspace { root: o.watched.ws.root.clone(), only: None };
         o.watch = None;
-        o.watched = Watched::new(ws);
+        let old = std::mem::replace(&mut o.watched, Watched::new(ws));
+        // Grown since it was opened: it stays readable here too
+        if old.has_text(&page) {
+            o.watched.keep_text(&page);
+        }
         o.page = Some(page);
         o.watched.ws.target()
     };
@@ -253,7 +288,7 @@ pub fn open_parent(app: &AppHandle, label: &str) -> Option<()> {
     set_title(app, label);
     let app = app.clone();
     let _ = app.clone().run_on_main_thread(move || menu::set(&app));
-    Some(())
+    Some(Parent::Here)
 }
 
 pub fn set_title(app: &AppHandle, label: &str) {
@@ -357,12 +392,26 @@ pub fn paths_of(args: impl IntoIterator<Item = OsString>, cwd: &Path) -> Vec<Pat
         .collect()
 }
 
+/// The folder an AppImage was called in. Its start script changes into the image; the original folder is in OWD, or, if it
+/// was unpacked instead of mounted (APPIMAGE_EXTRACT_AND_RUN), only in PWD. These variables also reach programs that are
+/// started from another AppImage, e.g. a terminal: they count only if this program (`exe`) lies in the image.
+pub fn original_folder(here: &Path, exe: &Path, var: impl Fn(&str) -> Option<PathBuf>) -> Option<PathBuf> {
+    let image = var("APPDIR").filter(|dir| !dir.as_os_str().is_empty()).map(|dir| dunce::canonicalize(&dir).unwrap_or(dir))?;
+    if !exe.starts_with(&image) {
+        return None;
+    }
+    let fine = |p: &PathBuf| p.is_absolute() && p.is_dir();
+    var("OWD").filter(fine).or_else(|| var("PWD").filter(|_| here.starts_with(&image)).filter(fine))
+}
+
 /// The same command line in plain text, if one of its paths is not UTF-8 (names from old systems and archives) or it was
 /// called in such a folder: a running app is handed the arguments and the folder as text. An address can hold any bytes.
+/// `moved`: it was called in another folder than the one it runs in, and a running app would only be told the latter.
 /// None: nothing to change, also after it was changed once.
 #[cfg(any(unix, test))]
-pub fn plain_arguments(args: &[OsString], cwd: &Path) -> Option<Vec<OsString>> {
+pub fn plain_arguments(args: &[OsString], cwd: &Path, moved: bool) -> Option<Vec<OsString>> {
     let plain = |a: &OsString| match a.to_str() {
+        Some(text) if moved && cwd.to_str().is_some() && !text.is_empty() && !text.starts_with('-') && !text.starts_with("file:") => cwd.join(a).into(),
         Some(text) if cwd.to_str().is_some() || text.is_empty() || text.starts_with('-') || text.starts_with("file:") => a.clone(),
         _ => Url::from_file_path(cwd.join(a)).map_or_else(|()| a.clone(), |u| u.as_str().into()),
     };
@@ -458,12 +507,23 @@ fn ask_to_close(app: &AppHandle, label: &str) {
         .buttons(MessageDialogButtons::OkCancelCustom(messages::text("nativeCloseAnyway"), messages::text("nativeKeepOpen")))
         .show(move |close| {
             then.state::<Closing>().kept(&name);
+            if close {
+                drop_changes(&then, &name);
+            }
             answered(&then, &name, if close { &CloseAnswer::Close } else { &CloseAnswer::Keep });
         });
 }
 
-/// A window is gone.
+/// The person closes without saving: nothing of it is written any more, also not by a save that is under way.
+pub fn drop_changes(app: &AppHandle, label: &str) {
+    if let Some(w) = app.state::<Windows>().watched(label) {
+        w.drop_changes();
+    }
+}
+
+/// A window is gone. Whatever still runs for it was given up, otherwise it would have waited.
 pub fn closed(app: &AppHandle, label: &str) {
+    drop_changes(app, label);
     app.state::<Closing>().closed(label);
     if app.state::<Windows>().lock().remove(label).is_some() {
         save_session(app);
@@ -527,26 +587,47 @@ mod tests {
     }
 
     #[test]
+    fn an_appimage_knows_where_it_was_called() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(dir.path()).unwrap();
+        let (image, docs) = (root.join("image"), root.join("docs"));
+        let usr = image.join("usr");
+        std::fs::create_dir_all(&usr).unwrap();
+        std::fs::create_dir(&docs).unwrap();
+        let exe = usr.join("dyadox-desktop");
+        let from = |here: &Path, exe: &Path, vars: &[(&str, &Path)]| original_folder(here, exe, |n| vars.iter().find(|v| v.0 == n).map(|v| v.1.to_path_buf()));
+        assert_eq!(from(&usr, &exe, &[("APPDIR", &image), ("OWD", &docs), ("PWD", &root)]).as_deref(), Some(docs.as_path()));
+        assert_eq!(from(&usr, &exe, &[("APPDIR", &image), ("PWD", &docs)]).as_deref(), Some(docs.as_path()), "unpacked");
+        assert_eq!(from(&docs, &exe, &[("APPDIR", &image), ("PWD", &root)]), None, "it did not change the folder");
+        assert_eq!(from(&docs, Path::new("/usr/bin/dyadox-desktop"), &[("APPDIR", &image), ("OWD", &root)]), None, "called from another AppImage");
+        assert_eq!(from(&docs, &exe, &[]), None);
+    }
+
+    #[test]
     fn command_lines_of_any_bytes() {
         let cwd = Path::new(if cfg!(windows) { "C:\\docs" } else { "/docs" });
         let args = |list: &[&str]| list.iter().map(OsString::from).collect::<Vec<_>>();
         assert_eq!(paths_of(args(&["--flag", "", "a.md"]), cwd), [cwd.join("a.md")]);
-        assert_eq!(plain_arguments(&args(&["a.md", "é.md"]), cwd), None);
+        assert_eq!(plain_arguments(&args(&["a.md", "é.md"]), cwd, false), None);
+        // An AppImage runs in another folder: whole paths, so that a running app finds the files
+        let whole = plain_arguments(&args(&["--x", "a.md", "é/b.md", "file:///c.md"]), cwd, true).unwrap();
+        assert_eq!(whole, [OsString::from("--x"), cwd.join("a.md").into(), cwd.join("é/b.md").into(), "file:///c.md".into()]);
+        assert_eq!(plain_arguments(&whole, cwd, true), None, "only once");
         #[cfg(unix)]
         {
             use std::os::unix::ffi::OsStringExt;
             let latin = OsString::from_vec(b"caf\xe9 100%.md".to_vec());
             assert_eq!(paths_of([latin.clone()], cwd), [cwd.join(&latin)]);
-            let plain = plain_arguments(&[latin.clone(), "b.md".into()], cwd).unwrap();
+            let plain = plain_arguments(&[latin.clone(), "b.md".into()], cwd, false).unwrap();
             assert_eq!(plain, args(&["file:///docs/caf%E9%20100%25.md", "b.md"]));
-            assert_eq!(plain_arguments(&plain, cwd), None, "only once");
+            assert_eq!(plain_arguments(&plain, cwd, false), None, "only once");
             assert_eq!(paths_of(plain, cwd), [cwd.join(&latin), cwd.join("b.md")], "and back again");
             // Called in such a folder, whose name would not survive either
             let there = cwd.join(&latin);
-            let plain = plain_arguments(&args(&["--x", "b.md"]), &there).unwrap();
+            let plain = plain_arguments(&args(&["--x", "b.md"]), &there, false).unwrap();
             assert_eq!(plain, args(&["--x", "file:///docs/caf%E9%20100%25.md/b.md"]));
-            assert_eq!(plain_arguments(&plain, &there), None);
-            assert_eq!(plain_arguments(&[latin], Path::new("")), None, "what cannot be written as an address stays as it is");
+            assert_eq!(plain_arguments(&plain, &there, false), None);
+            assert_eq!(plain_arguments(&[latin], Path::new(""), false), None, "what cannot be written as an address stays as it is");
         }
     }
 }

@@ -1,12 +1,12 @@
 //! Writing a text file so that nothing is lost: compared with the version it is based on, replaced as a whole wherever the
 //! file can be replaced, and with its permissions, owner and extended attributes as before.
+use crate::busy::{self, Unfinished};
 use crate::error::{At, Code, Fail, Result};
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, Write};
 use std::path::Path;
-use std::sync::{Mutex, MutexGuard};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 /// Version of a content, the same as `contentVersion` in local/textFormat.ts.
 pub type Hash = [u8; 32];
@@ -45,13 +45,6 @@ pub enum Written {
     Conflict(Option<Hash>),
 }
 
-/// One write at a time in the whole app: two windows on the same file cannot come between comparing and writing.
-static WRITING: Mutex<()> = Mutex::new(());
-
-pub fn writing() -> MutexGuard<'static, ()> {
-    WRITING.lock().unwrap_or_else(|e| e.into_inner())
-}
-
 pub fn read_if_exists(path: &Path) -> io::Result<Option<Vec<u8>>> {
     match fs::read(path) {
         Ok(b) => Ok(Some(b)),
@@ -72,16 +65,22 @@ pub fn writable(path: &Path) -> bool {
 /// meanwhile, and whoever turns off the computer, gets the old or the new text, never half of it. The exception is a file
 /// that cannot be replaced (see `Unfit`): it is changed in place. `rel` is only for messages.
 pub fn write(path: &Path, bytes: &[u8], base: Base, rel: &str) -> Result<Written> {
-    let _one = writing();
-    write_locked(path, bytes, base, rel)
+    write_unless(path, bytes, base, rel, &|| false)
 }
 
-/// As `write`, for a caller that already holds `writing()`.
-pub fn write_locked(path: &Path, bytes: &[u8], base: Base, rel: &str) -> Result<Written> {
+/// As `write`. `dropped` is asked right before the file would change: if the person has given up the text by then, nothing
+/// is written.
+pub fn write_unless(path: &Path, bytes: &[u8], base: Base, rel: &str, dropped: &dyn Fn() -> bool) -> Result<Written> {
+    let _busy = busy::hold([path]);
+    write_held(path, bytes, base, rel, dropped)
+}
+
+/// As `write_unless`, for a caller that already holds the path (busy.rs).
+pub fn write_held(path: &Path, bytes: &[u8], base: Base, rel: &str, dropped: &dyn Fn() -> bool) -> Result<Written> {
     let dir = path.parent().ok_or_else(|| Fail::new(Code::Outside, rel))?;
     let Base::Version(version) = base else {
         fs::create_dir_all(dir).at(rel)?;
-        return create(path, dir, bytes, rel);
+        return create(path, dir, bytes, rel, dropped);
     };
     let Some(old) = read_if_exists(path).at(rel)? else {
         return Ok(Written::Conflict(None));
@@ -98,11 +97,14 @@ pub fn write_locked(path: &Path, bytes: &[u8], base: Base, rel: &str) -> Result<
     // Right before the file changes it is compared again, so that only this moment is left for a change by another program
     // to go unnoticed.
     let still = || -> Result<Option<Written>> {
+        if dropped() {
+            return Err(Fail::new(Code::Dropped, rel));
+        }
         let now = read_if_exists(path).at(rel)?.map(|b| hash(&b));
         Ok(if now == Some(version) { None } else { Some(Written::Conflict(now)) })
     };
     match prepare(path, dir, bytes) {
-        Ok(temp) => {
+        Ok((temp, _unfinished)) => {
             // The new file is finished and on disk
             let temp = temp.into_temp_path(); // closed: Windows does not move an open file
             let mut waits = BUSY.iter();
@@ -174,8 +176,34 @@ fn temp_name() -> tempfile::Builder<'static, 'static> {
     b
 }
 
+/// What a crash or a power cut left behind is removed after this time. Until then somebody may still be writing it, perhaps
+/// on another computer, or want to look into it.
+const FORGOTTEN: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// Exactly the names of `temp_name`, nothing that only looks similar.
+fn is_temp_name(name: &str) -> bool {
+    name.strip_prefix(".dyadox-").and_then(|n| n.strip_suffix(".tmp")).is_some_and(|n| n.len() == 6 && n.bytes().all(|b| b.is_ascii_alphanumeric()))
+}
+
+/// Removes own temporary files in `dir` that nobody finished (`FORGOTTEN`). Only plain files of the same person.
+pub fn sweep(dir: &Path, now: SystemTime) {
+    let Ok(entries) = fs::read_dir(dir) else { return };
+    for entry in entries.flatten().filter(|e| e.file_name().to_str().is_some_and(is_temp_name)) {
+        // Of the entry itself, a link is not followed
+        let Ok(meta) = entry.metadata() else { continue };
+        #[cfg(unix)]
+        let own = std::os::unix::fs::MetadataExt::uid(&meta) == rustix::process::getuid().as_raw();
+        #[cfg(not(unix))]
+        let own = true;
+        let old = meta.modified().is_ok_and(|m| now.duration_since(m).is_ok_and(|age| age > FORGOTTEN));
+        if meta.is_file() && own && old {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
+
 /// A new file; it appears complete under its name or not at all.
-fn create(path: &Path, dir: &Path, bytes: &[u8], rel: &str) -> Result<Written> {
+fn create(path: &Path, dir: &Path, bytes: &[u8], rel: &str, dropped: &dyn Fn() -> bool) -> Result<Written> {
     #[cfg_attr(not(unix), allow(unused_mut))]
     let mut builder = temp_name();
     #[cfg(unix)]
@@ -185,8 +213,12 @@ fn create(path: &Path, dir: &Path, bytes: &[u8], rel: &str) -> Result<Written> {
         builder.permissions(fs::Permissions::from_mode(0o666));
     }
     let mut temp = builder.tempfile_in(dir).at(rel)?;
+    let _unfinished = Unfinished::new(temp.path());
     temp.write_all(bytes).at(rel)?;
     temp.as_file().sync_all().at(rel)?;
+    if dropped() {
+        return Err(Fail::new(Code::Dropped, rel));
+    }
     match temp.persist_noclobber(path) {
         Ok(_) => {
             sync_dir(dir);
@@ -198,7 +230,7 @@ fn create(path: &Path, dir: &Path, bytes: &[u8], rel: &str) -> Result<Written> {
 }
 
 /// The finished new file next to the old one, with the same permissions, owner and attributes.
-fn prepare(path: &Path, dir: &Path, bytes: &[u8]) -> std::result::Result<tempfile::NamedTempFile, NotPrepared> {
+fn prepare(path: &Path, dir: &Path, bytes: &[u8]) -> std::result::Result<(tempfile::NamedTempFile, Unfinished), NotPrepared> {
     let old = File::open(path)?;
     #[cfg(unix)]
     if std::os::unix::fs::MetadataExt::nlink(&old.metadata()?) > 1 {
@@ -208,10 +240,11 @@ fn prepare(path: &Path, dir: &Path, bytes: &[u8]) -> std::result::Result<tempfil
         io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => NotPrepared::Unfit(Unfit::Folder),
         _ => NotPrepared::Failed(e),
     })?;
+    let unfinished = Unfinished::new(temp.path());
     temp.write_all(bytes)?;
     keep_attributes(&old, temp.as_file())?;
     temp.as_file().sync_all()?;
-    Ok(temp)
+    Ok((temp, unfinished))
 }
 
 #[cfg(unix)]
@@ -330,12 +363,12 @@ fn sync_dir(dir: &Path) {
 
 /// An image or attachment: replaced as a whole without comparing (Backend.writeRaw).
 pub fn write_raw(path: &Path, bytes: &[u8], rel: &str) -> Result<()> {
-    let _one = writing();
+    let _busy = busy::hold([path]);
     let base = match read_if_exists(path).at(rel)? {
         Some(now) => Base::Version(hash(&now)),
         None => Base::New,
     };
-    match write_locked(path, bytes, base, rel)? {
+    match write_held(path, bytes, base, rel, &|| false)? {
         Written::Done(_) => Ok(()),
         Written::Conflict(_) => Err(Fail::new(Code::Conflict, rel)),
     }

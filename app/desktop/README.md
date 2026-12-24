@@ -28,7 +28,7 @@ dyadox-desktop                       # start window, or the windows open at the 
 dyadox-desktop notes.md docs/        # a file and a folder, each in its own window
 ```
 
-A second start hands its files to the running app. `DYADOX_TIMING=1` prints how long a window took until it could be used.
+A second start hands its files to the running app; relative paths count from the folder it was called in, also with the AppImage. `DYADOX_TIMING=1` prints how long a window took until it could be used.
 
 ## Structure
 
@@ -41,11 +41,12 @@ A second start hands its files to the running app. `DYADOX_TIMING=1` prints how 
 | `i18n/messages.ts` | All texts, English and German. `npm run desktop:messages` copies those of the native menu to `src-tauri/messages.json`. |
 | `src-tauri/src/workspace.rs` | What a window may touch: one canonical folder, or one file in it. |
 | `src-tauri/src/write.rs`, `apply.rs` | Replacing a file as a whole, in place where that is impossible; several changes in one step with rollback; trash. |
+| `src-tauri/src/busy.rs` | Who writes where, and which files are half written. |
 | `src-tauri/src/watch.rs` | Changes from outside. |
 | `src-tauri/src/protocol.rs` | `dyadox-file:`, the address of images and media. |
 | `src-tauri/src/webview.rs` | What a web view must not do by itself: leave the app, offer "Reload". |
 | `src-tauri/src/windows.rs`, `closing.rs`, `menu.rs`, `prefs.rs` | Windows and session, who may close when, native menu, settings. |
-| `src-tauri/tests/`, `tests/`, `../tests/desktop.test.ts` | Rust with real files, the whole app in WebKitGTK (`unsaved.test.ts`: text that is only in the window; `loss.test.ts`: what else must never be lost or read by others), the TypeScript side with a stand-in for Rust. |
+| `src-tauri/tests/`, `tests/`, `../tests/desktop.test.ts` | Rust with real files, the whole app in WebKitGTK (`unsaved.test.ts`: text that is only in the window; `loss.test.ts`: what else must never be lost or read by others; `windows.test.ts`: several windows, folders and starts), the TypeScript side with a stand-in for Rust. |
 
 ### Writing
 
@@ -55,13 +56,17 @@ Three kinds of files cannot be replaced without tearing something apart and are 
 
 Every other problem is an error that leaves the file as it was, above all a full disk; the text stays in the editor. On Windows a file that another program has open is tried again for about a second. If Windows fails between moving the old file away and the new one in, the app puts the old one back; if even that is refused, the message names the hidden file next to it that has the text.
 
+Each write holds only the paths it touches, all of them taken in one step (`busy.rs`), and works on a thread of its own. So a drive that hangs stops what lies on it, not the other windows, and two renames never wait for each other forever.
+
+What the person has given up is not written: that is asked right before the new file takes the place of the old one, and the temporary file goes. If the app ends in the middle, it removes its temporary files on the way out. After a crash or a power cut one may stay (`.dyadox-` and six characters, `.tmp`); opening its folder, or a file in it, removes it once it is older than a day and belongs to the same person.
+
 Several changes in one step, such as a rename with its links, are taken back one by one if one fails. That is not atomic either: after a crash in the middle some may be done and others not.
 
-A file with CRLF or a BOM keeps both. Files with mixed line endings, UTF-16, another encoding or write protection open for reading only, with the reason above the page. If a rename would have to change links in such a page, the app names it and asks whether to go on without them.
+A file with CRLF or a BOM keeps both. Files with mixed line endings, UTF-16, another encoding or write protection open for reading only, with the reason above the page. If a rename would have to change links in such a page, the app names it and asks whether to go on without them. Until the answer nothing is renamed. Pages that could not be read at all are named after the rename: links in them may lead nowhere, and nobody can tell which.
 
 ### Reading
 
-Only a file that does not exist counts as empty. One that is larger than 5 MB, that the person may not read or whose drive does not answer stays closed, with the reason and "Try again", and is never written. The limit is measured in WebKitGTK: with 1 MB of text a key takes 0.2 seconds, with 5 MB more than one, with 10 MB the window stops responding.
+Only a file that does not exist counts as empty. One that is larger than 5 MB, that the person may not read or whose drive does not answer stays closed, with the reason and "Try again", and is never written. The limit is measured in WebKitGTK: with 1 MB of text a key takes 0.2 seconds, with 5 MB more than one, with 10 MB the window stops responding. A file that is open and grows over the limit is saved, and the app says once that it could not be opened again. While it is open it stays readable up to 20 MB, so that changes from outside can still be compared.
 
 ### Watching
 
@@ -69,11 +74,11 @@ The notifications of the system are only a hint to look: the app compares the di
 
 ### A single file and its folder
 
-A window with one file may read this file and the images, media, `.viz` files and `layout.json` its page shows inside the same folder. It writes only the file. "Open the folder of this file" switches the same window to the folder without asking again: Rust knows the folder already, the click is the consent, and pages cannot run scripts that could click. A new selection in a dialog would only be a detour to the same folder.
+A window with one file may read this file and the images, media, `.viz` files and `layout.json` its page shows inside the same folder. It writes only the file. "Open the folder of this file" switches the same window to the folder without asking again: Rust knows the folder already, the click is the consent, and pages cannot run scripts that could click. A new selection in a dialog would only be a detour to the same folder. If another window shows the folder already, that one comes to the front with the page and this one closes. A hidden file (`.notes.md`) does not have the command, because its folder would not show it.
 
 ### Closing and reloading
 
-A window asks its interface before it closes. That answers at once, lets the editor save (`save()`), and asks the person if files are left that are not saved or if it takes longer than 8 seconds. What is saved only the editor knows; the app keeps no list of its own. "Close without saving" drops the text for good, nothing of it is written afterwards. Only an interface that gives no sign of life for 8 seconds gets a native question instead. Every window and every attempt has its own state (`closing.rs`), also with "Quit". The same goes for "Open the folder of this file".
+A window asks its interface before it closes. That answers at once, lets the editor save (`save()`), and asks the person if files are left that are not saved or if it takes longer than 8 seconds. What is saved only the editor knows; the app keeps no list of its own. "Close without saving" drops the text for good, nothing of it is written afterwards, also not by a save that was under way. If everything is saved after all while the question is open, the question goes and the window closes. Only an interface that gives no sign of life for 8 seconds gets a native question instead. Every window and every attempt has its own state (`closing.rs`), also with "Quit". The same goes for "Open the folder of this file".
 
 A web view can also reload its page. The keys for it are off, the native menu keeps only what copies, pastes, spells and plays, and if text is unsaved (from the first keystroke on), a reload by any other way (another language) asks first. On macOS the web view does not show that question.
 
@@ -96,7 +101,7 @@ In the configuration folder of the app (Linux `~/.config/md.dyadox.desktop`, mac
 - No AI assistant, no author from Git, no check of code embedded from outside the folder: these need the local server.
 - Folders with more than 10,000 entries are shown in part, with a notice.
 - `.git`, `node_modules`, hidden folders and folders with a `CACHEDIR.TAG` are left out. `AGENTS.md` and `CLAUDE.md` are shown, unlike with `dyadox serve`, because any folder can be opened here.
-- Text files over 5 MB do not open.
+- Text files over 5 MB do not open. One that is open already may grow.
 - Files whose name is not UTF-8 are not listed and do not open, with a message; a folder with such a name opens, but does not come back at the next start and is not among the recently used.
 - A setting changed in one window reaches other open windows when they are loaded again.
 - In Vim mode the menu keeps `Ctrl+N`, `Ctrl+O` and `Ctrl+W`.

@@ -23,8 +23,16 @@ use tauri_plugin_opener::OpenerExt;
 /// Text files larger than this are not opened. Measured in WebKitGTK: with 1 MB a key takes 0.2 s, with 5 MB more than one
 /// second, with 10 MB the window does not respond any more.
 const MAX_TEXT: u64 = 5 * 1024 * 1024;
+/// A text that is open already may grow: closing it off would leave the person with a text nobody can compare any more.
+const MAX_OPEN: u64 = 20 * 1024 * 1024;
 /// Texts of a folder that are sent at once (links, search); others are read one by one.
 const MAX_TEXTS: u64 = 64 * 1024 * 1024;
+
+/// Runs work with files on a thread of its own. A command would otherwise hold one of the few threads all windows share, and
+/// a drive that hangs would stop windows that have nothing to do with it.
+async fn off<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+    tauri::async_runtime::spawn_blocking(work).await.unwrap_or_else(|e| Err(Fail::new(Code::Io, "").detail(e)))
+}
 
 fn watched(window: &WebviewWindow) -> Result<Arc<Watched>> {
     window.state::<Windows>().watched(window.label()).ok_or_else(|| Fail::new(Code::NotAllowed, window.label()))
@@ -76,7 +84,12 @@ fn recent(app: &AppHandle) -> Vec<Entry> {
 
 /// First call of every page: what this window shows.
 #[tauri::command]
-pub async fn boot(window: WebviewWindow) -> Boot {
+pub async fn boot(window: WebviewWindow) -> Result<Boot> {
+    // Looks whether the recently used files are still there
+    off(move || Ok(boot_now(&window))).await
+}
+
+fn boot_now(window: &WebviewWindow) -> Boot {
     let app = window.app_handle();
     let start = window.label() == START;
     let windows = app.state::<Windows>();
@@ -118,16 +131,16 @@ pub async fn choose(app: AppHandle, what: String) {
 }
 
 #[tauri::command]
-pub async fn open_recent(app: AppHandle, path: String) -> bool {
-    menu::open_recent(&app, &path)
+pub async fn open_recent(app: AppHandle, path: String) -> Result<bool> {
+    off(move || Ok(menu::open_recent(&app, &path))).await
 }
 
 #[tauri::command]
-pub async fn forget_recent(app: AppHandle, path: String) -> Vec<Entry> {
+pub async fn forget_recent(app: AppHandle, path: String) -> Result<Vec<Entry>> {
     app.state::<Prefs>().forget(&path);
     let then = app.clone();
     let _ = app.run_on_main_thread(move || menu::set(&then));
-    recent(&app)
+    off(move || Ok(recent(&app))).await
 }
 
 #[tauri::command]
@@ -157,6 +170,10 @@ pub struct List {
 #[tauri::command]
 pub async fn list_files(window: WebviewWindow) -> Result<List> {
     let w = watched(&window)?;
+    off(move || list_now(&w)).await
+}
+
+fn list_now(w: &Watched) -> Result<List> {
     if !w.ws.root.is_dir() {
         return Err(Fail::new(Code::NotFound, w.ws.root.display().to_string()));
     }
@@ -173,6 +190,10 @@ pub async fn show_neighbours(window: WebviewWindow, paths: Vec<String>) -> Resul
     if w.ws.only.is_none() {
         return Ok(false);
     }
+    off(move || Ok(want_now(&window, &w, paths))).await
+}
+
+fn want_now(window: &WebviewWindow, w: &Watched, paths: Vec<String>) -> bool {
     // A path that leads outside or names something else is not an error here: a page may contain anything
     let fine = paths.into_iter().filter(|p| shown_in_pages(p) && w.ws.existing(p).map_or_else(|e| e.code == Code::NotFound, |_| true));
     let new = w.want(fine);
@@ -180,7 +201,7 @@ pub async fn show_neighbours(window: WebviewWindow, paths: Vec<String>) -> Resul
     if let Some(watch) = window.state::<Windows>().lock().get(window.label()).and_then(|o| o.watch.as_ref()) {
         watch.wanted(new);
     }
-    Ok(any)
+    any
 }
 
 /// Why a text could not be read. Only "not found" counts as an empty file in the interface, so it must be certain.
@@ -193,14 +214,20 @@ fn unread(mut e: Fail, root_is_there: bool) -> Fail {
     e
 }
 
+fn limit(w: &Watched, path: &str) -> u64 {
+    if w.has_text(path) { MAX_OPEN } else { MAX_TEXT }
+}
+
 /// One text as bytes: 1 if it may be changed, its version (32 bytes), then the content as it is in the file. Line endings and
 /// encoding are up to the interface (local/textFormat.ts).
 fn read(w: &Watched, path: &str) -> Result<(bool, Hash, Vec<u8>)> {
+    let max = limit(w, path);
     let (real, bytes) =
         w.ws.existing(path)
-            .and_then(|real| write::read_with_meta(&real, MAX_TEXT, path).map(|(bytes, _)| (real, bytes)))
+            .and_then(|real| write::read_with_meta(&real, max, path).map(|(bytes, _)| (real, bytes)))
             .map_err(|e| unread(e, w.ws.root.is_dir()))?;
     let version = write::hash(&bytes);
+    w.keep_text(path);
     w.lock().read(path, version);
     Ok((write::writable(&real), version, bytes))
 }
@@ -208,12 +235,15 @@ fn read(w: &Watched, path: &str) -> Result<(bool, Hash, Vec<u8>)> {
 #[tauri::command]
 pub async fn read_text(window: WebviewWindow, path: String) -> Result<Response> {
     let w = watched(&window)?;
-    let (writable, version, bytes) = read(&w, &path)?;
-    let mut out = Vec::with_capacity(33 + bytes.len());
-    out.push(writable as u8);
-    out.extend(version);
-    out.extend(bytes);
-    Ok(Response::new(out))
+    off(move || {
+        let (writable, version, bytes) = read(&w, &path)?;
+        let mut out = Vec::with_capacity(33 + bytes.len());
+        out.push(writable as u8);
+        out.extend(version);
+        out.extend(bytes);
+        Ok(Response::new(out))
+    })
+    .await
 }
 
 /// All pages and views of a folder in one answer, each as: length of the path (4 bytes, little endian), path, length of the
@@ -221,12 +251,16 @@ pub async fn read_text(window: WebviewWindow, path: String) -> Result<Response> 
 #[tauri::command]
 pub async fn read_texts(window: WebviewWindow) -> Result<Response> {
     let w = watched(&window)?;
+    off(move || Ok(Response::new(read_all(&w)))).await
+}
+
+fn read_all(w: &Watched) -> Vec<u8> {
     let mut out = Vec::new();
-    for f in w.list().into_iter().filter(|f| !f.dir && f.size <= MAX_TEXT && (windows::is_page(Path::new(&f.path)) || f.path.ends_with(".viz"))) {
+    for f in w.list().into_iter().filter(|f| !f.dir && f.size <= limit(w, &f.path) && (windows::is_page(Path::new(&f.path)) || f.path.ends_with(".viz"))) {
         if out.len() as u64 + f.size > MAX_TEXTS {
             continue;
         }
-        let Ok((writable, version, bytes)) = read(&w, &f.path) else {
+        let Ok((writable, version, bytes)) = read(w, &f.path) else {
             continue;
         };
         out.extend((f.path.len() as u32).to_le_bytes());
@@ -236,33 +270,45 @@ pub async fn read_texts(window: WebviewWindow) -> Result<Response> {
         out.extend(version);
         out.extend(bytes);
     }
-    Ok(Response::new(out))
+    out
 }
 
 #[derive(Serialize)]
 #[serde(untagged)]
 pub enum Saved {
-    Done { version: String },
-    Conflict { conflict: bool, current: Option<String> },
+    Done {
+        version: String,
+        /// So large now that it could not be opened again.
+        large: bool,
+    },
+    Conflict {
+        conflict: bool,
+        current: Option<String>,
+    },
 }
 
 #[tauri::command]
 pub async fn write_text(window: WebviewWindow, path: String, text: String, version: Option<String>) -> Result<Saved> {
     let w = watched(&window)?;
-    let real = w.ws.for_writing(&path)?;
-    let base = match &version {
-        Some(v) => Base::Version(write::unhex(v).ok_or_else(|| Fail::new(Code::Conflict, &path))?),
+    off(move || write_now(&w, &path, &text, version.as_deref())).await
+}
+
+fn write_now(w: &Watched, path: &str, text: &str, version: Option<&str>) -> Result<Saved> {
+    let real = w.ws.for_writing(path)?;
+    let base = match version {
+        Some(v) => Base::Version(write::unhex(v).ok_or_else(|| Fail::new(Code::Conflict, path))?),
         None => Base::New,
     };
     // Held while writing, so the watcher sees the own change only together with its version
     let mut snap = w.lock();
-    Ok(match write::write(&real, text.as_bytes(), base, &path)? {
+    Ok(match write::write_unless(&real, text.as_bytes(), base, path, &|| w.is_dropped())? {
         Written::Done(hash) => {
             if version.is_none() {
-                snap.accept(&w, &path);
+                snap.accept(w, path);
             }
-            snap.knows(&w.ws, &path, Some(hash));
-            Saved::Done { version: hex(&hash) }
+            snap.knows(&w.ws, path, Some(hash));
+            w.keep_text(path);
+            Saved::Done { version: hex(&hash), large: text.len() as u64 > MAX_TEXT }
         }
         Written::Conflict(current) => Saved::Conflict { conflict: true, current: current.as_ref().map(hex) },
     })
@@ -273,11 +319,15 @@ pub async fn write_text(window: WebviewWindow, path: String, text: String, versi
 pub async fn write_raw(window: WebviewWindow, request: Request<'_>) -> Result<()> {
     let w = watched(&window)?;
     let (path, bytes) = named_bytes(&request, "path")?;
-    let real = w.ws.for_writing(&path)?;
-    let mut snap = w.lock();
-    write::write_raw(&real, bytes, &path)?;
-    snap.accept(&w, &path);
-    Ok(())
+    let bytes = bytes.to_vec();
+    off(move || {
+        let real = w.ws.for_writing(&path)?;
+        let mut snap = w.lock();
+        write::write_raw(&real, &bytes, &path)?;
+        snap.accept(&w, &path);
+        Ok(())
+    })
+    .await
 }
 
 fn named_bytes<'a>(request: &'a Request<'_>, header: &str) -> Result<(String, &'a [u8])> {
@@ -295,27 +345,31 @@ fn named_bytes<'a>(request: &'a Request<'_>, header: &str) -> Result<(String, &'
 
 #[tauri::command]
 pub async fn remove(window: WebviewWindow, path: String) -> Result<()> {
-    apply_changes(&window, &[Change::Remove { path }]).map(|_| ())
+    apply_changes(&window, vec![Change::Remove { path }]).await.map(|_| ())
 }
 
 #[tauri::command]
 pub async fn rename(window: WebviewWindow, from: String, to: String) -> Result<()> {
-    apply_changes(&window, &[Change::Rename { from, to }]).map(|_| ())
+    apply_changes(&window, vec![Change::Rename { from, to }]).await.map(|_| ())
 }
 
 #[tauri::command]
 pub async fn apply(window: WebviewWindow, changes: Vec<Change>) -> Result<BTreeMap<String, String>> {
-    apply_changes(&window, &changes)
+    apply_changes(&window, changes).await
 }
 
-fn apply_changes(window: &WebviewWindow, changes: &[Change]) -> Result<BTreeMap<String, String>> {
+async fn apply_changes(window: &WebviewWindow, changes: Vec<Change>) -> Result<BTreeMap<String, String>> {
     let w = watched(window)?;
+    off(move || apply_now(&w, &changes)).await
+}
+
+fn apply_now(w: &Watched, changes: &[Change]) -> Result<BTreeMap<String, String>> {
     let mut snap = w.lock();
     let versions = apply::apply(&w.ws, changes, &apply::system_trash)?;
     for c in changes {
         match c {
-            Change::Rename { from, to } => snap.renamed(&w, from, to),
-            Change::Remove { path } | Change::Write { path, .. } => snap.accept(&w, path),
+            Change::Rename { from, to } => snap.renamed(w, from, to),
+            Change::Remove { path } | Change::Write { path, .. } => snap.accept(w, path),
         }
     }
     for (path, version) in &versions {
@@ -327,17 +381,27 @@ fn apply_changes(window: &WebviewWindow, changes: &[Change]) -> Result<BTreeMap<
 #[tauri::command]
 pub async fn mkdir(window: WebviewWindow, path: String) -> Result<()> {
     let w = watched(&window)?;
-    let real = w.ws.entry(&path)?;
-    let mut snap = w.lock();
-    fs::create_dir_all(real).at(&path)?;
-    snap.accept(&w, &path);
-    Ok(())
+    off(move || {
+        let real = w.ws.entry(&path)?;
+        let mut snap = w.lock();
+        fs::create_dir_all(real).at(&path)?;
+        snap.accept(&w, &path);
+        Ok(())
+    })
+    .await
 }
 
 /// The interface listens: report changes from outside.
 #[tauri::command]
 pub async fn watch(window: WebviewWindow) {
     windows::watch(window.app_handle(), window.label());
+    if let Ok(w) = watched(&window) {
+        let _ = off(move || {
+            w.folders().iter().for_each(|dir| write::sweep(dir, std::time::SystemTime::now()));
+            Ok(())
+        })
+        .await;
+    }
 }
 
 /// The page shown in a folder.
@@ -354,16 +418,25 @@ pub async fn opened(window: WebviewWindow, path: String) {
 }
 
 #[tauri::command]
-pub async fn open_parent(window: WebviewWindow) -> bool {
-    windows::open_parent(window.app_handle(), window.label()).is_some()
+pub async fn open_parent(window: WebviewWindow, discard: bool) -> Option<windows::Parent> {
+    windows::open_parent(window.app_handle(), window.label(), discard)
+}
+
+/// The person gave up what is not saved in this window.
+#[tauri::command]
+pub async fn drop_changes(window: WebviewWindow) {
+    windows::drop_changes(window.app_handle(), window.label());
 }
 
 /// Shows a file or folder in the file manager; "" is the open one itself.
 #[tauri::command]
 pub async fn reveal(window: WebviewWindow, path: String) -> Result<()> {
     let w = watched(&window)?;
-    let real = if path.is_empty() { w.ws.target() } else { w.ws.existing(&path)? };
-    window.opener().reveal_item_in_dir(real).map_err(|e| Fail::new(Code::Io, path).detail(e))
+    off(move || {
+        let real = if path.is_empty() { w.ws.target() } else { w.ws.existing(&path)? };
+        window.opener().reveal_item_in_dir(real).map_err(|e| Fail::new(Code::Io, path).detail(e))
+    })
+    .await
 }
 
 /// An address in the browser or mail program; everything but http, https and mailto is refused (windows::open_outside).
@@ -384,10 +457,14 @@ pub async fn save_as(window: WebviewWindow, request: Request<'_>) -> Result<bool
     if let Some((_, ext)) = name.rsplit_once('.') {
         dialog = dialog.add_filter(ext.to_uppercase(), &[ext]);
     }
-    let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else {
-        return Ok(false);
-    };
-    write::write_raw(&path, bytes, &path.to_string_lossy()).map(|_| true)
+    let bytes = bytes.to_vec();
+    off(move || {
+        let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else {
+            return Ok(false);
+        };
+        write::write_raw(&path, &bytes, &path.to_string_lossy()).map(|_| true)
+    })
+    .await
 }
 
 // --- Closing ---------------------------------------------------------------------------------------------------------

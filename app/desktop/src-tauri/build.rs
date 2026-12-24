@@ -20,6 +20,7 @@ fn main() {
         "watch",
         "opened",
         "open_parent",
+        "drop_changes",
         "reveal",
         "open_link",
         "save_as",

@@ -79,7 +79,9 @@ export const en = {
   linksAnyway: 'Go on without these links',
   linksStay: 'Cancel',
   linksCancelled: 'Nothing was renamed or moved.',
-  linksLeft: 'Links not adjusted in: {paths}',
+  linksLeft: 'Links not adjusted in: {paths}.',
+  linksUnread: 'These pages could not be read, links in them may lead nowhere now: {paths}.',
+  large: '{path} is saved, but now larger than 5 MB. Once closed, it cannot be opened here again. Better split it.',
 
   // Native menu
   menuFile: 'File',
@@ -188,7 +190,9 @@ export const de: Translation<typeof en> = {
   linksAnyway: 'Ohne diese Links fortfahren',
   linksStay: 'Abbrechen',
   linksCancelled: 'Nichts wurde umbenannt oder verschoben.',
-  linksLeft: 'Links nicht angepasst in: {paths}',
+  linksLeft: 'Links nicht angepasst in: {paths}.',
+  linksUnread: 'Diese Seiten ließen sich nicht lesen, Links darin führen jetzt vielleicht ins Leere: {paths}.',
+  large: '{path} ist gespeichert, aber jetzt größer als 5 MB. Einmal geschlossen, lässt sie sich hier nicht mehr öffnen. Teile sie besser auf.',
 
   menuFile: 'Datei',
   menuNew: 'Neue Datei …',

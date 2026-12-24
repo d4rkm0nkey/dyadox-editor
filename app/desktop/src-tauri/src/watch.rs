@@ -11,6 +11,7 @@ use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -92,12 +93,40 @@ pub struct Snapshot {
 pub struct Watched {
     pub ws: Workspace,
     snapshot: Mutex<Snapshot>,
+    /// Beside the snapshot, because that is held while a file is written, and opening the folder must not wait for it.
+    texts: Mutex<BTreeSet<String>>,
+    /// The person gave up what is not saved: a write that is still under way stops before it changes the file.
+    dropped: AtomicBool,
 }
 
 impl Watched {
     pub fn new(ws: Workspace) -> Arc<Self> {
         let wanted = ws.only.iter().cloned().collect();
-        Arc::new(Watched { ws, snapshot: Mutex::new(Snapshot { wanted, ..Default::default() }) })
+        Arc::new(Watched { ws, snapshot: Mutex::new(Snapshot { wanted, ..Default::default() }), texts: Mutex::default(), dropped: AtomicBool::new(false) })
+    }
+
+    /// Does the interface have the text of `path`? Then it stays readable when it grows (commands.rs, MAX_OPEN).
+    pub fn has_text(&self, path: &str) -> bool {
+        self.texts.lock().unwrap_or_else(|e| e.into_inner()).contains(path)
+    }
+
+    pub fn keep_text(&self, path: &str) {
+        self.texts.lock().unwrap_or_else(|e| e.into_inner()).insert(path.into());
+    }
+
+    pub fn drop_changes(&self) {
+        self.dropped.store(true, Ordering::SeqCst);
+    }
+
+    pub fn is_dropped(&self) -> bool {
+        self.dropped.load(Ordering::SeqCst)
+    }
+
+    /// The folders shown here, for cleaning up what an earlier start left behind.
+    pub fn folders(&self) -> Vec<PathBuf> {
+        let snap = self.lock();
+        let inside = if self.ws.only.is_some() { Vec::new() } else { snap.nodes.iter().filter(|(_, n)| n.dir).map(|(p, _)| self.ws.disk(p)).collect() };
+        std::iter::once(self.ws.root.clone()).chain(inside).collect()
     }
 
     /// Held while the app itself changes something, so that the watcher compares only afterwards.
@@ -294,6 +323,14 @@ impl Snapshot {
             .filter(|(p, _)| *p == from || p.starts_with(&inside))
             .filter_map(|(p, n)| n.hash.map(|h| (format!("{to}{}", &p[from.len()..]), h)))
             .collect();
+        {
+            let mut texts = watched.texts.lock().unwrap_or_else(|e| e.into_inner());
+            let moved: Vec<String> = texts.iter().filter(|p| *p == from || p.starts_with(&inside)).cloned().collect();
+            for p in moved {
+                texts.remove(&p);
+                texts.insert(format!("{to}{}", &p[from.len()..]));
+            }
+        }
         self.accept(watched, from);
         self.accept(watched, to);
         for (path, hash) in known {

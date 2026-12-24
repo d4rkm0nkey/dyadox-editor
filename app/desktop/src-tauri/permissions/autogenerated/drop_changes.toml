@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-drop-changes"
+description = "Enables the drop_changes command without any pre-configured scope."
+commands.allow = ["drop_changes"]
+
+[[permission]]
+identifier = "deny-drop-changes"
+description = "Denies the drop_changes command without any pre-configured scope."
+commands.deny = ["drop_changes"]

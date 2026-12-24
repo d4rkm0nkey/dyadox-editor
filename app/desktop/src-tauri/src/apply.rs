@@ -1,5 +1,6 @@
 //! Several changes as one step (Backend.apply): a rename together with the pages whose links follow it, or several files
 //! deleted at once. If one fails, what was done before is taken back, and the folder is as it was.
+use crate::busy;
 use crate::error::{At, Code, Fail, Result};
 use crate::workspace::Workspace;
 use crate::write::{self, Base, Written, hex};
@@ -81,7 +82,17 @@ fn make_parents(path: &Path, rel: &str, undo: &mut Vec<Undo>) -> Result<()> {
 
 /// Returns the new version of every written file.
 pub fn apply(ws: &Workspace, changes: &[Change], trash: Trash) -> Result<BTreeMap<String, String>> {
-    let _one = write::writing();
+    // Everything it touches, in one step. A path that is not possible ends in an error below.
+    let touched: Vec<PathBuf> = changes
+        .iter()
+        .flat_map(|c| match c {
+            Change::Rename { from, to } => vec![ws.entry(from), ws.entry(to)],
+            Change::Remove { path } => vec![ws.entry(path)],
+            Change::Write { path, .. } => vec![ws.entry(path), ws.for_writing(path)],
+        })
+        .flatten()
+        .collect();
+    let _busy = busy::hold(touched.iter().map(PathBuf::as_path));
     let mut undo = Vec::new();
     let done = run(ws, changes, trash, &mut undo);
     if done.is_err() {
@@ -122,7 +133,7 @@ fn run(ws: &Workspace, changes: &[Change], trash: Trash, undo: &mut Vec<Undo>) -
                     Some(v) => Base::Version(write::unhex(v).ok_or_else(|| Fail::new(Code::Conflict, path))?),
                     None => Base::New,
                 };
-                match write::write_locked(&p, text.as_bytes(), base, path)? {
+                match write::write_held(&p, text.as_bytes(), base, path, &|| false)? {
                     Written::Done(now) => {
                         versions.insert(path.clone(), hex(&now));
                         undo.push(Undo::Write { path: p, before, now });
@@ -182,7 +193,7 @@ fn take_back(u: Undo) -> io::Result<()> {
         Undo::Rename { from, to } => fs::rename(to, from),
         Undo::Write { path, before: Some(bytes), now } => {
             // Someone else's change after ours is not thrown away
-            match write::write_locked(&path, &bytes, Base::Version(now), "") {
+            match write::write_held(&path, &bytes, Base::Version(now), "", &|| false) {
                 Ok(Written::Done(_)) => Ok(()),
                 other => Err(io::Error::other(format!("{}: {other:?}", path.display()))),
             }

@@ -12,13 +12,15 @@ export interface Question {
   /** The answer that loses something, and the safe one. */
   go: DesktopKey;
   stay: DesktopKey;
+  /** Asked again and again while the question is open: nothing would be lost any more, so it answers itself. */
+  settled?(): boolean;
 }
 
 /** The person is being asked something. */
 export const isAsking = () => !!document.querySelector('dialog.question[open]');
 
-/** True: go on and lose it. */
-export function ask({ title, lines, text, go, stay }: Question): Promise<boolean> {
+/** `go`: go on and lose it; `settled`: there is nothing to lose any more. `onLines` gives a way to change what is listed. */
+export function decide({ title, lines, text, go, stay, settled }: Question, onLines?: (change: (lines: string[]) => void) => void): Promise<'go' | 'stay' | 'settled'> {
   const dialog = document.createElement('dialog');
   dialog.className = 'question';
   dialog.setAttribute('role', 'alertdialog');
@@ -33,7 +35,9 @@ export function ask({ title, lines, text, go, stay }: Question): Promise<boolean
   };
   add(dialog, 'h3', td(title)).id = 'question-title';
   const list = add(dialog, 'ul');
-  lines.forEach((line) => add(list, 'li', line));
+  const show = (all: string[]) => { list.replaceChildren(); all.forEach((line) => add(list, 'li', line)); };
+  show(lines);
+  onLines?.(show);
   add(dialog, 'p', td(text)).id = 'question-text';
   const row = add(dialog, 'div', '', 'actions');
   const goOn = add(row, 'button', td(go), 'btn');
@@ -41,9 +45,12 @@ export function ask({ title, lines, text, go, stay }: Question): Promise<boolean
   document.body.append(dialog);
   dialog.showModal();
   keep.focus();
+  const watch = settled && setInterval(() => { if (settled()) dialog.close('settled'); }, 150);
   return new Promise((resolve) => {
     dialog.addEventListener('close', () => {
-      resolve(dialog.returnValue === 'go');
+      clearInterval(watch);
+      const answer = dialog.returnValue;
+      resolve(answer === 'go' || answer === 'settled' ? answer : 'stay');
       dialog.remove();
       // Asked on top of a dialog of the editor (rename): if that stays open, the keyboard goes back into it
       setTimeout(() => {
@@ -55,3 +62,6 @@ export function ask({ title, lines, text, go, stay }: Question): Promise<boolean
     keep.addEventListener('click', () => dialog.close());
   });
 }
+
+/** True: go on and lose it. */
+export const ask = async (q: Question): Promise<boolean> => await decide(q) === 'go';
