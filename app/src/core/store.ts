@@ -65,7 +65,7 @@ const saveTimers = new Map<string, number>();
 /**
  * Files whose text here is newer than the stored one although no timer runs: being saved right now, or the save failed,
  * was refused by the lock or met a conflict. A change from outside does not replace such a text; the next save
- * (typing, Mod+S, leaving, or the lock going away) tries again.
+ * (typing, Mod+S, leaving, the lock going away or the next change from outside) tries again.
  */
 const unsaved = new Map<string, 'saving' | 'failed' | 'conflict'>();
 
@@ -76,6 +76,8 @@ function setUnsaved(path: string, why: 'saving' | 'failed' | 'conflict' | null) 
   if (list.join('\n') !== state.unsaved.join('\n')) state.unsaved = list;
 }
 const hasOwnText = (path: string) => saveTimers.has(path) || unsaved.has(path);
+/** Something is not saved yet: it waits, is being saved, or the save failed. */
+export const hasPending = () => saveTimers.size > 0 || unsaved.size > 0;
 /** Files deleted outside the app: saving does not write them again until they come back or are created anew (createFile). */
 const deletedOutside = new Set<string>();
 /**
@@ -369,7 +371,9 @@ async function saveOnce(path: string, overwrite?: string) {
   // A live file is saved by the server with every confirmed change
   if (liveFiles.has(path)) { setUnsaved(path, null); return; }
   const body = texts.get(path);
-  if (body === undefined || deletedOutside.has(path)) { setUnsaved(path, null); return; }
+  if (body === undefined) { setUnsaved(path, null); return; }
+  // Typed after the file was deleted: this text is only here now. It is saved once the file is back (connectEvents).
+  if (deletedOutside.has(path)) { setUnsaved(path, 'failed'); return; }
   if (readOnly.value !== null) { setUnsaved(path, 'failed'); return; }
   setUnsaved(path, 'saving');
   state.saving++;
@@ -799,9 +803,12 @@ export function connectEvents(isOpen: (path: string) => boolean): () => void {
       state.version++;
       return;
     }
+    // An own text that is not saved yet stays. If its save already failed, it is tried again with the file as it is now
+    // (back, or changed once more): it is saved, or the conflict is shown.
+    const why = unsaved.get(path);
+    if ((event === 'change' || event === 'add') && (why === 'failed' || why === 'conflict')) { void saveNow(path); return; }
     // The event names the new version: if it is the one already loaded, there is nothing to fetch.
     if (version != null && versions.get(path) === version) return;
-    // An own text that is not saved yet stays: its save then meets the conflict
     if ((event === 'change' || event === 'add') && texts.has(path) && !hasOwnText(path)) {
       const file = await backend().readText(path).catch(() => null);
       if (!file || hasOwnText(path)) return;

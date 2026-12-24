@@ -40,7 +40,10 @@ window.editor = await mountEditor(document.getElementById('host'), {
       return { ok: true, version: String(++f.version) };
     },
     writeRaw: async () => {}, remove: async () => {}, rename: async () => {}, mkdir: async () => {},
-    subscribe: (on) => { window.outside = (text) => { f.text = text; f.version++; on.file({ event: 'change', path: 'Note.md', own: false, version: String(f.version) }); }; return () => {}; },
+    subscribe: (on) => { window.outside = (text) => { f.text = text; f.version++; on.file({ event: 'change', path: 'Note.md', own: false, version: String(f.version) }); };
+      window.gone = () => { list.length = 0; on.file({ event: 'unlink', path: 'Note.md', own: false }); };
+      window.back = () => { list.push('Note.md'); on.file({ event: 'add', path: 'Note.md', own: false, version: String(f.version) }); };
+      return () => {}; },
     prefs: { load: async () => ({ data: {} }), save: async () => {}, saveOnExit: () => {} },
     keyBindings: { load: async () => ({ list: [], path: 'this browser' }), save: async () => {} },
   },
@@ -58,7 +61,7 @@ const server = http.createServer((req, res) => {
 await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
 
 interface W {
-  ready?: boolean; allowed: number; outside(text: string): void;
+  ready?: boolean; allowed: number; outside(text: string): void; gone(): void; back(): void;
   file: { text: string; fail: string; delay: number; writes: number; conflicts: number };
   asked: { path: string; keepMine(): void; takeTheirs(): void }[];
   editor: { save(): Promise<string[]>; textOf(p: string): string | undefined; run(id: string): boolean; setReadOnly(r: string | null, a?: { label: string; run(): void }): void; setSaveNote(n: string | null): void };
@@ -132,6 +135,26 @@ try {
   await page.locator('.lock-bar').getByRole('button', { name: 'Allow' }).click();
   await page.waitForFunction(() => (window as unknown as W).file.text === 'Theirs again. ABC Late.\n');
   assert.equal(await page.evaluate(() => (window as unknown as W).allowed), 1);
+
+  // The file disappears right after typing (another program replaces it): the text waits and is saved once it is back
+  await content.getByText('Late.').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' Gone.');
+  await page.evaluate(() => (window as unknown as W).gone());
+  await page.waitForTimeout(700);
+  assert.deepEqual(await save(), ['Note.md']);
+  assert.equal(await stored(), 'Theirs again. ABC Late.\n');
+  await page.evaluate(() => (window as unknown as W).back());
+  await page.waitForFunction(() => (window as unknown as W).file.text === 'Theirs again. ABC Late. Gone.\n');
+  await saved.filter({ hasText: 'Saved' }).waitFor();
+
+  // The view "Text" shows no diagrams: keys that belong to a selected one do nothing there, and fail nothing
+  await page.locator('.crumbs').getByText('Text', { exact: true }).click();
+  await content.getByText('Late. Gone.').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' x');
+  assert.deepEqual(errors, []);
+  await page.waitForFunction(() => (window as unknown as W).file.text.endsWith('Gone. x\n'));
 
   // Note in place of "saved", no assistant
   await page.evaluate(() => (window as unknown as W).editor.setSaveNote('Only here'));

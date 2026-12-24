@@ -123,6 +123,8 @@ export interface MountedEditor {
   unmount(): Promise<void>;
   /** Saves pending changes now and returns the files that could not be saved; unmounting would lose these (since EDITOR_API 7). */
   save(): Promise<string[]>;
+  /** Something is not saved yet, e.g. to ask before the window closes (since EDITOR_API 7). */
+  pending(): boolean;
   /** The text of a file as the editor has it, also what is not saved; undefined if it is not loaded (since EDITOR_API 7). */
   textOf(path: string): string | undefined;
   /** Runs a command of the editor (as in the palette); false if it is unknown or not possible right now. */
@@ -165,7 +167,7 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
     initTrust();
     forceTrust(options.scripts === 'never' ? false : null);
     // The app's modules read their settings at load time: imported only now (as in main.ts)
-    const { startApp, setShippedTypes, resetStore, startLive, state, flushAll, getCached, setConflictSink, nav, entryFile, defineCommands, bindCommand, runCommand } = await import('./app');
+    const { startApp, setShippedTypes, resetStore, startLive, state, flushAll, getCached, hasPending, setConflictSink, nav, entryFile, defineCommands, bindCommand, runCommand } = await import('./app');
     await resetStore();
     setSingle(options.single);
     setShippedTypes(!!options.shippedTypes);
@@ -212,6 +214,7 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
         return [...state.unsaved];
       },
       textOf: getCached,
+      pending: hasPending,
       run: (command) => runCommand(command),
       setReadOnly,
       setSaveNote: (note) => { host.saveNote = note ?? ''; },
