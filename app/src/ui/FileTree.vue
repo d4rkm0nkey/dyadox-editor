@@ -27,7 +27,8 @@ import { missingShipped, addShipped } from '../core/shipped';
 const tree = computed(() => { void state.files; void state.version; return buildTree(); });
 // Pages on top, tool entries (diagram types) set apart at the bottom
 const pages = computed(() => tree.value.filter((n) => !n.special));
-const tools = computed(() => tree.value.filter((n) => n.special));
+// Read only, an empty section has nothing to offer: its "+" is gone, too
+const tools = computed(() => tree.value.filter((n) => n.special && (readOnly.value === null || n.children.length)));
 const referenced = computed(() => { void state.version; void state.files; return referencedSet(); });
 const currentFile = computed(() => nav.stack[0] && 'file' in nav.stack[0] ? nav.stack[0].file : '');
 
@@ -447,18 +448,18 @@ function onType(e: KeyboardEvent) {
     <!-- Heading and mouse shortcuts: the tree is named already, both actions are commands (palette, keys) -->
     <div class="sec" aria-hidden="true" @dragover.prevent @drop.prevent="dropRoot">
       <span>{{ t('ui.treePages') }}</span>
-      <span class="sec-actions">
+      <span v-if="readOnly === null" class="sec-actions">
         <button class="icon-btn sm" tabindex="-1" :title="t('ui.treeNewRootFolder')" @click="newRoot('newFolder')"><Icon name="folder-plus" :size="15" /></button>
         <button class="icon-btn sm" tabindex="-1" :title="t('ui.treeNewRootPage')" @click="newRoot('newPage')"><Icon name="plus" :size="15" /></button>
       </span>
     </div>
     <TreeItem v-for="n in pages" :key="n.key" :node="n" :depth="0" :expanded="expanded" :current="currentFile" :referenced="referenced" :current-page="currentPage" :toggled-elements="toggledElements" />
     <div v-if="!pages.length" class="empty-tree">
-      {{ t('ui.treeEmpty') }} <button class="link" @click="newRoot('newPage')">{{ t('ui.treeCreateFirst') }}</button>
+      {{ t('ui.treeEmpty') }} <button v-if="readOnly === null" class="link" @click="newRoot('newPage')">{{ t('ui.treeCreateFirst') }}</button>
     </div>
     <div class="tools" role="none">
       <TreeItem v-for="n in tools" :key="n.key" :node="n" :depth="0" :expanded="expanded" :current="currentFile" :referenced="referenced" :current-page="currentPage" :toggled-elements="toggledElements" />
-      <div v-if="addingShipped || shipped.types || shipped.templates" class="shipped">
+      <div v-if="readOnly === null && (addingShipped || shipped.types || shipped.templates)" class="shipped">
         <span>{{ shippedText }}</span>
         <CmdButton cmd="docs.addShipped" class="btn" :label="t('ui.shippedAdd')">{{ t('ui.shippedAdd') }}</CmdButton>
       </div>

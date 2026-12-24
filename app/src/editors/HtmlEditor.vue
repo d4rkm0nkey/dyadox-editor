@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // HTML editor in the style of CodePen: HTML / CSS / JS + live preview.
 // For a viz file (whole file) or an excerpt (part, board element, card content).
+import { readOnly } from '../core/lock';
 import { onMounted, onBeforeUnmount, ref, computed, nextTick } from 'vue';
 import { codeEditor } from './cm';
 import { diagramCompletion } from './diagramComplete';
@@ -138,7 +139,7 @@ onBeforeUnmount(() => {
     <div v-if="!anyValid" class="banner"><template v-for="(s, i) in t('diagramEditor.htmlOutdated').split(/(\{key\})/)" :key="i"><kbd v-if="s === '{key}'">Esc</kbd><template v-else>{{ s }}</template></template></div>
     <div class="cols">
       <div class="pv-wrap">
-        <div class="tabs"><span class="pvl">{{ t('diagramEditor.preview') }}</span><span class="spacer" /><span class="hint">{{ isViz ? t('diagramEditor.htmlDiagramHint') : t('diagramEditor.htmlPreviewHint') }}</span></div>
+        <div class="tabs"><span class="pvl">{{ t('diagramEditor.preview') }}</span><span class="spacer" /><span v-if="readOnly === null" class="hint">{{ isViz ? t('diagramEditor.htmlDiagramHint') : t('diagramEditor.htmlPreviewHint') }}</span></div>
         <div ref="preview" class="pv-host" data-scope="preview" tabindex="-1" data-focus-default />
         <JumpHint :canvas="preview" selector=":not(*)" cmd="html.toSource" />
       </div>

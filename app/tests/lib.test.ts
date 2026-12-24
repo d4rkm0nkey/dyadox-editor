@@ -29,7 +29,7 @@ fs.writeFileSync(path.join(site, 'index.html'), `<!doctype html><html lang="en">
 <script type="module">
 const files = { a: new Map([['README.md', { text: '# Start A\\n\\nHello.\\n', version: 'v1' }]]),
                 b: new Map([['README.md', { text: '# Other B\\n', version: 'v1' }]]),
-                c: new Map([['README.md', { text: '# Locked C\\n\\nText.\\n\\n<web-panel src="https://allowed.example.com/d/1" title="Allowed"></web-panel>\\n\\n<web-panel src="https://other.example.org/x"></web-panel>\\n', version: 'v1' }]]),
+                c: new Map([['README.md', { text: '# Locked C\\n\\nText.\\n\\n<web-panel src="https://allowed.example.com/d/1" title="Allowed"></web-panel>\\n\\n<web-panel src="https://other.example.org/x"></web-panel>\\n', version: 'v1' }], ['Page.md', { text: '# Page\\n', version: 'v1' }], ['AGENTS.md', { text: '# Rules\\n', version: 'v1' }]]),
                 e: new Map(['README.md', 'A.md', 'A/One.md', 'B.md', 'C.md', 'D.md'].map((p) => [p, { text: '# ' + p + '\\n', version: 'v1' }])),
                 f: new Map([['components/flow.plugin.yaml', { text: 'name: flow\\ntitle: Flow\\nicon: flow\\ndescription: Steps\\ntemplate: |\\n  A -> B\\n', version: 'v1' }], ['README.md', { text: '# Flow F\\n\\n## Steps\\n\\nText.\\n\\n<flow title="Returns">\\n  A -> B\\n</flow>\\n', version: 'v1' }]]),
                 d: new Map([['README.md', { text: '# Visual D\\n\\nText.\\n', version: 'v1' }]]) };
@@ -214,6 +214,13 @@ try {
   await page.waitForTimeout(600);
   assert.equal(await page.evaluate(() => (window as unknown as W).writes.length), writesBefore, 'nothing written');
   assert.ok(!(await page.locator('main').innerText()).includes('xyz'), 'typing changes nothing');
+  // The tree offers nothing that writes: no "+", and the menu of a page only prints
+  const tree = page.getByRole('tree');
+  assert.equal(await tree.locator('.sec-actions, .add, .shipped').count(), 0, 'no buttons that create something');
+  assert.equal(await tree.locator('.row').count(), 1, 'without the rules for AI tools (AGENTS.md)');
+  await tree.locator('.row').first().click({ button: 'right' });
+  assert.equal(await page.locator('.menu [role=menuitem]').count(), 1, 'one entry in the menu: as PDF');
+  await page.keyboard.press('Escape');
 
   // Web panels: the allowed origin in a sandboxed frame, another one as a note with a link
   const panels = page.locator('main sd-web-panel');
@@ -228,6 +235,8 @@ try {
   await page.evaluate(() => (window as unknown as W).editor.setReadOnly(null));
   await bar.waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => (window as unknown as W).editor.run('md.mode.edit')), true);
+  assert.equal(await tree.locator('.sec-actions').count(), 1, 'the buttons are back');
+  assert.equal(await tree.locator('.row[data-key="AGENTS.md"]').count(), 1, 'and AGENTS.md, for those who write');
 
   // The page's default writing mode (writingDefault): visual, with its toolbar; the editor asks no question itself
   await page.evaluate(() => (window as unknown as W).mount('d', { writingDefault: 'visual' }));

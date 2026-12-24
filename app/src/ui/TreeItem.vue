@@ -70,7 +70,7 @@ const typeState = computed(() => {
 const open = computed(() => props.expanded.has(props.node.key));
 const hasChildren = computed(() => props.node.children.length > 0);
 /** Sections with a "+" instead of a menu: new template, new diagram type. */
-const addKind = computed(() => (props.node.special === 'templates' ? 'newPage' : props.node.special === 'types' ? 'newType' : null));
+const addKind = computed(() => (readOnly.value !== null ? null : props.node.special === 'templates' ? 'newPage' : props.node.special === 'types' ? 'newType' : null));
 const selected = computed(() => !!props.node.file && props.node.file === props.current);
 const unreferenced = computed(() => isUnused(props.node));
 /** Pages show their title, the file name is in the tooltip; sorting and renaming stay with the file name */
@@ -95,6 +95,10 @@ function toggle() {
   if (open.value) props.expanded.delete(props.node.key);
   else props.expanded.add(props.node.key);
 }
+
+/** Read only: no entry that changes something. What is left of the menu is printing. */
+const writable = computed(() => readOnly.value === null);
+const hasMenu = computed(() => writable.value || canHaveChildren.value);
 
 const canSelect = computed(() => selectable(props.node) && readOnly.value === null);
 const checking = computed(() => selection.size > 0 && canSelect.value);
@@ -149,6 +153,7 @@ const canHaveChildren = computed(() => !props.node.special && (props.node.kind =
 // --- Keyboard: menu ----------------------------------------------------------------------------
 /** Floats above the page (outside the scrolling tree): at the pointer, or below the row when opened by keyboard or "…"; flips at the window edge. */
 async function openMenu(at?: MouseEvent) {
+  if (!hasMenu.value) return;
   const r = rowEl.value!.getBoundingClientRect();
   const x = at ? at.clientX : r.left + 4 + props.depth * 16;
   menuPos.value = { x, y: at ? at.clientY : r.bottom + 2 };
@@ -227,7 +232,7 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
       :aria-checked="checking ? selection.has(node.key) : undefined"
       :class="{ sel: selected, dim: unreferenced, drop: dropHover, cut: ctx.cutKey.value === node.key }"
       :style="{ paddingLeft: `${8 + depth * 16}px`, '--bar-x': `${2 + depth * 16}px` }"
-      draggable="true"
+      :draggable="writable"
       @focus="ctx.setFocus(node.key)"
       @dragstart="dragStart"
       @dragover.prevent="canHaveChildren && (dropHover = true)"
@@ -244,7 +249,7 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
       <span class="name" :title="page ? node.file!.split('/').pop() : unreferenced && node.kind === 'file' ? t('ui.treeAttachmentUnused') : undefined">{{ page?.label ?? node.name }}</span>
       <span v-if="unreferenced && node.kind === 'viz'" class="tag" :title="t('ui.treeVizUnusedTitle')">{{ t('ui.treeVizUnused') }}</span>
       <span v-if="node.warn" class="warn" :title="node.warn"><Icon name="warn" :size="14" /></span>
-      <button v-if="catalogLabel" class="tag upd" tabindex="-1" :title="t('ui.treeTypeUpdatesTitle')" @click.stop="openCatalog">{{ catalogLabel }}</button>
+      <button v-if="catalogLabel && writable" class="tag upd" tabindex="-1" :title="t('ui.treeTypeUpdatesTitle')" @click.stop="openCatalog">{{ catalogLabel }}</button>
       <span v-if="typeState === 'outdated' || typeState === 'diverged'" class="tag upd" :title="t('ui.treeTypeOutdatedTitle')">{{ t('ui.treeTypeOutdated') }}</span>
       <span v-else-if="typeState === 'retired'" class="tag" :title="t('ui.treeTypeRetiredTitle')">{{ t('ui.treeTypeRetired') }}</span>
       <button v-if="elements.length" class="els-count" tabindex="-1" :class="{ on: showElements, dot: unreferencedCount > 0 }"
@@ -252,7 +257,7 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
       <button v-if="usageCount !== null" class="els-count" :class="{ zero: usageCount === 0 }" tabindex="-1" :title="usageTitle" @click.stop="click()">{{ usageCount }}</button>
       <!-- Sections templates / diagram types (and type categories): "+" is their only action, so no "…" menu -->
       <button v-if="addKind" class="more add" :class="{ empty: !hasChildren }" tabindex="-1" :title="addKind === 'newPage' ? t('ui.dialogNewTemplate') : t('ui.dialogNewType')" @click.stop="action(addKind)"><Icon name="plus" :size="15" /></button>
-      <button v-else class="more" tabindex="-1" :title="t('ui.treeActions', { key: shortcut('tree.menu') })" @click.stop="menu ? closeMenu(false) : openMenu()"><Icon name="more" :size="15" /></button>
+      <button v-else-if="hasMenu" class="more" tabindex="-1" :title="t('ui.treeActions', { key: shortcut('tree.menu') })" @click.stop="menu ? closeMenu(false) : openMenu()"><Icon name="more" :size="15" /></button>
     </div>
     <Teleport to="body">
     <Transition name="sd-out" @before-leave="leaveInert">
@@ -267,7 +272,7 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
       <template v-else-if="node.special === 'type'">
         <button role="menuitem" class="danger" @click="action('delete')"><span><Icon name="trash" />{{ t('common.delete') }}</span> <Kbd cmd="tree.delete" /></button>
       </template>
-      <template v-else-if="canHaveChildren">
+      <template v-else-if="canHaveChildren && writable">
         <button role="menuitem" @click="action('newPage')"><span><Icon name="file-plus" />{{ node.kind === 'page' ? t('ui.treeNewSubpage') : t('ui.dialogNewPage') }}</span> <Kbd cmd="tree.newPage" /></button>
         <button role="menuitem" @click="action('newViz')"><span><Icon name="chart" />{{ t('ui.dialogNewViz') }}</span> <Kbd cmd="tree.newViz" /></button>
         <button v-if="hasTemplates" role="menuitem" @click="action('fromTemplate')"><span><Icon name="file-plus" />{{ t('ui.treeFromTemplate') }}</span></button>
@@ -281,8 +286,8 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
           <button v-for="a in host.treeActions" :key="a.id" role="menuitem" @click="closeMenu(false); ctx.hostAction(a.id, node)"><span><Icon :name="a.icon ?? 'arrow-up-right'" />{{ a.title }}</span></button>
         </template>
         <button v-if="canHaveChildren" role="menuitem" @click="printNode"><span><Icon name="printer" />{{ t('ui.treeAsPdf') }}</span></button>
-        <button role="menuitem" @click="action('rename')"><span><Icon name="rename" />{{ t('common.rename') }}</span> <Kbd cmd="tree.rename" /></button>
-        <button role="menuitem" class="danger" @click="action('delete')"><span><Icon name="trash" />{{ t('common.delete') }}</span> <Kbd cmd="tree.delete" /></button>
+        <button v-if="writable" role="menuitem" @click="action('rename')"><span><Icon name="rename" />{{ t('common.rename') }}</span> <Kbd cmd="tree.rename" /></button>
+        <button v-if="writable" role="menuitem" class="danger" @click="action('delete')"><span><Icon name="trash" />{{ t('common.delete') }}</span> <Kbd cmd="tree.delete" /></button>
       </template>
     </div>
     </Transition>

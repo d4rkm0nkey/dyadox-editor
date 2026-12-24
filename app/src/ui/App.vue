@@ -322,9 +322,9 @@ onBeforeUnmount(() => {
         <ul v-if="peers.length" class="peers" :aria-label="t('ui.peersLabel')">
           <li v-for="p in peers" :key="p.name" class="peer" :class="`sd-peer-${p.color}`">{{ p.name }}</li>
         </ul>
-        <span class="save" :class="{ busy: savingShown, offline }" role="status"><span :key="offline ? 'offline' : String(savingShown)" class="save-text">{{ offline ? t('ui.offline') : savingShown ? t('ui.saving') : t('ui.saved') }}</span></span>
-        <CmdButton cmd="app.undo" class="icon-btn phone-moved"><Icon name="undo" /></CmdButton>
-        <CmdButton cmd="app.redo" class="icon-btn phone-moved"><Icon name="redo" /></CmdButton>
+        <span v-if="!readOnly || offline" class="save" :class="{ busy: savingShown, offline }" role="status"><span :key="offline ? 'offline' : String(savingShown)" class="save-text">{{ offline ? t('ui.offline') : savingShown ? t('ui.saving') : t('ui.saved') }}</span></span>
+        <CmdButton v-if="!readOnly" cmd="app.undo" class="icon-btn phone-moved"><Icon name="undo" /></CmdButton>
+        <CmdButton v-if="!readOnly" cmd="app.redo" class="icon-btn phone-moved"><Icon name="redo" /></CmdButton>
         <div id="sd-bar-tools" class="bar-tools" />
         <PageMenu v-if="host.pageActions.length && current && editorKind !== 'page'" />
         <div class="app-tools">
@@ -357,15 +357,15 @@ onBeforeUnmount(() => {
           <template v-for="(f, i) in missingSimilar" :key="f">{{ i ? ' · ' : '' }}<a :href="hashOf(f)" :title="f">{{ pageTitle(f) }}</a></template>
         </p>
         <p class="actions">
-          <button v-if="nav.missing.deleted || ext(nav.missing.file) === '.md'" class="btn primary" @click="createMissing">{{ nav.missing.deleted ? t('ui.notFoundRestore') : t('tools.linkCreatePage') }}</button>
+          <button v-if="!readOnly && (nav.missing.deleted || ext(nav.missing.file) === '.md')" class="btn primary" @click="createMissing">{{ nav.missing.deleted ? t('ui.notFoundRestore') : t('tools.linkCreatePage') }}</button>
           <a v-if="hasFile(START_FILE)" :href="hashOf(START_FILE)">{{ t('ui.crumbHome') }}</a>
         </p>
       </div>
       <div v-else-if="noPages" class="empty">
         <Icon name="file-plus" :size="28" />
         <h2>{{ t('ui.emptyNoPagesTitle') }}</h2>
-        <p>{{ t('ui.emptyNoPagesText') }}</p>
-        <p class="actions"><CmdButton cmd="page.newSub" class="btn primary" :label="t('ui.treeCreateFirst')" kbd>{{ t('ui.treeCreateFirst') }}</CmdButton></p>
+        <p v-if="!readOnly">{{ t('ui.emptyNoPagesText') }}</p>
+        <p v-if="!readOnly" class="actions"><CmdButton cmd="page.newSub" class="btn primary" :label="t('ui.treeCreateFirst')" kbd>{{ t('ui.treeCreateFirst') }}</CmdButton></p>
       </div>
       <div v-else class="empty">
         <template v-if="hasRecent">
