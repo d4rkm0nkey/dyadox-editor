@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { readOnly } from '../core/lock';
-import { isTrusted } from '../core/trust';
+import { isTrusted, trustFixed } from '../core/trust';
+import { single } from '../core/single';
+import { serviceUrl } from '../core/backend';
 import { setTrusted } from '../core/trustPrefs';
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { useSidebar, TREE_W } from './app/useSidebar';
@@ -70,6 +72,9 @@ function setChat(open: boolean) {
   if (!open) focusRegion('editor');
 }
 
+/** With a single file (core/single.ts) the assistant is only offered if there is one: no button that leads nowhere. */
+const aiOffered = computed(() => !single.value || !!serviceUrl('/api/ai/chat'));
+
 const ready = ref(false);
 const current = computed(() => top());
 
@@ -109,7 +114,7 @@ watch(() => [chatOpen.value, linkPanel.open, replacePanel.open, replacePanel.seq
 });
 /** Columns of the app, also for the placeholder while loading */
 const frame = computed(() => ({
-  class: { 'with-chat': !!host.panel || chatOpen.value || replacePanel.open || linkPanel.open, narrow: narrow.value, 'side-open': sideOpen.value, 'tree-off': treeOff.value, 'has-rail': !!host.rail },
+  class: { 'with-chat': !!host.panel || (chatOpen.value && aiOffered.value) || replacePanel.open || linkPanel.open, narrow: narrow.value, 'side-open': sideOpen.value, 'tree-off': treeOff.value, 'has-rail': !!host.rail },
   style: { '--tree-w': treeOff.value ? '0px' : treeWidth.value + 'px', '--rail-w': host.rail ? `${host.railWidth ?? 52}px` : '0px' },
 }));
 const { start: startNavigation, missingView, missingSimilar, createMissing } = useNavigation();
@@ -210,10 +215,10 @@ useCommands({
   'settings.language.auto': () => void setUiLanguage('auto'),
   'settings.language.en': () => void setUiLanguage('en'),
   'settings.language.de': () => void setUiLanguage('de'),
-  'ai.toggleChat': () => setChat(!chatOpen.value),
+  'ai.toggleChat': { run: () => setChat(!chatOpen.value), enabled: () => aiOffered.value },
   'app.brokenLinks': () => toggleLinkPanel(true),
-  'app.trust': { run: () => void setTrusted(true), enabled: () => !isTrusted() },
-  'app.untrust': { run: () => void setTrusted(false), enabled: () => isTrusted() },
+  'app.trust': { run: () => void setTrusted(true), enabled: () => !trustFixed() && !isTrusted() },
+  'app.untrust': { run: () => void setTrusted(false), enabled: () => !trustFixed() && isTrusted() },
   'app.print': { run: () => { const e = nav.stack[0]; if (e?.kind === 'page') askPrint({ file: e.file, name: e.file }); }, enabled: () => nav.stack[0]?.kind === 'page' },
   // The find in the page (editors/find.ts) hands over its search term and options
   'app.searchReplace': (arg) => {
@@ -254,7 +259,7 @@ onBeforeUnmount(() => {
   <div class="app" v-bind="frame" v-if="ready">
     <div v-if="narrow && sideOpen" class="scrim" aria-hidden="true" @click="closeSide" />
     <div v-if="host.rail" class="rail sd-travel"><HostSlot :el="host.rail" /></div>
-    <aside id="sd-side" class="side sd-travel" data-region="tree" :aria-label="t('ui.sidebarLabel')" @keydown.esc="narrow && sideOpen && (closeSide(), $event.stopPropagation())">
+    <aside v-if="!single" id="sd-side" class="side sd-travel" data-region="tree" :aria-label="t('ui.sidebarLabel')" @keydown.esc="narrow && sideOpen && (closeSide(), $event.stopPropagation())">
       <HostSlot v-if="host.sideHeader" :el="host.sideHeader" />
       <div v-else class="brand" :title="state.root">
         <span class="mark" aria-hidden="true"><svg width="27" height="18" viewBox="0 0 720 480" fill="currentColor"><rect width="336" height="72" rx="24"/><rect x="36" y="180" width="264" height="264" rx="48" fill="none" stroke="currentColor" stroke-width="72"/><path d="M468 0H696a24 24 0 0 1 24 24V48a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V192a12 12 0 0 0 12 12H648a24 24 0 0 1 24 24V252a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V396a12 12 0 0 0 12 12H696a24 24 0 0 1 24 24V456a24 24 0 0 1-24 24H468a84 84 0 0 1-84-84V84a84 84 0 0 1 84-84Z"/></svg></span>
@@ -276,7 +281,7 @@ onBeforeUnmount(() => {
     </aside>
     <main class="main">
       <nav class="crumbs" data-region="crumbs" :aria-label="t('ui.crumbsLabel')" @keydown="onCrumbKey">
-        <CmdButton cmd="app.toggleTree" class="icon-btn menu-btn" :class="{ on: narrow && sideOpen }" aria-controls="sd-side" :aria-expanded="treeShown"
+        <CmdButton v-if="!single" cmd="app.toggleTree" class="icon-btn menu-btn" :class="{ on: narrow && sideOpen }" aria-controls="sd-side" :aria-expanded="treeShown"
           :label="treeShown ? t('ui.sidebarClose') : t('ui.sidebarOpen')"><Icon name="panel-left" /></CmdButton>
         <div class="trail">
           <template v-for="a in trail" :key="a.file ?? a.folder">
@@ -302,7 +307,7 @@ onBeforeUnmount(() => {
         <div class="app-tools">
           <CmdButton cmd="app.shortcuts" class="icon-btn shortcuts-btn" :label="t('ui.shortcutsButton')"><Icon name="keyboard" /></CmdButton>
           <CmdButton cmd="app.settings" class="icon-btn settings-btn" :label="t('settings.title')"><Icon name="settings" /></CmdButton>
-          <CmdButton cmd="ai.toggleChat" class="icon-btn labeled phone-moved" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="message" /><span>{{ t('ui.aiShort') }}</span></CmdButton>
+          <CmdButton v-if="aiOffered" cmd="ai.toggleChat" class="icon-btn labeled phone-moved" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="message" /><span>{{ t('ui.aiShort') }}</span></CmdButton>
         </div>
       </nav>
       <div class="editor" v-if="current" data-editor-root data-region="editor">
@@ -329,7 +334,7 @@ onBeforeUnmount(() => {
           <template v-for="(f, i) in missingSimilar" :key="f">{{ i ? ' · ' : '' }}<a :href="hashOf(f)" :title="f">{{ pageTitle(f) }}</a></template>
         </p>
         <p class="actions">
-          <button v-if="nav.missing.deleted || ext(nav.missing.file) === '.md'" class="btn primary" @click="createMissing">{{ nav.missing.deleted ? t('ui.notFoundRestore') : t('tools.linkCreatePage') }}</button>
+          <button v-if="nav.missing.deleted || (!single && ext(nav.missing.file) === '.md')" class="btn primary" @click="createMissing">{{ nav.missing.deleted ? t('ui.notFoundRestore') : t('tools.linkCreatePage') }}</button>
           <a v-if="hasFile(START_FILE)" :href="hashOf(START_FILE)">{{ t('ui.crumbHome') }}</a>
         </p>
       </div>
@@ -356,7 +361,7 @@ onBeforeUnmount(() => {
     <HostPanel v-if="host.panel" :key="host.panel.title" :panel="host.panel" />
     <SearchReplacePanel v-else-if="replacePanel.open" />
     <BrokenLinksPanel v-else-if="linkPanel.open" />
-    <ChatPanel v-else-if="chatOpen" @close="setChat(false)" />
+    <ChatPanel v-else-if="chatOpen && aiOffered" @close="setChat(false)" />
     <div class="toasts" aria-live="polite">
       <TransitionGroup name="toast">
         <div v-if="state.error" key="err" class="toast err" role="alert" @click="state.error = ''">
@@ -391,7 +396,7 @@ onBeforeUnmount(() => {
   <!-- While loading: the frame with placeholders in the shape of tree and page -->
   <div v-else class="app" v-bind="frame" aria-busy="true">
     <div v-if="host.rail" class="rail"><HostSlot :el="host.rail" /></div>
-    <div class="side"><HostSlot v-if="host.sideHeader" :el="host.sideHeader" /><span v-for="w in [70, 55, 80, 60, 75, 50]" :key="w" class="ph" :style="{ width: `${w}%` }" /></div>
+    <div v-if="!single" class="side"><HostSlot v-if="host.sideHeader" :el="host.sideHeader" /><span v-for="w in [70, 55, 80, 60, 75, 50]" :key="w" class="ph" :style="{ width: `${w}%` }" /></div>
     <div class="main"><div class="crumbs" /><div class="ph-page"><span class="ph title" /><span v-for="w in [100, 96, 100, 70]" :key="w" class="ph" :style="{ width: `${w}%` }" /></div></div>
   </div>
 </template>

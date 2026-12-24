@@ -5,6 +5,7 @@ import { COMMANDS, type CommandDef } from '../commandDefs';
 import { findConflicts } from '../keys';
 import { noteRecent } from './history';
 import { blockedByReadOnly } from '../lock';
+import { blockedBySingle } from '../single';
 
 export type Run = (arg?: unknown) => unknown;
 export interface Handler { run: Run; enabled?: () => boolean }
@@ -58,14 +59,16 @@ export function hasHandler(id: string): boolean {
   return !!handler(id);
 }
 
+const blocked = (id: string) => blockedByReadOnly(id) || blockedBySingle(id);
+
 export function canRun(id: string): boolean {
   const h = handler(id);
-  return !!h && !blockedByReadOnly(id) && (h.enabled ? h.enabled() : true);
+  return !!h && !blocked(id) && (h.enabled ? h.enabled() : true);
 }
 
 export function runCommand(id: string, arg?: unknown): boolean {
   const h = handler(id);
-  if (!h || blockedByReadOnly(id) || (h.enabled && !h.enabled())) return false;
+  if (!h || blocked(id) || (h.enabled && !h.enabled())) return false;
   if (reg.defs.get(id)?.palette !== false) noteRecent(id);
   void h.run(arg);
   return true;

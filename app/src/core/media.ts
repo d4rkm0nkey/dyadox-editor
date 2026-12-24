@@ -204,6 +204,8 @@ export interface MediaHtmlOpts {
   size?: number;
   /** false = file is missing */
   exists: boolean;
+  /** Not known whether the file exists: only one file is open, without its folder (core/single.ts) */
+  unknown?: boolean;
   /** Image stands in a sentence (small) instead of alone on the line */
   inline?: boolean;
   /** Show as a card even if it were playable ([text](video.mp4) is a link, not a player) */
@@ -213,6 +215,7 @@ export interface MediaHtmlOpts {
 export function mediaHtml(o: MediaHtmlOpts): string {
   const kind = mediaKind(o.path);
   const name = basename(o.path);
+  if (o.unknown) return `<span class="sd-media-missing sd-needs-folder" title="${esc(t('content.renderNeedsFolderHint'))}">${esc(t('content.mediaNeedsFolder', { path: o.path }))}</span>`;
   if (!o.exists) {
     const missing: MessageKey = kind === 'image' ? 'content.mediaImageMissing' : kind === 'video' && !o.card ? 'content.mediaVideoMissing' : kind === 'audio' && !o.card ? 'content.mediaAudioMissing' : 'content.mediaFileMissing';
     return `<span class="sd-media-missing" title="${esc(o.path)}">${esc(t(missing, { path: o.path }))}</span>`;

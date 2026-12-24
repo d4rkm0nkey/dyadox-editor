@@ -3,6 +3,7 @@ import { useEventListener } from '../../composables/useEventListener';
 import { usePointerDrag } from '../../composables/usePointerDrag';
 import { getPref, setPref } from '../../core/prefs';
 import { focusRegion } from '../regions';
+import { single } from '../../core/single';
 
 /** Width of the file tree in px: limits and default. */
 export const TREE_W = { min: 200, def: 252, max: 420 };
@@ -22,15 +23,16 @@ export function useSidebar() {
 
   const treeHidden = ref(getPref('state', 'tree.hidden', false));
   const treeWidth = ref(clampTree(getPref('state', 'tree.width', TREE_W.def)));
-  /** Hidden on a wide window: its column takes no room. */
-  const treeOff = computed(() => !narrow.value && treeHidden.value);
-  const treeShown = computed(() => (narrow.value ? sideOpen.value : !treeHidden.value));
+  /** Hidden on a wide window: its column takes no room. With a single file there is no tree at all (core/single.ts). */
+  const treeOff = computed(() => !!single.value || (!narrow.value && treeHidden.value));
+  const treeShown = computed(() => !single.value && (narrow.value ? sideOpen.value : !treeHidden.value));
 
   function setTreeWidth(w: number) {
     treeWidth.value = clampTree(w);
     setPref('state', 'tree.width', treeWidth.value);
   }
   function toggleTree() {
+    if (single.value) return;
     if (narrow.value) { sideOpen.value = !sideOpen.value; return; }
     treeHidden.value = !treeHidden.value;
     setPref('state', 'tree.hidden', treeHidden.value);

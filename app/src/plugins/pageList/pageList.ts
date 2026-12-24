@@ -36,6 +36,15 @@ div.pl-group { font-weight: 650; margin: 12px 0 6px; }
 const watched = new WeakMap<HTMLElement, () => void>();
 
 async function render(ctx: PluginCtx) {
+  const { single } = await import('../../core/single');
+  if (single.value) {
+    const p = document.createElement('p');
+    p.className = 'pl-host pl-empty';
+    p.textContent = t('views.pageListNeedsFolder');
+    ctx.root.querySelector('.pl-host')?.remove();
+    ctx.root.append(p);
+    return;
+  }
   const store = await import('../../core/store');
   const { readOrder } = await import('../../core/order');
   const { backlinkCount } = await import('../../core/backlinks');

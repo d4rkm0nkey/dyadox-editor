@@ -74,7 +74,7 @@ assert.equal(keywordLang('storyStatus', 'in-arbeit'), 'de'); // i18n-ok
 
 // --- 2. no German in code ------------------------------------------------------------------------
 
-const ROOTS = ['src', 'server', 'bin', 'ci'];
+const ROOTS = ['src', 'server', 'local', 'bin', 'ci'];
 const SKIP_DIRS = new Set(['node_modules', 'i18n']);
 const EXT = /\.(ts|vue|mjs|js|css|ya?ml)$|^pre-commit$/;
 const UMLAUT = /[äöüÄÖÜß]/;

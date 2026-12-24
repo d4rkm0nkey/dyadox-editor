@@ -3,7 +3,7 @@ import MarkdownIt from 'markdown-it';
 import { segment, findElements, readOpenTag, readElement, escapeAttr, findParts } from './scan';
 import { pluginFor, isPluginTag, isWide, onPluginRegistered, typeRestore, type PluginCtx } from './registry';
 import { resolveLink, ext, dirname, isOutside } from './paths';
-import { state, getText, getCached, subscribe, readLayout, ensureLayoutLoaded, layoutPath, writeLayout, replaceRange, hasFile, hasDir, hasLayout } from './store';
+import { state, getText, getCached, subscribe, readLayout, ensureLayoutLoaded, layoutPath, writeLayout, replaceRange, hasFile, hasDir, hasLayout, noticeNeedsFolder } from './store';
 import { headingSlug, headingsOf, lineAnchor } from './linkCheck';
 import { pageTitle } from './printDoc';
 import { mediaFor, mediaCards, fileUrl } from './mediaRender';
@@ -14,7 +14,8 @@ import { fenceHtml } from './codeHighlight';
 import { convertMermaid, findMermaidBlocks, componentFor } from './mermaid';
 import { taskPrefix } from './tasks';
 import { beginRender, endRender } from './ready';
-import { isTrusted, setHtml } from './trust';
+import { isTrusted, setHtml, trustFixed } from './trust';
+import { outsideSingle, single } from './single';
 import { setTrusted } from './trustPrefs';
 import { t } from './i18n';
 import { followTheme } from './colorScheme';
@@ -26,15 +27,17 @@ const BROKEN_CSS = `
   a.sd-broken { color: var(--doc-danger); text-decoration: underline line-through wavy var(--doc-danger); text-decoration-thickness: 1px; }
   .sd-missing { color: var(--doc-danger); font: 13px var(--doc-font-mono); border: 1px dashed var(--doc-danger); border-radius: var(--doc-radius);
     padding: 10px 12px; margin: 4px 0; }
+  .sd-missing.sd-needs-folder { color: var(--doc-muted); border-color: var(--doc-muted); }
   .sd-missing small { display: block; color: var(--doc-muted); font: 12px var(--doc-font); margin-top: 2px; }
 `;
 docSheet.replaceSync(docCss + BROKEN_CSS);
 
-/** Is the target of a link missing in the space? (folders count as present; without a docs folder, as in the embed bundle, nothing is) */
-const missing = (target: string) => !!state.root && !hasFile(target) && !hasDir(target);
+/** Is the target of a link missing in the space? (folders count as present; without a docs folder, as in the embed bundle, nothing is; nor is anything next to a single file, core/single.ts) */
+const missing = (target: string) => !!state.root && !outsideSingle(target) && !hasFile(target) && !hasDir(target);
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** Placeholder for a missing .viz embed (instead of an empty box). */
 export function missingVizHtml(path: string): string {
+  if (outsideSingle(path)) return `<div class="sd-missing sd-needs-folder" title="${esc(path)}">${esc(t('content.renderVizNeedsFolder', { path }))}<small>${esc(t('content.renderNeedsFolderHint'))}</small></div>`;
   return `<div class="sd-missing" title="${esc(t('content.renderTargetMissing', { path }))}">${esc(t('content.renderVizMissing', { path }))}<small>${esc(t('content.renderVizMissingHint'))}</small></div>`;
 }
 
@@ -92,7 +95,7 @@ md.renderer.rules.image = (tokens, idx, _opts, env: { file: string; depth: numbe
   const alt = tok.content;
   const target = resolveLink(env.file, src);
   if (target && ext(target) === '.viz') {
-    if (missing(target)) return missingVizHtml(target);
+    if (missing(target) || outsideSingle(target)) return missingVizHtml(target);
     const params = tok.attrGet('title') ?? '';
     return `<sd-viz src="${escapeAttr(target)}" data-title="${escapeAttr(alt)}" data-params="${escapeAttr(params)}" data-sd-depth="${env.depth + 1}" data-sd-wide${env.editable ? ' data-sd-editable="1"' : ''}></sd-viz>`;
   }
@@ -379,6 +382,11 @@ function blockedNotice(n: number): HTMLElement {
   box.setAttribute('role', 'note');
   const text = document.createElement('span');
   text.textContent = t('content.renderScriptsBlocked', { n });
+  if (trustFixed()) {
+    text.textContent = t('content.renderScriptsNever', { n });
+    box.append(text);
+    return box;
+  }
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.textContent = t('content.renderTrustFolder');
@@ -465,6 +473,8 @@ function ensureElement(name: string) {
         const ctx: PluginCtx = {
           el: this, root, raw, attrs, file, outerStart, innerStart, layoutKey: key, layoutFile, positions, editable, depth,
           savePositions: editable && layoutFile && outerStart >= 0 ? (moves, remove = []) => {
+            // Without the folder there is no layout.json (core/single.ts): the notice says so and the element goes back
+            if (single.value) { noticeNeedsFolder(); this.scheduleRender(); return; }
             const id = ensureId(file, outerStart, def.alias);
             const next = { ...(readLayout(layoutFile)[key] ?? {}), ...moves };
             for (const r of remove) delete next[r];
@@ -590,7 +600,7 @@ class SdViz extends HTMLElement {
     const text = getCached(src);
     const params = Object.fromEntries((this.dataset.params ?? '').split(/[\s;]+/).filter(Boolean).map((p) => p.split('=')));
     if (params.height) this.style.height = /^\d+$/.test(params.height) ? `${params.height}px` : params.height;
-    if (missing(src) || text === undefined || text === '' && !getCached(src)) {
+    if (missing(src) || outsideSingle(src) || text === undefined || text === '' && !getCached(src)) {
       sr.innerHTML = missingVizHtml(src);
       return;
     }

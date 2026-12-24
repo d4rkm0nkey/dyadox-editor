@@ -13,6 +13,7 @@ import { linksIn, linkProblem, makeLinkSpace, type LinkRef } from './linkCheck';
 import { readFrontmatter } from './frontmatter';
 import { t } from './i18n';
 import { readOnly } from './lock';
+import { outsideSingle, single } from './single';
 import { docLang, setDocLang, resolveDocLang, parseProjectConfig, withProjectLang, PROJECT_CONFIG_FILE, DEFAULT_DOC_LANG } from './i18n/docLang';
 
 export interface FileEntry { path: string; type: 'file' | 'dir'; /** Bytes, if the server provides them */ size?: number }
@@ -207,6 +208,20 @@ function readOnlyError(): Error {
   return new Error(t('content.storeReadOnly', { reason: readOnly.value ?? '' }));
 }
 
+/** The notice that something needs the folder of the only file (core/single.ts), with a button if the page can ask for it. */
+export function noticeNeedsFolder(): string {
+  const text = t('content.storeNeedsFolder');
+  const open = single.value?.openFolder;
+  state.noticeAction = open ? { text, label: t('content.storeOpenFolder'), run: () => open() } : null;
+  state.notice = text;
+  return text;
+}
+
+/** With a single file no other file is written, renamed or deleted: the notice says why, the error stops the caller. */
+function assertHasFolder(...paths: string[]) {
+  if (paths.some(outsideSingle)) throw new Error(noticeNeedsFolder());
+}
+
 /** The server of live editing lets this person only read `path` (another space role than the editor's lock). */
 function refusedLive(path: string): boolean {
   if (liveFiles.canEdit(path)) return false;
@@ -368,6 +383,7 @@ export async function flushAll() {
 
 export async function createFile(path: string, text: string) {
   if (readOnly.value !== null) throw readOnlyError();
+  assertHasFolder(path);
   deletedOutside.delete(path);
   record(path, null, text, 'create');
   texts.set(path, text);
@@ -382,6 +398,7 @@ export const removePath = (path: string) => removePaths([path]);
 export async function removePaths(paths: string[]) {
   if (!paths.length) return;
   if (readOnly.value !== null) throw readOnlyError();
+  assertHasFolder(...paths);
   await flushAll();
   const b = backend();
   try {
@@ -404,6 +421,7 @@ export async function removePaths(paths: string[]) {
 
 export async function renamePath(from: string, to: string) {
   if (readOnly.value !== null) throw readOnlyError();
+  assertHasFolder(from, to);
   await flushAll();
   await backend().rename(from, to);
   moveLoaded(from, to);
@@ -417,6 +435,7 @@ export async function renamePath(from: string, to: string) {
  */
 export async function moveWithTexts(moves: { from: string; to: string }[], updates: { path: string; base: string; text: string }[]) {
   if (readOnly.value !== null) throw readOnlyError();
+  assertHasFolder(...moves.flatMap((m) => [m.from, m.to]), ...updates.map((u) => u.path));
   const b = backend();
   if (!b.apply) {
     for (const m of moves) await renamePath(m.from, m.to);
@@ -473,6 +492,7 @@ async function removeEmptyDirs(dir: string) {
 
 export async function makeDir(path: string) {
   if (readOnly.value !== null) throw readOnlyError();
+  assertHasFolder(path);
   await backend().mkdir(path);
   await loadFiles();
 }
@@ -763,6 +783,7 @@ export function brokenLinks(only?: string): LinkRef[] {
     if (ext(file) !== '.md' && ext(file) !== '.viz') continue;
     if (!hasFile(file)) continue;
     for (const l of linksIn(file, text, { selfAnchors: true })) {
+      if (outsideSingle(l.target)) continue;
       const problem = l.kind === 'code-file' ? codeFileProblem(l, known) : linkProblem(l, sp);
       if (problem !== null) out.push(problem ? { ...l, problem } : l);
     }
@@ -864,6 +885,7 @@ export async function ensureLayoutLoaded(file: string) {
 }
 
 export function writeLayout(file: string, key: string, positions: Positions | null) {
+  if (single.value) { noticeNeedsFolder(); return; }
   const all = readLayout(file);
   if (positions && Object.keys(positions).length) all[key] = positions;
   else delete all[key];

@@ -1,6 +1,7 @@
 // Graph plugins from description files (*.plugin.yaml).
 // A description only defines what makes a diagram type special: kinds (tags) with their look,
 // arrows, example. Parser, layout, drawing and editor come from the graph base.
+import { single } from '../../core/single';
 import { registerPlugin, type PluginCtx, type PluginDef } from '../../core/registry';
 import { parseGraph, isRef, isTeam, teamsOf, splitColumn, keyRow, variantSections, variantText, type Dialect, type GNode, type GraphModel } from './model';
 import { drawGraph } from './draw';
@@ -407,7 +408,8 @@ function previewInteraction(def: GraphPluginDef, ctx: PluginCtx, model: GraphMod
           if (from) raw = G.addEdge(raw, d, from, id, def.defaultArrow, def.newEdgeLabel(parseGraph(raw, d), from));
           return raw;
         });
-        save({ [id]: pos });
+        // With a single file (core/single.ts) no position can be kept: the layout places the new element
+        if (!single.value) save({ [id]: pos });
         select({ node: id });
       },
     });

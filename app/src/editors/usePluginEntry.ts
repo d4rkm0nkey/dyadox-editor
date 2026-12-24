@@ -1,6 +1,7 @@
 // Shared logic for plugin editors: read/write raw text, attributes, layout, moving out into a file.
 import { ref, onBeforeUnmount, computed } from 'vue';
-import { getCached, replaceRange, subscribe, readLayout, writeLayout, layoutPath, ensureLayoutLoaded, type Positions, state, transact } from '../core/store';
+import { getCached, replaceRange, subscribe, readLayout, writeLayout, layoutPath, ensureLayoutLoaded, type Positions, state, transact, noticeNeedsFolder } from '../core/store';
+import { single } from '../core/single';
 import { readElement, type Attr } from '../core/scan';
 import { pluginFor } from '../core/registry';
 import { layoutKeyFor } from '../core/render';
@@ -45,8 +46,17 @@ export function usePluginEntry(entry: Entry) {
     setOpenTagAttrs(r.file, r.start, list);
   }
 
+  /** Can elements be placed by hand? With a single file (core/single.ts) not: the notice says so, the caller draws again. */
+  function canPlace(): boolean {
+    if (!single.value) return true;
+    noticeNeedsFolder();
+    return false;
+  }
+
   /** Saves positions in the layout.json of the page or view; adds an id if needed. */
   function savePositions(p: Positions | null) {
+    // Without the folder there is no layout.json: new elements are placed automatically (before an id is written into the page)
+    if (single.value) return;
     const id = ensureId(r.file, r.start, def.value.alias);
     writeLayout(r.file, id, p);
   }
@@ -54,6 +64,7 @@ export function usePluginEntry(entry: Entry) {
   /** Asks and moves the inline diagram into a viz file (needed for custom HTML in elements). */
   function requireViz(reason: string) {
     if (isViz.value) return true;
+    if (single.value) { noticeNeedsFolder(); return false; }
     nav.dialog = {
       kind: 'confirm',
       title: t('diagramEditor.extractTitle'),
@@ -70,5 +81,5 @@ export function usePluginEntry(entry: Entry) {
     return false;
   }
 
-  return { ref: r, version, el, def, raw, attrs, attrMap, layoutKey, positions, setRaw, setAttr, savePositions, requireViz, ORIGIN };
+  return { ref: r, version, el, def, raw, attrs, attrMap, layoutKey, positions, setRaw, setAttr, savePositions, canPlace, requireViz, ORIGIN };
 }

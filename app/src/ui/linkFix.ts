@@ -1,9 +1,10 @@
 // Fix broken links (at the link, in the list, by command) and offers in the notice at the bottom:
 //   "Did you mean …?", redirect all links to one target, create the page, remove the link.
 // The check itself is purely functional in core/linkCheck.ts; here it is attached to the store.
+import { outsideSingle } from '../core/single';
 import { reactive } from 'vue';
 import {
-  state, getCached, setText, replaceRange, createFile, transact, hasFile, brokenLinks, type LinkRef,
+  state, getCached, setText, replaceRange, createFile, transact, hasFile, brokenLinks, noticeNeedsFolder, type LinkRef,
 } from '../core/store';
 import {
   suggestTarget, suggestAnchor, rawFor, rewriteLinks, headingsOf, lineCol, lineAnchor,
@@ -202,6 +203,7 @@ export function openLinkFrom(file: string, href: string) {
   const anchor = i < 0 ? undefined : href.slice(i + 1);
   // Code out of the space ("../src/X.cs#L42"): the file with the lines marked
   const up = resolveLink(file, href, true);
+  if (up && outsideSingle(up)) { noticeNeedsFolder(); return; }
   if (up && isOutside(up)) { void showCodeFile(up, lineAnchor(anchor)); return; }
   const target = self ? file : resolveLink(file, href);
   if (!target) { window.open(href, '_blank', 'noopener'); return; }

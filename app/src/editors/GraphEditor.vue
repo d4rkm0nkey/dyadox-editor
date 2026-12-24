@@ -131,6 +131,7 @@ async function redraw() {
 }
 
 function onMove(moves: Record<string, { x: number; y: number }>) {
+  if (!p.canPlace()) { void redraw(); return; }
   p.savePositions({ ...(p.positions.value ?? {}), ...moves });
 }
 

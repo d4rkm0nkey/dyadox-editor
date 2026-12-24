@@ -13,6 +13,7 @@ import { diagramCompletion } from './diagramComplete';
 import { slashSource } from './slashMenu';
 import { codeLangSource } from './codeLangComplete';
 import { linkSource } from './linkComplete';
+import { single } from '../core/single';
 import { linkTools } from './brokenLinks';
 import { copyHeadingLink, hasHeadingAt, headingLinkPaste } from './headingLink';
 import { openLinkFrom } from '../ui/linkFix';
@@ -441,7 +442,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
       </nav>
     </div>
     <Transition name="sd-out-flow" @before-leave="leaveInert">
-      <DiagramPicker v-if="picker" :modes="['inline', 'file']" :hint="t('editor.pickerHint', { dir: pageDir(file) })" @choose="onPick" @close="picker = false; ed?.view.focus()" />
+      <DiagramPicker v-if="picker" :modes="single ? ['inline'] : ['inline', 'file']" :hint="single ? undefined : t('editor.pickerHint', { dir: pageDir(file) })" @choose="onPick" @close="picker = false; ed?.view.focus()" />
     </Transition>
   </div>
 </template>

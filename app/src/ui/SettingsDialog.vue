@@ -11,6 +11,7 @@ import { hasMessage, t, type MessageKey } from '../core/i18n';
 import { vGlideBar } from './motion';
 import { DOC_LANGUAGES } from '../core/i18n/docLang';
 import { projectDocLang, setProjectDocLang } from '../core/store';
+import { single } from '../core/single';
 
 const popModal = pushModal('settings');
 onBeforeUnmount(popModal);
@@ -109,7 +110,8 @@ onMounted(() => {
             </div>
           </component>
         </section>
-        <section aria-labelledby="sd-set-project">
+        <!-- dyadox.yaml lies in the folder: not with a single file -->
+        <section v-if="!single" aria-labelledby="sd-set-project">
           <h3 id="sd-set-project">{{ msg('sectionProject') }}</h3>
           <p class="note">{{ msg('projectNote') }}</p>
           <fieldset class="row" aria-describedby="sd-hint-project-lang">

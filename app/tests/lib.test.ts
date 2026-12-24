@@ -69,6 +69,11 @@ const memory = (set) => {
     keyBindings: { load: async () => ({ list: [] }), save: async () => {} },
   };
 };
+files.s = new Map([['Note.md', { version: 'v1', text: [
+  '# Note', '', 'A [link](Other.md) and an ![image](img/x.png)', '', '![View](Note/plan.viz)', '',
+  '<flow>', '  One -> Two', '</flow>', '', '<page-list from="."></page-list>', '', 'End.', ''].join('\\n') }]]);
+files.f = new Map([...files.s, ['Other.md', { text: '# Other\\n', version: 'v1' }],
+  ['Note/plan.viz', { text: '<button>Push</button>\\n<script>window.ranScript = true<\\/script>\\n', version: 'v1' }]]);
 window.files = files;
 const lib = await import('/editor/dyadox-editor.js');
 window.api = lib.EDITOR_API;
@@ -110,7 +115,7 @@ try {
   await page.addInitScript('globalThis.__name = (f) => f'); // tsx names the functions inside evaluate with it
   await page.goto(`${origin}/space/a`);
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready);
-  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 6, 'interface version');
+  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 7, 'interface version');
   const content = page.locator('main .cm-content');
   await content.waitFor();
   assert.ok((await content.innerText()).includes('Hello.'), 'shows the start page of the backend');
@@ -302,6 +307,87 @@ try {
   await page.evaluate(() => (window as unknown as { editor: { setReadOnly(r: string | null): void } }).editor.setReadOnly('Locked.'));
   await row('D.md').click({ modifiers: ['ControlOrMeta'] });
   assert.equal(await selbar.count(), 0);
+
+  // One file without its folder (core/single.ts): no tree, neighbours are not called broken, saving works
+  type S = X & { files: Record<string, Map<string, { text: string }>>; folder: number; ranScript?: boolean; writes: { p: string }[]; mount(set: string, extra?: object): Promise<void>; editor: { run(id: string): boolean } };
+  const noteText = () => page.evaluate(() => (window as unknown as S).files.s.get('Note.md')!.text);
+  await page.evaluate(async () => {
+    const w = window as unknown as S;
+    w.folder = 0;
+    w.writes.length = 0;
+    location.hash = '#/D.md'; // an address of the files before: leads to the only file
+    await w.mount('s', { frame: undefined, search: undefined, scripts: 'never', single: { path: 'Note.md', openFolder: () => { w.folder++; } } });
+  });
+  await content.getByText('End.').waitFor();
+  assert.equal(await page.locator('#sd-side').count(), 0, 'no tree');
+  assert.equal(await page.locator('.menu-btn').count(), 0);
+  assert.equal(await page.locator('.cm-broken-link').count(), 0, 'nobody knows whether the target exists');
+  await page.getByText('Note/plan.viz is in the folder of this file').waitFor();
+  await page.getByText('The page list needs the folder').waitFor();
+  for (const id of ['page.newSub', 'tree.newPage', 'app.searchReplace', 'app.toggleTree', 'app.trust', 'ai.toggleChat', 'page.rename']) {
+    assert.equal(await page.evaluate((c) => (window as unknown as S).editor.run(c), id), false, `${id} is not offered`);
+  }
+  await content.getByText('End.').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' Saved.');
+  await page.waitForFunction(() => (window as unknown as S).files.s.get('Note.md')!.text.includes('End. Saved.'));
+
+  // What needs a second file is refused before anything changes; the button asks for the folder
+  const needs = page.locator('.toasts .toast').filter({ hasText: 'needs the folder' });
+  const refused = async () => {
+    await needs.waitFor();
+    await needs.getByRole('button', { name: 'Open folder …' }).click();
+    await needs.waitFor({ state: 'detached' });
+  };
+  const beforeDrag = await noteText();
+  await page.evaluate(() => (window as unknown as S).editor.run('md.insertFile'));
+  await refused();
+
+  // Moving an element in the diagram editor: positions need layout.json next to the page
+  await page.evaluate(() => { const w = window as unknown as S; dispatchEvent(new CustomEvent('sd-open', { detail: { kind: 'plugin', file: 'Note.md', start: w.files.s.get('Note.md')!.text.indexOf('<flow>') } })); });
+  const big = page.locator('[data-scope="editor.graph"] .sd-node[data-id="One"]').first();
+  await big.waitFor();
+  await page.waitForTimeout(500);
+  const from = (await big.boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2 + 80, from.y + from.height / 2 + 60, { steps: 6 });
+  await page.mouse.up();
+  await refused();
+  await page.waitForTimeout(500);
+  const there = (await big.boundingBox())!;
+  assert.ok(Math.abs(there.x - from.x) < 3 && Math.abs(there.y - from.y) < 3, 'the element goes back in the editor');
+  assert.equal(await noteText(), beforeDrag, 'no id written for a position that cannot be kept');
+  assert.equal(await page.evaluate(() => (window as unknown as S).folder), 2);
+  await page.evaluate(() => { location.hash = '#/Else.md'; });
+  await content.getByText('End. Saved.').waitFor();
+  assert.deepEqual([...new Set(await page.evaluate(() => (window as unknown as S).writes.map((w) => w.p)))], ['Note.md'], 'no other file written');
+
+  // Following a link and narrow windows
+  await content.getByText('link', { exact: true }).click({ modifiers: ['ControlOrMeta'] });
+  await refused();
+  await page.setViewportSize({ width: 500, height: 800 });
+  assert.equal(await page.locator('#sd-side, .menu-btn').count(), 0);
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  // With the folder: mounted again as usual, the tree is back
+  await page.evaluate(() => (window as unknown as S).mount('f', { frame: undefined, search: undefined }));
+  await page.locator('#sd-side').getByText('Other').waitFor();
+  assert.equal(await page.evaluate(() => (window as unknown as S).editor.run('app.toggleTree')), true);
+  await page.evaluate(() => (window as unknown as S).editor.run('app.toggleTree'));
+  await page.locator('.sd-trust button').waitFor();
+  assert.equal(await page.evaluate(() => (window as unknown as S).ranScript), undefined, 'scripts did not run');
+  await page.evaluate(() => (window as unknown as S).mount('f', { frame: undefined, search: undefined, scripts: 'never' }));
+  await page.getByText(/This page contains a script\. Scripts do not run here/).waitFor();
+  assert.equal(await page.locator('.sd-trust button').count(), 0, 'no way to trust');
+  assert.equal(await page.evaluate(() => (window as unknown as S).editor.run('app.trust')), false);
+
+  // A folder without components/: its diagrams have no type, unless the page asks for the shipped ones
+  await page.getByText('Type <flow> is missing').waitFor();
+  await page.evaluate(() => (window as unknown as S).mount('f', { frame: undefined, search: undefined, shippedTypes: true }));
+  await page.locator('.sd-node[data-id="One"]').first().waitFor();
+  await page.evaluate(() => (window as unknown as S).mount('f', { frame: undefined, search: undefined }));
+  await page.getByText('Type <flow> is missing').waitFor();
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

@@ -77,6 +77,8 @@ hr { border: 0; border-top: 1px solid var(--doc-border); margin: 2em 0; }
 .sd-file-meta { color: var(--doc-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sd-media-missing { display: inline-block; color: var(--doc-danger); font: 12.5px var(--doc-font-mono); border: 1px dashed var(--doc-danger);
   border-radius: var(--doc-radius); padding: 4px 8px; }
+/* Only this file is open (core/single.ts): nothing is wrong, so not in the color of errors */
+.sd-media-missing.sd-needs-folder { color: var(--doc-muted); border-color: var(--doc-muted); }
 @media print { .sd-pdf-bar button, .sd-file-card button { display: none; } }
 /* Search hits in views (also in their shadow root; editors/searchMarks.ts) */
 ::highlight(sd-search) { background-color: #ffe58a; color: #1f2937; }

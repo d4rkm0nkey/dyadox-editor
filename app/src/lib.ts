@@ -22,6 +22,8 @@ import { setFrameSources } from './core/frameSources';
 import { setBackend, type Backend } from './core/backend';
 import { loadPrefs, flushPrefs } from './core/prefs';
 import { initTrust } from './core/trustPrefs';
+import { forceTrust } from './core/trust';
+import { setSingle, type SingleFile } from './core/single';
 import { resolveLocale, setLocale, getLocale } from './core/i18n/index';
 import { getSetting, initSettings, onSetting, setSettingDefault } from './core/settings';
 import { applyTheme } from './core/colorScheme';
@@ -33,10 +35,11 @@ import { host, setHost, setHostActions, type HostActions, type HostFrame, type H
  * Version of this interface (mountEditor, Backend, EditorCommand). It counts up with every change a page has to
  * follow; a page checks it before mounting and keeps its own copy of the types for exactly this version.
  */
-export const EDITOR_API = 6;
+export const EDITOR_API = 7;
 
 export type { Backend, Change, PathText, FileEvent, TextFile, WriteBase, WriteResult, PrefKind, Prefs, PrefsStore, KeyBinding, KeyBindingStore } from './core/backend';
 export type { FileEntry } from './core/store';
+export type { SingleFile as EditorSingleFile } from './core/single';
 export type { LiveConnect, LiveLink, LiveIn, LiveOut, LivePerson } from './core/live';
 export type { HostFrame as EditorFrame, HostSearchHit as EditorSearchHit, HostSearch as EditorSearch, HostActions as EditorActions,
   HostPageAction as EditorPageAction, HostTreeAction as EditorTreeAction, HostTreeEntry as EditorTreeEntry, HostPanel as EditorPanel } from './ui/host';
@@ -88,6 +91,21 @@ export interface MountOptions {
    * (docs/30-editor-ohne-markdown.md). Without it Markdown, as in the local editor. The page asks the question itself.
    */
   writingDefault?: 'visual' | 'markdown';
+  /**
+   * Only one file, without its folder (since EDITOR_API 7): no tree, nothing that needs other files, see
+   * core/single.ts. The backend lists just this file. Once the page has the folder it mounts the editor again without this.
+   */
+  single?: SingleFile;
+  /**
+   * Scripts in the files (since EDITOR_API 7): 'ask' runs them once the person trusts the folder, as in the local editor;
+   * 'never' keeps them off for good and does not offer the trust.
+   */
+  scripts?: 'ask' | 'never';
+  /**
+   * A folder without any diagram type of its own uses the shipped ones (since EDITOR_API 7), so diagrams appear in any
+   * folder of the person's computer. Without it the types come only from components/. A single file always has them.
+   */
+  shippedTypes?: boolean;
 }
 
 export interface MountedEditor {
@@ -129,9 +147,12 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
       onSetting('ui.theme', applyTheme);
     }
     initTrust();
+    forceTrust(options.scripts === 'never' ? false : null);
     // The app's modules read their settings at load time: imported only now (as in main.ts)
-    const { startApp, resetStore, startLive, nav, entryFile, defineCommands, bindCommand, runCommand } = await import('./app');
+    const { startApp, setShippedTypes, resetStore, startLive, nav, entryFile, defineCommands, bindCommand, runCommand } = await import('./app');
     await resetStore();
+    setSingle(options.single);
+    setShippedTypes(!!options.shippedTypes);
     startLive();
     nav.stack.splice(0);
     nav.dialog = null;
@@ -160,6 +181,8 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
         setReadOnly(null);
         setFrameSources(null);
         await resetStore();
+        setSingle(null);
+        forceTrust(null);
         await flushPrefs();
         mounted = false;
       },

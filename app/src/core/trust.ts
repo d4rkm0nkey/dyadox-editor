@@ -21,8 +21,13 @@ let forced: boolean | null = null;
 /** State from the project settings (trustPrefs.ts, once at startup). */
 export function setTrustState(v: boolean) { trusted = v; }
 
-/** For render mode and tests: set the trust fixed instead of reading it from the settings. */
+/** For render mode, tests and pages that never run scripts of the docs (lib.ts, `scripts`): set the trust fixed instead of reading it from the settings. */
 export function forceTrust(v: boolean | null) { forced = v; }
+
+/** The trust cannot be changed here: neither the notice nor the commands offer it. */
+export function trustFixed(): boolean {
+  return forced !== null;
+}
 
 export function isTrusted(): boolean {
   return forced ?? trusted;
