@@ -42,14 +42,10 @@ export interface DesktopOptions {
 }
 
 export interface DesktopBackend extends Backend {
+  /** The only file; null with a folder. */
+  readonly only: string | null;
   /** Why the file can only be read, null if it can be changed (or was not read yet). */
   lockOf(path: string): Lock | null;
-  /** Changes that could not be saved, by path with the reason. */
-  readonly unsaved: ReadonlyMap<string, string>;
-  /** Resolves once no save is under way any more. */
-  settled(): Promise<void>;
-  /** The path as the disk has it. */
-  onDisk(path: string): string;
 }
 
 interface Known { format: TextFormat; lock: Lock | null }
@@ -57,25 +53,14 @@ interface Known { format: TextFormat; lock: Lock | null }
 const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
 const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
-/**
- * The editor treats only `.md` as a page. A single file with another Markdown ending has this one in the editor; on disk
- * nothing changes, and as it is the only file no link can go astray.
- */
-export const pageName = (name: string) => (ext(name) === '.md' ? name : name.replace(/\.[^.]+$/, '') + '.md');
-
 const layoutOf = (file: string) => file.replace(/\.[^./]+$/, '') + '/layout.json';
 
 export function desktopBackend(o: DesktopOptions): DesktopBackend {
   const only = o.only ?? null;
-  const page = only && pageName(only);
-  const onDisk = (path: string) => (page !== null && path === page ? only! : path);
-  const inEditor = (path: string) => (only !== null && path === only ? page! : path);
   const call = <T>(command: string, args?: Record<string, unknown> | Uint8Array, headers?: Record<string, string>): Promise<T> =>
-    o.bridge.invoke<T>(command, args, headers && { headers }).catch((e: unknown) => { throw failure(e, inEditor); });
+    o.bridge.invoke<T>(command, args, headers && { headers }).catch((e: unknown) => { throw failure(e, command === 'read_text'); });
 
   const known = new Map<string, Known>();
-  const unsaved = new Map<string, string>();
-  const writing = new Set<Promise<unknown>>();
   let listener: { file(e: FileEvent): void } | undefined;
 
   /** The answer of `read_text`: a byte (may be changed), the version (32 bytes), the content. */
@@ -88,31 +73,19 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
     return { text: text.text, version: hex(answer.subarray(1, 33)) };
   }
 
+  /** Null only if the file does not exist: anything else keeps it closed, with the reason (failure). */
   async function readText(path: string): Promise<TextFile | null> {
     try {
-      const file = decode(path, new Uint8Array(await call<ArrayBuffer>('read_text', { path: onDisk(path) })));
-      unsaved.delete(path);
-      return file;
+      return decode(path, new Uint8Array(await call<ArrayBuffer>('read_text', { path })));
     } catch (e) {
       if ((e as { code?: string }).code === 'not-found') return null;
       throw e;
     }
   }
 
-  /** Runs `job`; `settled` waits for it. */
-  function counted<A extends unknown[], T>(job: (...args: A) => Promise<T>) {
-    return (...args: A): Promise<T> => {
-      const run = job(...args);
-      const end = run.then(() => {}, () => {}).then(() => { writing.delete(end); });
-      writing.add(end);
-      return run;
-    };
-  }
-
   /** What is gone has no form any more: a new file under the same name starts afresh. */
   function forget(path: string) {
     for (const k of [...known.keys()]) if (k === path || k.startsWith(path + '/')) known.delete(k);
-    for (const k of [...unsaved.keys()]) if (k === path || k.startsWith(path + '/')) unsaved.delete(k);
   }
 
   /** The text as it goes into the file; as a string, because it crosses to Rust as JSON. */
@@ -127,9 +100,9 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
   async function showNeighbours(text: string): Promise<boolean> {
     const seen = new Set<string>();
     let any = false;
-    let next = shownIn(page!, text);
+    let next = shownIn(only!, text);
     for (let depth = 0; next.length && depth < 6; depth++) {
-      const fresh = [...new Set(next)].filter((p) => p !== page && !seen.has(p));
+      const fresh = [...new Set(next)].filter((p) => p !== only && !seen.has(p));
       fresh.forEach((p) => seen.add(p));
       if (fresh.length && await call<boolean>('show_neighbours', { paths: fresh })) any = true;
       const views = await Promise.all(fresh.filter((p) => ext(p) === '.viz').map((p) => readText(p).then((f) => (f ? shownIn(p, f.text) : []), () => [])));
@@ -189,15 +162,15 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
     fileUrl: (path) => o.files + encodeURI(path).replace(/[?#]/g, encodeURIComponent),
 
     async listFiles() {
-      if (page !== null) {
-        const text = await readText(page).catch(() => null);
+      if (only !== null) {
+        const text = await readText(only).catch(() => null);
         if (text) await showNeighbours(text.text);
       }
       const list = await call<{ root: string; files: FileEntry[]; truncated: boolean }>('list_files');
       if (list.truncated) o.onTruncated?.(list.files.length);
-      const files = list.files.map((f) => ({ ...f, path: inEditor(f.path) }));
+      const { files } = list;
       // The folders of the neighbours too, so that nothing counts as missing
-      const dirs = page === null ? [] : [...new Set(files.map((f) => dirname(f.path)).filter(Boolean))].map((path): FileEntry => ({ path, type: 'dir' }));
+      const dirs = only === null ? [] : [...new Set(files.map((f) => dirname(f.path)).filter(Boolean))].map((path): FileEntry => ({ path, type: 'dir' }));
       return { root: list.root, files: [...dirs, ...files] };
     },
 
@@ -217,30 +190,21 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
       return out;
     },
 
-    writeText: counted(async (path, text, base) => {
-      try {
-        const lock = known.get(path)?.lock;
-        if (lock) throw new Error(lockText(lock));
-        const answer = await call<{ version: string } | { conflict: true; current: string | null }>('write_text', { path: onDisk(path), text: encode(path, text), version: base.version ?? null });
-        if ('conflict' in answer) {
-          const message = td('errorConflict', { path });
-          unsaved.set(path, message);
-          return { ok: false, conflict: true, current: answer.current ?? undefined, message };
-        }
-        unsaved.delete(path);
-        if (!known.has(path)) known.set(path, { format: DEFAULT_FORMAT, lock: null });
-        if (path === page) void showNeighbours(text).catch(() => {});
-        return { ok: true, version: answer.version };
-      } catch (e) {
-        unsaved.set(path, (e as Error).message);
-        throw e;
-      }
-    }),
+    async writeText(path, text, base) {
+      const lock = known.get(path)?.lock;
+      if (lock) throw new Error(lockText(lock));
+      // Without a version the file must be new: Rust never writes over one the editor has not read (base.exists says nothing more)
+      const answer = await call<{ version: string } | { conflict: true; current: string | null }>('write_text', { path, text: encode(path, text), version: base.version ?? null });
+      if ('conflict' in answer) return { ok: false, conflict: true, current: answer.current ?? undefined, message: td('errorConflict', { path }) };
+      if (!known.has(path)) known.set(path, { format: DEFAULT_FORMAT, lock: null });
+      if (path === only) void showNeighbours(text).catch(() => {});
+      return { ok: true, version: answer.version };
+    },
 
-    writeRaw: counted((path, bytes) => call('write_raw', bytes, { path: encodeURIComponent(path) })),
+    writeRaw: (path, bytes) => call('write_raw', bytes, { path: encodeURIComponent(path) }),
 
     async remove(path) {
-      await call('remove', { path: onDisk(path) });
+      await call('remove', { path });
       forget(path);
     },
 
@@ -251,7 +215,7 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
 
     mkdir: (path) => call('mkdir', { path }),
 
-    apply: counted(apply),
+    apply,
 
     subscribe(on) {
       listener = on;
@@ -261,11 +225,10 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
         if (stopped) return;
         if (batch.gone !== undefined) o.onGone?.(batch.gone);
         for (const e of batch.events) {
-          const path = inEditor(e.path);
-          on.file({ ...e, path, own: false });
-          if (e.event === 'change' && e.version === undefined) o.onMedia?.(path);
+          on.file({ ...e, own: false });
+          if (e.event === 'change' && e.version === undefined) o.onMedia?.(e.path);
           // The only file was changed outside: it may show other neighbours now
-          if (path === page && e.event !== 'unlink') void readText(path).then((f) => f && showNeighbours(f.text)).catch(() => {});
+          if (e.path === only && e.event !== 'unlink') void readText(only).then((f) => f && showNeighbours(f.text)).catch(() => {});
         }
         if (batch.reset) on.reset();
       }).then(async (unlisten) => {
@@ -291,9 +254,8 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
       save: (list) => call('save_keys', { list }),
     },
 
+    only,
+
     lockOf: (path) => known.get(path)?.lock ?? null,
-    unsaved,
-    async settled() { while (writing.size) await Promise.all(writing); },
-    onDisk,
   };
 }

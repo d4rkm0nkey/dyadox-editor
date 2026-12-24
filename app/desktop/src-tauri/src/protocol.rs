@@ -41,7 +41,7 @@ fn mime(path: &str) -> &'static str {
         "ogg" | "oga" | "opus" => "audio/ogg",
         "flac" => "audio/flac",
         "pdf" => "application/pdf",
-        "txt" | "md" | "viz" | "csv" | "json" | "yaml" | "yml" | "html" | "htm" | "js" | "css" | "xml" => "text/plain; charset=utf-8",
+        "txt" | "md" | "markdown" | "mdown" | "mkd" | "viz" | "csv" | "json" | "yaml" | "yml" | "html" | "htm" | "js" | "css" | "xml" => "text/plain; charset=utf-8",
         _ => "application/octet-stream",
     }
 }

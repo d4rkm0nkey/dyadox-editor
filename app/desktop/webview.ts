@@ -51,7 +51,7 @@ export function followLinks(bridge: Bridge, files: string, saved: (name: string)
  * A web view can reload the page like a browser, and what is not saved would be gone. The keys do nothing here, the
  * native menu appears only where it has something to copy, paste or play, and any other way asks first.
  */
-export function preventReload(unsaved: () => boolean): void {
+export function preventReload(unsaved: () => boolean, save: () => void): void {
   window.addEventListener('keydown', (e) => {
     if (e.key === 'F5' || e.key === 'BrowserRefresh' || ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'r')) e.preventDefault();
   });
@@ -60,7 +60,12 @@ export function preventReload(unsaved: () => boolean): void {
       && ((n instanceof HTMLElement && n.isContentEditable) || n.matches('input, textarea, img, video, audio, a[href]')));
     if (!useful && !window.getSelection()?.toString()) e.preventDefault();
   });
-  window.addEventListener('beforeunload', (e) => { if (unsaved()) e.preventDefault(); });
+  window.addEventListener('beforeunload', (e) => {
+    if (!unsaved()) return;
+    // While the person reads the question
+    save();
+    e.preventDefault();
+  });
 }
 
 /** Every element that matches, also inside shadow roots (rendered pages and diagrams). */

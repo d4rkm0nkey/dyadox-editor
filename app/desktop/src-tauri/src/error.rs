@@ -15,6 +15,10 @@ pub enum Code {
     Conflict,
     /// The file or folder may only be read.
     ReadOnly,
+    /// The file exists, but this person may not read it.
+    NoAccess,
+    /// The whole folder is not there, e.g. a drive that was pulled out: nobody knows whether the file exists.
+    Gone,
     /// Too large to edit.
     TooLarge,
     /// No space left on the disk, or no quota.

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { desktopBackend, pageName } from '../desktop/backend';
+import { desktopBackend } from '../desktop/backend';
 import type { Bridge } from '../desktop/bridge';
 import { nativeFile, nativeMessages } from '../desktop/i18n/export';
 import { de, en } from '../desktop/i18n/messages';
@@ -41,6 +41,7 @@ const bytes = (s: string) => new TextEncoder().encode(s);
 class Fake implements Bridge {
   files = new Map<string, Uint8Array>();
   protected = new Set<string>();
+  broken = new Map<string, string>();
   calls: [string, unknown][] = [];
   shown: string[] = [];
   emit: (batch: unknown) => void = () => {};
@@ -54,7 +55,7 @@ class Fake implements Bridge {
     const fail = (code: string) => { throw { code, path: a.path, detail: '' }; };
     const answer = (): unknown => {
       switch (command) {
-        case 'read_text': return this.files.has(a.path) ? new Uint8Array(this.record(a.path)).buffer : fail('not-found');
+        case 'read_text': if (this.broken.has(a.path)) fail(this.broken.get(a.path)!); return this.files.has(a.path) ? new Uint8Array(this.record(a.path)).buffer : fail('not-found');
         case 'read_texts': return new Uint8Array(Buffer.concat([...this.files.keys()].flatMap((p) => {
           const r = this.record(p); const n = Buffer.alloc(4); const l = Buffer.alloc(4);
           n.writeUInt32LE(Buffer.byteLength(p)); l.writeUInt32LE(r.length - 33);
@@ -98,16 +99,16 @@ const make = (files: Record<string, string | Uint8Array>, only?: string, more = 
   const f = await b.readText('a.md');
   assert.equal(f!.text, 'one\ntwo\n');
   assert.equal(f!.version, sha(bytes('\uFEFFone\r\ntwo\r\n')));
-  const done = await b.writeText('a.md', 'one\n2\n', { version: f!.version });
+  const done = await b.writeText('a.md', 'one\n2\n', { version: f!.version, exists: true });
   assert.deepEqual(done, { ok: true, version: sha(bytes('\uFEFFone\r\n2\r\n')) });
   assert.equal(Buffer.from(fake.files.get('a.md')!).toString(), '\uFEFFone\r\n2\r\n');
   // Also after a rename in one step with the change
-  await b.apply!([{ op: 'rename', from: 'a.md', to: 'sub/b.md' }, { op: 'write', path: 'sub/b.md', text: 'x\ny\n', base: { version: done.version } }] as never);
+  await b.apply!([{ op: 'rename', from: 'a.md', to: 'sub/b.md' }, { op: 'write', path: 'sub/b.md', text: 'x\ny\n', version: sha(bytes('x')) }] as never);
   assert.equal(Buffer.from(fake.files.get('sub/b.md')!).toString(), '\uFEFFx\r\ny\r\n');
   // And if the step fails, the form still belongs to the old name
   await assert.rejects(b.apply!([{ op: 'rename', from: 'sub/b.md', to: 'c.md' }, { op: 'remove', path: 'x.md' }] as never), /trash: full/);
   const g = await b.readText('sub/b.md');
-  await b.writeText('sub/b.md', 'z\n', { version: g!.version });
+  await b.writeText('sub/b.md', 'z\n', { version: g!.version, exists: true });
   assert.equal(Buffer.from(fake.files.get('sub/b.md')!).toString(), '\uFEFFz\r\n');
   assert.equal(await b.readText('missing.md'), null);
 }
@@ -121,7 +122,7 @@ const make = (files: Record<string, string | Uint8Array>, only?: string, more = 
   assert.equal(all.length, 4);
   assert.deepEqual(['mixed.md', 'latin.md', 'fixed.md', 'ok.md'].map((p) => b.lockOf(p)), ['mixed-eol', 'encoding', 'file', null]);
   assert.equal(changes, 3);
-  await assert.rejects(b.writeText('mixed.md', 'x', { version: 'x' }), /line endings/);
+  await assert.rejects(b.writeText('mixed.md', 'x', { version: 'x', exists: true }), /line endings/);
   await assert.rejects(b.apply!([{ op: 'write', path: 'fixed.md', text: 'y' }] as never), /fixed\.md: .*write-protected/);
   assert.ok(!fake.calls.some(([c]) => c === 'write_text' || c === 'apply'));
   fake.protected.clear();
@@ -138,7 +139,7 @@ for (const together of [false, true]) {
   else for (const path of ['mixed.md', 'd', 'crlf.md']) await b.remove(path);
   for (const path of paths) {
     assert.equal(b.lockOf(path), null, path);
-    assert.ok((await b.writeText(path, 'one\ntwo\n', {})).ok, path);
+    assert.ok((await b.writeText(path, 'one\ntwo\n', { exists: false })).ok, path);
     assert.equal(fake.text(path), 'one\ntwo\n', `${path} has no form of the old file`);
   }
 }
@@ -171,53 +172,47 @@ for (const together of [false, true]) {
   await assert.rejects(other.apply!(changes), /^Error: mixed\.md: .*line endings/);
 }
 
-// `settled` waits for a save that is under way
-{
-  const { fake, b } = make({ 'a.md': 'a\n' });
-  const f = await b.readText('a.md');
-  let finish = () => {};
-  const invoke = fake.invoke.bind(fake);
-  fake.invoke = async <T>(c: string, a?: unknown) => { if (c === 'write_text') await new Promise<void>((r) => { finish = r; }); return invoke<T>(c, a); };
-  const save = b.writeText('a.md', 'b\n', { version: f!.version });
-  let settled = false;
-  const wait = b.settled().then(() => { settled = true; });
-  await new Promise((r) => { setTimeout(r, 20); });
-  assert.equal(settled, false);
-  finish();
-  await Promise.all([save, wait]);
-  assert.equal(fake.text('a.md'), 'b\n');
-}
-
-// A conflict is an answer, not an error, and counts as unsaved until the file was read again
+// A conflict is an answer, not an error. Without a version the file must be new, whatever the editor's list says
 {
   const { fake, b } = make({ 'a.md': 'theirs\n' });
-  const r = await b.writeText('a.md', 'mine\n', { version: sha(bytes('old\n')) });
-  assert.ok(!r.ok && r.conflict && r.current === sha(bytes('theirs\n')));
-  assert.equal(fake.text('a.md'), 'theirs\n');
-  assert.deepEqual([...b.unsaved.keys()], ['a.md']);
-  await b.readText('a.md');
-  assert.equal(b.unsaved.size, 0);
+  for (const base of [{ version: sha(bytes('old\n')), exists: true }, { exists: false }, { exists: true }]) {
+    const r = await b.writeText('a.md', 'mine\n', base);
+    assert.ok(!r.ok && r.conflict && r.current === sha(bytes('theirs\n')));
+    assert.equal(fake.text('a.md'), 'theirs\n');
+  }
+  assert.ok((await b.writeText('new.md', 'mine\n', { exists: false })).ok);
 }
 
-// A single file: neighbours through its views, its own ending on disk
+// Only a file that does not exist reads as null. Everything else says why, without the name: the editor adds that
+{
+  const { fake, b } = make({ 'a.md': 'a\n' });
+  for (const [code, text] of [['too-large', /^it is larger than 5 MB/], ['no-access', /^you have no permission/], ['gone', /^the folder is no longer there/], ['outside', /^its link leads out/], ['io', /^the system reports/]] as const) {
+    fake.broken.set('a.md', code);
+    await assert.rejects(b.readText('a.md'), (e: Error) => text.test(e.message), code);
+  }
+  fake.broken.clear();
+  assert.equal((await b.readText('a.md'))!.text, 'a\n');
+  assert.equal(await b.readText('no.md'), null);
+}
+
+// A single file: neighbours through its views
 {
   const { fake, b } = make({
     'n.markdown': '![](pic.png)\n\n![](n/v.viz)\n\n[other](other.md)\n', 'pic.png': 'p', 'n/v.viz': '<div><img src="deep.png"></div>', 'n/deep.png': 'd', 'n/v/layout.json': '{}', 'other.md': 'x',
   }, 'n.markdown');
-  assert.equal(pageName('n.markdown'), 'n.md');
   const list = await b.listFiles();
-  assert.ok(list.files.some((f) => f.path === 'n.md') && !list.files.some((f) => f.path === 'n.markdown'));
+  assert.ok(list.files.some((f) => f.path === 'n.markdown'));
   assert.ok(['pic.png', 'n/v.viz', 'n/v/layout.json'].every((p) => fake.shown.includes(p)), fake.shown.join());
-  const f = await b.readText('n.md');
-  await b.writeText('n.md', f!.text + '\nmore', { version: f!.version });
+  const f = await b.readText('n.markdown');
+  await b.writeText('n.markdown', f!.text + '\nmore', { version: f!.version, exists: true });
   assert.match(fake.text('n.markdown'), /more$/);
   assert.equal(fake.files.has('n.md'), false);
-  // Events come under the name the editor uses; a reset and a missing folder are passed on
+  // Events are passed on, also a reset
   const seen: unknown[] = [];
   const stop = b.subscribe({ file: (e) => seen.push([e.event, e.path, e.own]), reset: () => seen.push('reset') });
   await new Promise((r) => { setTimeout(r, 10); });
   fake.emit({ events: [{ event: 'change', path: 'n.markdown', version: 'v' }, { event: 'add', path: 'pic.png' }], reset: true });
-  assert.deepEqual(seen, [['change', 'n.md', false], ['add', 'pic.png', false], 'reset']);
+  assert.deepEqual(seen, [['change', 'n.markdown', false], ['add', 'pic.png', false], 'reset']);
   stop();
   assert.ok(fake.stopped);
   assert.equal(b.fileUrl('a b/c#d?.png'), 'dyadox-file://localhost/a%20b/c%23d%3F.png');

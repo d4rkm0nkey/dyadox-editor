@@ -14,6 +14,9 @@ export interface Question {
   stay: DesktopKey;
 }
 
+/** The person is being asked something. */
+export const isAsking = () => !!document.querySelector('dialog.question[open]');
+
 /** True: go on and lose it. */
 export function ask({ title, lines, text, go, stay }: Question): Promise<boolean> {
   const dialog = document.createElement('dialog');

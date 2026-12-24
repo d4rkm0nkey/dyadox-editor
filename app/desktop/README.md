@@ -35,7 +35,7 @@ A second start hands its files to the running app. `DYADOX_TIMING=1` prints how 
 | Where | What |
 | --- | --- |
 | `main.ts`, `start/` | Every window loads the same page; Rust says whether it is the start window or a document. |
-| `document.ts` | Mounts the editor (`src/lib.ts`) and connects it with menu, closing, file manager. |
+| `document.ts` | Mounts the editor (`src/lib.ts`) and connects it with menu, closing, file manager. Closing and changing to the folder run one after the other. |
 | `backend.ts` | `Backend` of the editor: line endings, BOM and encoding through `local/textFormat.ts`, neighbours of a single file. |
 | `webview.ts` | What a browser does by itself: links to the web, downloads, media in WebKitGTK. |
 | `i18n/messages.ts` | All texts, English and German. `npm run desktop:messages` copies those of the native menu to `src-tauri/messages.json`. |
@@ -45,7 +45,7 @@ A second start hands its files to the running app. `DYADOX_TIMING=1` prints how 
 | `src-tauri/src/protocol.rs` | `dyadox-file:`, the address of images and media. |
 | `src-tauri/src/webview.rs` | What a web view must not do by itself: leave the app, offer "Reload". |
 | `src-tauri/src/windows.rs`, `closing.rs`, `menu.rs`, `prefs.rs` | Windows and session, who may close when, native menu, settings. |
-| `src-tauri/tests/`, `tests/`, `../tests/desktop.test.ts` | Rust with real files, the whole app in WebKitGTK (`loss.test.ts`: what must never be lost or read by others), the TypeScript side with a stand-in for Rust. |
+| `src-tauri/tests/`, `tests/`, `../tests/desktop.test.ts` | Rust with real files, the whole app in WebKitGTK (`unsaved.test.ts`: text that is only in the window; `loss.test.ts`: what else must never be lost or read by others), the TypeScript side with a stand-in for Rust. |
 
 ### Writing
 
@@ -59,6 +59,10 @@ Several changes in one step, such as a rename with its links, are taken back one
 
 A file with CRLF or a BOM keeps both. Files with mixed line endings, UTF-16, another encoding or write protection open for reading only, with the reason above the page. If a rename would have to change links in such a page, the app names it and asks whether to go on without them.
 
+### Reading
+
+Only a file that does not exist counts as empty. One that is larger than 5 MB, that the person may not read or whose drive does not answer stays closed, with the reason and "Try again", and is never written. The limit is measured in WebKitGTK: with 1 MB of text a key takes 0.2 seconds, with 5 MB more than one, with 10 MB the window stops responding.
+
 ### Watching
 
 The notifications of the system are only a hint to look: the app compares the disk with what the interface knows. So a file saved by renaming (vim, VS Code) is one change, own writes are none, and lost notifications cost time but no change. On Linux each shown folder has a watch of its own, which leaves out `.git` and `node_modules`. If the system refuses a watch (network drives, `fs.inotify.max_user_watches`), the app looks every 3 seconds, and always when a window gets the focus.
@@ -69,9 +73,9 @@ A window with one file may read this file and the images, media, `.viz` files an
 
 ### Closing and reloading
 
-A window asks its interface before it closes. That answers at once, saves, waits for saves that are under way, and asks the person if something is not saved or takes longer than 8 seconds. Only an interface that gives no sign of life for 8 seconds gets a native question instead. Every window and every attempt has its own state (`closing.rs`), also with "Quit". The same goes for "Open the folder of this file".
+A window asks its interface before it closes. That answers at once, lets the editor save (`save()`), and asks the person if files are left that are not saved or if it takes longer than 8 seconds. What is saved only the editor knows; the app keeps no list of its own. "Close without saving" drops the text for good, nothing of it is written afterwards. Only an interface that gives no sign of life for 8 seconds gets a native question instead. Every window and every attempt has its own state (`closing.rs`), also with "Quit". The same goes for "Open the folder of this file".
 
-A web view can also reload its page. The keys for it are off, the native menu keeps only what copies, pastes, spells and plays, and if text is unsaved, a reload by any other way (another language) asks first. On macOS the web view does not show that question.
+A web view can also reload its page. The keys for it are off, the native menu keeps only what copies, pastes, spells and plays, and if text is unsaved (from the first keystroke on), a reload by any other way (another language) asks first. On macOS the web view does not show that question.
 
 ### Security
 
@@ -81,7 +85,7 @@ A web view can also reload its page. The keys for it are off, the native menu ke
 - Only the app reads files. `dyadox-file:` refuses every other origin, also `null`, which any foreign page in a web panel can give itself with a sandboxed frame. Images and videos name no origin; for them the address has a key that is new with every start and that only the app knows.
 - The window never leaves the app. The interface catches links, also those inside an SVG, and Rust stops every other address (`webview.rs`): on Linux before the page is replaced, on Windows through the navigation event of the window, on macOS with a navigation delegate in front of the one from Tauri.
 - Links open in the browser of the system, only `http`, `https` and `mailto`. Files that could be programs are shown in the file manager, not opened.
-- As in the web app, images and videos from the web are loaded if a page contains them.
+- Opening a file tells nobody. Web panels, images and videos from other servers load only after a click, server by server and until the window is closed; `theme.css` and styles in pages are cleaned of such addresses (`external: 'ask'`).
 
 ### Settings
 
@@ -92,6 +96,7 @@ In the configuration folder of the app (Linux `~/.config/md.dyadox.desktop`, mac
 - No AI assistant, no author from Git, no check of code embedded from outside the folder: these need the local server.
 - Folders with more than 10,000 entries are shown in part, with a notice.
 - `.git`, `node_modules`, hidden folders and folders with a `CACHEDIR.TAG` are left out. `AGENTS.md` and `CLAUDE.md` are shown, unlike with `dyadox serve`, because any folder can be opened here.
+- Text files over 5 MB do not open.
 - Files whose name is not UTF-8 are not listed and do not open, with a message; a folder with such a name opens, but does not come back at the next start and is not among the recently used.
 - A setting changed in one window reaches other open windows when they are loaded again.
 - In Vim mode the menu keeps `Ctrl+N`, `Ctrl+O` and `Ctrl+W`.
@@ -128,6 +133,8 @@ On every system, with the installed package:
 - [ ] Open file, open folder, new file from the start window, the menu and by shortcut; drag a file and a folder onto the start window.
 - [ ] Type, close at once with the button of the title bar, open again: the text is there.
 - [ ] Change the open file in another editor: it appears within a second. Change it in both at once: the notice comes and nothing is overwritten.
+- [ ] In a page with a web panel nothing of it loads before the click on "Load".
+- [ ] Pull out the drive of an open file while typing: the text stays, "Not saved" is shown, and it is saved once the drive is back.
 - [ ] Delete a page: it lies in the trash and can be put back.
 - [ ] Show in file manager selects the file. A link opens in the browser.
 - [ ] Print, export a diagram as PNG, copy and paste text and an image.

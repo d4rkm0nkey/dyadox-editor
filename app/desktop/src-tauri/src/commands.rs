@@ -13,14 +13,16 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::fs;
+use std::path::Path;
 use std::sync::Arc;
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
-/// Text files larger than this are not opened: the editor could not work with them.
-const MAX_TEXT: u64 = 20 * 1024 * 1024;
+/// Text files larger than this are not opened. Measured in WebKitGTK: with 1 MB a key takes 0.2 s, with 5 MB more than one
+/// second, with 10 MB the window does not respond any more.
+const MAX_TEXT: u64 = 5 * 1024 * 1024;
 /// Texts of a folder that are sent at once (links, search); others are read one by one.
 const MAX_TEXTS: u64 = 64 * 1024 * 1024;
 
@@ -58,9 +60,9 @@ pub struct Entry {
 fn recent(app: &AppHandle) -> Vec<Entry> {
     let home = app.path().home_dir().ok();
     let folder = |p: &str| {
-        let dir = std::path::Path::new(p).parent().unwrap_or(std::path::Path::new("/"));
+        let dir = Path::new(p).parent().unwrap_or(Path::new("/"));
         match home.as_ref().and_then(|h| dir.strip_prefix(h).ok()) {
-            Some(rest) => std::path::Path::new("~").join(rest).display().to_string(),
+            Some(rest) => Path::new("~").join(rest).display().to_string(),
             None => dir.display().to_string(),
         }
     };
@@ -68,7 +70,7 @@ fn recent(app: &AppHandle) -> Vec<Entry> {
         .app()
         .recent
         .into_iter()
-        .map(|recent| Entry { folder: folder(&recent.path), missing: !std::path::Path::new(&recent.path).exists(), recent })
+        .map(|recent| Entry { folder: folder(&recent.path), missing: !Path::new(&recent.path).exists(), recent })
         .collect()
 }
 
@@ -181,11 +183,24 @@ pub async fn show_neighbours(window: WebviewWindow, paths: Vec<String>) -> Resul
     Ok(any)
 }
 
+/// Why a text could not be read. Only "not found" counts as an empty file in the interface, so it must be certain.
+fn unread(mut e: Fail, root_is_there: bool) -> Fail {
+    e.code = match e.code {
+        Code::NotFound if !root_is_there => Code::Gone,
+        Code::ReadOnly => Code::NoAccess,
+        code => code,
+    };
+    e
+}
+
 /// One text as bytes: 1 if it may be changed, its version (32 bytes), then the content as it is in the file. Line endings and
 /// encoding are up to the interface (local/textFormat.ts).
 fn read(w: &Watched, path: &str) -> Result<(bool, Hash, Vec<u8>)> {
-    let real = w.ws.existing(path)?;
-    let (bytes, _) = write::read_with_meta(&real, MAX_TEXT, path)?;
+    let (real, bytes) = w
+        .ws
+        .existing(path)
+        .and_then(|real| write::read_with_meta(&real, MAX_TEXT, path).map(|(bytes, _)| (real, bytes)))
+        .map_err(|e| unread(e, w.ws.root.is_dir()))?;
     let version = write::hash(&bytes);
     w.lock().read(path, version);
     Ok((write::writable(&real), version, bytes))
@@ -208,7 +223,7 @@ pub async fn read_text(window: WebviewWindow, path: String) -> Result<Response> 
 pub async fn read_texts(window: WebviewWindow) -> Result<Response> {
     let w = watched(&window)?;
     let mut out = Vec::new();
-    for f in w.list().into_iter().filter(|f| !f.dir && f.size <= MAX_TEXT && (f.path.ends_with(".md") || f.path.ends_with(".viz"))) {
+    for f in w.list().into_iter().filter(|f| !f.dir && f.size <= MAX_TEXT && (windows::is_page(Path::new(&f.path)) || f.path.ends_with(".viz"))) {
         if out.len() as u64 + f.size > MAX_TEXTS {
             continue;
         }
@@ -458,4 +473,19 @@ pub async fn save_keys(prefs: State<'_, Prefs>, list: Value) -> Result<()> {
         return Err(Fail::new(Code::Io, "keybindings.json"));
     }
     prefs.write_key_bindings(&list)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_missing_file_is_not_found() {
+        let code = |code, root| unread(Fail::new(code, "a.md"), root).code;
+        assert_eq!(code(Code::NotFound, true), Code::NotFound);
+        assert_eq!(code(Code::NotFound, false), Code::Gone);
+        assert_eq!(code(Code::ReadOnly, true), Code::NoAccess);
+        assert_eq!(code(Code::TooLarge, true), Code::TooLarge);
+        assert_eq!(code(Code::Io, true), Code::Io);
+    }
 }

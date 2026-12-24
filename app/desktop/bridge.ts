@@ -37,10 +37,15 @@ const isFail = (e: unknown): e is Fail => !!e && typeof e === 'object' && typeof
 const TEXTS: Record<string, DesktopKey> = {
   'not-found': 'errorNotFound', exists: 'errorExists', outside: 'errorOutside', conflict: 'errorConflict', 'read-only': 'errorReadOnly',
   'too-large': 'errorTooLarge', full: 'errorFull', trash: 'errorTrash', 'not-allowed': 'errorNotAllowed', io: 'errorIo',
+  gone: 'lockGone',
 };
 
-/** The error in the person's language; `name` turns the path of the disk into the one the editor uses. */
-export function failure(e: unknown, name: (path: string) => string = (p) => p): Error {
+/** Why a file could not be read, without its name: the editor says which one it is. */
+const UNREAD: Record<string, DesktopKey> = { 'too-large': 'readTooLarge', 'no-access': 'readNoAccess', gone: 'lockGone', outside: 'readOutside', io: 'readIo' };
+
+/** The error in the person's language; `reading`: as the reason why a file stays closed. */
+export function failure(e: unknown, reading = false): Error {
   if (!isFail(e)) return e instanceof Error ? e : new Error(String(e));
-  return Object.assign(new Error(td(TEXTS[e.code] ?? 'errorIo', { path: name(e.path), detail: e.detail })), { code: e.code });
+  const text = reading ? UNREAD[e.code] ?? 'readIo' : TEXTS[e.code] ?? 'errorIo';
+  return Object.assign(new Error(td(text, { path: e.path, detail: e.detail })), { code: e.code });
 }
