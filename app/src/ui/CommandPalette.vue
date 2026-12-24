@@ -252,6 +252,9 @@ async function choose(it: Item | undefined) {
   if (!it) return;
   if (it.stay) return it.run();
   close(!it.opens);
+  // The palette fades out and keeps the focus meanwhile: release it, so that the editor that opens takes it (as the
+  // file tree does on Enter); otherwise the focus ends up nowhere once the palette is gone
+  if (it.opens) (document.activeElement as HTMLElement | null)?.blur();
   await nextTick();
   await it.run();
 }

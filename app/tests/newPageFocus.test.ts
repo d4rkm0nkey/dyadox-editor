@@ -40,6 +40,15 @@ try {
   // where it appears
   await adr.locator('main .cm-content').first().focus();
   await adr.waitForFunction(() => /^# /.test((document.querySelector('main .cm-activeLine') as HTMLElement | null)?.innerText ?? ''));
+
+  // A page chosen in the quick open (Mod+K) gets the focus like one opened from the tree: no click needed, and the
+  // heading shows its "#" with the cursor before it (the palette keeps the focus while it fades out)
+  await adr.keyboard.press('Control+KeyK');
+  await adr.keyboard.type('Einstieg');
+  await adr.waitForTimeout(200);
+  await adr.keyboard.press('Enter');
+  await adr.waitForFunction(() => document.activeElement?.closest('main .cm-content') !== null, null, { timeout: 2000 });
+  await adr.waitForFunction(() => /^# Einstieg/.test((document.querySelector('main .cm-activeLine') as HTMLElement | null)?.innerText ?? ''));
   await adr.context().close();
 } finally {
   await h.close();
