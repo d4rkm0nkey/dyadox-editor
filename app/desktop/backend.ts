@@ -35,6 +35,10 @@ export interface DesktopOptions {
   onGone?(gone: boolean): void;
   /** An image or attachment has new content under the same address. */
   onMedia?(path: string): void;
+  /** A rename would change links in pages that can only be read: go on without these? Without this function it fails. */
+  askLockedLinks?(pages: { path: string; reason: string }[]): Promise<boolean>;
+  /** These pages kept their links. */
+  onLinksLeft?(paths: string[]): void;
 }
 
 export interface DesktopBackend extends Backend {
@@ -42,6 +46,8 @@ export interface DesktopBackend extends Backend {
   lockOf(path: string): Lock | null;
   /** Changes that could not be saved, by path with the reason. */
   readonly unsaved: ReadonlyMap<string, string>;
+  /** Resolves once no save is under way any more. */
+  settled(): Promise<void>;
   /** The path as the disk has it. */
   onDisk(path: string): string;
 }
@@ -69,6 +75,8 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
 
   const known = new Map<string, Known>();
   const unsaved = new Map<string, string>();
+  const writing = new Set<Promise<unknown>>();
+  let listener: { file(e: FileEvent): void } | undefined;
 
   /** The answer of `read_text`: a byte (may be changed), the version (32 bytes), the content. */
   function decode(path: string, answer: Uint8Array): TextFile {
@@ -91,10 +99,22 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
     }
   }
 
-  const locked = (path: string) => {
-    const lock = known.get(path)?.lock;
-    if (lock) throw new Error(lockText(lock));
-  };
+  /** Runs `job`; `settled` waits for it. */
+  function counted<A extends unknown[], T>(job: (...args: A) => Promise<T>) {
+    return (...args: A): Promise<T> => {
+      const run = job(...args);
+      const end = run.then(() => {}, () => {}).then(() => { writing.delete(end); });
+      writing.add(end);
+      return run;
+    };
+  }
+
+  /** What is gone has no form any more: a new file under the same name starts afresh. */
+  function forget(path: string) {
+    for (const k of [...known.keys()]) if (k === path || k.startsWith(path + '/')) known.delete(k);
+    for (const k of [...unsaved.keys()]) if (k === path || k.startsWith(path + '/')) unsaved.delete(k);
+  }
+
   /** The text as it goes into the file; as a string, because it crosses to Rust as JSON. */
   const encode = (path: string, text: string) => decoder.decode(encodeText(text, known.get(path)?.format ?? DEFAULT_FORMAT));
 
@@ -130,15 +150,24 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
 
   async function apply(changes: Change[]): Promise<{ versions: Record<string, string> }> {
     const before = new Map(known);
+    const left: { path: string; reason: string }[] = [];
     try {
-      const out = changes.map((c) => {
+      const out: Change[] = [];
+      for (const c of changes) {
         if (c.op === 'rename') moveKnown(c.from, c.to);
-        if (c.op !== 'write') return c;
-        locked(c.path);
-        return { ...c, text: encode(c.path, c.text) };
-      });
+        if (c.op === 'remove') forget(c.path);
+        if (c.op !== 'write') { out.push(c); continue; }
+        const lock = known.get(c.path)?.lock;
+        if (lock) left.push({ path: c.path, reason: lockText(lock) });
+        else out.push({ ...c, text: encode(c.path, c.text) });
+      }
+      if (left.length) {
+        if (!o.askLockedLinks || !changes.some((c) => c.op === 'rename')) throw new Error(td('errorLocked', left[0]));
+        if (!(await o.askLockedLinks(left))) throw new Error(td('linksCancelled'));
+      }
       const versions = await call<Record<string, string>>('apply', { changes: out });
-      for (const c of changes) if (c.op === 'write' && !known.has(c.path)) known.set(c.path, { format: DEFAULT_FORMAT, lock: null });
+      for (const c of out) if (c.op === 'write' && !known.has(c.path)) known.set(c.path, { format: DEFAULT_FORMAT, lock: null });
+      if (left.length) window.setTimeout(() => void keepAsOnDisk(left.map((l) => l.path)));
       return { versions };
     } catch (e) {
       // Nothing has changed on disk
@@ -146,6 +175,14 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
       before.forEach((k, path) => known.set(path, k));
       throw e;
     }
+  }
+
+  /** The editor counts every text of a step as written. For those that were left out it reads the disk again. */
+  async function keepAsOnDisk(paths: string[]) {
+    for (const path of paths) listener?.file({ event: 'change', path, own: false });
+    await Promise.all(paths.map((p) => readText(p).catch(() => null)));
+    // After the editor's own notice that they have changed
+    window.setTimeout(() => o.onLinksLeft?.(paths), 100);
   }
 
   return {
@@ -180,9 +217,10 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
       return out;
     },
 
-    async writeText(path, text, base) {
+    writeText: counted(async (path, text, base) => {
       try {
-        locked(path);
+        const lock = known.get(path)?.lock;
+        if (lock) throw new Error(lockText(lock));
         const answer = await call<{ version: string } | { conflict: true; current: string | null }>('write_text', { path: onDisk(path), text: encode(path, text), version: base.version ?? null });
         if ('conflict' in answer) {
           const message = td('errorConflict', { path });
@@ -197,13 +235,14 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
         unsaved.set(path, (e as Error).message);
         throw e;
       }
-    },
+    }),
 
-    async writeRaw(path, bytes) {
-      await call('write_raw', bytes, { path: encodeURIComponent(path) });
-    },
+    writeRaw: counted((path, bytes) => call('write_raw', bytes, { path: encodeURIComponent(path) })),
 
-    remove: (path) => call('remove', { path: onDisk(path) }),
+    async remove(path) {
+      await call('remove', { path: onDisk(path) });
+      forget(path);
+    },
 
     async rename(from, to) {
       await call('rename', { from, to });
@@ -212,9 +251,10 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
 
     mkdir: (path) => call('mkdir', { path }),
 
-    apply,
+    apply: counted(apply),
 
     subscribe(on) {
+      listener = on;
       let stopped = false;
       let stop = () => { stopped = true; };
       void o.bridge.listen<Batch>('files', (batch) => {
@@ -253,6 +293,7 @@ export function desktopBackend(o: DesktopOptions): DesktopBackend {
 
     lockOf: (path) => known.get(path)?.lock ?? null,
     unsaved,
+    async settled() { while (writing.size) await Promise.all(writing); },
     onDisk,
   };
 }

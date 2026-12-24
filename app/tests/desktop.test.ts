@@ -25,7 +25,7 @@ const native = Object.keys((JSON.parse(nativeMessages()) as { en: object }).en);
 for (const key of native) assert.ok(rust.includes(`"${key}"`), `${key} is used by Rust`);
 for (const [, key] of rust.matchAll(/"((?:menu|native)[A-Z]\w+)"/g)) assert.ok(native.includes(key), `${key} has a text`);
 
-const ts = ['backend.ts', 'document.ts', 'main.ts', 'webview.ts', 'start/index.ts', 'start/StartWindow.vue'].map((f) => fs.readFileSync(path.join(desktop, f), 'utf8')).join('\n');
+const ts = ['backend.ts', 'document.ts', 'question.ts', 'main.ts', 'webview.ts', 'start/index.ts', 'start/StartWindow.vue'].map((f) => fs.readFileSync(path.join(desktop, f), 'utf8')).join('\n');
 const called = new Set([...ts.matchAll(/(?:\binvoke|\bcall|\bact)(?:<[^(]*>)?\(\s*'(\w+)'/g)].map((m) => m[1]));
 const declared = new Set([...fs.readFileSync(path.join(desktop, 'src-tauri/build.rs'), 'utf8').matchAll(/"(\w+)"/g)].map((m) => m[1]));
 const allowed = new Set(['start', 'document'].flatMap((c) => (JSON.parse(fs.readFileSync(path.join(desktop, `src-tauri/capabilities/${c}.json`), 'utf8')) as { permissions: string[] }).permissions)
@@ -69,13 +69,15 @@ class Fake implements Bridge {
         case 'apply': {
           const versions: Record<string, string> = {};
           const list = a.changes as { op: string; from: string; to: string; path: string; text: string }[];
-          if (list.some((c) => c.op === 'remove')) throw { code: 'trash', path: 'x.md', detail: 'full' };
+          if (list.some((c) => c.op === 'remove' && c.path === 'x.md')) throw { code: 'trash', path: 'x.md', detail: 'full' };
           for (const c of list) {
             if (c.op === 'rename') for (const [p, b] of [...this.files]) if (p === c.from || p.startsWith(c.from + '/')) { this.files.delete(p); this.files.set(c.to + p.slice(c.from.length), b); }
+            if (c.op === 'remove') this.files.delete(c.path);
             if (c.op === 'write') { this.files.set(c.path, bytes(c.text)); versions[c.path] = sha(this.files.get(c.path)!); }
           }
           return versions;
         }
+        case 'remove': for (const p of [...this.files.keys()]) if (p === a.path || p.startsWith(a.path + '/')) this.files.delete(p); return null;
         case 'show_neighbours': { const fresh = (a.paths as string[]).filter((p) => this.files.has(p) && !this.shown.includes(p)); this.shown.push(...fresh); return fresh.length > 0; }
         case 'list_files': return { root: 'docs', truncated: false, files: [...this.files.keys()].filter((p) => !this.shown.length || this.shown.includes(p) || !p.includes('/')).map((p) => ({ path: p, type: 'file' })) };
         default: return null;
@@ -120,11 +122,70 @@ const make = (files: Record<string, string | Uint8Array>, only?: string, more = 
   assert.deepEqual(['mixed.md', 'latin.md', 'fixed.md', 'ok.md'].map((p) => b.lockOf(p)), ['mixed-eol', 'encoding', 'file', null]);
   assert.equal(changes, 3);
   await assert.rejects(b.writeText('mixed.md', 'x', { version: 'x' }), /line endings/);
-  await assert.rejects(b.apply!([{ op: 'write', path: 'fixed.md', text: 'y' }] as never), /write-protected/);
+  await assert.rejects(b.apply!([{ op: 'write', path: 'fixed.md', text: 'y' }] as never), /fixed\.md: .*write-protected/);
   assert.ok(!fake.calls.some(([c]) => c === 'write_text' || c === 'apply'));
   fake.protected.clear();
   await b.readText('fixed.md');
   assert.equal(b.lockOf('fixed.md'), null);
+}
+
+// A page that could only be read is deleted: a new one under the same name is an ordinary file
+for (const together of [false, true]) {
+  const { fake, b } = make({ 'mixed.md': 'a\r\nb\n', 'd/latin.md': Uint8Array.of(0x63, 0xe9, 0x0a), 'crlf.md': 'a\r\n' });
+  await b.readTexts();
+  const paths = ['mixed.md', 'd/latin.md', 'crlf.md'];
+  if (together) await b.apply!(paths.map((path) => ({ op: 'remove' as const, path })));
+  else for (const path of ['mixed.md', 'd', 'crlf.md']) await b.remove(path);
+  for (const path of paths) {
+    assert.equal(b.lockOf(path), null, path);
+    assert.ok((await b.writeText(path, 'one\ntwo\n', {})).ok, path);
+    assert.equal(fake.text(path), 'one\ntwo\n', `${path} has no form of the old file`);
+  }
+}
+
+// A rename touches links in pages that can only be read: asked with their names, then without them or not at all
+{
+  const asked: string[][] = [], left: string[][] = [], seen: string[] = [];
+  let answer = false;
+  const files = { 'a.md': 'a\n', 'mixed.md': '[a](a.md)\r\n\n', 'ok.md': '[a](a.md)\n' };
+  const { fake, b } = make(files, undefined, {
+    askLockedLinks: (pages: { path: string; reason: string }[]) => { asked.push(pages.map((p) => `${p.path}: ${p.reason}`)); return Promise.resolve(answer); },
+    onLinksLeft: (paths: string[]) => { left.push(paths); },
+  });
+  b.subscribe({ file: (e) => seen.push(`${e.event} ${e.path}`), reset: () => {} });
+  await b.readTexts();
+  const changes = [{ op: 'rename', from: 'a.md', to: 'n.md' }, { op: 'write', path: 'mixed.md', text: '[a](n.md)\n\n' }, { op: 'write', path: 'ok.md', text: '[a](n.md)\n' }] as never;
+  await assert.rejects(b.apply!(changes), /Nothing was renamed/);
+  assert.match(asked[0].join(), /^mixed\.md: .*line endings/);
+  assert.ok(fake.files.has('a.md') && !fake.calls.some(([c]) => c === 'apply'));
+  answer = true;
+  (globalThis as { window?: unknown }).window ??= globalThis;
+  const { versions } = await b.apply!(changes);
+  assert.deepEqual(Object.keys(versions), ['ok.md']);
+  assert.deepEqual([fake.files.has('n.md'), fake.text('ok.md'), fake.text('mixed.md')], [true, '[a](n.md)\n', files['mixed.md']]);
+  await new Promise((r) => { setTimeout(r, 200); });
+  assert.deepEqual([seen, left], [['change mixed.md'], [['mixed.md']]], 'the editor reads that page again');
+  // Nobody to ask: it fails, with the name
+  const other = make(files).b;
+  await other.readTexts();
+  await assert.rejects(other.apply!(changes), /^Error: mixed\.md: .*line endings/);
+}
+
+// `settled` waits for a save that is under way
+{
+  const { fake, b } = make({ 'a.md': 'a\n' });
+  const f = await b.readText('a.md');
+  let finish = () => {};
+  const invoke = fake.invoke.bind(fake);
+  fake.invoke = async <T>(c: string, a?: unknown) => { if (c === 'write_text') await new Promise<void>((r) => { finish = r; }); return invoke<T>(c, a); };
+  const save = b.writeText('a.md', 'b\n', { version: f!.version });
+  let settled = false;
+  const wait = b.settled().then(() => { settled = true; });
+  await new Promise((r) => { setTimeout(r, 20); });
+  assert.equal(settled, false);
+  finish();
+  await Promise.all([save, wait]);
+  assert.equal(fake.text('a.md'), 'b\n');
 }
 
 // A conflict is an answer, not an error, and counts as unsaved until the file was read again

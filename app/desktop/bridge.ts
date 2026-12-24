@@ -21,6 +21,8 @@ export interface Boot {
   kind: 'start' | 'file' | 'folder';
   page: string | null;
   path: string;
+  /** What the address of every image and attachment starts with; ends with `/`. */
+  files: string;
   language: 'en' | 'de';
   platform: string;
   recent: Recent[];
@@ -34,7 +36,7 @@ const isFail = (e: unknown): e is Fail => !!e && typeof e === 'object' && typeof
 
 const TEXTS: Record<string, DesktopKey> = {
   'not-found': 'errorNotFound', exists: 'errorExists', outside: 'errorOutside', conflict: 'errorConflict', 'read-only': 'errorReadOnly',
-  'too-large': 'errorTooLarge', trash: 'errorTrash', 'not-allowed': 'errorNotAllowed', io: 'errorIo',
+  'too-large': 'errorTooLarge', full: 'errorFull', trash: 'errorTrash', 'not-allowed': 'errorNotAllowed', io: 'errorIo',
 };
 
 /** The error in the person's language; `name` turns the path of the disk into the one the editor uses. */

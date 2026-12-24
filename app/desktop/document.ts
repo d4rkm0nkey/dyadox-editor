@@ -2,15 +2,15 @@
 import { mountEditor, type EditorCommand, type MountedEditor } from '../src/lib';
 import { bridge, failure, type Boot } from './bridge';
 import { desktopBackend, lockText, pageName, type DesktopBackend } from './backend';
-import { askToClose } from './closeQuestion';
+import { ask } from './question';
 import { td } from './i18n';
-import { followLinks, mendMedia, refreshMedia } from './webview';
+import { followLinks, mendMedia, preventReload, refreshMedia } from './webview';
 
-/** Address of the open files, see src-tauri/src/protocol.rs. */
-const filesUrl = (platform: string) => (platform === 'windows' ? 'http://dyadox-file.localhost/' : 'dyadox-file://localhost/');
+/** Longest wait for a save when closing, then the person decides (a network drive that is gone). */
+const SLOW = 8000;
 
 export async function openDocument(el: HTMLElement, boot: Boot): Promise<void> {
-  const files = filesUrl(boot.platform);
+  const { files } = boot;
   let editor: MountedEditor | undefined;
   let backend: DesktopBackend;
   let current: string | null = null;
@@ -42,6 +42,8 @@ export async function openDocument(el: HTMLElement, boot: Boot): Promise<void> {
         if (!now) notice(td('back'));
       },
       onMedia: (path) => refreshMedia(backend.fileUrl(path)),
+      askLockedLinks: (pages) => ask({ title: 'linksTitle', lines: pages.map((p) => td('errorLocked', p)), text: 'linksText', go: 'linksAnyway', stay: 'linksStay' }),
+      onLinksLeft: (paths) => notice(td('linksLeft', { paths: paths.join(', ') })),
     });
     // After a reload (another language) the address still names the page
     if (page && location.hash.length < 3) history.replaceState(null, '', `#/${encodeURI(single ?? page)}`);
@@ -81,7 +83,8 @@ export async function openDocument(el: HTMLElement, boot: Boot): Promise<void> {
 
   /** The folder of the file, in this window: Rust allows it for exactly this folder, no dialog asks for it again. */
   async function openParent() {
-    if (!(await saved())) return;
+    const lost = await notSaved();
+    if (lost && !(await ask({ title: 'closeTitle', lines: lost, text: 'parentText', go: 'parentAnyway', stay: 'parentStay' }))) return;
     const page = boot.page!;
     if (!(await bridge.invoke<boolean>('open_parent'))) return;
     await editor!.unmount();
@@ -89,25 +92,33 @@ export async function openDocument(el: HTMLElement, boot: Boot): Promise<void> {
     await mount('folder', page);
   }
 
-  /** Saves what is open. False if something could not be saved. */
-  async function saved(): Promise<boolean> {
-    await (await store()).flushAll();
-    return backend.unsaved.size === 0;
+  /** Saves what is open. What could not be saved, one line each, or null if everything is on the disk. */
+  async function notSaved(): Promise<string[] | null> {
+    const save = async () => { await (await store()).flushAll(); await backend.settled(); return true; };
+    const inTime = await Promise.race([save(), new Promise<false>((done) => { setTimeout(() => done(false), SLOW); })]);
+    const lines = [...backend.unsaved].map(([path, why]) => (why.includes(path) ? why : `${path}: ${why}`));
+    if (!inTime) lines.unshift(td('closeSaving'));
+    return lines.length ? lines : null;
   }
 
   followLinks(bridge, files, (name) => notice(td('exported', { name })), problem);
+  let leaving = false;
+  preventReload(() => !leaving && backend.unsaved.size > 0);
   if (boot.platform === 'linux') mendMedia(files);
   let asking = false;
   await bridge.listen('close-asked', async () => {
+    // At once and every time: Rust waits only for a sign of life, however long saving or the person takes
+    await bridge.invoke('close_answer', { answer: 'asking' });
     if (asking) return;
     asking = true;
-    if (!(await saved())) {
-      await bridge.invoke('close_answer', { answer: 'asking' });
-      const close = await askToClose([...backend.unsaved].map(([path, why]) => (why.includes(path) ? why : `${path}: ${why}`)));
+    const lost = await notSaved();
+    if (lost && !(await ask({ title: 'closeTitle', lines: lost, text: 'closeText', go: 'nativeCloseAnyway', stay: 'nativeKeepOpen' }))) {
       asking = false;
-      if (!close) return void bridge.invoke('close_answer', { answer: 'keep' });
+      return void bridge.invoke('close_answer', { answer: 'keep' });
     }
-    await editor?.unmount();
+    leaving = true;
+    // A save that hangs must not hold the window
+    await Promise.race([editor?.unmount(), new Promise((done) => { setTimeout(done, lost ? 500 : SLOW); })]);
     await bridge.invoke('close_answer', { answer: 'close' });
   });
   await bridge.listen<string>('command', (id) => { editor?.run(id); });
