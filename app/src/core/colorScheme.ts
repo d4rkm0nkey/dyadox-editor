@@ -12,6 +12,19 @@ const original = new WeakMap<CSSMediaRule, string>();
 const extra = new Set<CSSStyleSheet>();
 let current: Theme = 'auto';
 
+/**
+ * A page that embeds the editor can take over (lib.ts): the choice then applies to the whole page, also where the editor
+ * is not loaded, and only one of the two rewrites the style sheets.
+ */
+export interface PageColorScheme {
+  /** At mounting and with every change of the setting ui.theme. */
+  apply(theme: Theme): void;
+  /** A style sheet outside the document (in shadow roots) that follows the scheme from now on, also after replaceSync. */
+  follow(sheet: CSSStyleSheet): void;
+}
+let page: PageColorScheme | null = null;
+export function setPageColorScheme(p: PageColorScheme | null) { page = p; }
+
 /** Media text for the chosen theme: each query naming the other scheme never applies, the own one always. */
 function rewrite(media: string, theme: Theme): string {
   if (theme === 'auto') return media;
@@ -52,6 +65,7 @@ function applyAll() {
 
 /** A style sheet that lives outside the document; it follows the theme from now on (also after replaceSync). */
 export function followTheme(sheet: CSSStyleSheet) {
+  if (page) return page.follow(sheet);
   extra.add(sheet);
   applySheet(sheet);
 }
@@ -67,6 +81,7 @@ function watch() {
 }
 
 export function applyTheme(theme: Theme) {
+  if (page) return page.apply(theme);
   const changed = theme !== current;
   current = theme;
   watch();

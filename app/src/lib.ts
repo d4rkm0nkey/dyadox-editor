@@ -25,8 +25,9 @@ import { setBackend, type Backend } from './core/backend';
 import { loadPrefs, flushPrefs } from './core/prefs';
 import { initTrust } from './core/trustPrefs';
 import { resolveLocale, setLocale, getLocale } from './core/i18n/index';
-import { getSetting, initSettings, onSetting, setSettingDefault } from './core/settings';
-import { applyTheme } from './core/colorScheme';
+import { fixSetting, getSetting, initSettings, onSetting, setSettingDefault } from './core/settings';
+import { applyTheme, setPageColorScheme, type PageColorScheme } from './core/colorScheme';
+import { setPageQuestion } from './core/writing';
 import type { KeySpec } from './core/keys';
 import { watch } from 'vue';
 import type { HostAssistant } from './ai/host';
@@ -37,9 +38,10 @@ import { host, setHost, setHostActions, type HostActions, type HostFrame, type H
  * follow; a page checks it before mounting and keeps its own copy of the types for exactly this version.
  * 7 is the interface for local files (branch lokal-basis), so that no number means two things.
  */
-export const EDITOR_API = 8;
+export const EDITOR_API = 9;
 
 export type { HostAssistant as EditorAssistant, HostAssistantStatus as EditorAssistantStatus, HostPageHit as EditorPageHit } from './ai/host';
+export type { PageColorScheme as EditorColorScheme } from './core/colorScheme';
 export type { Backend, Change, PathText, FileEvent, TextFile, WriteBase, WriteResult, PrefKind, Prefs, PrefsStore, KeyBinding, KeyBindingStore } from './core/backend';
 export type { FileEntry } from './core/store';
 export type { LiveConnect, LiveLink, LiveIn, LiveOut, LivePerson } from './core/live';
@@ -61,7 +63,7 @@ export interface EditorCommand {
 
 export interface MountOptions {
   backend: Backend;
-  /** UI language ('de', 'en'); without it the editor's setting, then the browser's language. */
+  /** UI language ('de', 'en'); without it the editor's setting, then the browser's language. With it the editor offers no choice of language. */
   locale?: string;
   commands?: EditorCommand[];
   /** Hits of the page in the search, for a query that is not empty. A synchronous search runs on every keystroke
@@ -90,9 +92,16 @@ export interface MountOptions {
   frameSources?: string[];
   /**
    * How a person writes who has not chosen yet (since EDITOR_API 5): visual mode or Markdown
-   * (docs/30-editor-ohne-markdown.md). Without it Markdown, as in the local editor. The page asks the question itself.
+   * (docs/30-editor-ohne-markdown.md). Without it Markdown, as in the local editor.
    */
   writingDefault?: 'visual' | 'markdown';
+  /**
+   * Asks the person how they want to write (since EDITOR_API 9): called once, at the first pause after they typed in a page
+   * for the first time. The answer applies at once and is saved; null keeps the mode. Only given while the question is due.
+   */
+  askWriting?(): Promise<'visual' | 'markdown' | null>;
+  /** The page applies the color scheme (setting ui.theme) itself, everywhere (since EDITOR_API 9), see core/colorScheme.ts. */
+  colorScheme?: PageColorScheme;
   /** The AI assistant over the page's own service (since EDITOR_API 8), see ai/host.ts. */
   assistant?: HostAssistant;
 }
@@ -126,6 +135,9 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
     setBackend(options.backend);
     await loadPrefs();
     setSettingDefault('editor.writing', options.writingDefault);
+    fixSetting('ui.language', !!options.locale);
+    setPageColorScheme(options.colorScheme ?? null);
+    setPageQuestion(options.askWriting ?? null);
     initSettings();
     // Texts are resolved once at load time (core/i18n): the language of the first mount stays.
     if (!localeSet) {
@@ -162,6 +174,7 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
         stopOpen?.();
         stopMissing?.();
         setHostAssistant(null);
+        setPageQuestion(null);
         app.unmount();
         unbind.forEach((u) => u());
         setHost(undefined, undefined);

@@ -79,6 +79,14 @@ export function setSettingDefault(key: SettingKey, value: string | boolean | und
   else overrides[key] = value;
 }
 
+/** Settings a page that embeds the editor decides itself, e.g. the language: neither the dialog nor the palette offers them. */
+const fixed = reactive(new Set<SettingKey>());
+export function fixSetting(key: SettingKey, on: boolean) {
+  if (on) fixed.add(key);
+  else fixed.delete(key);
+}
+export const isFixed = (key: SettingKey) => fixed.has(key);
+
 function defaultOf(key: SettingKey): string | boolean {
   if (key in overrides) return overrides[key]!;
   const d = defs[key].default;

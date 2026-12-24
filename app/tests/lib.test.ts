@@ -131,7 +131,7 @@ try {
   await page.addInitScript('globalThis.__name = (f) => f'); // tsx names the functions inside evaluate with it
   await page.goto(`${origin}/space/a`);
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready);
-  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 8, 'interface version');
+  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 9, 'interface version');
   const content = page.locator('main .cm-content');
   await content.waitFor();
   assert.ok((await content.innerText()).includes('Hello.'), 'shows the start page of the backend');
@@ -243,6 +243,45 @@ try {
   await page.locator('main .cm-content').first().waitFor();
   await page.locator('main .fmt').first().waitFor();
   assert.equal(await page.getByRole('dialog').count(), 0, 'no question inside the page');
+
+  // The page's question how to write: not at mounting or by moving, but once at the first pause in typing; the answer applies
+  // at once and typing goes on where it was. The page applies the color scheme, and the language is not offered.
+  type Q = W & { asks: number; answer?(w: string | null): void; schemes: string[]; sheets: number; editor: { run(c: string): boolean } };
+  await page.evaluate(() => {
+    const w = window as unknown as Q;
+    Object.assign(w, { asks: 0, schemes: [], sheets: 0 });
+    return w.mount('d', {
+      writingDefault: 'visual',
+      askWriting: () => { w.asks++; return new Promise((r) => { w.answer = r; }); },
+      colorScheme: { apply: (t: string) => w.schemes.push(t), follow: () => { w.sheets++; } },
+    });
+  });
+  const visualText = page.locator('main .cm-content').first();
+  await page.locator('main .fmt').first().waitFor();
+  await visualText.click();
+  await page.keyboard.press('Control+End');
+  await page.waitForTimeout(900);
+  assert.equal(await page.evaluate(() => (window as unknown as Q).asks), 0, 'reading does not ask');
+  await page.keyboard.type('One two', { delay: 60 });
+  assert.equal(await page.evaluate(() => (window as unknown as Q).asks), 0, 'nor in the middle of typing');
+  await page.waitForFunction(() => (window as unknown as Q).asks === 1);
+  await page.evaluate(() => (window as unknown as Q).answer!('markdown'));
+  await page.locator('main .fmt').first().waitFor({ state: 'detached' });
+  await page.keyboard.type(' three');
+  await page.waitForTimeout(900);
+  assert.ok((await visualText.innerText()).includes('One two three'), 'typing goes on at the cursor');
+  assert.equal(await page.evaluate(() => (window as unknown as Q).asks), 1, 'asked once');
+  assert.deepEqual(await page.evaluate(() => (window as unknown as Q).schemes), ['auto']);
+  assert.equal(await page.evaluate(() => (window as unknown as Q).editor.run('settings.theme.dark')), true);
+  assert.deepEqual(await page.evaluate(() => (window as unknown as Q).schemes), ['auto', 'dark'], 'the page hears of the choice');
+  assert.equal(await page.evaluate(() => document.documentElement.style.colorScheme), '', 'and applies it alone');
+  assert.equal(await page.evaluate(() => (window as unknown as Q).editor.run('settings.language.en')), false, 'the page decides the language');
+  await page.evaluate(() => (window as unknown as Q).editor.run('app.settings'));
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  await settings.getByText('Color scheme', { exact: true }).waitFor();
+  assert.equal(await settings.getByText('Deutsch').count(), 1, 'only the language of the documentation');
+  assert.equal(await settings.locator('footer').innerText(), 'Changes apply right away.', 'no file is named where there is none');
+  await page.keyboard.press('Escape');
 
   // Actions of the page for the open file: at the top of its "…" menu, a mark shows as a dot on the button
   type X = { mount(s: string, extra?: object): Promise<void>; ran: unknown[]; applied: unknown[][]; editor: { setActions(a: object): void; setPanel(p: object | null): void; run(c: string): boolean } };

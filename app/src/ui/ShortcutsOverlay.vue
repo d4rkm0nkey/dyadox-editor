@@ -202,8 +202,10 @@ onMounted(() => input.value?.focus());
           <Kbd binding="Mod+Delete" /> {{ t('ui.shortcutsKeysRemove') }}
         </p>
         {{ t('ui.shortcutsFooterBefore') }} <button class="link" @click="toPalette">{{ t('ui.paletteLabel') }}</button> (<Kbd cmd="app.commandPalette" />).
-        {{ t('ui.shortcutsFooterOwn') }} <code>{{ userKeys.path || '~/.config/dyadox/keybindings.json' }}</code>
-        {{ t('ui.shortcutsFooterEdit') }} <code>"G X"</code>).
+        <template v-if="userKeys.path">
+          {{ t('ui.shortcutsFooterOwn') }} <code>{{ userKeys.path }}</code>
+          {{ t('ui.shortcutsFooterEdit') }} <code>"G X"</code>).
+        </template>
       </footer>
     </div>
   </div>

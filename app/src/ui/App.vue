@@ -59,15 +59,13 @@ import { linkPanel, toggleLinkPanel, offer, acceptOffer, dismissOffer, problemTe
 import { installLinkWatch } from './linkWatch';
 import { warmUp } from '../core/liveSearch';
 import { getPref, setPref } from '../core/prefs';
-import { getSetting, setSetting } from '../core/settings';
+import { getSetting, isFixed, setSetting } from '../core/settings';
 import { writingQuestion } from '../core/writing';
 import { t } from '../core/i18n';
 import { leaveInert, useLate } from './motion';
 
-/** Saves the UI language and reloads the window: texts are resolved once at load time (see core/i18n). */
-function setUiLanguage(lang: 'auto' | 'en' | 'de') {
-  setSetting('ui.language', lang);
-}
+/** Saves the UI language and reloads the window: texts are resolved once at load time (see core/i18n). Off where the page decides. */
+const languageCommand = (lang: 'auto' | 'en' | 'de') => ({ run: () => setSetting('ui.language', lang), enabled: () => !isFixed('ui.language') });
 const chatWanted = ref(getPref('state', 'chat.open', false));
 const chatOpen = computed(() => chatWanted.value && assistantShown());
 function setChat(open: boolean) {
@@ -232,9 +230,9 @@ useCommands({
   'settings.layout.auto': () => setLayout('auto'),
   'settings.layout.de': () => setLayout('de'),
   'settings.layout.us': () => setLayout('us'),
-  'settings.language.auto': () => void setUiLanguage('auto'),
-  'settings.language.en': () => void setUiLanguage('en'),
-  'settings.language.de': () => void setUiLanguage('de'),
+  'settings.language.auto': languageCommand('auto'),
+  'settings.language.en': languageCommand('en'),
+  'settings.language.de': languageCommand('de'),
   'ai.toggleChat': { run: () => setChat(!chatOpen.value), enabled: assistantShown },
   'ai.explainDiagram': { run: () => { const d = openDiagram(); if (d) explain(d); }, enabled: () => connected() && !!openDiagram() },
   'app.brokenLinks': () => toggleLinkPanel(true),

@@ -30,6 +30,7 @@ import { stem } from '../core/paths';
 import { pageDir } from '../core/start';
 import { embedLine, createViz } from '../core/ops';
 import { useCommands, commandKeys, shortcut } from '../core/commands';
+import { askPage, pageAsks } from '../core/writing';
 import { blockedByReadOnly, readOnly as locked } from '../core/lock';
 import { getSetting, getViewMode, setSetting, setViewMode, type ViewMode } from '../core/settings';
 import { focusWanted } from '../ui/regions';
@@ -151,6 +152,23 @@ const ownCursor = EditorView.updateListener.of((u) => {
   if (u.selectionSet || u.docChanged) sendCursor(u.state);
 });
 watch(() => live.people[file], (people) => ed?.view.dispatch({ effects: setPeers.of(people ?? []) }), { deep: true });
+// The question of the page how the person wants to write (core/writing.ts): after they typed for the first time, at the
+// first pause, so that no key goes to the dialog instead of the page. Reading, moving and menus do not ask.
+const ASK_AFTER = 700;
+let askTimer: ReturnType<typeof setTimeout> | undefined;
+const TYPED = ['input.type', 'input.paste', 'delete'];
+const askAfterTyping = EditorView.updateListener.of((u) => {
+  if (!u.docChanged || raw.value || !pageAsks() || !u.transactions.some((tr) => TYPED.some((e) => tr.isUserEvent(e)))) return;
+  waitToAsk();
+});
+function waitToAsk() {
+  clearTimeout(askTimer);
+  askTimer = setTimeout(() => {
+    if (!ed || !pageAsks()) return;
+    if (ed.view.composing) return waitToAsk();
+    void askPage().then(() => nextTick(() => ed?.view.focus()));
+  }, ASK_AFTER);
+}
 let ed: ReturnType<typeof codeEditor> | null = null;
 let unsub: (() => void) | null = null;
 let pendingLine: number | null = null;
@@ -185,7 +203,7 @@ onMounted(() => {
     lineNumbers: 'page',
     placeholder: t('editor.placeholder'),
     onChange: (doc, changes) => { setText(file, doc, ORIGIN, changes); pageText.value = doc; },
-    extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), landedHighlight(), attachments(file), langAttr.of(langExt()), remoteCursors(), ownCursor, trackFormat],
+    extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), landedHighlight(), attachments(file), langAttr.of(langExt()), remoteCursors(), ownCursor, trackFormat, askAfterTyping],
   });
   setLineNumbers(ed.view, numbersKind());
   if (live.people[file]) ed.view.dispatch({ effects: setPeers.of(live.people[file]) });
@@ -216,7 +234,7 @@ watch(() => searchHighlight.seq, showHighlight);
 // Show images and attachments again when files appear or disappear (e.g. dropped from outside)
 watch(() => state.files, () => ed?.view.dispatch({ effects: refreshBlocks.of(null) }));
 function onPlugins() { ed?.view.dispatch({ effects: refreshBlocks.of(null) }); }
-onBeforeUnmount(() => { if (ed) rememberView(props.entry.id, ed.view); unsub?.(); ed?.destroy(); document.removeEventListener('pointerdown', closeMoreOutside, true); });
+onBeforeUnmount(() => { clearTimeout(askTimer); if (ed) rememberView(props.entry.id, ed.view); unsub?.(); ed?.destroy(); document.removeEventListener('pointerdown', closeMoreOutside, true); });
 
 function setMode(m: ViewMode) {
   moreMenu.value = false;
