@@ -527,7 +527,8 @@ test('a file dropped on the start window opens', async (t) => {
       await sleep(500);
       xdo('mousemove', '60', '60', 'mousedown', '1');
       for (const [x, y] of [[80, 70], [140, 120], [300, 300], [500, 400], [520, 420], [540, 430]]) { xdo('mousemove', String(x), String(y)); await sleep(120); }
-      await app.shot('drop');
+      // In front is the plain window it is dragged from
+      await app.shot('drop', false);
       xdo('mouseup', '1');
       await until('dropped.md is open', () => windowsTitled('dropped.md').length === 1);
     } finally {

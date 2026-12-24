@@ -136,8 +136,8 @@ export class App {
     return Date.now() - start;
   }
   /** Window as the system shows it, with title bar and menu, unlike the screenshot of WebDriver. */
-  async shot(name: string) {
-    if (!name.startsWith('failed-')) await this.drawn();
+  async shot(name: string, drawn = !name.startsWith('failed-')) {
+    if (drawn) await this.drawn();
     // A change of the page is drawn a moment later
     await sleep(900);
     fs.mkdirSync(shots, { recursive: true });
