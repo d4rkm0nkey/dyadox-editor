@@ -12,6 +12,7 @@ import { vGlideBar } from './motion';
 import { DOC_LANGUAGES } from '../core/i18n/docLang';
 import { projectDocLang, setProjectDocLang } from '../core/store';
 import { single } from '../core/single';
+import { host } from './host';
 
 const popModal = pushModal('settings');
 onBeforeUnmount(popModal);
@@ -34,7 +35,7 @@ const defaultText = (key: SettingKey) => {
 /** The settings file in the user's home folder as ~/…, the full path is in the tooltip. */
 const home = (p: string) => p.replace(/^(?:\/home|\/Users|[A-Za-z]:\\Users)[/\\][^/\\]+/, '~');
 
-const sections = computed(() => SECTIONS.map((s) => ({ name: s, keys: settingKeys(s) })).filter((s) => s.keys.length));
+const sections = computed(() => SECTIONS.map((s) => ({ name: s, keys: settingKeys(s) })).filter((s) => s.keys.length && (s.name !== 'ai' || host.assistant)));
 const sectionTitle = (s: SettingSection) => msg(`section${cap(s)}`);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

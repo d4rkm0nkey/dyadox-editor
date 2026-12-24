@@ -2,8 +2,8 @@
 // and shifts registered text ranges (RangeRef) when a file changes.
 // Also keeps the document language of the open page (state.docLang, see updateDocLang()).
 // With a live backend (core/live.ts) the texts of open files go to the server as changes instead of being saved.
-import { backend, serviceUrl, type Change, type FileEvent } from './backend';
-import { reactive } from 'vue';
+import { backend, serviceUrl, type Change, type FileEvent, type TextFile } from './backend';
+import { reactive, watch } from 'vue';
 import { ChangeSet, Text } from '@codemirror/state';
 import { diffChanges } from './textDiff';
 import { LiveFiles, live, type WritingMode } from './live';
@@ -47,6 +47,8 @@ export const state = reactive({
   canRedo: false,
   /** Id of the step that undo would revert next (0 = none) */
   undoStep: 0,
+  /** Files whose last save failed or met a conflict: their text is only in the editor (see `unsaved`) */
+  unsaved: [] as string[],
   /**
    * Document language of the open page ('en', 'de' …), set by updateDocLang(). Reactive, so that editors can
    * bind it, e.g. `:lang="state.docLang"` or `watch(() => state.docLang, …)`. Same value as docLang().
@@ -60,6 +62,20 @@ const listeners = new Map<string, Set<Listener>>();
 const anyListeners = new Set<(file: string) => void>();
 const ranges = new Set<RangeRef>();
 const saveTimers = new Map<string, number>();
+/**
+ * Files whose text here is newer than the stored one although no timer runs: being saved right now, or the save failed,
+ * was refused by the lock or met a conflict. A change from outside does not replace such a text; the next save
+ * (typing, Mod+S, leaving, or the lock going away) tries again.
+ */
+const unsaved = new Map<string, 'saving' | 'failed' | 'conflict'>();
+
+function setUnsaved(path: string, why: 'saving' | 'failed' | 'conflict' | null) {
+  if (why) unsaved.set(path, why);
+  else unsaved.delete(path);
+  const list = [...unsaved].filter(([, w]) => w !== 'saving').map(([p]) => p);
+  if (list.join('\n') !== state.unsaved.join('\n')) state.unsaved = list;
+}
+const hasOwnText = (path: string) => saveTimers.has(path) || unsaved.has(path);
 /** Files deleted outside the app: saving does not write them again until they come back or are created anew (createFile). */
 const deletedOutside = new Set<string>();
 /**
@@ -325,7 +341,7 @@ async function refreshVersion(path: string) {
   if (!file || liveFiles.has(path) || !texts.has(path)) return;
   keepVersion(path, file.version);
   const old = texts.get(path)!;
-  if (file.text === old || saveTimers.has(path)) return;
+  if (file.text === old || hasOwnText(path)) return;
   const changes = diffChanges(old, file.text);
   mapRangesBy(path, changes);
   rebaseHistory(path, changes);
@@ -338,28 +354,79 @@ function scheduleSave(path: string) {
   saveTimers.set(path, window.setTimeout(() => saveNow(path), 350));
 }
 
-export async function saveNow(path: string, overwrite?: string) {
+const saves = new Map<string, Promise<void>>();
+
+/** Saves of one file run one after the other: each builds on the version the one before got. */
+export function saveNow(path: string, overwrite?: string): Promise<void> {
   clearTimeout(saveTimers.get(path));
   saveTimers.delete(path);
+  const run = saves.get(path)?.then(() => saveOnce(path, overwrite)) ?? saveOnce(path, overwrite);
+  saves.set(path, run);
+  return run.finally(() => { if (saves.get(path) === run) saves.delete(path); });
+}
+
+async function saveOnce(path: string, overwrite?: string) {
   // A live file is saved by the server with every confirmed change
-  if (liveFiles.has(path)) return;
+  if (liveFiles.has(path)) { setUnsaved(path, null); return; }
   const body = texts.get(path);
-  if (body === undefined || deletedOutside.has(path) || readOnly.value !== null) return;
+  if (body === undefined || deletedOutside.has(path)) { setUnsaved(path, null); return; }
+  if (readOnly.value !== null) { setUnsaved(path, 'failed'); return; }
+  setUnsaved(path, 'saving');
   state.saving++;
   try {
     // The version the change is based on; `overwrite` is the other version after a conflict, saved over on purpose.
     const result = await backend().writeText(path, body, { version: overwrite ?? versions.get(path), exists: hasFile(path) });
     if (!result.ok) {
+      setUnsaved(path, 'conflict');
       showConflict(path, result);
       return;
     }
     keepVersion(path, result.version);
+    // The next save may already run (typing went on): then that one decides
+    if (unsaved.get(path) === 'saving' && texts.get(path) === body) setUnsaved(path, null);
     if (!state.files.some((f) => f.path === path)) await loadFiles();
   } catch (e) {
+    setUnsaved(path, 'failed');
     state.error = t('content.storeSaveFailed', { path, message: (e as Error).message });
   } finally {
     state.saving--;
   }
+}
+
+// Writable again: what the lock kept from being saved
+watch(readOnly, (reason) => { if (reason === null) for (const [path, why] of [...unsaved]) if (why === 'failed') void saveNow(path); });
+
+/** What a conflict offers to the page that embeds the editor (lib.ts), in place of the notice. */
+export interface Conflict {
+  path: string;
+  /** Saves the text of the editor over the other version. */
+  keepMine(): void;
+  /** Drops the text of the editor and shows the other version. */
+  takeTheirs(): void;
+}
+let conflictSink: ((c: Conflict) => void) | null = null;
+export function setConflictSink(sink: ((c: Conflict) => void) | null | undefined) {
+  conflictSink = sink ?? null;
+}
+
+/** Shows the stored text of a file, also in place of an own text that is not saved. */
+export async function reloadText(path: string) {
+  const file = await backend().readText(path);
+  if (!file) return;
+  clearTimeout(saveTimers.get(path));
+  saveTimers.delete(path);
+  setUnsaved(path, null);
+  if (replaceLoaded(path, file)) notify(path, 'external');
+}
+
+/** A text as someone else saved it takes the place of the loaded one. False if it is the same. */
+function replaceLoaded(path: string, file: TextFile): boolean {
+  keepVersion(path, file.version);
+  if (file.text === texts.get(path)) return false;
+  for (const rr of ranges) if (rr.file === path) rr.valid = false;
+  clearHistory();
+  texts.set(path, file.text);
+  return true;
 }
 
 /**
@@ -367,8 +434,12 @@ export async function saveNow(path: string, overwrite?: string) {
  * The own text stays in the editor; the button saves it over the other version.
  */
 function showConflict(path: string, conflict: { current?: string; message: string }) {
-  const text = t('content.storeConflict', { path });
   const current = conflict.current;
+  if (conflictSink && current) {
+    conflictSink({ path, keepMine: () => void saveNow(path, current), takeTheirs: () => void reloadText(path) });
+    return;
+  }
+  const text = t('content.storeConflict', { path });
   state.notice = text;
   state.noticeAction = current
     ? { text, label: t('content.storeConflictOverwrite'), run: () => { void saveNow(path, current); } }
@@ -377,7 +448,8 @@ function showConflict(path: string, conflict: { current?: string; message: strin
 }
 
 export async function flushAll() {
-  await Promise.all([...saveTimers.keys()].map((p) => saveNow(p)));
+  const again = [...unsaved].filter(([, why]) => why !== 'saving').map(([p]) => p);
+  await Promise.all([...new Set([...saveTimers.keys(), ...again])].map((p) => saveNow(p)));
   await liveFiles.flush();
 }
 
@@ -413,6 +485,7 @@ export async function removePaths(paths: string[]) {
     if (paths.some((path) => k === path || k.startsWith(path + '/'))) {
       texts.delete(k);
       versions.delete(k);
+      setUnsaved(k, null);
     }
   }
   await loadFiles();
@@ -479,6 +552,9 @@ function moveLoaded(from: string, to: string) {
       const version = versions.get(k);
       versions.delete(k);
       if (version) versions.set(nk, version);
+      const why = unsaved.get(k);
+      setUnsaved(k, null);
+      if (why) setUnsaved(nk, why);
     }
   }
   for (const r of ranges) if (r.file === from) r.file = to;
@@ -725,15 +801,11 @@ export function connectEvents(isOpen: (path: string) => boolean): () => void {
     }
     // The event names the new version: if it is the one already loaded, there is nothing to fetch.
     if (version != null && versions.get(path) === version) return;
-    if ((event === 'change' || event === 'add') && texts.has(path) && !saveTimers.has(path)) {
+    // An own text that is not saved yet stays: its save then meets the conflict
+    if ((event === 'change' || event === 'add') && texts.has(path) && !hasOwnText(path)) {
       const file = await backend().readText(path).catch(() => null);
-      if (!file) return;
-      const fresh = file.text;
-      keepVersion(path, file.version);
-      if (fresh !== texts.get(path)) {
-        for (const rr of ranges) if (rr.file === path) rr.valid = false;
-        clearHistory();
-        texts.set(path, fresh);
+      if (!file || hasOwnText(path)) return;
+      if (replaceLoaded(path, file)) {
         if (isOpen(path)) state.notice = t('content.storeChangedOutside', { path });
         else {
           if (state.notice !== othersNotice) others.clear();
@@ -962,6 +1034,8 @@ if (import.meta.hot) import.meta.hot.accept(() => location.reload());
  */
 export async function resetStore() {
   await flushAll();
+  // Texts that could not be saved are dropped here: the page asks before (MountedEditor.save)
+  unsaved.clear();
   liveFiles.stop();
   texts.clear();
   loading.clear();
@@ -972,6 +1046,6 @@ export async function resetStore() {
   codeStatus.clear();
   spaceCache = null;
   clearHistory();
-  Object.assign(state, { root: '', files: [], error: '', notice: '', noticeAction: null, docLang: DEFAULT_DOC_LANG });
+  Object.assign(state, { root: '', files: [], error: '', notice: '', noticeAction: null, unsaved: [], docLang: DEFAULT_DOC_LANG });
   state.version++;
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { readOnly } from '../core/lock';
+import { readOnly, lockAction } from '../core/lock';
 import { isTrusted, trustFixed } from '../core/trust';
 import { single } from '../core/single';
 import { serviceUrl } from '../core/backend';
@@ -73,7 +73,7 @@ function setChat(open: boolean) {
 }
 
 /** With a single file (core/single.ts) the assistant is only offered if there is one: no button that leads nowhere. */
-const aiOffered = computed(() => !single.value || !!serviceUrl('/api/ai/chat'));
+const aiOffered = computed(() => host.assistant && (!single.value || !!serviceUrl('/api/ai/chat')));
 
 const ready = ref(false);
 const current = computed(() => top());
@@ -95,6 +95,8 @@ watch(() => [...new Set(nav.stack.map(entryFile))].flatMap((f) => (hasLayout(f) 
   () => followLive([...new Set(nav.stack.map(entryFile))].flatMap((f) => (hasLayout(f) ? [f, layoutPath(f)] : [f]))), { immediate: true });
 /** Without a connection changes wait in the browser; the save state says so instead of "saved". */
 const offline = computed(() => live.status === 'offline');
+/** Why it does not say "saved": no connection, a failed save, or what the embedding page says */
+const notSaved = computed(() => (offline.value ? t('ui.offline') : state.unsaved.length ? t('ui.notSaved') : host.saveNote));
 /** Who else has the current file open (pills, as for people everywhere). */
 const peers = computed(() => {
   const f = current.value ? entryFile(current.value) : null;
@@ -228,10 +230,11 @@ useCommands({
 });
 let uninstallKeys: (() => void) | null = null;
 let stopEvents: (() => void) | null = null;
-// Changes the live server has not confirmed yet would be lost: the browser asks before leaving
+// Changes the live server has not confirmed yet or that could not be saved would be lost: the browser asks before leaving
 const flushOnUnload = (e: BeforeUnloadEvent) => {
+  const lost = live.unconfirmed > 0 || state.unsaved.length > 0;
   void flushAll();
-  if (live.unconfirmed > 0) e.preventDefault();
+  if (lost) e.preventDefault();
 };
 setTipSink((text) => { state.notice = text; });
 
@@ -299,7 +302,7 @@ onBeforeUnmount(() => {
         <ul v-if="peers.length" class="peers" :aria-label="t('ui.peersLabel')">
           <li v-for="p in peers" :key="p.name" class="peer" :class="`sd-peer-${p.color}`">{{ p.name }}</li>
         </ul>
-        <span class="save" :class="{ busy: savingShown, offline }" role="status"><span :key="offline ? 'offline' : String(savingShown)" class="save-text">{{ offline ? t('ui.offline') : savingShown ? t('ui.saving') : t('ui.saved') }}</span></span>
+        <span class="save" :class="{ busy: savingShown, offline: !!notSaved }" role="status"><span :key="notSaved || String(savingShown)" class="save-text">{{ notSaved || (savingShown ? t('ui.saving') : t('ui.saved')) }}</span></span>
         <CmdButton cmd="app.undo" class="icon-btn phone-moved"><Icon name="undo" /></CmdButton>
         <CmdButton cmd="app.redo" class="icon-btn phone-moved"><Icon name="redo" /></CmdButton>
         <div id="sd-bar-tools" class="bar-tools" />
@@ -311,7 +314,7 @@ onBeforeUnmount(() => {
         </div>
       </nav>
       <div class="editor" v-if="current" data-editor-root data-region="editor">
-        <div v-if="readOnly" class="lock-bar" role="status"><Icon name="lock" :size="14" /><span>{{ t('ui.readOnlyBar', { reason: readOnly }) }}</span></div>
+        <div v-if="readOnly" class="lock-bar" role="status"><Icon name="lock" :size="14" /><span>{{ t('ui.readOnlyBar', { reason: readOnly }) }}</span><button v-if="lockAction" class="btn" @click="lockAction.run()">{{ lockAction.label }}</button></div>
         <div v-if="fileLevel >= 0" class="file-bar">
           <span>{{ t('ui.fileBarText', { file: entryLabel(nav.stack[fileLevel]) }) }}</span>
           <CmdButton cmd="viz.editFile" class="btn">{{ t('ui.fileBarButton') }}</CmdButton>
@@ -495,6 +498,9 @@ onBeforeUnmount(() => {
 .lock-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 5px 12px; font-size: 13px; color: var(--ui-muted);
   background: var(--ui-surface); box-shadow: inset 3px 0 var(--ui-accent); }
 .lock-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* With a button the reason may wrap instead of being cut off */
+.lock-bar:has(.btn) span { white-space: normal; }
+.lock-bar .btn { flex: none; padding: 3px 12px; font-size: 13px; }
 .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ui-muted); text-align: center; padding: 40px; }
 .empty h2 { margin: 10px 0 2px; font-size: 17px; font-weight: 600; color: var(--ui-text); }
 .empty p { margin: 2px 0; }

@@ -30,7 +30,7 @@ import { isPluginTag } from '../core/registry';
 import { stem } from '../core/paths';
 import { pageDir } from '../core/start';
 import { embedLine, createViz } from '../core/ops';
-import { useCommands, commandKeys, shortcut } from '../core/commands';
+import { useCommands, canRun, commandKeys, shortcut } from '../core/commands';
 import { getSetting, getViewMode, setSetting, setViewMode, type ViewMode } from '../core/settings';
 import { focusWanted } from '../ui/regions';
 import DiagramPicker, { type PickMode } from '../ui/DiagramPicker.vue';
@@ -89,6 +89,8 @@ watch(moreMenu, (open) => {
 // Bar buttons that the tight bar hides (here and in App.vue); the menu shows them instead. Phones also move PHONE_MOVED.
 const MOVED_TO_MENU = ['app.undo', 'app.redo', 'md.diagram', 'ai.toggleChat', 'app.print', 'app.shortcuts', 'app.settings'];
 const PHONE_MOVED = ['app.undo', 'app.redo', 'ai.toggleChat'];
+// Without an assistant (App.vue, aiOffered) no entry that leads nowhere
+const movedToMenu = computed(() => MOVED_TO_MENU.filter((c) => c !== 'ai.toggleChat' || canRun(c)));
 // Phones get one button instead of the mode switch: it shows the current mode and switches to the next
 const MODE_ICON: Record<ViewMode, string> = { edit: 'pencil', read: 'book', raw: 'code' };
 const NEXT_MODE: Record<ViewMode, ViewMode> = { edit: 'read', read: 'raw', raw: 'edit' };
@@ -395,7 +397,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
             <span>{{ t('editor.showToolbar') }}</span><Icon v-if="showToolbar" name="check" :size="15" />
           </button>
           <hr class="moved" />
-          <CmdButton v-for="c in MOVED_TO_MENU" :key="c" :cmd="c" :class="PHONE_MOVED.includes(c) ? 'phone-only' : 'moved'" role="menuitem" kbd @ran="moreMenu = false" />
+          <CmdButton v-for="c in movedToMenu" :key="c" :cmd="c" :class="PHONE_MOVED.includes(c) ? 'phone-only' : 'moved'" role="menuitem" kbd @ran="moreMenu = false" />
         </div>
         </Transition>
       </div>

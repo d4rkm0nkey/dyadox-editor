@@ -17,7 +17,7 @@
 // Further points (assistant) follow as hosts need them; anything a single host needs stays with it.
 //
 // Fonts and theme as in main.ts (src/libStyles.ts). The page may use the same variables (--ui-*, --doc-*) for its frame.
-import { setReadOnly } from './core/lock';
+import { setReadOnly, type LockAction } from './core/lock';
 import { setFrameSources } from './core/frameSources';
 import { setBackend, type Backend } from './core/backend';
 import { loadPrefs, flushPrefs } from './core/prefs';
@@ -28,6 +28,7 @@ import { resolveLocale, setLocale, getLocale } from './core/i18n/index';
 import { getSetting, initSettings, onSetting, setSettingDefault } from './core/settings';
 import { applyTheme } from './core/colorScheme';
 import type { KeySpec } from './core/keys';
+import type { Conflict } from './core/store';
 import { watch } from 'vue';
 import { host, setHost, setHostActions, type HostActions, type HostFrame, type HostPanel, type HostSearchHit } from './ui/host';
 
@@ -40,6 +41,8 @@ export const EDITOR_API = 7;
 export type { Backend, Change, PathText, FileEvent, TextFile, WriteBase, WriteResult, PrefKind, Prefs, PrefsStore, KeyBinding, KeyBindingStore } from './core/backend';
 export type { FileEntry } from './core/store';
 export type { SingleFile as EditorSingleFile } from './core/single';
+export type { LockAction as EditorLockAction } from './core/lock';
+export type { Conflict as EditorConflict } from './core/store';
 export type { LiveConnect, LiveLink, LiveIn, LiveOut, LivePerson } from './core/live';
 export type { HostFrame as EditorFrame, HostSearchHit as EditorSearchHit, HostSearch as EditorSearch, HostActions as EditorActions,
   HostPageAction as EditorPageAction, HostTreeAction as EditorTreeAction, HostTreeEntry as EditorTreeEntry, HostPanel as EditorPanel } from './ui/host';
@@ -106,15 +109,28 @@ export interface MountOptions {
    * folder of the person's computer. Without it the types come only from components/. A single file always has them.
    */
   shippedTypes?: boolean;
+  /**
+   * The page asks the person what to do when someone else changed a file with unsaved changes (since EDITOR_API 7).
+   * Without it the editor shows a notice with a button to save anyway.
+   */
+  onConflict?(conflict: Conflict): void;
+  /** false: no assistant and no way to set one up, so no button for it (since EDITOR_API 7). */
+  assistant?: boolean;
 }
 
 export interface MountedEditor {
   /** Saves pending changes and removes the editor from the page. */
   unmount(): Promise<void>;
+  /** Saves pending changes now and returns the files that could not be saved; unmounting would lose these (since EDITOR_API 7). */
+  save(): Promise<string[]>;
+  /** The text of a file as the editor has it, also what is not saved; undefined if it is not loaded (since EDITOR_API 7). */
+  textOf(path: string): string | undefined;
   /** Runs a command of the editor (as in the palette); false if it is unknown or not possible right now. */
   run(command: string): boolean;
-  /** Read only with this reason, or writable again with null (e.g. when the licence ran out while open). */
-  setReadOnly(reason: string | null): void;
+  /** Read only with this reason, or writable again with null (e.g. when the licence ran out while open). `action`: a button next to it. */
+  setReadOnly(reason: string | null, action?: LockAction): void;
+  /** Shown in place of "saved", e.g. that the changes are only in this window; null = "saved" again (since EDITOR_API 7). */
+  setSaveNote(note: string | null): void;
   /** Other actions, e.g. with a new title or mark (since EDITOR_API 6). */
   setActions(actions: HostActions): void;
   /** Shows this side panel, or none with null (since EDITOR_API 6). */
@@ -149,7 +165,7 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
     initTrust();
     forceTrust(options.scripts === 'never' ? false : null);
     // The app's modules read their settings at load time: imported only now (as in main.ts)
-    const { startApp, setShippedTypes, resetStore, startLive, nav, entryFile, defineCommands, bindCommand, runCommand } = await import('./app');
+    const { startApp, setShippedTypes, resetStore, startLive, state, flushAll, getCached, setConflictSink, nav, entryFile, defineCommands, bindCommand, runCommand } = await import('./app');
     await resetStore();
     setSingle(options.single);
     setShippedTypes(!!options.shippedTypes);
@@ -163,6 +179,9 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
     setHost(options.frame, options.search);
     setHostActions(options.actions);
     host.deleteHint = options.deleteHint ?? '';
+    host.assistant = options.assistant ?? true;
+    host.saveNote = '';
+    setConflictSink(options.onConflict);
     setFrameSources(options.frameSources);
     setReadOnly(options.readOnly);
     const app = startApp(el);
@@ -178,6 +197,8 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
         setHostActions(undefined);
         host.deleteHint = '';
         host.panel = null;
+        host.saveNote = '';
+        setConflictSink(null);
         setReadOnly(null);
         setFrameSources(null);
         await resetStore();
@@ -186,8 +207,14 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
         await flushPrefs();
         mounted = false;
       },
+      async save() {
+        await flushAll();
+        return [...state.unsaved];
+      },
+      textOf: getCached,
       run: (command) => runCommand(command),
       setReadOnly,
+      setSaveNote: (note) => { host.saveNote = note ?? ''; },
       setActions: setHostActions,
       setPanel: (panel) => { host.panel = panel; },
     };
