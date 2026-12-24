@@ -1,0 +1,90 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Dyadox",
+  "mainBinaryName": "dyadox-desktop",
+  "version": "../../package.json",
+  "identifier": "md.dyadox.desktop",
+  "build": {
+    "beforeDevCommand": "npm run desktop:vite",
+    "devUrl": "http://localhost:5190",
+    "beforeBuildCommand": "npm run desktop:web",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": {
+        "default-src": "'none'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob: https: dyadox-file: http://dyadox-file.localhost",
+        "media-src": "'self' blob: https: dyadox-file: http://dyadox-file.localhost",
+        "font-src": "'self' data:",
+        "connect-src": "'self' blob: ipc: http://ipc.localhost dyadox-file: http://dyadox-file.localhost",
+        "frame-src": "'self' blob: https: dyadox-file: http://dyadox-file.localhost",
+        "worker-src": "'self' blob:",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'",
+        "frame-ancestors": "'none'"
+      },
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ],
+      "freezePrototype": false,
+      "capabilities": [
+        "start",
+        "document"
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "deb",
+      "appimage",
+      "nsis",
+      "msi",
+      "app",
+      "dmg"
+    ],
+    "category": "Productivity",
+    "shortDescription": "Markdown with diagrams, in your own files",
+    "longDescription": "Dyadox opens Markdown files and folders on your computer, with diagrams as text. Changes are saved in the same file.",
+    "publisher": "Dyadox",
+    "homepage": "https://dyadox.md",
+    "license": "Apache-2.0",
+    "copyright": "Copyright Tim Jeske",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "md",
+          "markdown",
+          "mdown",
+          "mkd"
+        ],
+        "name": "Markdown",
+        "description": "Markdown",
+        "mimeType": "text/markdown",
+        "role": "Editor",
+        "rank": "Alternate"
+      }
+    ],
+    "createUpdaterArtifacts": false,
+    "linux": {
+      "deb": {
+        "section": "editors"
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    }
+  }
+}

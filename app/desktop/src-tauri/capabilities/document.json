@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "document",
+  "description": "A window with a file or folder: only that one, see commands.rs. No plugin and no other command of Tauri.",
+  "windows": ["doc-*"],
+  "permissions": [
+    "core:event:allow-listen", "core:event:allow-unlisten",
+    "allow-boot", "allow-ready", "allow-choose", "allow-list-files", "allow-show-neighbours", "allow-read-text", "allow-read-texts", "allow-write-text",
+    "allow-write-raw", "allow-remove", "allow-rename", "allow-apply", "allow-mkdir", "allow-watch", "allow-opened", "allow-open-parent",
+    "allow-reveal", "allow-open-link", "allow-save-as", "allow-close-answer", "allow-load-prefs", "allow-save-prefs", "allow-load-keys",
+    "allow-save-keys"
+  ]
+}
