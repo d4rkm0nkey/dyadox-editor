@@ -13,6 +13,7 @@ import { diagramCompletion } from './diagramComplete';
 import { slashSource } from './slashMenu';
 import { codeLangSource } from './codeLangComplete';
 import { linkSource } from './linkComplete';
+import { serviceUrl } from '../core/backend';
 import { single } from '../core/single';
 import { linkTools } from './brokenLinks';
 import { copyHeadingLink, hasHeadingAt, headingLinkPaste } from './headingLink';
@@ -88,6 +89,7 @@ watch(moreMenu, (open) => {
 });
 // Bar buttons that the tight bar hides (here and in App.vue); the menu shows them instead. Phones also move PHONE_MOVED.
 const MOVED_TO_MENU = ['app.undo', 'app.redo', 'md.diagram', 'ai.toggleChat', 'app.print', 'app.shortcuts', 'app.settings'];
+const movedToMenu = computed(() => MOVED_TO_MENU.filter((c) => c !== 'ai.toggleChat' || serviceUrl('/api/ai/chat')));
 const PHONE_MOVED = ['app.undo', 'app.redo', 'ai.toggleChat'];
 // Without an assistant (App.vue, aiOffered) no entry that leads nowhere
 const movedToMenu = computed(() => MOVED_TO_MENU.filter((c) => c !== 'ai.toggleChat' || canRun(c)));
