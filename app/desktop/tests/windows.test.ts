@@ -186,7 +186,7 @@ test('a rename names the pages whose links nobody could look at', async (t) => {
 });
 
 test('started from an AppImage in another folder, relative paths are found, by a second start too', async (t) => {
-  const place = new Place({ 'a.md': PAGE, 'sub/b.md': '# B\n\nsecond\n', 'c.md': '# C\n' });
+  const place = new Place({ 'a.md': PAGE, 'sub/b.md': '# B\n\nsecond\n', 'c.md': '# C\n', 'other/d.md': '# D\n' });
   t.after(() => place.remove());
   // As its start script does it: the program runs inside the image, the folder of the call is in OWD, or only in PWD
   const image = path.dirname(fs.realpathSync(binary));
@@ -198,8 +198,8 @@ test('started from an AppImage in another folder, relative paths are found, by a
     await startAgain(place, ['c.md'], image, unpacked);
     await until('c.md', () => isOpen('c.md'));
     // Called from a terminal that is an AppImage itself: its variables mean nothing here
-    await startAgain(place, ['./sub'], place.docs, { APPDIR: '/tmp', OWD: '/' });
-    await until('sub', () => titles().some((x) => /^(b\.md – )?sub$/.test(x)));
+    await startAgain(place, ['./other'], place.docs, { APPDIR: '/usr/share', OWD: '/' });
+    await until('the folder', () => titles().some((x) => x.endsWith('other')));
     assert.equal(nativeQuestion(), 0, titles().join('; '));
   });
 });
