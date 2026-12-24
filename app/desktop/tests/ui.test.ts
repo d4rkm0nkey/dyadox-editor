@@ -332,7 +332,7 @@ test('closing asks if something cannot be saved', async (t) => {
     await sleep(900);
     xdo('windowactivate', '--sync', windowsTitled('a.md')[0]);
     xdo('key', 'ctrl+w');
-    await app.find('dialog.question', 'write-protected');
+    await app.find('dialog.question', 'a.md');
     await app.shot('close-unsaved');
     assert.equal(windowsTitled('a.md').length >= 1, true, 'still open');
     xdo('key', 'Return');

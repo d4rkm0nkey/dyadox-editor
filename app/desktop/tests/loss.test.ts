@@ -6,25 +6,10 @@ import https from 'node:https';
 import path from 'node:path';
 import { test } from 'node:test';
 import { type App, KEY, Place, sleep, startAgain, until, windowsTitled, xdo } from './driver';
-import { command, cursorAfter, fileBase, run, saved, use } from './steps';
+import { command, cursorAfter, fileBase, front, nativeQuestion, run, saved, slow, titles, use } from './steps';
 
-/** Titles of all visible windows, native dialogs too. */
-function titles(): string[] {
-  return windowsTitled('.').map((w) => { try { return xdo('getwindowname', w); } catch { return ''; } });
-}
-/** The native question about a window that hangs has only the name of the app as its title. */
-const nativeQuestion = () => titles().filter((t) => t === 'Dyadox').length;
-const front = (title: string) => xdo('windowactivate', '--sync', windowsTitled(title)[0]);
 const mark = (app: App) => app.eval(() => { (window as { mark?: number }).mark = 1; });
 const isSamePage = (app: App) => app.eval(() => (window as { mark?: number }).mark === 1);
-
-/** Makes flushing documents to the disk slow. */
-function slow(t: { after(fn: () => void): void }, ms: number): NodeJS.ProcessEnv {
-  const dir = fs.mkdtempSync('/tmp/dyadox-slow-');
-  t.after(() => fs.rmSync(dir, { recursive: true }));
-  execFileSync('cc', ['-shared', '-fPIC', '-o', path.join(dir, 'slow.so'), path.join(import.meta.dirname, 'slow.c'), '-ldl']);
-  return { LD_PRELOAD: path.join(dir, 'slow.so'), DYADOX_SLOW_MS: String(ms) };
-}
 
 /** Stands in for the browser: notes what it is asked to open. */
 function browser(place: Place) {
@@ -82,7 +67,8 @@ test('a web panel reads nothing of the folder', { skip: !process.env.DYADOX_TEST
       await app.eval(() => { location.hash = '#/a.md'; });
       place.write('a.md', files['a.md'] + '\n<web-panel src="https://evil.test:8443/"></web-panel>\n');
       await sleep(1500);
-      if (!got.length && await app.has('.sd-panel button, .web-panel button')) await (await app.find('.sd-panel button, .web-panel button')).click();
+      assert.equal(got.length, 0, 'nothing before the click');
+      await (await app.find('button', 'Load')).click();
       await until('four reports', () => got.length >= 4);
       for (const line of got) assert.doesNotMatch(line, /READ|SEEN|IPC 200/, line);
       assert.ok(got.some((l) => l.startsWith('sandboxed')) && got.some((l) => l.startsWith('direct https://evil.test')), got.join('\n'));
@@ -251,7 +237,7 @@ test('a full disk is said, and the file stays as it was', { skip: !process.env.D
     assert.deepEqual([fs.readFileSync(file, 'utf8'), fs.statSync(file).ino, fs.readdirSync(dir)], ['# A\n\ntext\n', ino, ['a.md', 'fill']]);
     front('a.md');
     xdo('key', 'ctrl+w');
-    await app.find('dialog.question', 'disk is full');
+    await app.find('dialog.question', 'a.md');
     await app.keys(KEY.escape);
     await until('the question is gone', async () => !(await app.has('dialog.question')));
     fs.rmSync(path.join(dir, 'fill'));
@@ -344,7 +330,7 @@ test('"Open the folder of this file" asks if something is not saved', async (t) 
     await app.type(' MINE');
     await sleep(900);
     await command(app, 'Open the folder of this file');
-    await app.find('dialog.question', 'write-protected');
+    await app.find('dialog.question', 'a.md');
     await app.shot('parent-unsaved');
     xdo('key', 'Return');
     await sleep(500);

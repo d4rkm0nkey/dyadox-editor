@@ -1,7 +1,10 @@
 // Shared by the tests of the built app (*.test.ts): starting it with files, and small steps in the editor.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { type TestContext } from 'node:test';
-import { App, KEY, Place, until } from './driver';
+import { App, KEY, Place, until, windowsTitled, xdo } from './driver';
 
 export async function run(t: TestContext, files: Record<string, string | Uint8Array>, open: string[] | ((p: Place) => string[]), test: (app: App, place: Place) => Promise<void>, env: NodeJS.ProcessEnv = {}) {
   const place = new Place(files);
@@ -44,3 +47,24 @@ export async function command(app: App, name: string) {
 
 /** What the addresses of images start with; with the key only the app has. */
 export const fileBase = (app: App) => app.eval(() => (window as unknown as { __TAURI_INTERNALS__: { invoke(c: string): Promise<{ files: string }> } }).__TAURI_INTERNALS__.invoke('boot').then((b) => b.files));
+
+/** Titles of all visible windows, native dialogs too. */
+export function titles(): string[] {
+  return windowsTitled('.').map((w) => { try { return xdo('getwindowname', w); } catch { return ''; } });
+}
+/** The native question about a window that hangs has only the name of the app as its title. */
+export const nativeQuestion = () => titles().filter((t) => t === 'Dyadox').length;
+export const front = (title: string) => xdo('windowactivate', '--sync', windowsTitled(title)[0]);
+/** The menu's shortcut, as the person presses it. */
+export function closeWindow(title: string) {
+  front(title);
+  xdo('key', 'ctrl+w');
+}
+
+/** Makes flushing documents to the disk slow. */
+export function slow(t: { after(fn: () => void): void }, ms: number): NodeJS.ProcessEnv {
+  const dir = fs.mkdtempSync('/tmp/dyadox-slow-');
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  execFileSync('cc', ['-shared', '-fPIC', '-o', path.join(dir, 'slow.so'), path.join(import.meta.dirname, 'slow.c'), '-ldl']);
+  return { LD_PRELOAD: path.join(dir, 'slow.so'), DYADOX_SLOW_MS: String(ms) };
+}
