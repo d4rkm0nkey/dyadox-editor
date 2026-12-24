@@ -2,13 +2,18 @@
 // editor shows (e.g. "This space comes from a repo"). Then nothing changes a file: commands that write are not
 // offered, pages open in the read view, code views take no input, and the store refuses every change (store.ts). The
 // server checks anyway; this only spares people the surprise of an edit that cannot be saved.
-import { ref } from 'vue';
+import { ref, shallowRef } from 'vue';
 
 /** Why the files cannot be changed now; null = writable. */
 export const readOnly = ref<string | null>(null);
 
-export function setReadOnly(reason: string | null | undefined): void {
+/** A button next to the reason, e.g. to allow editing (the page that embeds the editor does it). */
+export interface LockAction { label: string; run(): void }
+export const lockAction = shallowRef<LockAction | null>(null);
+
+export function setReadOnly(reason: string | null | undefined, action?: LockAction | null): void {
   readOnly.value = reason?.trim() || null;
+  lockAction.value = (readOnly.value && action) || null;
 }
 
 /** Commands that change files, by id; `md.` and `tree.` commands that only move the focus or show something stay. */

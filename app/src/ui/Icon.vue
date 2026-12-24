@@ -11,7 +11,7 @@ import {
   PencilLine, TriangleAlert, Pin, PinOff, Keyboard, Undo2, Redo2, X, Plus, Ellipsis, Maximize2, Download, Code, Bold,
   Italic, Strikethrough, Heading1, Heading2, Heading3, Pilcrow, List, ListOrdered, ListChecks, Quote, Table, Minus,
   ChevronRight, ChevronDown, Check, Sparkles, BookOpen, Hourglass, Star, ArrowUpRight, Puzzle, Shapes, FilePlus, Globe,
-  FolderPlus, Eye, PanelLeft, Network, Clock, Info, Type, LayoutGrid, Command, Palette, FileCode, Settings,
+  FolderPlus, Eye, PanelLeft, Network, Clock, Info, Type, LayoutGrid, Command, Palette, FileCode, Settings, Lock,
   Copy, ChevronUp, ChevronLeft, Printer, MessageSquare, AlignStartVertical, AlignCenterVertical, AlignEndVertical,
   AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter,
 } from 'lucide-vue-next';
@@ -26,7 +26,7 @@ const BY_NAME: Record<string, Component> = {
   strike: Strikethrough, h1: Heading1, h2: Heading2, h3: Heading3, paragraph: Pilcrow, list: List,
   'list-ordered': ListOrdered, 'list-checks': ListChecks, quote: Quote, table: Table, minus: Minus,
   'chevron-right': ChevronRight, 'chevron-down': ChevronDown, check: Check, sparkles: Sparkles, book: BookOpen,
-  hourglass: Hourglass, star: Star, globe: Globe, 'arrow-up-right': ArrowUpRight, puzzle: Puzzle, shapes: Shapes,
+  hourglass: Hourglass, star: Star, globe: Globe, 'arrow-up-right': ArrowUpRight, puzzle: Puzzle, lock: Lock, shapes: Shapes,
   'file-plus': FilePlus, 'folder-plus': FolderPlus, eye: Eye, 'panel-left': PanelLeft, network: Network, clock: Clock,
   info: Info, type: Type, grid: LayoutGrid, command: Command, palette: Palette, 'file-code': FileCode, settings: Settings,
   copy: Copy, 'chevron-up': ChevronUp, 'chevron-left': ChevronLeft, printer: Printer, message: MessageSquare,

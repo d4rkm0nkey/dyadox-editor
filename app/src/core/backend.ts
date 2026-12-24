@@ -74,7 +74,10 @@ export interface Backend {
   fileUrl(path: string): string;
   /** All files and folders; `root` is a name for display. Throws with a message the editor shows. */
   listFiles(): Promise<{ root: string; files: FileEntry[] }>;
-  /** A text file, or null if it does not exist. */
+  /**
+   * A text file, or null if it does not exist: only then it counts as empty. Anything else (too large, no permission, no
+   * connection) must throw, with a message for the person: the editor then keeps the file closed and never writes it.
+   */
   readText(path: string): Promise<TextFile | null>;
   writeText(path: string, text: string, base: WriteBase): Promise<WriteResult>;
   /** Binary file (image, attachment): replaces it without a version check. */

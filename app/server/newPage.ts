@@ -9,7 +9,7 @@ import { readTemplatesIn } from './agentDocs';
 import { instantiate } from '../src/core/templates';
 import { setFrontmatterValue, readFrontmatter, frontmatterRange, asList } from '../src/core/frontmatter';
 import { supersedesFixes } from './checkPages';
-import { relativeFrom, resolveLink } from '../src/core/paths';
+import { relativeFrom, resolveLink, isPage } from '../src/core/paths';
 import { isClosedStatus, supersededWord } from '../src/core/status';
 import { t } from '../src/core/i18n/index';
 
@@ -55,7 +55,7 @@ export function runNew(root: string, name: string, title: string, o: { folder?: 
 /** `check --fix`: set the status of superseded pages. Returns the changed pages. */
 export function fixSupersedes(root: string): string[] {
   const texts = new Map<string, string>();
-  for (const p of walk(root)) if (p.endsWith('.md')) texts.set(p, fs.readFileSync(path.join(root, p), 'utf8'));
+  for (const p of walk(root)) if (isPage(p)) texts.set(p, fs.readFileSync(path.join(root, p), 'utf8'));
   const fixes = supersedesFixes(texts);
   for (const [p, t] of fixes) fs.writeFileSync(path.join(root, p), t);
   return [...fixes.keys()];

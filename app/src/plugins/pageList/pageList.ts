@@ -1,6 +1,7 @@
 // <page-list>: draws the page list (computed in model.ts). Built-in behavior, available through
 // a description with `extends: page-list` in components/ (src/plugins/examples/layout/page-list.plugin.yaml).
 // No DOM and no store on import: `dyadox check` loads this file via plugins/behaviors.ts.
+import { isPage, pageOfDir } from '../../core/paths';
 import { registerPlugin, type PluginCtx, type PluginDef } from '../../core/registry';
 import { t, translate } from '../../core/i18n';
 import { docLang } from '../../core/i18n/docLang';
@@ -49,7 +50,7 @@ async function render(ctx: PluginCtx) {
   const { readOrder } = await import('../../core/order');
   const { backlinkCount } = await import('../../core/backlinks');
   const pages = store.state.files
-    .filter((f) => f.type === 'file' && f.path.endsWith('.md'))
+    .filter((f) => f.type === 'file' && isPage(f.path))
     .map((f) => ({ path: f.path, text: store.getCached(f.path) ?? '' }));
   const list = buildPageList({
     file: ctx.file,
@@ -57,8 +58,8 @@ async function render(ctx: PluginCtx) {
     pages,
     dirExists: (d) => store.hasDir(d),
     orderOf: (d) => {
-      const owner = d ? d + '.md' : 'README.md';
-      return store.hasFile(owner) ? readOrder(store.getCached(owner)) : null;
+      const owner = d ? pageOfDir(d, store.hasFile) : 'README.md';
+      return owner && store.hasFile(owner) ? readOrder(store.getCached(owner)) : null;
     },
     backlinks: (p) => backlinkCount(p),
   });
@@ -74,7 +75,7 @@ async function render(ctx: PluginCtx) {
     let timer = 0;
     const unsub = store.subscribeAny((changed) => {
       if (!ctx.el.isConnected) { unsub(); watched.delete(ctx.el); return; }
-      if (!changed.endsWith('.md') || changed === ctx.file) return;
+      if (!isPage(changed) || changed === ctx.file) return;
       clearTimeout(timer);
       timer = window.setTimeout(() => (ctx.el as HTMLElement & { scheduleRender?: () => void }).scheduleRender?.(), 150);
     });

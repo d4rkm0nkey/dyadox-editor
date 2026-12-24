@@ -204,7 +204,7 @@ export interface FrontmatterLink { key: string; raw: string; start: number; end:
 
 /** Is a value in the front matter a link to a page? Ends with .md (anchor allowed), not a URL. */
 export function isPageValue(v: string): boolean {
-  return /\.md(?:#[^\s]*)?$/i.test(v) && !v.includes('://') && !/[*?{}\[\]]/.test(v);
+  return /\.(?:md|markdown|mdown|mkd)(?:#[^\s]*)?$/i.test(v) && !v.includes('://') && !/[*?{}\[\]]/.test(v);
 }
 
 /**

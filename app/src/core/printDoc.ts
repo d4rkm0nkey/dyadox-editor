@@ -5,6 +5,7 @@
 // path ("page-retoure-gutschrift"), its headings get the page anchor as a prefix
 // ("page-retoure-gutschrift--ablauf"). Links between included pages then point to these anchors
 // and are clickable in the PDF; links to other pages remain as text with the path.
+import { withoutPageExt } from './paths';
 import { readFrontmatter, asText } from './frontmatter';
 
 /** Entry in the page tree, as far as printing needs it (subset of TreeNode from core/tree.ts). */
@@ -68,7 +69,7 @@ export function pageTitle(path: string, text: string): string {
   const m = /^#[ \t]+(.+?)[ \t#]*(?:\n|$)/.exec(body);
   if (m) return m[1].replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*_~]/g, '').trim();
   const base = path.slice(path.lastIndexOf('/') + 1);
-  return base.replace(/\.md$/i, '');
+  return withoutPageExt(base);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -76,7 +77,7 @@ export function pageTitle(path: string, text: string): string {
 
 /** Anchor part from a path: lower case, umlauts stay, everything else becomes "-". */
 export function pathSlug(path: string): string {
-  return path.replace(/\.md$/i, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'start';
+  return withoutPageExt(path).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'start';
 }
 
 /** Unique anchor per page; equal parts (e.g. "A b.md" and "A-b.md") get -2, -3 … */

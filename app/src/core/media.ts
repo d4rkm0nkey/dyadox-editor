@@ -6,7 +6,7 @@
 //   File names:  suggestion from the nearest heading above (gutschrift-ablauf.png instead of image.png)
 //   Duplicates:  same bytes (SHA-256) in the page folder → link the existing file
 //   Location:    GPS data in JPEGs is removed before saving (stripJpegGps)
-import { ext, stem, basename, dirname, relativeFrom, encodeLinkPath } from './paths';
+import { ext, stem, basename, dirname, relativeFrom, encodeLinkPath, suffix, pageOfDir } from './paths';
 import { pageDir } from './start';
 import { t, translate, type MessageKey } from './i18n';
 import { docLang, formatNumber } from './i18n/docLang';
@@ -41,7 +41,7 @@ export function attachmentDir(pageFile: string): string {
 export function isAttachment(path: string, hasFile: (p: string) => boolean): boolean {
   const d = dirname(path);
   if (!d || OWN_TEXT_EXT.has(ext(path)) || basename(path) === 'layout.json') return false;
-  return hasFile(d + '.md');
+  return !!pageOfDir(d, hasFile);
 }
 
 /** Link alone on a line that appears as a card: attachment such as Office, ZIP (no page, no view). */
@@ -127,7 +127,7 @@ export function headingBefore(text: string, pos: number): string {
  */
 export function suggestPath(opts: { page: string; text: string; pos: number; name: string; mime?: string; taken: (p: string) => boolean }): string {
   const dir = attachmentDir(opts.page);
-  const extension = ext(opts.name) || extFromMime(opts.mime) || '';
+  const extension = suffix(opts.name).toLowerCase() || extFromMime(opts.mime) || '';
   const base = (!isGenericName(opts.name) && slugify(stem(opts.name)))
     || slugify(headingBefore(opts.text, opts.pos))
     || slugify(stem(opts.page))

@@ -9,6 +9,7 @@
 // - Diagrams (plugin blocks, .viz) are indexed with element names and descriptions, not as raw text.
 // - The index can be updated per file (set/remove) without rebuilding everything.
 // - Stop words of all known document languages are ignored (core/i18n/stopwords.ts).
+import { isPage } from './paths';
 import { segment, type Attr } from './scan';
 import { isStart, START_TITLE } from './start';
 import { stopwordSet } from './i18n/stopwords';
@@ -175,7 +176,7 @@ const TEXT_ATTRS = new Set(['title', 'label', 'name', 'caption', 'text', 'value'
 
 /** Splits a file into text sections and diagram blocks. */
 export function chunkDoc(path: string, text: string, opts: IndexOptions = {}): Chunk[] {
-  const isMd = path.endsWith('.md');
+  const isMd = isPage(path);
   if (!opts.isPlugin) {
     return isMd ? chunkMarkdown(path, plain(text)) : [{ path, headings: [], anchor: '', line: 1, text: plain(text).slice(0, 1500).trim() }];
   }

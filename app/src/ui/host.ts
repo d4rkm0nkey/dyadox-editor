@@ -68,7 +68,9 @@ export interface HostPanel {
 
 export const host = shallowReactive<HostFrame & {
   search: HostSearch | null; pageActions: HostPageAction[]; treeActions: HostTreeAction[]; panel: HostPanel | null; deleteHint: string;
-}>({ search: null, pageActions: [], treeActions: [], panel: null, deleteHint: '' });
+  /** In place of "saved" in the header bar, e.g. that the changes are not in the file yet. */
+  saveNote: string;
+}>({ search: null, pageActions: [], treeActions: [], panel: null, deleteHint: '', saveNote: '' });
 
 export function setHostActions(actions: HostActions | undefined): void {
   host.pageActions = actions?.page ?? [];

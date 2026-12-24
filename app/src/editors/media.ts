@@ -17,7 +17,7 @@ import { EditorView, Decoration, ViewPlugin, WidgetType, keymap, type Decoration
 import { StateField, StateEffect, Prec, RangeSetBuilder, type EditorState, type Extension, type Line } from '@codemirror/state';
 import { syntaxTree } from '@codemirror/language';
 import { state as store, hasFile, loadFiles, renamePath, removePath, referencedSet, linksIn, pauseHistory, resumeHistory, recordStep, noticeNeedsFolder } from '../core/store';
-import { resolveLink, basename, dirname, ext, stem } from '../core/paths';
+import { resolveLink, basename, dirname, stem, suffix } from '../core/paths';
 import {
   mediaKind, parseMediaLine, parseMediaTitle, isCardTarget, isGenericName, isAttachment, attachmentDir, suggestPath, attachmentMarkdown,
   findDuplicate, stripJpegGps, slugify, headingBefore,
@@ -276,7 +276,7 @@ function finishNaming(view: EditorView) {
   try { decoded = decodeURIComponent(typed); } catch { /* % without encoding: leave as is */ }
   const clean = slugify(decoded) || oldStem;
   const done = () => setTimeout(() => namingPaths.delete(n.path), 2500);
-  const next = `${dirname(n.path)}/${clean}${ext(n.path)}`;
+  const next = `${dirname(n.path)}/${clean}${suffix(n.path)}`;
   const taken = clean !== oldStem && hasFile(next);
   // Name taken: link back to the inserted file
   const final = clean === oldStem || taken ? original : clean;

@@ -3,6 +3,7 @@
 // collapsible sections (src/core/detailsCheck.ts), front matter, templates and <page-list> (checkPages.ts) as well as
 // components, attributes, shorthand, spec files and elements shared by several diagrams (checkComponents.ts).
 // Concept: docs/17-ki-werkzeuge.md.
+import { isPage } from '../src/core/paths';
 import fs from 'node:fs';
 import path from 'node:path';
 import { checkLinks, isLinkSource } from '../src/core/linkCheck';
@@ -74,7 +75,7 @@ export function runCheck(root: string, select?: string[] | ((texts: Map<string, 
   const issues: CheckIssue[] = checkLinks(paths, texts, { only, codeLines }).map((i) => ({
     file: i.file, line: i.line, column: i.column, severity: 'error', code: i.code, message: i.message, suggestion: i.suggestion,
   }));
-  for (const file of (only ?? [...texts.keys()]).filter((p) => p.endsWith('.md'))) {
+  for (const file of (only ?? [...texts.keys()]).filter((p) => isPage(p))) {
     const text = texts.get(file);
     if (text === undefined) continue;
     for (const w of hardWraps(text)) {
@@ -130,9 +131,9 @@ export function runCheck(root: string, select?: string[] | ((texts: Map<string, 
   // Pages that name code files only as text: `dyadox drift` cannot compare them
   issues.push(...checkCovers(root, texts, only));
   // Format version: do not silently misread files from a newer Dyadox version
-  for (const [file, text] of [...texts].filter(([p]) => p.endsWith('.md')).concat([...specs])) {
+  for (const [file, text] of [...texts].filter(([p]) => isPage(p)).concat([...specs])) {
     if (only && !only.includes(file)) continue;
-    const f = declaredFormat(text, file.endsWith('.md') ? 'md' : 'yaml');
+    const f = declaredFormat(text, isPage(file) ? 'md' : 'yaml');
     if (!f || f.version === FORMAT_VERSION) continue;
     issues.push(f.version === null
       ? { file, line: f.line, column: 1, severity: 'error', code: 'format-invalid', message: t('cli.checkFormatInvalid', { value: String(f.value), version: FORMAT_VERSION }) }

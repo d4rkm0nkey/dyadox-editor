@@ -28,7 +28,7 @@ import { editLink } from './linkWindow';
 import { pushViz, pushPlugin, type Entry } from '../ui/nav';
 import { targetAt, type EnterTarget } from './enterTarget';
 import { isPluginTag } from '../core/registry';
-import { stem } from '../core/paths';
+import { stem, withoutPageExt } from '../core/paths';
 import { pageDir } from '../core/start';
 import { embedLine, createViz } from '../core/ops';
 import { useCommands, commandKeys, shortcut } from '../core/commands';
@@ -140,7 +140,7 @@ const readExt = () => viewMode.value === 'read' ? [EditorView.editable.of(false)
 updateDocLang(file);
 const langAttr = new Compartment();
 // The name tells screen readers which page this is (the text area otherwise has none)
-const pageName = file.split('/').pop()!.replace(/\.md$/, '');
+const pageName = withoutPageExt(file.split('/').pop()!);
 const langExt = () => EditorView.contentAttributes.of({ spellcheck: 'true', lang: state.docLang, 'aria-label': t('editor.pageAria', { name: pageName }) });
 watch(() => state.docLang, () => ed?.view.dispatch({ effects: langAttr.reconfigure(langExt()) }));
 const ORIGIN = Symbol('md');

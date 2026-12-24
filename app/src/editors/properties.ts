@@ -5,6 +5,7 @@
 //     input field (date field for dates, lists comma separated); both change only the line of that key.
 //   - At the end of the page "Linked from (n)" is shown collapsed.
 // Both are redrawn when another page changes (e.g. a new decision that supersedes this one).
+import { isPage } from '../core/paths';
 import { EditorView, Decoration, ViewPlugin, WidgetType, type DecorationSet } from '@codemirror/view';
 import { StateField, StateEffect, RangeSetBuilder, type EditorState, type Extension } from '@codemirror/state';
 import { frontmatterRange, frontmatterEdit, frontmatterRemoveEdit, readFrontmatter, asText } from '../core/frontmatter';
@@ -210,7 +211,7 @@ export function pageProperties(file: string): Extension {
     timer = 0;
     constructor(view: EditorView) {
       this.unsub = subscribeAny((changed) => {
-        if (changed === file || !changed.endsWith('.md')) return;
+        if (changed === file || !isPage(changed)) return;
         clearTimeout(this.timer);
         this.timer = window.setTimeout(() => view.dispatch({ effects: refreshProps.of(null) }), 200);
       });

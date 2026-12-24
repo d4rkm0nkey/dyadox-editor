@@ -5,7 +5,7 @@ import { removeLink, setLinkTarget, type LinkAt } from './visualFormat';
 import { close, dropEmpty, linkOpener, openLinkWindow } from './linkWindow';
 import { state as store } from '../core/store';
 import { rawFor } from '../core/linkCheck';
-import { dirname, resolveLink, stem } from '../core/paths';
+import { dirname, resolveLink, stem, isPage } from '../core/paths';
 import { t } from '../core/i18n';
 import { iconEl } from '../ui/iconDom';
 
@@ -30,7 +30,7 @@ function candidates(file: string, query: string): { label: string; detail: strin
   if (/^[a-z][a-z0-9+.-]*:/i.test(q)) return [];
   return store.files
     .filter((f) => f.type === 'file' && f.path !== file && !f.path.endsWith('/layout.json') && (!q || f.path.toLowerCase().includes(q)))
-    .sort((a, b) => Number(!a.path.endsWith('.md')) - Number(!b.path.endsWith('.md')) || a.path.localeCompare(b.path))
+    .sort((a, b) => Number(!isPage(a.path)) - Number(!isPage(b.path)) || a.path.localeCompare(b.path))
     .slice(0, 8)
     .map((f) => ({ label: stem(f.path), detail: dirname(f.path), href: rawFor(file, f.path) }));
 }
