@@ -72,8 +72,8 @@ function setChat(open: boolean) {
   if (!open) focusRegion('editor');
 }
 
-/** With a single file (core/single.ts) the assistant is only offered if there is one: no button that leads nowhere. */
-const aiOffered = computed(() => !single.value || !!serviceUrl('/api/ai/chat'));
+/** The assistant is only offered if the backend has the service for it: no button that leads nowhere. */
+const aiOffered = computed(() => !!serviceUrl('/api/ai/chat'));
 
 const ready = ref(false);
 const current = computed(() => top());
