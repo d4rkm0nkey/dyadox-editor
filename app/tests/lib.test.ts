@@ -388,6 +388,14 @@ try {
   await page.locator('.sd-node[data-id="One"]').first().waitFor();
   await page.evaluate(() => (window as unknown as S).mount('f', { frame: undefined, search: undefined }));
   await page.getByText('Type <flow> is missing').waitFor();
+  // Straight from the file to its folder: the shipped types apply before and after
+  await page.evaluate(async () => {
+    const w = window as unknown as S;
+    await w.mount('s', { frame: undefined, search: undefined, single: { path: 'Note.md' } });
+    await w.mount('f', { frame: undefined, search: undefined, shippedTypes: true });
+  });
+  await page.locator('#sd-side').getByText('Other').waitFor();
+  await page.locator('.sd-node[data-id="One"]').first().waitFor();
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

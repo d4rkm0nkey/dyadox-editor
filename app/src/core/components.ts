@@ -129,7 +129,8 @@ function loadDocFile(file: string, text: string | undefined) {
   }
 }
 
-const watched = new Set<string>();
+/** Files with types that are followed, with the way to stop. */
+const watched = new Map<string, () => void>();
 const timers = new Map<string, number>();
 
 async function syncDocFiles() {
@@ -137,18 +138,28 @@ async function syncDocFiles() {
   await syncShipped(files.length > 0);
   for (const f of files) {
     if (watched.has(f)) continue;
-    watched.add(f);
-    subscribe(f, (t) => {
+    watched.set(f, subscribe(f, (t) => {
       clearTimeout(timers.get(f));
       timers.set(f, window.setTimeout(() => loadDocFile(f, t), 250));
-    });
+    }));
     loadDocFile(f, await getText(f));
   }
-  for (const f of [...watched]) {
-    if (files.includes(f)) continue;
-    watched.delete(f);
-    loadDocFile(f, undefined);
-  }
+  for (const f of [...watched.keys()]) if (!files.includes(f)) forget(f);
+}
+
+function forget(file: string) {
+  watched.get(file)?.();
+  watched.delete(file);
+  clearTimeout(timers.get(file));
+  loadDocFile(file, undefined);
+}
+
+/** Before other files are loaded: a type of the same name or in a file of the same path may look different there. */
+function forgetTypes() {
+  for (const f of [...watched.keys()]) forget(f);
+  const names = [...shipped.keys()];
+  shipped.clear();
+  names.forEach(apply);
 }
 
 /** Code plugins are only behavior: only a description with "extends" makes them available. */
@@ -164,6 +175,7 @@ let checking = false;
 
 /** Loads the types of the docs and follows changes; again after the files were replaced (another space, src/lib.ts). */
 export async function loadComponents() {
+  if (checking) forgetTypes();
   takeBehaviors();
   await syncDocFiles();
   if (checking) return;
