@@ -127,7 +127,7 @@ export interface MountOptions {
 export interface MountedEditor {
   /**
    * Saves pending changes and removes the editor from the page. `discard`: without saving, because the person said so;
-   * a save that already runs is waited for (since EDITOR_API 7).
+   * a save that already runs cannot be called back: it is waited for, and its text may still arrive (since EDITOR_API 7).
    */
   unmount(options?: { discard?: boolean }): Promise<void>;
   /**

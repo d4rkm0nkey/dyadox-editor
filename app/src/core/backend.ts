@@ -25,7 +25,8 @@ export interface TextFile {
 
 /**
  * What a save is based on. A backend with versions writes only if the file is still at `version` (or, without one,
- * does not exist yet if `exists` is false); a backend without versions ignores it and overwrites.
+ * does not exist yet if `exists` is false); a backend without versions ignores it and overwrites
+ * (the editor reads the file right before and asks if someone else changed it; what is written after that look is lost).
  */
 export interface WriteBase {
   version?: string;

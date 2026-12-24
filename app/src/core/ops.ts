@@ -19,13 +19,9 @@ export async function relocate(moves: Move[]) {
   await flushAll();
   await loadAllTexts();
   const map = mover(moves);
-  const entries = state.files.filter((f) => f.type === 'file' && isLinkSource(f.path))
-    .map((f) => ({ at: f.path, now: map(f.path), text: getCached(f.path) ?? '' }));
-  const updates = planRelinks(entries, moves); // new path → new text
-  const baseOf = new Map(entries.map((e) => [e.now, e.at]));
-
-  await moveWithTexts(moves, [...updates].map(([path, text]) => ({ path, base: baseOf.get(path) ?? path, text })));
-  clearHistory();
+  await moveWithTexts(moves,
+    () => state.files.filter((f) => f.type === 'file' && isLinkSource(f.path)).map((f) => ({ at: f.path, now: map(f.path), text: getCached(f.path) ?? '' })),
+    (pages) => planRelinks(pages, moves));
 }
 
 /** Moves for a tree node: file + folder of the same name. */

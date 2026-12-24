@@ -44,31 +44,117 @@ export function allowExternal(url: string): void {
 // ---------------------------------------------------------------------------------------------
 // CSS
 
-const unescapeCss = (s: string) => s
-  .replace(/\\(?:\r\n|[\n\r\f])/g, '')
-  .replace(/\\([0-9a-f]{1,6})(?:\r\n|[ \t\n\r\f])?/gi, (_all, hex: string) => { const n = parseInt(hex, 16); return n && n <= 0x10ffff ? String.fromCodePoint(n) : '�'; })
-  .replace(/\\([\s\S])/g, '$1');
-const quoted = (s: string) => `"${s.replace(/["\\\n\r\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `)}"`;
+const HEX = /[0-9a-f]/i;
+const NEWLINE = /[\n\r\f]/;
+const SPACE = /[ \t\n\r\f]/;
+/** Number of characters of the escape at `i`, or 0 if there is none (a backslash before a line end). */
+function escapeAt(css: string, i: number): number {
+  if (css[i] !== '\\' || NEWLINE.test(css[i + 1] ?? '')) return 0;
+  if (!HEX.test(css[i + 1] ?? '')) return css.codePointAt(i + 1)! > 0xffff ? 3 : 2;
+  let n = 2;
+  while (n < 7 && HEX.test(css[i + n] ?? '')) n++;
+  if (css.startsWith('\r\n', i + n)) return n + 2;
+  return SPACE.test(css[i + n] ?? '') ? n + 1 : n;
+}
+function unescapeCss(s: string): string {
+  let out = '';
+  for (let i = 0; i < s.length;) {
+    if (s[i] !== '\\') { out += s[i++]; continue; }
+    const n = escapeAt(s, i);
+    // A line end after a backslash continues a string
+    if (!n) { i += s.startsWith('\r\n', i + 1) ? 3 : 2; continue; }
+    const code = parseInt(s.slice(i + 1, i + 7).match(/^[0-9a-f]+/i)?.[0] ?? '', 16);
+    out += Number.isNaN(code) ? s.slice(i + 1, i + n) : code && code <= 0x10ffff ? String.fromCodePoint(code) : '\ufffd';
+    i += n;
+  }
+  return out;
+}
+
+const NUMBER = /[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/iy;
+/** Not ASCII, and no letter for every browser: whether a name goes on with it depends on the browser. */
+const UNSURE = /[\u0080-\u00b6\u00b8-\u00bf\u00d7\u00f7\u037e\u2000-\u200b\u200e-\u203e\u2041-\u206f\u2190-\u2bff\u2ff0-\u3000\ud800-\udfff\ue000-\uf8ff\ufdd0-\ufdef\ufffe\uffff]/;
+const isNameStart = (c: string | undefined) => c !== undefined && (/[a-z_]/i.test(c) || c > '\u007f');
+const isNameChar = (c: string | undefined) => isNameStart(c) || (c !== undefined && /[\d-]/.test(c));
 
 /**
- * Takes the addresses of other servers out of CSS: in url() and in any string (image-set(), @import, also by way of a
- * custom property), however they are escaped. Everything else stays as it is.
+ * Takes the addresses of other servers out of CSS: in url() and in any string (image-set(), src(), @import, also by way
+ * of a custom property), however they are escaped. Everything else stays as it is.
+ *
+ * The text is read token by token as in CSS Syntax Level 3: an address has to be seen exactly where the browser sees
+ * one, and that depends on all quotes, comments, escapes and brackets before it.
  */
 export function cleanCss(css: string): string {
-  if (!ask) return css;
-  // Comments, strings (also ones that a line end cuts off) and url( … ) without quotes, whose name may be escaped
-  const token = /\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\\n\r\f])*"?|'(?:\\[\s\S]|[^'\\\n\r\f])*'?|((?:\\[0-9a-f]{1,6}\s?|\\[^0-9a-f\n]|[\w-])+)\((\s*(?!["'\s])(?:\\[\s\S]|[^)\\])*)(\)|$)/gi;
-  const clean = (part: string): string => part.replace(token, (all: string, name?: string, body?: string, end?: string) => {
-    if (all.startsWith('/*')) return all;
-    if (name !== undefined) {
-      // An address without quotes only exists in url(); in any other function strings and functions follow inside
-      if (unescapeCss(name).toLowerCase() !== 'url') return `${name}(${clean(body!)}${end}`;
-      return blockedHost(unescapeCss(body!.trim())) ? 'url("")' : all;
+  // Without a string and without the name url (which may be escaped) there is no address
+  if (!ask || !/["'\\]|url/i.test(css)) return css;
+  const startsName = (i: number): boolean => css[i] === '-'
+    ? css[i + 1] === '-' || isNameStart(css[i + 1]) || escapeAt(css, i + 1) > 0
+    : isNameStart(css[i]) || escapeAt(css, i) > 0;
+  const nameEnd = (i: number): number => {
+    for (;;) {
+      if (isNameChar(css[i])) { i++; continue; }
+      const n = escapeAt(css, i);
+      if (!n) return Math.min(i, css.length);
+      i += n;
     }
-    const inner = unescapeCss(all.slice(1, all.length > 1 && all.endsWith(all[0]) ? -1 : undefined));
-    return blockedHost(inner) ? quoted('') : all;
-  });
-  return clean(css);
+  };
+  const sure = (name: string) => (UNSURE.test(name) ? Array.from(name, (c) => (c.length === 1 && UNSURE.test(c) ? '\ufffd' : c)).join('') : name);
+  let out = '';
+  for (let i = 0; i < css.length;) {
+    const c = css[i];
+    let end = i + 1;
+    if (css.startsWith('/*', i)) {
+      const close = css.indexOf('*/', i + 2);
+      end = close < 0 ? css.length : close + 2;
+    } else if (c === '"' || c === "'") {
+      while (end < css.length && css[end] !== c && !NEWLINE.test(css[end])) end += css[end] === '\\' ? escapeAt(css, end) || (css.startsWith('\r\n', end + 1) ? 3 : 2) : 1;
+      end = Math.min(end, css.length);
+      const closed = css[end] === c;
+      if (blockedHost(unescapeCss(css.slice(i + 1, end)))) out += '""';
+      else out += css.slice(i, closed ? end + 1 : end);
+      i = closed ? end + 1 : end;
+      continue;
+    } else if (css.startsWith('<!--', i)) {
+      end = i + 4;
+    } else if ((c === '#' || c === '@') && (startsName(i + 1) || (c === '#' && isNameChar(css[i + 1])))) {
+      end = nameEnd(i + 1);
+      out += sure(css.slice(i, end));
+      i = end;
+      continue;
+    } else {
+      NUMBER.lastIndex = i;
+      const number = NUMBER.exec(css)?.[0];
+      if (number) {
+        end = i + number.length;
+        // With its unit: 1url( is no url(
+        if (startsName(end)) end = nameEnd(end);
+        out += sure(css.slice(i, end));
+        i = end;
+        continue;
+      }
+      if (startsName(i)) {
+        end = nameEnd(i);
+        const name = css.slice(i, end);
+        let from = end + 1;
+        while (SPACE.test(css[from] ?? '')) from++;
+        // url( with quotes is a function like others, and its string comes next. Without them everything up to the
+        // bracket belongs to the address.
+        if (css[end] === '(' && unescapeCss(name).toLowerCase() === 'url' && css[from] !== '"' && css[from] !== "'") {
+          let close = from;
+          while (close < css.length && css[close] !== ')') close += escapeAt(css, close) || 1;
+          close = Math.min(close, css.length);
+          out += blockedHost(unescapeCss(css.slice(from, close)).trim()) ? 'url("")' : css.slice(i, close + 1);
+          i = close + 1;
+          continue;
+        }
+        out += sure(name);
+        i = end;
+        continue;
+      }
+    }
+    out += css.slice(i, end);
+    i = end;
+  }
+  return out;
 }
 
 /** Properties a status of the docs may set for itself in theme.css (class .sd-status.s-word). */
@@ -99,6 +185,10 @@ export function themeCss(text: string): string {
 
 /** Attributes that load something at once. Links (`<a href>`) only do when they are clicked. */
 const LOADS = new Set(['src', 'srcset', 'imagesrcset', 'poster', 'background', 'data', 'lowsrc', 'dynsrc']);
+/** Attributes that are only text, whatever they contain. */
+const TEXT = /^(?:alt|title|id|class|value|placeholder|label|summary|name|lang|data-.*|aria-.*)$/;
+/** An animation in an SVG can set an address, too. */
+const ANIMATED = new Set(['from', 'to', 'by', 'values']);
 const srcsetUrls = (v: string) => v.split(',').map((x) => x.trim().split(/\s+/)[0]).filter(Boolean);
 
 /** Takes the addresses of other servers out of a tree that is not attached yet (trust.ts, setHtml). True if there was one. */
@@ -116,8 +206,10 @@ export function cleanTree(root: ParentNode): boolean {
     for (const a of Array.from(el.attributes)) {
       const name = a.name.toLowerCase();
       if (name === 'attributionsrc' || name === 'ping') { el.removeAttribute(a.name); continue; }
-      // A diagram or web panel loads nothing by its attributes; what it draws from them asks here as well
-      if (tag.includes('-')) continue;
+      // A diagram or web panel loads nothing by its attributes (what it draws from them asks here as well), but its style
+      // applies like any other
+      if (tag.includes('-') && name !== 'style') continue;
+      if (ANIMATED.has(name) && a.value.split(';').some((u) => blockedHost(u.trim()))) { el.removeAttribute(a.name); found = true; continue; }
       const href = (name === 'href' || name.endsWith(':href')) && tag !== 'a' && tag !== 'area';
       if (LOADS.has(name) || href) {
         const bad = (name.endsWith('srcset') ? srcsetUrls(a.value) : [a.value]).find((u) => blockedHost(u));
@@ -126,7 +218,7 @@ export function cleanTree(root: ParentNode): boolean {
         el.setAttribute(`data-sd-blocked-${name.replace(/[^a-z]/g, '')}`, a.value);
         from ??= bad;
         found = true;
-      } else if (!name.startsWith('data-') && /url|\\/i.test(a.value) && !['alt', 'title', 'id', 'class'].includes(name)) {
+      } else if (!TEXT.test(name)) {
         const css = cleanCss(a.value);
         if (css !== a.value) { el.setAttribute(a.name, css); found = true; }
       }

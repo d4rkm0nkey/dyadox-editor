@@ -197,14 +197,24 @@ await given('outside: typing while the other text is read', { ask: true }, async
   assert.equal(await t.w((w) => w.editor.pending()), true);
 });
 
-await given('outside: typed and saved while the other text is read', { noVersions: true }, async (t) => {
+await given('outside: typed and saved while the text is read', { noVersions: true }, async (t) => {
   await t.has('Start.');
-  await t.w((w) => { w.readDelay = 900; w.outside('Theirs.\n'); });
+  // Told of a change, but the text is the same: what was typed is saved, and what was read before it does not replace it
+  await t.w((w) => { w.readDelay = 900; w.outside('Start.\n'); });
   await t.type(' MINE');
   await t.page.waitForFunction(() => (window as unknown as { w: World }).w.text()?.includes('MINE'));
   await t.page.waitForTimeout(2100);
   await t.has('Start. MINE');
   assert.equal(await t.stored(), 'Start. MINE\n');
+});
+
+await given('outside: typed while the other text is read', { noVersions: true, ask: true }, async (t) => {
+  await t.has('Start.');
+  await t.w((w) => { w.readDelay = 900; w.outside('Theirs.\n'); });
+  await t.type(' MINE');
+  await t.page.waitForFunction(() => (window as unknown as { w: World }).w.asked.length > 0);
+  await t.has('Start. MINE');
+  assert.equal(await t.stored(), 'Theirs.\n');
 });
 
 await given('outside: right after the own save, heard before its answer', {}, async (t) => {
@@ -524,6 +534,51 @@ await given('live: a page whose save failed goes live with its text', { live: tr
   assert.ok(await t.w((w) => w.sent.some((m) => m.t !== 'open' && m.t !== 'cursor' && JSON.stringify(m).includes('Begun'))), 'sent as a change');
 });
 
+// --- Where the keys go after deleting ----------------------------------------------------------------
+
+const pages = { 'Note.md': 'Start.\n', 'A.md': '# A\n', 'B.md': '# B\n', 'C.md': '# C\n' };
+await given('delete: "Cancel" has the focus, the button is one Tab away', { files: pages }, async (t) => {
+  const row = (k: string) => t.page.locator(`[role="treeitem"][data-key="${k}"]`);
+  const dialog = t.page.getByRole('dialog');
+  await row('A.md').focus();
+  await t.page.keyboard.press('Delete');
+  await dialog.waitFor();
+  await t.page.waitForFunction(() => document.activeElement?.textContent === 'Cancel');
+  await t.page.keyboard.press('Enter');
+  await dialog.waitFor({ state: 'detached' });
+  assert.equal((await t.w((w) => w.paths())).length, 4);
+  // Two entries, by keyboard alone; the focus stays in the tree
+  await t.page.waitForFunction(() => (document.activeElement as HTMLElement).dataset.key === 'A.md');
+  await t.page.keyboard.press('Shift+ArrowDown');
+  await t.page.keyboard.press('Delete');
+  await dialog.waitFor();
+  await t.page.waitForFunction(() => document.activeElement?.textContent === 'Cancel');
+  await t.page.keyboard.press('Tab');
+  await t.page.keyboard.press('Enter');
+  await dialog.waitFor({ state: 'detached' });
+  await t.page.waitForFunction(() => document.activeElement?.closest('[role="treeitem"]') !== null && !document.querySelector('[data-key="B.md"]'));
+  assert.deepEqual(await t.w((w) => w.paths()), ['C.md', 'Note.md']);
+});
+for (const wait of [0, 200, 500]) {
+  await given(`delete: a click into the text ${wait} ms later keeps the focus there`, { files: pages }, async (t) => {
+    const dialog = t.page.getByRole('dialog');
+    await t.page.locator('[role="treeitem"][data-key="A.md"]').focus();
+    await t.page.keyboard.press('Delete');
+    await dialog.getByRole('button', { name: 'Delete' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    await t.page.waitForTimeout(wait);
+    await t.main.locator('.cm-line').first().click();
+    await t.page.keyboard.press('Home');
+    for (let i = 0; i < 3; i++) {
+      await t.page.keyboard.press('Delete');
+      await t.page.keyboard.press('Enter');
+      await t.page.waitForTimeout(150);
+      assert.ok(await t.page.evaluate(() => !!document.activeElement?.closest('main .cm-content')), 'the focus is in the text');
+    }
+    assert.deepEqual(await t.w((w) => w.paths()), ['B.md', 'C.md', 'Note.md']);
+  });
+}
+
 // --- Markdown under another ending ------------------------------------------------------------------
 
 for (const name of ['Note.markdown', 'Note.mdown', 'Note.MKD']) {
@@ -561,9 +616,12 @@ const x = `${elsewhere}/leak`;
 const outside = {
   'Note.md': `# N\n\n![Logo](${x}/md)\n\n<div><img src="${x}/html" alt="Photo"></div>\n\n<div><picture><source srcset="${x}/set 2x"><img src="${x}/pic"></picture></div>\n\n`
     + `<div style="background: u\\72l(${x}/attr)">a</div>\n\n<div><style>@import "${x}/import"; p { --a: "${x}/var"; background-image: image-set(var(--a) 1x), url( ${x}/style ); }</style><p>b</p></div>\n\n`
-    + `<div><video poster="${x}/poster" src="${x}/video"></video><svg width="9" height="9"><image href="${x}/svg" width="9" height="9"/></svg></div>\n\n<span style="background:url('${x}/inline')">inline</span>\n\n<iframe src="${x}/frame"></iframe>\n\nend\n`,
+    + `<div><video poster="${x}/poster" src="${x}/video"></video><svg width="9" height="9"><image href="${x}/svg" width="9" height="9"/></svg></div>\n\n<span style="background:url('${x}/inline')">inline</span>\n\n<iframe src="${x}/frame"></iframe>\n\n`
+    + `<div style='background-image: image-set("${x}/imageset" 1x)'>c</div>\n\nin <span style='background: image-set("${x}/inlineset" 1x)'>s</span> t\n\n<div style='--x: f(a ")" ); background: url(${x}/bracket)'>d</div>\n\n`
+    + `<div><style>p, div { --x: f(a ")" ); background: url(${x}/bracket-style) }</style><a-b style="display: block; background: url(${x}/custom)">e</a-b></div>\n\n<x-y style="display: block; background: url(${x}/custom-block)">\nf\n</x-y>\n\nend\n`,
   'theme.css': `@import url(${x}/theme-import);\n:root { --doc-primary: rgb(1, 2, 3); --ui-text: transparent; }\n@media (min-width: 1px) { :root { --doc-success: rgb(4, 5, 6); } }\n`
-    + `.lock-bar { display: none !important; }\n[title*="Note"] { background: url(${x}/theme) !important; --doc-x: \\75 rl("${x}/theme-var"); }\n.sd-status.s-mine { color: rgb(7, 8, 9); position: fixed; }\n`,
+    + `.lock-bar { display: none !important; }\n[title*="Note"] { background: url(${x}/theme) !important; --doc-x: \\75 rl("${x}/theme-var"); }\n.sd-status.s-mine { color: rgb(7, 8, 9); position: fixed; }\n`
+    + `:root { --doc-x: f(a ")" ); --doc-bg: url(${x}/theme-bg) }\n@font-face { font-family: Barlow; --y: f(a ")" ); src: url(${x}/theme-font) }\n`,
 };
 await given('elsewhere: opening tells no other server', { files: outside, external: 'ask' }, async (t) => {
   await t.has('end');
