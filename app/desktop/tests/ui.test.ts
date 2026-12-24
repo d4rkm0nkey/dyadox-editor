@@ -195,6 +195,13 @@ test('no AI button where no AI is', async (t) => {
   await run(t, FOLDER, (p) => [p.docs], async (app) => {
     await app.find('.side', 'Other');
     assert.equal(await app.has('.topbar button, header button, main button', 'AI'), false);
+    await (await app.find('button[title*="Page actions"], button[aria-label*="Page actions"]')).click();
+    await app.see('Show in file manager');
+    assert.doesNotMatch(await app.text(), /AI assistant/);
+    await app.keys(KEY.escape);
+    xdo('key', 'ctrl+comma');
+    await app.see('Color scheme');
+    assert.doesNotMatch(await app.text(), /AI assistant|Changes by the AI/);
   });
 });
 

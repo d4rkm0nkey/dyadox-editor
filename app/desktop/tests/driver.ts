@@ -67,7 +67,8 @@ export class Place {
   env(): NodeJS.ProcessEnv {
     return { ...process.env, HOME: this.home, XDG_CONFIG_HOME: '', XDG_DATA_HOME: '', XDG_CACHE_HOME: path.join(this.home, '.cache'), LANG: 'C.UTF-8', LC_ALL: '' };
   }
-  remove() { fs.rmSync(this.dir, { recursive: true, force: true }); }
+  /** Web processes may still write to their cache for a moment. */
+  remove() { fs.rmSync(this.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 }
 
 export const binary = process.env.DYADOX_DESKTOP_BINARY ?? path.join(process.env.CARGO_TARGET_DIR ?? path.join(import.meta.dirname, '../src-tauri/target'), 'release/dyadox-desktop');
