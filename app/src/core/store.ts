@@ -1228,7 +1228,8 @@ export async function setProjectDocLang(lang: string | null): Promise<void> {
 export function updateDocLang(path: string | null): string {
   docLangPath = path;
   const text = path ? texts.get(path) : undefined;
-  if (path && text === undefined && hasFile(path)) void getText(path).then(() => { if (docLangPath === path) updateDocLang(path); });
+  // Without a text (it could not be read) there is nothing to resolve, and asking again would never end
+  if (path && text === undefined && hasFile(path)) void getText(path).then(() => { if (docLangPath === path && texts.has(path)) updateDocLang(path); });
   const page = text && isPage(path ?? '') ? readFrontmatter(text).data.lang : undefined;
   setDocLang(resolveDocLang({ page, project: projectLang(), text }));
   if (state.docLang !== docLang()) state.docLang = docLang();
