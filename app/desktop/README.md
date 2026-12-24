@@ -19,7 +19,7 @@ desktop/docker/run.sh sh -c 'cd desktop && npx tauri build --no-bundle && cd .. 
 desktop/docker/run.sh sh -c 'cd desktop/src-tauri && cargo clippy --all-targets && cargo test'
 ```
 
-The container is Ubuntu 22.04, so the packages run from Ubuntu 22.04 and Debian 12 on. `BASE=ubuntu:26.04 desktop/docker/run.sh …` builds one with a newer WebKitGTK to test a finished binary there (`DYADOX_DESKTOP_BINARY=…`).
+The container is Ubuntu 22.04, so the packages run from Ubuntu 22.04 and Debian 12 on. `BASE=ubuntu:26.04 desktop/docker/run.sh …` builds one with a newer WebKitGTK to test a finished binary there (`DYADOX_DESKTOP_BINARY=…`). `run.sh` also gives the tests a disk of 1 MB to fill up; elsewhere those tests are skipped.
 
 Install the package with `sudo apt install ./Dyadox_0.1.0_amd64.deb`, or make the AppImage executable and start it. Then:
 
@@ -40,17 +40,24 @@ A second start hands its files to the running app. `DYADOX_TIMING=1` prints how 
 | `webview.ts` | What a browser does by itself: links to the web, downloads, media in WebKitGTK. |
 | `i18n/messages.ts` | All texts, English and German. `npm run desktop:messages` copies those of the native menu to `src-tauri/messages.json`. |
 | `src-tauri/src/workspace.rs` | What a window may touch: one canonical folder, or one file in it. |
-| `src-tauri/src/write.rs`, `apply.rs` | Atomic writing, several changes in one step with rollback, trash. |
+| `src-tauri/src/write.rs`, `apply.rs` | Replacing a file as a whole, in place where that is impossible; several changes in one step with rollback; trash. |
 | `src-tauri/src/watch.rs` | Changes from outside. |
 | `src-tauri/src/protocol.rs` | `dyadox-file:`, the address of images and media. |
-| `src-tauri/src/windows.rs`, `menu.rs`, `prefs.rs` | Windows and session, native menu, settings. |
-| `src-tauri/tests/`, `tests/`, `../tests/desktop.test.ts` | Rust with real files, the whole app in WebKitGTK, the TypeScript side with a stand-in for Rust. |
+| `src-tauri/src/webview.rs` | What a web view must not do by itself: leave the app, offer "Reload". |
+| `src-tauri/src/windows.rs`, `closing.rs`, `menu.rs`, `prefs.rs` | Windows and session, who may close when, native menu, settings. |
+| `src-tauri/tests/`, `tests/`, `../tests/desktop.test.ts` | Rust with real files, the whole app in WebKitGTK (`loss.test.ts`: what must never be lost or read by others), the TypeScript side with a stand-in for Rust. |
 
 ### Writing
 
-A file is written next to itself, flushed to the disk and renamed over the old one; permissions, extended attributes and symbolic links stay. Before that its SHA-256 is compared with the version the editor knows. If it differs, nothing is written and the editor asks. Between comparing and renaming there are a few microseconds in which another program could still write; no system offers a rename on condition. If the folder takes no new files, the file has several names (hard links) or belongs to somebody else, it is overwritten in place, because a rename would tear that apart. That is not atomic.
+Normally a file is replaced as a whole: the new text is written next to it, flushed to the disk and renamed over the old file. Whoever reads meanwhile, and a power cut, finds the old or the new text. Permissions, extended attributes and symbolic links stay. Before that its SHA-256 is compared with the version the editor knows. If it differs, nothing is written and the editor asks. Between comparing and renaming there are a few microseconds in which another program could still write; no system offers a rename on condition.
 
-A file with CRLF or a BOM keeps both. Files with mixed line endings, UTF-16, another encoding or write protection open for reading only, with the reason above the page.
+Three kinds of files cannot be replaced without tearing something apart and are changed in place: a file with several names (hard links), one that belongs to somebody else, and one in a folder that takes no new files. This is not all or nothing. The file is compared again right before, and on Linux the space for a longer text is reserved first, but whoever reads in that moment, or a power cut, can catch half of it. If writing fails halfway, the app puts the old text back as far as it can.
+
+Every other problem is an error that leaves the file as it was, above all a full disk; the text stays in the editor. On Windows a file that another program has open is tried again for about a second. If Windows fails between moving the old file away and the new one in, the app puts the old one back; if even that is refused, the message names the hidden file next to it that has the text.
+
+Several changes in one step, such as a rename with its links, are taken back one by one if one fails. That is not atomic either: after a crash in the middle some may be done and others not.
+
+A file with CRLF or a BOM keeps both. Files with mixed line endings, UTF-16, another encoding or write protection open for reading only, with the reason above the page. If a rename would have to change links in such a page, the app names it and asks whether to go on without them.
 
 ### Watching
 
@@ -60,11 +67,19 @@ The notifications of the system are only a hint to look: the app compares the di
 
 A window with one file may read this file and the images, media, `.viz` files and `layout.json` its page shows inside the same folder. It writes only the file. "Open the folder of this file" switches the same window to the folder without asking again: Rust knows the folder already, the click is the consent, and pages cannot run scripts that could click. A new selection in a dialog would only be a detour to the same folder.
 
+### Closing and reloading
+
+A window asks its interface before it closes. That answers at once, saves, waits for saves that are under way, and asks the person if something is not saved or takes longer than 8 seconds. Only an interface that gives no sign of life for 8 seconds gets a native question instead. Every window and every attempt has its own state (`closing.rs`), also with "Quit". The same goes for "Open the folder of this file".
+
+A web view can also reload its page. The keys for it are off, the native menu keeps only what copies, pastes, spells and plays, and if text is unsaved, a reload by any other way (another language) asks first. On macOS the web view does not show that question.
+
 ### Security
 
 - The page never names a full path. It sends paths relative to what the person has opened; `..`, absolute paths, hidden folders and symbolic links that lead outside are refused in Rust.
 - `capabilities/` allows only the commands of this app, for start window and documents separately, and no plugin command.
 - The CSP allows scripts only from the app. Scripts in pages never run (`scripts: 'never'`). Files come through `dyadox-file:` with `Content-Security-Policy: sandbox` and `nosniff`, so an SVG opened alone runs no script either.
+- Only the app reads files. `dyadox-file:` refuses every other origin, also `null`, which any foreign page in a web panel can give itself with a sandboxed frame. Images and videos name no origin; for them the address has a key that is new with every start and that only the app knows.
+- The window never leaves the app. The interface catches links, also those inside an SVG, and Rust stops every other address (`webview.rs`): on Linux before the page is replaced, on Windows through the navigation event of the window, on macOS with a navigation delegate in front of the one from Tauri.
 - Links open in the browser of the system, only `http`, `https` and `mailto`. Files that could be programs are shown in the file manager, not opened.
 - As in the web app, images and videos from the web are loaded if a page contains them.
 
@@ -77,6 +92,7 @@ In the configuration folder of the app (Linux `~/.config/md.dyadox.desktop`, mac
 - No AI assistant, no author from Git, no check of code embedded from outside the folder: these need the local server.
 - Folders with more than 10,000 entries are shown in part, with a notice.
 - `.git`, `node_modules`, hidden folders and folders with a `CACHEDIR.TAG` are left out. `AGENTS.md` and `CLAUDE.md` are shown, unlike with `dyadox serve`, because any folder can be opened here.
+- Files whose name is not UTF-8 are not listed and do not open, with a message; a folder with such a name opens, but does not come back at the next start and is not among the recently used.
 - A setting changed in one window reaches other open windows when they are loaded again.
 - In Vim mode the menu keeps `Ctrl+N`, `Ctrl+O` and `Ctrl+W`.
 - Linux: videos over 256 MB do not play in the page. Which formats play depends on the installed GStreamer plugins.
@@ -121,6 +137,6 @@ On every system, with the installed package:
 
 Linux also: GNOME and KDE, Wayland and X11, the `.deb` and the AppImage, scaling at 125 %. Wayland does not let apps place their windows, so only the size comes back there.
 
-Windows also: paths with umlauts, on a network drive and over 260 characters; a file open in Word; `Ctrl+N/O/W`; per user and for all users; SmartScreen text.
+Windows also: paths with umlauts, on a network drive and over 260 characters; a file open in Word; `Ctrl+N/O/W`; per user and for all users; SmartScreen text; save while a virus scanner or a sync client has the file open; `F5` and the native menu, also in a web panel.
 
-macOS also: Intel and Apple silicon; opening files from the Finder while the app does not run yet; `⌘Q` with unsaved changes; the app stays in the Dock without windows; permission for Documents and Desktop.
+macOS also: Intel and Apple silicon; opening files from the Finder while the app does not run yet; `⌘Q` with unsaved changes; the app stays in the Dock without windows; a link in an SVG and the native menu do not lead the window away, a web panel and links still work; permission for Documents and Desktop.
