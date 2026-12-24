@@ -6,15 +6,22 @@ import { MIND_LINE } from './tree';
 /** Smallest scale for a diagram wider than the text column: below it the text gets too small to read. */
 export const MIN_FIT_SCALE = 0.6;
 
+/**
+ * Sets `prop` to column width / natural width (--sd-w). Dividing two lengths is recent; before that, tan(atan2(a, b)) is
+ * a / b as a plain number. WebKit takes cqi as 0 in there, which made every diagram as small as allowed.
+ */
+export const fitScale = (prop: string) => `${prop}: clamp(${MIN_FIT_SCALE}, tan(atan2(100cqi - 1px, var(--sd-w))), 1);
+    @supports (width: calc(1px * (1px / 1px))) { ${prop}: clamp(${MIN_FIT_SCALE}, (100cqi - 1px) / var(--sd-w), 1); }`;
+
 // Shrinking to the column: only inside a container named sd-column (editor and read mode: .cm-lp-body,
 // built page: .sd-doc), so the graph editor, the full screen, print and `dyadox render` keep the natural size.
 // transform instead of zoom: zoom lays out the text again at the smaller size, and labels wrap differently than
 // measured. The negative margins give back the height and width the transform does not shrink (the width counts
 // where the diagram scrolls in its own element: an embedded .viz, the built page).
-// tan(atan2(a, b)) is a / b as a plain number; −1px keeps rounding from causing a scroll bar.
+// −1px keeps rounding from causing a scroll bar.
 // The element sets its natural size as --sd-w and --sd-h (also the sequence diagram).
 export const fitToColumn = (sel: string) => `@container sd-column (min-width: 0) {
-  ${sel} { --sd-z: clamp(${MIN_FIT_SCALE}, tan(atan2(100cqi - 1px, var(--sd-w))), 1);
+  ${sel} { ${fitScale('--sd-z')}
     transform: scale(var(--sd-z)); transform-origin: 0 0; margin-bottom: calc(var(--sd-h) * (var(--sd-z) - 1) + 4px);
     margin-right: calc(var(--sd-w) * (var(--sd-z) - 1)); }
 }`;

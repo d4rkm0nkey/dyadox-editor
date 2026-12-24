@@ -13,7 +13,7 @@ import { parseStoryMap, parseKanban, parseJourney, parseMatrix, parseDecisions, 
 import { textWidth, editTable, removeLine, TABLE_EDIT_CSS } from '../charts';
 import { setCell, insertRow, insertColumn, deleteColumn } from '../../core/mdTable';
 import { symbolSvg } from '../../core/diagramIcons';
-import { MIN_FIT_SCALE } from '../graph/css';
+import { fitScale } from '../graph/css';
 import { trackPointer } from '../../core/pointerDrag';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -35,7 +35,7 @@ const BASE_CSS = `
 // with the first column standing still. zoom instead of transform: the grid lays out its text again anyway, and
 // zoom also shrinks the space it takes. --sd-w is the natural width (fixed first column and minimum columns).
 const fitGrid = (sel: string, first: string) => `@container sd-column (min-width: 0) {
-  ${sel} { zoom: clamp(${MIN_FIT_SCALE}, tan(atan2(100cqi - 1px, var(--sd-w))), 1); }
+  ${sel} { ${fitScale('zoom')} }
 }
 ${first} { position: sticky; left: 0; z-index: 1; }
 `;
