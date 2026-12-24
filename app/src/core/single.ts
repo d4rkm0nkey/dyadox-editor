@@ -2,11 +2,12 @@
 // person picked on their computer. The editor then shows no file tree and offers nothing that needs a second file.
 // Links to other files are not reported as broken, because nobody knows whether they exist. What would write another
 // file (an attached image, positions of a diagram, a diagram moved out) is refused with a notice; its button asks the
-// page for the folder.
+// page for the folder. A page that can read files next to it (a desktop app) lists those the file shows as well: images and
+// views then appear, but they stay as they are.
 import { shallowRef } from 'vue';
 
 export interface SingleFile {
-  /** The file, as Backend.listFiles names it. */
+  /** The file, as Backend.listFiles names it. Other listed files are only shown in it (images, .viz, its layout.json). */
   path: string;
   /** The person wants the folder: the page asks for it and mounts the editor again with the folder's files. */
   openFolder?(): void;

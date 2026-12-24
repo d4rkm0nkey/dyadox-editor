@@ -35,6 +35,8 @@ export function useNavigation() {
 
   function onOpen(e: Event) {
     const req = (e as CustomEvent<OpenRequest>).detail;
+    // A view next to the only file is shown, but only the folder can be edited
+    if (outsideSingle(req.file)) { noticeNeedsFolder(); return; }
     if (req.kind === 'viz') pushViz(req.file);
     else if (req.kind === 'plugin') pushPlugin(req.file, req.start);
     else openFile(req.file);
@@ -47,8 +49,8 @@ export function useNavigation() {
     if (a.dataset.sdCode && outsideSingle(a.dataset.sdCode)) { noticeNeedsFolder(); return; }
     if (a.dataset.sdCode) { void showCodeFile(a.dataset.sdCode, a.dataset.sdLines); return; }
     const target = a.dataset.sdLink!;
-    if (hasFile(target)) openSection(target, a.dataset.sdAnchor);
-    else if (outsideSingle(target)) noticeNeedsFolder();
+    if (outsideSingle(target)) noticeNeedsFolder();
+    else if (hasFile(target)) openSection(target, a.dataset.sdAnchor);
     else state.error = t('ui.linkTargetNotFound', { target });
   }
 
