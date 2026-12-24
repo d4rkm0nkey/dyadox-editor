@@ -1,11 +1,12 @@
-//! Writing a text file so that nothing is lost: compared with the version it is based on, whole or not at all, and with
-//! its permissions, owner and extended attributes as before.
+//! Writing a text file so that nothing is lost: compared with the version it is based on, replaced as a whole wherever the
+//! file can be replaced, and with its permissions, owner and extended attributes as before.
 use crate::error::{At, Code, Fail, Result};
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, Write};
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
+use std::time::Duration;
 
 /// Version of a content, the same as `contentVersion` in local/textFormat.ts.
 pub type Hash = [u8; 32];
@@ -68,7 +69,8 @@ pub fn writable(path: &Path) -> bool {
 }
 
 /// Writes `bytes` if the file is still at `base`. The file is replaced by renaming a finished one over it, so whoever reads it
-/// meanwhile, and whoever turns off the computer, gets the old or the new text, never half of it. `rel` is only for messages.
+/// meanwhile, and whoever turns off the computer, gets the old or the new text, never half of it. The exception is a file
+/// that cannot be replaced (see `Unfit`): it is changed in place. `rel` is only for messages.
 pub fn write(path: &Path, bytes: &[u8], base: Base, rel: &str) -> Result<Written> {
     let _one = writing();
     write_locked(path, bytes, base, rel)
@@ -93,21 +95,75 @@ pub fn write_locked(path: &Path, bytes: &[u8], base: Base, rel: &str) -> Result<
     if !writable(path) {
         return Err(Fail::new(Code::ReadOnly, rel));
     }
+    // Right before the file changes it is compared again, so that only this moment is left for a change by another program
+    // to go unnoticed.
+    let still = || -> Result<Option<Written>> {
+        let now = read_if_exists(path).at(rel)?.map(|b| hash(&b));
+        Ok(if now == Some(version) { None } else { Some(Written::Conflict(now)) })
+    };
     match prepare(path, dir, bytes) {
         Ok(temp) => {
-            // The new file is finished and on disk. Compared again right before the rename, so that only this moment is left
-            // for a change by another program to go unnoticed.
-            match read_if_exists(path).at(rel)? {
-                Some(now) if hash(&now) == version => {}
-                now => return Ok(Written::Conflict(now.map(|b| hash(&b)))),
+            // The new file is finished and on disk
+            let temp = temp.into_temp_path(); // closed: Windows does not move an open file
+            let mut waits = BUSY.iter();
+            loop {
+                if let Some(conflict) = still()? {
+                    return Ok(conflict);
+                }
+                match (replace(&temp, path), waits.next()) {
+                    (Ok(()), _) => break,
+                    (Err(e), Some(wait)) if is_busy(&e) => std::thread::sleep(Duration::from_millis(*wait)),
+                    (Err(e), _) => return Err(Fail::io(rel, e)),
+                }
             }
-            replace(temp, path).at(rel)?;
             sync_dir(dir);
         }
-        // Renaming would lose something: hard links, an owner that cannot be set, or the folder takes no new file
-        Err(_) => overwrite(path, bytes, &old).at(rel)?,
+        Err(NotPrepared::Unfit(_)) => {
+            if let Some(conflict) = still()? {
+                return Ok(conflict);
+            }
+            overwrite(path, bytes, &old).at(rel)?;
+        }
+        // Everything else, above all a full disk, is an error: nothing has touched the file yet
+        Err(NotPrepared::Failed(e)) => return Err(Fail::io(rel, e)),
     }
     Ok(Written::Done(hash(bytes)))
+}
+
+/// Why there is no finished new file.
+#[derive(Debug)]
+enum NotPrepared {
+    /// Replacing this file would lose something, or is not possible at all. Only then it is written in place.
+    #[allow(dead_code)] // the reason is for whoever reads the code, and for the tests
+    Unfit(Unfit),
+    Failed(io::Error),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+#[cfg_attr(not(unix), allow(dead_code))]
+enum Unfit {
+    /// It has several names, which would show different texts afterwards.
+    HardLinks,
+    /// It belongs to somebody else, and the new one cannot be given to them.
+    Owner,
+    /// Its folder takes no new file.
+    Folder,
+}
+
+impl From<io::Error> for NotPrepared {
+    fn from(e: io::Error) -> Self {
+        NotPrepared::Failed(e)
+    }
+}
+
+/// Milliseconds to wait before each further try while another program has the file open (virus scanner, search index).
+const BUSY: [u64; 6] = [20, 40, 80, 160, 250, 400];
+
+/// Only on Windows an open file is in the way.
+fn is_busy(e: &io::Error) -> bool {
+    // ERROR_ACCESS_DENIED, SHARING_VIOLATION, LOCK_VIOLATION, UNABLE_TO_REMOVE_REPLACED,
+    // UNABLE_TO_MOVE_REPLACEMENT (both, see replace_with_backup), USER_MAPPED_FILE
+    cfg!(windows) && matches!(e.raw_os_error(), Some(5 | 32 | 33 | 1175 | 1176 | 1177 | 1224))
 }
 
 /// Hidden, so neither the list nor the watcher sees it. It lies in the folder of the file, because a rename only
@@ -141,10 +197,17 @@ fn create(path: &Path, dir: &Path, bytes: &[u8], rel: &str) -> Result<Written> {
     }
 }
 
-/// The finished new file next to the old one, with the same permissions, owner and attributes. Fails if they cannot be kept.
-fn prepare(path: &Path, dir: &Path, bytes: &[u8]) -> io::Result<tempfile::NamedTempFile> {
+/// The finished new file next to the old one, with the same permissions, owner and attributes.
+fn prepare(path: &Path, dir: &Path, bytes: &[u8]) -> std::result::Result<tempfile::NamedTempFile, NotPrepared> {
     let old = File::open(path)?;
-    let mut temp = temp_name().tempfile_in(dir)?;
+    #[cfg(unix)]
+    if std::os::unix::fs::MetadataExt::nlink(&old.metadata()?) > 1 {
+        return Err(NotPrepared::Unfit(Unfit::HardLinks));
+    }
+    let mut temp = temp_name().tempfile_in(dir).map_err(|e| match e.kind() {
+        io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => NotPrepared::Unfit(Unfit::Folder),
+        _ => NotPrepared::Failed(e),
+    })?;
     temp.write_all(bytes)?;
     keep_attributes(&old, temp.as_file())?;
     temp.as_file().sync_all()?;
@@ -152,15 +215,13 @@ fn prepare(path: &Path, dir: &Path, bytes: &[u8]) -> io::Result<tempfile::NamedT
 }
 
 #[cfg(unix)]
-fn keep_attributes(old: &File, new: &File) -> io::Result<()> {
+fn keep_attributes(old: &File, new: &File) -> std::result::Result<(), NotPrepared> {
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
     let (was, is) = (old.metadata()?, new.metadata()?);
-    if was.nlink() > 1 {
-        return Err(io::Error::other("hard links"));
-    }
     if (was.uid(), was.gid()) != (is.uid(), is.gid()) {
         let (uid, gid) = (rustix::fs::Uid::from_raw(was.uid()), rustix::fs::Gid::from_raw(was.gid()));
-        rustix::fs::fchown(new, Some(uid), Some(gid))?;
+        // Also refused by file systems without owners; the file keeps its own if it is written in place
+        rustix::fs::fchown(new, Some(uid), Some(gid)).map_err(|_| NotPrepared::Unfit(Unfit::Owner))?;
     }
     new.set_permissions(fs::Permissions::from_mode(was.mode() & 0o7777))?;
     // Tags of the file manager and access lists. A file system without them is fine.
@@ -176,31 +237,60 @@ fn keep_attributes(old: &File, new: &File) -> io::Result<()> {
 }
 
 #[cfg(not(unix))]
-fn keep_attributes(_old: &File, _new: &File) -> io::Result<()> {
+fn keep_attributes(_old: &File, _new: &File) -> std::result::Result<(), NotPrepared> {
     Ok(()) // ReplaceFileW keeps them (see replace)
 }
 
+/// Puts the finished file in the place of the old one.
 #[cfg(not(windows))]
-fn replace(temp: tempfile::NamedTempFile, path: &Path) -> io::Result<()> {
-    temp.persist(path).map(|_| ()).map_err(|e| e.error)
+fn replace(temp: &Path, path: &Path) -> io::Result<()> {
+    fs::rename(temp, path)
 }
 
 /// ReplaceFileW keeps the access list, the attributes and the creation time of the file it replaces, a rename does not.
 #[cfg(windows)]
-fn replace(temp: tempfile::NamedTempFile, path: &Path) -> io::Result<()> {
+fn replace(temp: &Path, path: &Path) -> io::Result<()> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Storage::FileSystem::{REPLACEFILE_IGNORE_MERGE_ERRORS, ReplaceFileW};
     let wide = |p: &Path| p.as_os_str().encode_wide().chain([0]).collect::<Vec<u16>>();
-    let temp = temp.into_temp_path(); // closes the file: an open one cannot be moved
-    let (to, from) = (wide(path), wide(&temp));
-    // SAFETY: both are paths ending in 0 that live until the call returns; the unused pointers may be null
-    let ok = unsafe { ReplaceFileW(to.as_ptr(), from.as_ptr(), std::ptr::null(), REPLACEFILE_IGNORE_MERGE_ERRORS, std::ptr::null(), std::ptr::null()) };
-    // On failure the temporary file is removed when `temp` goes; after success there is nothing left of it
-    if ok == 0 { Err(io::Error::last_os_error()) } else { Ok(()) }
+    replace_with_backup(temp, path, |temp, path, backup| {
+        let (to, from, aside) = (wide(path), wide(temp), wide(backup));
+        // SAFETY: all are paths ending in 0 that live until the call returns; the unused pointers may be null
+        let ok = unsafe { ReplaceFileW(to.as_ptr(), from.as_ptr(), aside.as_ptr(), REPLACEFILE_IGNORE_MERGE_ERRORS, std::ptr::null(), std::ptr::null()) };
+        if ok == 0 { Err(io::Error::last_os_error()) } else { Ok(()) }
+    })
 }
 
-/// Writes into the existing file, for the rare case that it cannot be replaced. If that fails halfway (disk full), the
-/// old text is written back as far as possible.
+/// ReplaceFileW moves the old file away and then the new one into its place; if it fails between the two (errors 1176 and
+/// 1177), nothing is left under the name. Therefore it gets a name for the old file, and what it left is put in order here:
+/// afterwards the file has the old or the new text under its own name. Apart from Windows only for tests.
+#[cfg(any(windows, test))]
+fn replace_with_backup(temp: &Path, path: &Path, call: impl FnOnce(&Path, &Path, &Path) -> io::Result<()>) -> io::Result<()> {
+    let mut backup = temp.as_os_str().to_owned();
+    backup.push(".old");
+    let backup = Path::new(&backup);
+    let done = call(temp, path, backup);
+    let there = |p: &Path| fs::symlink_metadata(p).is_ok();
+    if !there(path) {
+        // The old file goes back, or the new one takes the name after all
+        let back = if there(backup) { fs::rename(backup, path) } else { Err(io::ErrorKind::NotFound.into()) };
+        if back.is_err() && fs::rename(temp, path).is_err() && there(backup) {
+            return Err(io::Error::other(format!("the previous text is in {}", backup.display())));
+        }
+        if back.is_ok() {
+            return done.and(Err(io::Error::other("the file could not be replaced")));
+        }
+    }
+    // The name is taken: by the new text, or still by the old one if nothing was moved
+    if there(backup) {
+        let _ = fs::remove_file(backup);
+    }
+    if there(temp) { done } else { Ok(()) }
+}
+
+/// Writes into the existing file, for the rare case that it cannot be replaced (`Unfit`). The space is reserved before the
+/// first byte changes, so a full disk is an error that leaves the file alone. If it fails halfway all the same, the old
+/// text is written back as far as possible. Whoever reads the file meanwhile, or a power cut, can catch half of it.
 fn overwrite(path: &Path, bytes: &[u8], old: &[u8]) -> io::Result<()> {
     fn fill(f: &mut File, bytes: &[u8]) -> io::Result<()> {
         f.rewind()?;
@@ -209,9 +299,25 @@ fn overwrite(path: &Path, bytes: &[u8], old: &[u8]) -> io::Result<()> {
         f.sync_all()
     }
     let mut f = fs::OpenOptions::new().write(true).open(path)?;
+    if bytes.len() > old.len() {
+        reserve(&f, bytes.len() as u64)?;
+    }
     fill(&mut f, bytes).inspect_err(|_| {
         let _ = fill(&mut f, old);
     })
+}
+
+/// Fails if there is no room for `len` bytes; the file itself stays as it is. A file system that cannot reserve says so
+/// only while writing.
+fn reserve(f: &File, len: u64) -> io::Result<()> {
+    #[cfg(target_os = "linux")]
+    match rustix::fs::fallocate(f, rustix::fs::FallocateFlags::KEEP_SIZE, 0, len) {
+        Err(e) if matches!(e, rustix::io::Errno::NOSPC | rustix::io::Errno::DQUOT) => return Err(e.into()),
+        _ => {}
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = (f, len);
+    Ok(())
 }
 
 /// The rename itself must survive a power cut too, for that the folder is synced (not possible and not needed on Windows).
@@ -246,4 +352,52 @@ pub fn read_with_meta(path: &Path, max: u64, rel: &str) -> Result<(Vec<u8>, fs::
     f.read_to_end(&mut bytes).at(rel)?;
     let meta = f.metadata().at(rel)?;
     Ok((bytes, meta))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What ReplaceFileW leaves behind in each case (documentation of the function), and what must be there afterwards.
+    #[test]
+    fn a_failed_replace_loses_neither_text() {
+        type Call = fn(&Path, &Path, &Path) -> io::Result<()>;
+        let code = |n| io::Error::from_raw_os_error(n);
+        let cases: [(&str, Call, bool, &str); 6] = [
+            ("done", |t, p, b| fs::rename(p, b).and(fs::rename(t, p)), true, "new"),
+            ("1175: nothing moved", |_, _, _| Err(io::Error::from_raw_os_error(1175)), false, "old"),
+            ("1176: nothing moved, as there is a backup name", |_, _, _| Err(io::Error::from_raw_os_error(1176)), false, "old"),
+            ("1177: the old file is aside", |_, p, b| fs::rename(p, b).and(Err(io::Error::from_raw_os_error(1177))), false, "old"),
+            ("1176 without a backup: only the new one is left", |_, p, _| fs::remove_file(p).and(Err(io::Error::from_raw_os_error(1176))), true, "new"),
+            ("an error although all is done", |t, p, b| fs::rename(p, b).and(fs::rename(t, p)).and(Err(io::Error::from_raw_os_error(1177))), true, "new"),
+        ];
+        for (name, call, done, text) in cases {
+            let dir = tempfile::tempdir().unwrap();
+            let (temp, path) = (dir.path().join(".t.tmp"), dir.path().join("a.md"));
+            fs::write(&temp, "new").unwrap();
+            fs::write(&path, "old").unwrap();
+            let result = replace_with_backup(&temp, &path, call);
+            assert_eq!((result.is_ok(), fs::read_to_string(&path).unwrap().as_str()), (done, text), "{name}: {result:?}");
+            let left: Vec<_> = fs::read_dir(dir.path()).unwrap().flatten().map(|e| e.file_name()).filter(|n| n != "a.md" && n != ".t.tmp").collect();
+            assert!(left.is_empty(), "{name}: {left:?}");
+        }
+        assert_eq!(is_busy(&code(32)), cfg!(windows));
+        assert!(!is_busy(&code(112)), "a full disk is not waited for");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn only_three_reasons_write_in_place() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.md");
+        fs::write(&path, "old").unwrap();
+        assert!(prepare(&path, dir.path(), b"new").is_ok());
+        assert!(matches!(prepare(&path, &dir.path().join("missing"), b"new"), Err(NotPrepared::Failed(_))));
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o555)).unwrap();
+        assert!(matches!(prepare(&path, dir.path(), b"new"), Err(NotPrepared::Unfit(Unfit::Folder))));
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o755)).unwrap();
+        fs::hard_link(&path, dir.path().join("b.md")).unwrap();
+        assert!(matches!(prepare(&path, dir.path(), b"new"), Err(NotPrepared::Unfit(Unfit::HardLinks))));
+    }
 }

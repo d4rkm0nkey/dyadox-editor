@@ -1,13 +1,14 @@
 //! What the interface may ask for. Every command that touches files takes the open file or folder of the window it comes
 //! from; a page cannot name another window or a path outside. Which window may use which command: capabilities/*.json.
 use crate::apply::{self, Change};
+use crate::closing::Closing;
 use crate::error::{At, Code, Fail, Result};
 use crate::prefs::{Prefs, Recent};
 use crate::watch::Watched;
 use crate::windows::{self, START, Windows};
 use crate::workspace::shown_in_pages;
 use crate::write::{self, Base, Hash, Written, hex};
-use crate::{Started, menu, messages};
+use crate::{Started, menu, messages, protocol};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -36,6 +37,8 @@ pub struct Boot {
     page: Option<String>,
     /// Whole path, for display.
     path: String,
+    /// What the address of every image and attachment starts with (protocol.rs).
+    files: String,
     language: &'static str,
     platform: &'static str,
     recent: Vec<Entry>,
@@ -86,6 +89,7 @@ pub async fn boot(window: WebviewWindow) -> Boot {
         kind,
         page,
         path: path.display().to_string(),
+        files: protocol::base(),
         language: messages::language(),
         platform: std::env::consts::OS,
         recent: if start { recent(app) } else { Vec::new() },
@@ -96,8 +100,9 @@ pub async fn boot(window: WebviewWindow) -> Boot {
 /// The interface is there: from now on it is asked before its window closes.
 #[tauri::command]
 pub async fn ready(window: WebviewWindow, started: State<'_, Started>) -> Result<()> {
-    if let Some(o) = window.state::<Windows>().lock().get_mut(window.label()) {
-        o.ready = true;
+    // The start window has nothing to lose
+    if window.label() != START {
+        window.state::<Closing>().ready(window.label());
     }
     started.report(window.label());
     Ok(())
@@ -376,7 +381,7 @@ pub async fn save_as(window: WebviewWindow, request: Request<'_>) -> Result<bool
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum CloseAnswer {
-    /// Something could not be saved, the interface asks the person.
+    /// It has heard it: it saves, or asks the person because something could not be saved.
     Asking,
     Keep,
     Close,

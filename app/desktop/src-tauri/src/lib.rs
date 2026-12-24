@@ -1,6 +1,7 @@
 //! The desktop app: Rust reads and writes the files the person opened and watches them; the editor (app/src) runs in
 //! the web view of the system and reaches them only through the commands here. Overview: desktop/README.md.
 pub mod apply;
+mod closing;
 mod commands;
 pub mod error;
 mod frame;
@@ -9,16 +10,18 @@ mod messages;
 mod prefs;
 mod protocol;
 pub mod watch;
+mod webview;
 mod windows;
 pub mod workspace;
 pub mod write;
 
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::time::Instant;
 use tauri::{DragDropEvent, Emitter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
-use windows::{Asking, START, Windows};
+use windows::{Early, START, Windows};
 
 /// Moment of the start, to measure how long a window takes (DYADOX_TIMING=1).
 pub struct Started(Instant);
@@ -31,26 +34,43 @@ impl Started {
     }
 }
 
-/// Files and folders on the command line, relative to where it was called. An AppImage changes the folder and
-/// leaves the original one in OWD.
-fn arguments() -> Vec<PathBuf> {
-    let cwd = std::env::var_os("OWD").map(PathBuf::from).or_else(|| std::env::current_dir().ok()).unwrap_or_default();
-    windows::paths_of(std::env::args().skip(1), &cwd)
+/// Where it was called. An AppImage changes the folder and leaves the original one in OWD.
+fn called_in() -> PathBuf {
+    std::env::var_os("OWD").map(PathBuf::from).or_else(|| std::env::current_dir().ok()).unwrap_or_default()
+}
+
+/// Starts itself again with the arguments as text, if they are not (windows::plain_arguments). Same process, same id.
+fn start_plain(args: &[OsString]) {
+    #[cfg(unix)]
+    if let Some((plain, program)) = windows::plain_arguments(args, &called_in()).zip(std::env::current_exe().ok()) {
+        use std::os::unix::process::CommandExt;
+        let e = std::process::Command::new(program).args(plain).exec();
+        eprintln!("dyadox-desktop: {e}"); // goes on as it is; only a running app would not find the file
+    }
+    #[cfg(not(unix))]
+    let _ = args;
 }
 
 pub fn run() {
     let started = Started(Instant::now());
-    if let Some(answer) = answer_of(std::env::args().nth(1).as_deref()) {
+    // Never `args`: it panics if a name is not UTF-8
+    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    if let Some(answer) = answer_of(args.first().and_then(|a| a.to_str())) {
         println!("{answer}");
         return;
     }
+    start_plain(&args);
     let app = tauri::Builder::default()
         // First of all plugins: a second start hands over its files and ends here
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
             let app = app.clone();
-            let paths = windows::paths_of(args.into_iter().skip(1), &PathBuf::from(cwd));
+            let paths = windows::paths_of(args.into_iter().skip(1).map(OsString::from), &PathBuf::from(cwd));
             // Not on the thread of the call: it answers the second process, which ends only then
-            tauri::async_runtime::spawn_blocking(move || if paths.is_empty() { front(&app) } else { windows::open_paths(&app, &paths) });
+            tauri::async_runtime::spawn_blocking(move || match app.state::<Early>().arrive(paths) {
+                None => {} // opened as soon as this start is through
+                Some(paths) if paths.is_empty() => front(&app),
+                Some(paths) => windows::open_paths(&app, &paths),
+            });
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
@@ -62,15 +82,7 @@ pub fn run() {
         )
         .register_asynchronous_uri_scheme_protocol(protocol::SCHEME, |ctx, request, responder| {
             let ws = ctx.app_handle().state::<Windows>().watched(ctx.webview_label()).map(|w| w.ws.clone());
-            // Only the page of the app may read bytes; every other origin (a web panel) only gets what an <img> may show anyway
-            let origin = request
-                .headers()
-                .get("origin")
-                .and_then(|o| o.to_str().ok())
-                .filter(|o| matches!(*o, "tauri://localhost" | "http://tauri.localhost") || (cfg!(debug_assertions) && o.starts_with("http://localhost:")))
-                .unwrap_or("null")
-                .to_string();
-            tauri::async_runtime::spawn_blocking(move || responder.respond(protocol::answer(ws, &request, &origin)));
+            tauri::async_runtime::spawn_blocking(move || responder.respond(protocol::answer(ws, &request)));
         })
         .invoke_handler(tauri::generate_handler![
             commands::boot,
@@ -103,7 +115,8 @@ pub fn run() {
         ])
         .manage(started)
         .manage(Windows::default())
-        .manage(Asking::default())
+        .manage(closing::Closing::default())
+        .manage(Early::default())
         .on_menu_event(menu::on_event)
         .on_window_event(|window, event| {
             let (app, label) = (window.app_handle(), window.label());
@@ -133,11 +146,12 @@ pub fn run() {
                 _ => {}
             }
         })
-        .setup(|app| {
+        .setup(move |app| {
             app.manage(prefs::Prefs::new(app.path().app_config_dir()?));
             let app = app.handle();
             windows::apply_settings(app);
-            let paths = arguments();
+            let mut paths = windows::paths_of(args, &called_in());
+            paths.extend(app.state::<Early>().start());
             if !paths.is_empty() {
                 windows::open_paths(app, &paths);
             } else if !windows::restore(app) {
@@ -151,8 +165,9 @@ pub fn run() {
         // On macOS files come as an event, not on the command line, and the app stays without windows
         #[cfg(target_os = "macos")]
         RunEvent::Opened { urls } => {
-            let paths: Vec<PathBuf> = urls.iter().filter_map(|u| u.to_file_path().ok()).collect();
-            windows::open_paths(app, &paths);
+            if let Some(paths) = app.state::<Early>().arrive(urls.iter().filter_map(|u| u.to_file_path().ok()).collect()) {
+                windows::open_paths(app, &paths);
+            }
         }
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { has_visible_windows: false, .. } => {

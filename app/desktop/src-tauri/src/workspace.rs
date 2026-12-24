@@ -73,7 +73,7 @@ impl Workspace {
         if !real.is_file() {
             return Err(Fail::new(Code::NotFound, shown));
         }
-        let name = real.file_name().and_then(|n| n.to_str()).ok_or_else(|| Fail::new(Code::Outside, &shown))?;
+        let name = real.file_name().and_then(|n| n.to_str()).ok_or_else(|| Fail::new(Code::Outside, &shown).detail(crate::messages::text("nativeBadName")))?;
         Ok(Workspace { root: real.parent().unwrap_or(Path::new("/")).to_path_buf(), only: Some(name.to_string()) })
     }
 

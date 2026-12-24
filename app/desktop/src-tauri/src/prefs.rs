@@ -157,7 +157,8 @@ impl Prefs {
     }
 
     pub fn remember(&self, path: &Path, kind: Kind) {
-        let path = path.to_string_lossy().into_owned();
+        // The list is JSON: a path that is not UTF-8 could not be opened from it
+        let Some(path) = path.to_str().map(str::to_string) else { return };
         self.change_app(|app| {
             app.recent.retain(|r| r.path != path);
             app.recent.insert(0, Recent { path, kind });

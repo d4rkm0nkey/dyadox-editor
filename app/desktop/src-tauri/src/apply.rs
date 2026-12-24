@@ -37,7 +37,12 @@ enum Undo {
 pub type Trash<'a> = &'a dyn Fn(&[PathBuf]) -> std::result::Result<(), String>;
 
 pub fn system_trash(paths: &[PathBuf]) -> std::result::Result<(), String> {
-    trash::delete_all(paths).map_err(|e| e.to_string())
+    #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
+    let mut trash = trash::TrashContext::new();
+    // The default there asks the Finder to do it, which needs the permission to control other programs
+    #[cfg(target_os = "macos")]
+    trash::macos::TrashContextExtMacos::set_delete_method(&mut trash, trash::macos::DeleteMethod::NsFileManager);
+    trash.delete_all(paths).map_err(|e| e.to_string())
 }
 
 /// Renames without ever replacing something. On a file system that ignores case, `a.md` → `A.md` is the same file.

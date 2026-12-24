@@ -104,6 +104,21 @@ fn editors_that_save_by_renaming_make_one_change() {
     is(f.events(), &[(What::Change, "a.md")]);
 }
 
+/// Linux and macOS allow such names; macOS on APFS refuses them.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_name_that_is_not_utf8_does_not_disturb() {
+    use std::os::unix::ffi::OsStringExt;
+    let f = follow(&[("a.md", "old")], None);
+    let bad = f.root.join(std::ffi::OsString::from_vec(b"caf\xe9.md".to_vec()));
+    fs::write(&bad, "x").unwrap();
+    fs::create_dir(f.root.join(std::ffi::OsString::from_vec(b"\xff".to_vec()))).unwrap();
+    f.silent();
+    fs::remove_file(&bad).unwrap();
+    fs::write(f.root.join("a.md"), "new").unwrap();
+    is(f.events(), &[(What::Change, "a.md")]);
+}
+
 #[test]
 fn real_vim_makes_one_change() {
     let Ok(vim) = std::process::Command::new("vim").arg("--version").output() else {

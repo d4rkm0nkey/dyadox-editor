@@ -168,6 +168,77 @@ mod unix {
         fs::set_permissions(&sub, fs::Permissions::from_mode(0o755)).unwrap();
     }
 
+    /// Needs a small file system of its own, which docker/run.sh provides.
+    #[test]
+    fn a_full_disk_leaves_the_file_alone() {
+        use std::io::Write;
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let Some(disk) = std::env::var_os("DYADOX_SMALL_DISK") else {
+            return println!("skipped: no small disk");
+        };
+        let dir = tempfile::tempdir_in(disk).unwrap();
+        let old = vec![b'o'; 100_000];
+        let names = ["plain.md", "linked.md"];
+        for n in names {
+            fs::write(dir.path().join(n), &old).unwrap();
+        }
+        fs::hard_link(dir.path().join("linked.md"), dir.path().join("twin.md")).unwrap();
+        let mut fill = fs::File::create(dir.path().join("fill")).unwrap();
+        while fill.write(&[0; 4096]).is_ok() {}
+        drop(fill);
+        for (name, len) in [("plain.md", 100_000), ("plain.md", 300_000), ("linked.md", 300_000)] {
+            let p = dir.path().join(name);
+            let inode = fs::metadata(&p).unwrap().ino();
+            let new = vec![b'n'; len];
+            let stop = AtomicBool::new(false);
+            // Somebody reads all the time: never anything but the old text
+            let torn = std::thread::scope(|s| {
+                let reader = s.spawn(|| {
+                    let mut torn = 0;
+                    while !stop.load(Ordering::Relaxed) {
+                        torn += (fs::read(&p).unwrap() != old) as u32;
+                    }
+                    torn
+                });
+                for _ in 0..100 {
+                    assert_eq!(write(&p, &new, Base::Version(hash(&old)), name).unwrap_err().code, Code::Full, "{name} {len}");
+                }
+                stop.store(true, Ordering::Relaxed);
+                reader.join().unwrap()
+            });
+            assert_eq!((torn, fs::read(&p).unwrap() == old, fs::metadata(&p).unwrap().ino()), (0, true, inode), "{name} {len}");
+        }
+        assert_eq!(write(&dir.path().join("new.md"), &old, Base::New, "new.md").unwrap_err().code, Code::Full);
+        let mut left: Vec<_> = fs::read_dir(dir.path()).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect();
+        left.sort();
+        assert_eq!(left, ["fill", "linked.md", "plain.md", "twin.md"], "no half file is left");
+        // With room again it works, for both kinds
+        fs::remove_file(dir.path().join("fill")).unwrap();
+        for n in names {
+            assert!(matches!(write(&dir.path().join(n), b"short", Base::Version(hash(&old)), n).unwrap(), Written::Done(_)));
+        }
+        assert_eq!(fs::read(dir.path().join("twin.md")).unwrap(), b"short");
+    }
+
+    #[test]
+    fn names_that_are_not_utf8_are_left_out() {
+        use std::os::unix::ffi::OsStringExt;
+        let (dir, ws) = folder(&[("a.md", "a")]);
+        let bad = std::ffi::OsString::from_vec(b"caf\xe9".to_vec());
+        fs::create_dir(ws.root.join(&bad)).unwrap();
+        fs::write(ws.root.join(&bad).join("b.md"), "b").unwrap();
+        let file = ws.root.join(std::ffi::OsString::from_vec(b"caf\xe9.md".to_vec()));
+        fs::write(&file, "c").unwrap();
+        assert_eq!(ws.walk("", 100).0.into_iter().map(|(f, _)| f.path).collect::<Vec<_>>(), ["a.md"]);
+        assert_eq!(ws.relative(&file), None);
+        // Such a file cannot be opened, and says why; a folder with such a name can
+        let e = Workspace::file(&file).unwrap_err();
+        assert!(e.code == Code::Outside && !e.detail.is_empty(), "{e:?}");
+        let inner = Workspace::folder(&ws.root.join(&bad)).unwrap();
+        assert!(matches!(write(&inner.for_writing("b.md").unwrap(), b"B", base("b"), "b.md").unwrap(), Written::Done(_)));
+        apply(&inner, &[rm("b.md")], &trash_into(dir.path().join("bin"))).unwrap();
+    }
+
     #[test]
     fn symbolic_links_do_not_lead_outside() {
         let (dir, ws) = folder(&[("a.md", "a"), (".git/config", "secret")]);
@@ -319,4 +390,19 @@ fn images_are_replaced() {
     write_raw(&p, &[1, 2], "Page/x.png").unwrap();
     write_raw(&p, &[3], "Page/x.png").unwrap();
     assert_eq!(fs::read(p).unwrap(), [3]);
+}
+
+/// Asking the Finder instead would wait here for a permission nobody gives. Only in the workflow, it fills the real trash.
+#[cfg(target_os = "macos")]
+#[test]
+fn the_trash_needs_no_permission() {
+    if std::env::var_os("CI").is_none() {
+        return println!("skipped: not in CI");
+    }
+    let home = PathBuf::from(std::env::var_os("HOME").unwrap());
+    let dir = tempfile::tempdir_in(home).unwrap();
+    let p = dir.path().join("dyadox-trash-test.md");
+    fs::write(&p, "x").unwrap();
+    dyadox_desktop::apply::system_trash(std::slice::from_ref(&p)).unwrap();
+    assert!(!p.exists());
 }

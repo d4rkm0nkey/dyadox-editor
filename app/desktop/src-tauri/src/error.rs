@@ -17,6 +17,8 @@ pub enum Code {
     ReadOnly,
     /// Too large to edit.
     TooLarge,
+    /// No space left on the disk, or no quota.
+    Full,
     /// Could not be moved to the trash.
     Trash,
     /// Not possible with this window, e.g. writing another file while only one is open.
@@ -50,6 +52,7 @@ impl Fail {
             io::ErrorKind::NotFound => Code::NotFound,
             io::ErrorKind::AlreadyExists | io::ErrorKind::DirectoryNotEmpty => Code::Exists,
             io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => Code::ReadOnly,
+            io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded => Code::Full,
             _ => Code::Io,
         };
         Fail::new(code, path).detail(e)

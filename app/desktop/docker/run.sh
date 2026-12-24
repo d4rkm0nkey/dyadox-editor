@@ -17,6 +17,7 @@ docker image inspect "$image" >/dev/null 2>&1 ||
   docker build --build-arg BASE="$base" --build-arg UID="$(id -u)" --build-arg GID="$(id -g)" -t "$image" "$here"
 tty=; [ -t 0 ] && [ -t 1 ] && tty=-t
 # --init: ends browsers left over by a test. No network of the computer, no display of the computer.
-exec docker run --rm --init -i $tty --shm-size=1g \
+# /small is a disk the tests can fill up.
+exec docker run --rm --init -i $tty --shm-size=1g --tmpfs /small:size=1m,mode=1777 -e DYADOX_SMALL_DISK=/small \
   -v "$repo:/work" -v dyadox-desktop-cargo:/cache -w /work/app \
   -e CI -e DYADOX_TIMING "$image" "${@:-bash}"

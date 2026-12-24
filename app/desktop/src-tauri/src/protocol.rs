@@ -1,10 +1,15 @@
-//! `dyadox-file://localhost/<path>`: images, videos and attachments of the open file or folder. Which one is meant
+//! `dyadox-file://localhost/<key>/<path>`: images, videos and attachments of the open file or folder. Which one is meant
 //! follows from the window that asks, so a page can only reach what its own window has open.
+//!
+//! A page can hold a foreign one (a web panel), and that asks from the same window. Two things keep it out: only the
+//! app's own origin may ask as such, and an <img> or <video>, which names no origin, needs an address with the key, which
+//! only the app knows. Without the key a foreign page could still learn which pictures exist and how large they are.
 use crate::error::Code;
 use crate::workspace::Workspace;
 use percent_encoding::percent_decode_str;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
+use std::sync::LazyLock;
 use tauri::http::{Method, Request, Response, StatusCode, header};
 
 pub const SCHEME: &str = "dyadox-file";
@@ -41,10 +46,29 @@ fn mime(path: &str) -> &'static str {
     }
 }
 
-/// The path in the address, decoded.
+/// New with every start, never written down.
+static KEY: LazyLock<String> = LazyLock::new(|| {
+    let mut bytes = [0; 16];
+    getrandom::fill(&mut bytes).expect("random numbers of the system");
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+});
+
+/// What every address of a file starts with; the interface gets it with its first call.
+pub fn base() -> String {
+    let host = if cfg!(windows) { "http://dyadox-file.localhost" } else { "dyadox-file://localhost" };
+    format!("{host}/{}/", *KEY)
+}
+
+/// The page of the app itself.
+fn is_own(origin: &str) -> bool {
+    let app = if cfg!(windows) { "http://tauri.localhost" } else { "tauri://localhost" };
+    origin == app || (cfg!(debug_assertions) && !cfg!(test) && origin.starts_with("http://localhost:"))
+}
+
+/// The path in the address, decoded. None without the key.
 pub fn path_of(uri: &str) -> Option<String> {
     let rest = uri.split_once("://")?.1;
-    let path = rest.split_once('/')?.1.split(['?', '#']).next()?;
+    let path = rest.split_once('/')?.1.strip_prefix(KEY.as_str())?.strip_prefix('/')?.split(['?', '#']).next()?;
     percent_decode_str(path).decode_utf8().ok().map(|p| p.into_owned())
 }
 
@@ -62,26 +86,39 @@ fn range(value: &str, size: u64) -> Result<Option<(u64, u64)>, ()> {
     if first >= size { Err(()) } else { Ok(Some((first, last.min(first + MAX_PIECE - 1)))) }
 }
 
-pub fn answer(ws: Option<Workspace>, request: &Request<Vec<u8>>, app_origin: &str) -> Response<Vec<u8>> {
+pub fn answer(ws: Option<Workspace>, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
+    let origin = request.headers().get(header::ORIGIN).map(|o| o.to_str().unwrap_or("null"));
     let base = |status: StatusCode| {
-        Response::builder()
+        let answer = Response::builder()
             .status(status)
             // Whatever a file contains: opened on its own it runs no script, loads nothing and has no origin
             .header(
                 header::CONTENT_SECURITY_POLICY,
-                "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; media-src 'self' dyadox-file:; font-src data:",
+                "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; media-src 'self' dyadox-file:; font-src data:; \
+                 frame-ancestors tauri://localhost http://tauri.localhost",
             )
             .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
             .header(header::CACHE_CONTROL, "no-store")
-            // Only the app itself may read the bytes (copying an image, exporting a diagram)
-            .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, app_origin)
-            .header(header::ACCEPT_RANGES, "bytes")
+            .header(header::VARY, "Origin")
+            .header(header::ACCEPT_RANGES, "bytes");
+        // Only the app itself may read the bytes (copying an image, exporting a diagram). Never `null`: that is the origin
+        // of every sandboxed frame, also of one a foreign page makes.
+        match origin {
+            Some(o) if is_own(o) => answer.header(header::ACCESS_CONTROL_ALLOW_ORIGIN, o),
+            _ => answer,
+        }
     };
     let empty = |status| base(status).body(Vec::new()).expect("valid headers");
     if *request.method() != Method::GET && *request.method() != Method::HEAD {
         return empty(StatusCode::METHOD_NOT_ALLOWED);
     }
-    let Some((ws, rel)) = ws.zip(path_of(&request.uri().to_string())) else {
+    if origin.is_some_and(|o| !is_own(o)) {
+        return empty(StatusCode::FORBIDDEN);
+    }
+    let Some(rel) = path_of(&request.uri().to_string()) else {
+        return empty(StatusCode::FORBIDDEN);
+    };
+    let Some(ws) = ws else {
         return empty(StatusCode::NOT_FOUND);
     };
     let path = match ws.existing(&rel) {
@@ -145,24 +182,68 @@ mod tests {
         std::fs::write(docs.join("a b.svg"), "<svg/>").unwrap();
         std::fs::write(docs.join(".git/config"), "secret").unwrap();
         std::fs::write(dir.path().join("secret.txt"), "secret").unwrap();
-        let get = |uri: &str, range: Option<&str>| {
-            let mut r = Request::builder().uri(uri);
+        let get = |path: &str, range: Option<&str>| {
+            let mut r = Request::builder().uri(format!("{}{path}", base()));
             if let Some(range) = range {
                 r = r.header(header::RANGE, range);
             }
-            answer(Some(Workspace::folder(&docs).unwrap()), &r.body(Vec::new()).unwrap(), "tauri://localhost")
+            answer(Some(Workspace::folder(&docs).unwrap()), &r.body(Vec::new()).unwrap())
         };
-        let ok = get("dyadox-file://localhost/a%20b.svg?v=2", None);
+        let ok = get("a%20b.svg?v=2", None);
         assert_eq!((ok.status(), ok.body().as_slice()), (StatusCode::OK, b"<svg/>".as_slice()));
         assert_eq!(ok.headers()[header::CONTENT_TYPE], "image/svg+xml");
         assert_eq!(ok.headers()[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
         assert!(ok.headers()[header::CONTENT_SECURITY_POLICY].to_str().unwrap().starts_with("sandbox; default-src 'none'"));
-        let part = get("dyadox-file://localhost/a%20b.svg", Some("bytes=1-3"));
+        let part = get("a%20b.svg", Some("bytes=1-3"));
         assert_eq!((part.status(), part.body().as_slice()), (StatusCode::PARTIAL_CONTENT, b"svg".as_slice()));
         assert_eq!(part.headers()[header::CONTENT_RANGE], "bytes 1-3/6");
-        for outside in ["../secret.txt", "%2e%2e/secret.txt", "%2E%2E%2Fsecret.txt", ".git/config", "/etc/passwd"] {
-            assert_eq!(get(&format!("dyadox-file://localhost/{outside}"), None).status(), StatusCode::FORBIDDEN, "{outside}");
+        for outside in ["../secret.txt", "%2e%2e/secret.txt", "%2E%2E%2Fsecret.txt", ".git/config", "/etc/passwd", "%2Fetc/passwd"] {
+            assert_eq!(get(outside, None).status(), StatusCode::FORBIDDEN, "{outside}");
         }
-        assert_eq!(get("dyadox-file://localhost/missing.png", None).status(), StatusCode::NOT_FOUND);
+        assert_eq!(get("missing.png", None).status(), StatusCode::NOT_FOUND);
+    }
+    /// A foreign page in a web panel, or a sandboxed frame it makes, reads nothing, whatever kind of file it asks for.
+    #[test]
+    fn answers_only_the_app() {
+        let dir = tempfile::tempdir().unwrap();
+        let files = ["a.md", "notes.md", "data.json", "x.png", "x.pdf", "v.viz", "a/layout.json", "s.svg"];
+        std::fs::create_dir(dir.path().join("a")).unwrap();
+        for f in files {
+            std::fs::write(dir.path().join(f), "secret").unwrap();
+        }
+        let own = if cfg!(windows) { "http://tauri.localhost" } else { "tauri://localhost" };
+        let ask = |ws: Workspace, address: String, origin: Option<&str>| {
+            let mut r = Request::builder().uri(address);
+            if let Some(o) = origin {
+                r = r.header(header::ORIGIN, o);
+            }
+            answer(Some(ws), &r.body(Vec::new()).unwrap())
+        };
+        let allowed = |r: &Response<Vec<u8>>| r.headers().get(header::ACCESS_CONTROL_ALLOW_ORIGIN).map(|o| o.to_str().unwrap().to_string());
+        for (ws, single) in [(Workspace::folder(dir.path()).unwrap(), false), (Workspace::file(&dir.path().join("a.md")).unwrap(), true)] {
+            for f in files {
+                let address = format!("{}{f}", base());
+                for foreign in ["null", "https://evil.test", "tauri://evil", "https://tauri.localhost", "tauri://localhost.evil.test", "http://localhost:5190"]
+                {
+                    let r = ask(ws.clone(), address.clone(), Some(foreign));
+                    assert_eq!((r.status(), r.body().len(), allowed(&r)), (StatusCode::FORBIDDEN, 0, None), "{f} for {foreign}");
+                }
+                // An element of the app names no origin: shown, but no script may read it
+                let shown = !single || !matches!(f, "notes.md" | "data.json");
+                let status = if shown { StatusCode::OK } else { StatusCode::FORBIDDEN };
+                let r = ask(ws.clone(), address.clone(), None);
+                assert_eq!((r.status(), allowed(&r)), (status, None), "{f} without an origin");
+                let r = ask(ws.clone(), address, Some(own));
+                assert_eq!((r.status(), allowed(&r).as_deref()), (status, Some(own)), "{f} for the app");
+                // Without the key there is no answer, with an origin or without
+                for origin in [None, Some(own)] {
+                    for key in [String::new(), "0".repeat(32) + "/", KEY[..31].to_string() + "/"] {
+                        let guessed = base().replace(&format!("{}/", *KEY), &key) + f;
+                        let r = ask(ws.clone(), guessed, origin);
+                        assert_eq!((r.status(), r.body().len()), (StatusCode::FORBIDDEN, 0), "{f} with the key {key:?}");
+                    }
+                }
+            }
+        }
     }
 }
