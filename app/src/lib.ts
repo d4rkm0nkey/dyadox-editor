@@ -14,7 +14,7 @@
 // a rail left of the sidebar, a header on top of the sidebar (in place of the editor's name) and a part below the file
 // tree. `actions` puts the page's entries into the "…" menu of the open file and into the file tree, for one entry or
 // several selected ones; `setPanel` shows an element of the page as a side panel. `onOpen` tells the page which file is open. `run` on the mounted editor runs one of its commands, e.g. `app.quickOpen` from a search button of the page.
-// Further points (assistant) follow as hosts need them; anything a single host needs stays with it.
+// The assistant appears if the backend has a service for it (Backend.service, `/api/ai/chat`).
 //
 // Fonts and theme as in main.ts (src/libStyles.ts). The page may use the same variables (--ui-*, --doc-*) for its frame.
 import { setReadOnly, type LockAction } from './core/lock';
@@ -23,6 +23,7 @@ import { setBackend, type Backend } from './core/backend';
 import { loadPrefs, flushPrefs } from './core/prefs';
 import { initTrust } from './core/trustPrefs';
 import { forceTrust } from './core/trust';
+import { setExternalAsk } from './core/external';
 import { setSingle, type SingleFile } from './core/single';
 import { resolveLocale, setLocale, getLocale } from './core/i18n/index';
 import { getSetting, initSettings, onSetting, setSettingDefault } from './core/settings';
@@ -90,6 +91,12 @@ export interface MountOptions {
    */
   frameSources?: string[];
   /**
+   * Content of other servers in the files: web panels, pictures, players, addresses in CSS (since EDITOR_API 7). 'load'
+   * shows it right away, as in the local editor; 'ask' only once the person allows that server, for files from elsewhere:
+   * opening one then tells nobody. theme.css may then only set the documents' variables and the look of a status.
+   */
+  external?: 'load' | 'ask';
+  /**
    * How a person writes who has not chosen yet (since EDITOR_API 5): visual mode or Markdown
    * (docs/30-editor-ohne-markdown.md). Without it Markdown, as in the local editor. The page asks the question itself.
    */
@@ -111,19 +118,28 @@ export interface MountOptions {
   shippedTypes?: boolean;
   /**
    * The page asks the person what to do when someone else changed a file with unsaved changes (since EDITOR_API 7).
-   * Without it the editor shows a notice with a button to save anyway.
+   * Called again for a newer version of the same file: the last call counts. Without it the editor shows a notice with
+   * both choices.
    */
   onConflict?(conflict: Conflict): void;
-  /** false: no assistant and no way to set one up, so no button for it (since EDITOR_API 7). */
-  assistant?: boolean;
 }
 
 export interface MountedEditor {
-  /** Saves pending changes and removes the editor from the page. */
-  unmount(): Promise<void>;
-  /** Saves pending changes now and returns the files that could not be saved; unmounting would lose these (since EDITOR_API 7). */
+  /**
+   * Saves pending changes and removes the editor from the page. `discard`: without saving, because the person said so;
+   * a save that already runs is waited for (since EDITOR_API 7).
+   */
+  unmount(options?: { discard?: boolean }): Promise<void>;
+  /**
+   * Saves pending changes now, waits for saves that already run and returns the files that are still not saved; unmounting
+   * would lose these. An empty list: everything is stored (since EDITOR_API 7).
+   */
   save(): Promise<string[]>;
-  /** Something is not saved yet, e.g. to ask before the window closes (since EDITOR_API 7). */
+  /**
+   * Something is not saved, from the first keystroke until the backend has it: it waits, is being saved, failed, was kept
+   * back by the lock, met a conflict, or its file was deleted; with live editing
+   * until the server confirmed it. The page needs no list of its own (since EDITOR_API 7).
+   */
   pending(): boolean;
   /** The text of a file as the editor has it, also what is not saved; undefined if it is not loaded (since EDITOR_API 7). */
   textOf(path: string): string | undefined;
@@ -167,7 +183,7 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
     initTrust();
     forceTrust(options.scripts === 'never' ? false : null);
     // The app's modules read their settings at load time: imported only now (as in main.ts)
-    const { startApp, setShippedTypes, resetStore, startLive, state, flushAll, getCached, hasPending, setConflictSink, nav, entryFile, defineCommands, bindCommand, runCommand } = await import('./app');
+    const { startApp, setShippedTypes, resetStore, startLive, flushAll, getCached, hasPending, pendingFiles, dropUnsaved, setConflictSink, nav, entryFile, defineCommands, bindCommand, runCommand } = await import('./app');
     await resetStore();
     setSingle(options.single);
     setShippedTypes(!!options.shippedTypes);
@@ -181,16 +197,18 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
     setHost(options.frame, options.search);
     setHostActions(options.actions);
     host.deleteHint = options.deleteHint ?? '';
-    host.assistant = options.assistant ?? true;
     host.saveNote = '';
     setConflictSink(options.onConflict);
     setFrameSources(options.frameSources);
+    setExternalAsk(options.external === 'ask', [location.href, options.backend.fileUrl('x')]);
     setReadOnly(options.readOnly);
     const app = startApp(el);
     const stopOpen = options.onOpen ? watch(() => (nav.stack[0] ? entryFile(nav.stack[0]) : null), (f) => { if (f) options.onOpen!(f); }, { immediate: true }) : null;
     const stopMissing = options.onMissing ? watch(() => nav.missing?.file ?? null, (f) => { if (f) options.onMissing!(f); }, { immediate: true }) : null;
     return {
-      async unmount() {
+      async unmount({ discard = false } = {}) {
+        // First of all: removing the lock below would save what it kept back
+        if (discard) dropUnsaved();
         stopOpen?.();
         stopMissing?.();
         app.unmount();
@@ -203,6 +221,7 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
         setConflictSink(null);
         setReadOnly(null);
         setFrameSources(null);
+        setExternalAsk(false);
         await resetStore();
         setSingle(null);
         forceTrust(null);
@@ -211,7 +230,7 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
       },
       async save() {
         await flushAll();
-        return [...state.unsaved];
+        return pendingFiles();
       },
       textOf: getCached,
       pending: hasPending,

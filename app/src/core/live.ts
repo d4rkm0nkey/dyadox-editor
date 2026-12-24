@@ -56,6 +56,8 @@ export interface LiveConnect {
 /** What the store gives this module. */
 export interface LiveHooks {
   text(path: string): string | undefined;
+  /** The text as it is stored, if that of `path` has changes that are not saved yet: they go to the server on opening. */
+  stored?(path: string): string | undefined;
   /** Changes of others (or the merge after opening) for the store's text of `path`: `text` is the result. */
   apply(path: string, text: string, changes: ChangeSet): void;
   /** The server renamed the file (someone else did). */
@@ -224,6 +226,9 @@ export class LiveFiles {
     this.wanted = this.wanted.map((p) => (p === from || p.startsWith(from + '/') ? to + p.slice(from.length) : p));
   }
 
+  /** Files with own changes the server has not confirmed. */
+  unsentPaths(): string[] { return [...this.docs.values()].filter((d) => this.unsentOf(d)).map((d) => d.path); }
+
   /** Resolves once the server has every own change, or after `timeout` ms. */
   flush(timeout = 3000): Promise<void> {
     if (!this.unsent()) return Promise.resolve();
@@ -237,7 +242,9 @@ export class LiveFiles {
   // ---------------------------------------------------------------------------------------------
 
   private openNew(path: string) {
-    const d: Doc = { path, id: null, state: null, confirmed: null, base: this.hooks.text(path) ?? '', pending: null, waiting: true, inFlight: 0, canEdit: true, leaving: false, cursorAt: 0, cursorTimer: 0, cursor: null };
+    const text = this.hooks.text(path) ?? '';
+    const base = this.hooks.stored?.(path) ?? text;
+    const d: Doc = { path, id: null, state: null, confirmed: null, base, pending: base === text ? null : diffChanges(base, text), waiting: true, inFlight: 0, canEdit: true, leaving: false, cursorAt: 0, cursorTimer: 0, cursor: null };
     this.docs.set(path, d);
     if (this.connected) this.link!.send({ t: 'open', path });
   }

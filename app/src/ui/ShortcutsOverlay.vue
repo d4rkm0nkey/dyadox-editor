@@ -11,7 +11,7 @@ import { SCOPE_NAMES, type CommandDef } from '../core/commandDefs';
 import { PRESETS, fuzzyScore, bindingFromEvent, localKey, type Layout, type Preset } from '../core/keys';
 import Kbd from './Kbd.vue';
 import { blockedBySingle } from '../core/single';
-import { host } from './host';
+import { serviceUrl } from '../core/backend';
 import { t } from '../core/i18n';
 
 /** Display names of the keyboard layouts; the values 'de' and 'us' are layout identifiers. */
@@ -29,7 +29,7 @@ onBeforeUnmount(popModal);
 const groups = computed(() => {
   const byScope = new Map<string, CommandDef[]>();
   for (const d of allCommands()) {
-    if (blockedBySingle(d.id) || (d.category === 'ai' && !host.assistant)) continue;
+    if (blockedBySingle(d.id) || (d.category === 'ai' && !serviceUrl('/api/ai/chat'))) continue;
     if (!bindingsOf(d.id).length && !showAll.value && !isCustomized(d.id)) continue;
     if (query.value && fuzzyScore(query.value, `${d.title} ${d.category} ${d.hint ?? ''} ${bindingsOf(d.id).join(' ')}`) < 0) continue;
     const sc = d.scope ?? 'global';

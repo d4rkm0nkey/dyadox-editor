@@ -13,7 +13,6 @@ import { DOC_LANGUAGES } from '../core/i18n/docLang';
 import { projectDocLang, setProjectDocLang } from '../core/store';
 import { serviceUrl } from '../core/backend';
 import { single } from '../core/single';
-import { host } from './host';
 
 const popModal = pushModal('settings');
 onBeforeUnmount(popModal);

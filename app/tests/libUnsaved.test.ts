@@ -25,7 +25,7 @@ const { mountEditor } = await import('/dyadox-editor.js');
 window.asked = [];
 window.allowed = 0;
 window.editor = await mountEditor(document.getElementById('host'), {
-  locale: 'en', assistant: false, onConflict: (c) => window.asked.push(c),
+  locale: 'en', onConflict: (c) => window.asked.push(c),
   backend: {
     fileUrl: (p) => '/f/' + p,
     listFiles: async () => ({ root: 'x', files: list.map((path) => ({ path, type: 'file' })) }),

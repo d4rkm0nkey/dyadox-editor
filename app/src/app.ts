@@ -10,7 +10,7 @@ import { setupElements } from './core/render';
 import { installI18n } from './core/i18n/vue';
 import App from './ui/App.vue';
 
-export { resetStore, startLive, state, flushAll, getCached, hasPending, setConflictSink } from './core/store';
+export { resetStore, startLive, state, flushAll, getCached, hasPending, pendingFiles, dropUnsaved, setConflictSink } from './core/store';
 export { setShippedTypes } from './core/components';
 export { nav, entryFile } from './ui/nav';
 export { defineCommands, bindCommand, runCommand } from './core/commands';
