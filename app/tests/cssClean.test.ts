@@ -31,6 +31,7 @@ const cases: [css: string, loads: boolean][] = [
   ['{ --y: 1; color: "\n; background: url(@); --x: "', true], ['{ --x: "\\\n"; background: url(@); --y: ""', true], ['{ color: "\\"; background: url(@); --y: "', false],
   // Letters that are none for every browser
   ['{ --x: \u00a0url(a " ) "); background: url(@)', true], ['{ --x: \u00d7url(a " ) "); background: url(@)', true], ['{ --x: \u2028url(a " ) "); background: url(@)', true], ['{ --x: \ud83d\ude00url(a " ) "); background: url(@)', true],
+  ['{ --x: \0url(a " ) "); background: url(@)', true], ['{ --x: \\\0url(a " ) "); background: url(@)', true],
   ['{ --x: \u00e4url(a " ) "); background: url(@)', true], ['{ --x: \\\u00a0url(a " ) "); background: url(@)', true],
   ['{ --a: "@"; background: image-set(var(--a) 1x)', true], ['{ --a: url(@); background: var(--a)', true], ['{ --a: @@; background: url(var(--a))', false], ['src("@")', false],
   ['{ mask-image: url(@)', true], ['{ filter: url(@#a)', false], ['{ cursor: url(@), auto', true], ['{ border-image: url(@) 1', true], ['cross-fade(url(@) 50%, red)', false],
@@ -125,6 +126,33 @@ try {
   });
   assert.doesNotMatch(svg, /evil/);
   assert.match(svg, /from="0" to="9"/);
+
+  // Only CSS is read as CSS: links, descriptions and data keep every character
+  const texts = await page.evaluate(() => {
+    const X = (window as unknown as { X: { cleanTree(n: ParentNode): boolean } }).X;
+    const values = ['Curl\u2013Guide.md', 'https://ok.example/?url=a\u2013b', 'a "url" \u2013 \ud83d\ude00 \'b\' \\ c', 'url(https://evil.example/x)', '"https://evil.example/x"'];
+    const changed: string[] = [];
+    for (const [tag, ...names] of [['a', 'href', 'title', 'data-x', 'aria-label', 'download'], ['img', 'alt', 'title', 'data-url'], ['p', 'title', 'class', 'id', 'data-x', 'to', 'values'], ['area', 'href', 'alt'], ['td', 'abbr'], ['x-y', 'title', 'label', 'data-x']]) {
+      for (const name of names) for (const v of values) {
+        const tpl = document.createElement('template');
+        const el = document.createElement(tag);
+        el.setAttribute(name, v);
+        tpl.content.append(el);
+        if (X.cleanTree(tpl.content) || el.getAttribute(name) !== v) changed.push(`${tag} ${name}: ${v} became ${el.getAttribute(name)}`);
+      }
+    }
+    return changed;
+  });
+  assert.deepEqual(texts, []);
+  const drawn = await page.evaluate(() => {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = `<svg>${['fill', 'stroke', 'filter', 'mask', 'clip-path', 'marker', 'marker-start', 'marker-mid', 'marker-end', 'cursor'].map((n) => `<g ${n}="url(https://evil.example/${n}#a)"/><g ${n}="url(#own)"/>`).join('')}`
+      + '<rect><animate attributeName="fill" values="red;url(https://evil.example/v#a)"/><set attributeName="mask" to="url(https://evil.example/t#a)"/></rect></svg>';
+    (window as unknown as { X: { cleanTree(n: ParentNode): boolean } }).X.cleanTree(tpl.content);
+    return tpl.innerHTML;
+  });
+  assert.doesNotMatch(drawn, /evil/);
+  assert.equal(drawn.match(/url\(#own\)/g)?.length, 10);
 
   if (wrong.length) console.log(wrong.slice(0, 25).join('\n'));
   assert.equal(wrong.length, 0);
