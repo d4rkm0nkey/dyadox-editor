@@ -118,9 +118,27 @@ export class App {
   handles() { return this.call<string[]>('GET', '/window/handles'); }
   switchTo(handle: string) { return this.call('POST', '/window', { handle }); }
   resize(width: number, height: number) { return this.call('POST', '/window/rect', { width, height }); }
+  /**
+   * Waits until the window in front shows something below its menu, and says how long that took. The page is there before
+   * it: on a computer with much to do the first drawing comes seconds later, until then only the plain areas are seen.
+   */
+  async drawn() {
+    const start = Date.now();
+    await until('something is drawn in the window', () => {
+      let at: Record<string, string>;
+      try {
+        at = Object.fromEntries(xdo('getactivewindow', 'getwindowgeometry', '--shell').trim().split('\n').map((l) => l.split('=')));
+      } catch { return false; }
+      const crop = `${at.WIDTH}x${Number(at.HEIGHT) - 60}+${at.X}+${Number(at.Y) + 40}`;
+      // Plain areas with round corners have about 40 colours, text has hundreds
+      return Number(execFileSync('import', ['-window', 'root', '-crop', crop, '-format', '%k', 'info:']).toString()) > 100;
+    }, 20_000);
+    return Date.now() - start;
+  }
   /** Window as the system shows it, with title bar and menu, unlike the screenshot of WebDriver. */
   async shot(name: string) {
-    // The web view draws a moment after the page has changed
+    if (!name.startsWith('failed-')) await this.drawn();
+    // A change of the page is drawn a moment later
     await sleep(900);
     fs.mkdirSync(shots, { recursive: true });
     execFileSync('import', ['-window', 'root', path.join(shots, `${name}.png`)]);

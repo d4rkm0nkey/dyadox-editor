@@ -554,6 +554,12 @@ test('how it looks: German, dark, narrow', async (t) => {
       await app.eval(() => { location.hash = '#/Architecture/Order-service.md'; });
       await app.find('.sd-node');
       await app.shot(`folder-${theme}-${language}`);
+      await (await app.find('.settings-btn')).click();
+      await app.find('[role="dialog"]', language === 'de' ? 'Einstellungen' : 'Settings'); // i18n-ok
+      await sleep(400);
+      await app.shot(`settings-${theme}-${language}`);
+      await app.keys(KEY.escape);
+      await until('the settings are closed', async () => !(await app.has('[role="dialog"]')));
       await app.resize(420, 760);
       await app.shot(`folder-${theme}-${language}-narrow`);
     });
