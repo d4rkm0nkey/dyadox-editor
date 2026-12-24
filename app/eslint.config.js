@@ -7,7 +7,7 @@ import vue from 'eslint-plugin-vue';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'dist-cli/**', 'dist-embed/**', 'dist-lib/**', 'node_modules/**', 'fixtures/**', 'public/**'] },
+  { ignores: ['dist/**', 'dist-cli/**', 'dist-embed/**', 'dist-lib/**', 'desktop/dist/**', 'desktop/bundle/**', 'desktop/src-tauri/**', 'node_modules/**', 'fixtures/**', 'public/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...vue.configs['flat/essential'],
