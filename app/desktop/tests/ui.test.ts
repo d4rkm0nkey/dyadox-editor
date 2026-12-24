@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { test, type TestContext } from 'node:test';
+import { test } from 'node:test';
 import zlib from 'node:zlib';
-import { App, binary, KEY, Place, shots, sleep, startAgain, until, windowsTitled, xdo } from './driver';
+import { type App, binary, KEY, Place, shots, sleep, startAgain, until, windowsTitled, xdo } from './driver';
+import { changed, command, CTRL_K, cursorAfter, fileBase, run, saved, use } from './steps';
 
 /** A PNG of one color. */
 function png(size: number, rgb: [number, number, number]): Buffer {
@@ -23,45 +24,6 @@ function png(size: number, rgb: [number, number, number]): Buffer {
 }
 
 const EVIL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40" onload="document.title=\'evil\'"><script>try { top.evil = 1 } catch {} parent.postMessage("svg", "*"); document.documentElement.setAttribute("data-ran", "1"); fetch("https://example.com/")</script><rect width="60" height="40" fill="teal"/></svg>';
-
-async function run(t: TestContext, files: Record<string, string | Uint8Array>, open: string[] | ((p: Place) => string[]), test: (app: App, place: Place) => Promise<void>, env: NodeJS.ProcessEnv = {}) {
-  const place = new Place(files);
-  t.after(() => place.remove());
-  const args = typeof open === 'function' ? open(place) : open.map((name) => place.path(name));
-  await use(t, place, args, (app) => test(app, place), env);
-}
-
-async function use(t: TestContext, place: Place, args: string[], body: (app: App) => Promise<void>, env: NodeJS.ProcessEnv = {}) {
-  const app = await App.start(place, args, env);
-  try {
-    await body(app);
-  } catch (e) {
-    await app.shot(`failed-${t.name.replace(/\W+/g, '-').slice(0, 60)}`);
-    throw e;
-  } finally {
-    await app.stop();
-  }
-}
-
-/** Places the cursor at the end of the line with this text. */
-async function cursorAfter(app: App, text: string) {
-  await (await app.find('.cm-line', text)).click();
-  await app.keys(KEY.end);
-}
-const saved = (place: Place, name: string, text: string) => until(`${name} has "${text}"`, () => place.read(name).includes(text));
-/** Every line of `b` that is not at its place in `a`. */
-const changed = (a: Buffer, b: Buffer) => {
-  const [x, y] = [a, b].map((s) => s.toString('latin1').split('\n'));
-  assert.equal(x.length, y.length);
-  return y.filter((line, i) => line !== x[i]);
-};
-const CTRL_K = [KEY.ctrl, 'k'] as const;
-async function command(app: App, name: string) {
-  await app.keys(...CTRL_K);
-  await app.find('[role="dialog"] input');
-  await app.type(`>${name}`);
-  await (await app.find('[role="option"]', name)).click();
-}
 
 test('a file with CRLF and BOM keeps both: one changed line', async (t) => {
   await run(t, { 'Windows.md': '\uFEFF# Title\r\n\r\nFirst line\r\n\r\nSecond line\r\n' }, ['Windows.md'], async (app, place) => {
@@ -166,7 +128,8 @@ test('a folder: tree, image, diagram, links, no script in an SVG', async (t) => 
     await app.shot('folder');
     assert.equal(await app.eval(() => (window as { evil?: number }).evil ?? null), null, 'the script of the SVG has not run');
     // Opened as a page of its own the SVG has no script either
-    const inside = await app.eval(async () => {
+    const files = await fileBase(app);
+    const inside = await app.eval(async (files: string) => {
       const heard: unknown[] = [];
       window.addEventListener('message', (e) => heard.push(e.data));
       const show = async (src: string) => {
@@ -175,10 +138,10 @@ test('a folder: tree, image, diagram, links, no script in an SVG', async (t) => 
         await new Promise((r) => { setTimeout(r, 300); });
         f.remove();
       };
-      await show('dyadox-file://localhost/Page/evil.svg');
-      await show('dyadox-file://localhost/Page/evil.html');
-      return { heard, evil: (window as { evil?: number }).evil ?? null, type: await fetch('dyadox-file://localhost/Page/evil.html').then((r) => r.headers.get('content-type'), String) };
-    });
+      await show(`${files}Page/evil.svg`);
+      await show(`${files}Page/evil.html`);
+      return { heard, evil: (window as { evil?: number }).evil ?? null, type: await fetch(`${files}Page/evil.html`).then((r) => r.headers.get('content-type'), String) };
+    }, files);
     assert.deepEqual([inside.heard, inside.evil], [[], null], `no script ran (${inside.type})`);
     // The image is replaced on disk and shows its new content
     place.write('Page/dot.png', png(80, [30, 30, 200]));
@@ -246,13 +209,13 @@ test('a single file shows the images and views next to it and opens its folder w
     assert.equal(await app.has('.side'), false, 'no tree');
     await app.shot('single');
     // A file the page does not show stays closed, also for a request made by hand
-    const other = await app.eval(async () => {
+    const other = await app.eval(async (files: string) => {
       const { invoke } = (window as unknown as { __TAURI_INTERNALS__: { invoke(c: string, a?: unknown): Promise<unknown> } }).__TAURI_INTERNALS__;
       const tries = [['read_text', { path: 'Other.md' }], ['read_text', { path: '../home/x.md' }], ['write_text', { path: 'Page/flow.viz', text: 'x', version: null }], ['remove', { path: 'Page/dot.png' }]] as const;
       const said = await Promise.all(tries.map(([c, a]) => invoke(c, a).then(() => 'allowed', (e: { code?: string }) => e.code ?? String(e))));
-      const file = await fetch('dyadox-file://localhost/Other.md').then((r) => r.status, () => 0);
+      const file = await fetch(`${files}Other.md`).then((r) => r.status, () => 0);
       return [...said, file];
-    });
+    }, await fileBase(app));
     assert.deepEqual(other.slice(0, 4), ['not-allowed', 'outside', 'not-allowed', 'not-allowed']);
     assert.ok([0, 403, 404].includes(other[4] as number), String(other[4]));
     await cursorAfter(app, 'End of page');
@@ -369,11 +332,11 @@ test('closing asks if something cannot be saved', async (t) => {
     await sleep(900);
     xdo('windowactivate', '--sync', windowsTitled('a.md')[0]);
     xdo('key', 'ctrl+w');
-    await app.find('dialog.close-question', 'write-protected');
+    await app.find('dialog.question', 'write-protected');
     await app.shot('close-unsaved');
     assert.equal(windowsTitled('a.md').length >= 1, true, 'still open');
     xdo('key', 'Return');
-    await until('the question is gone', async () => !(await app.has('dialog.close-question')));
+    await until('the question is gone', async () => !(await app.has('dialog.question')));
     await sleep(300);
     assert.equal(windowsTitled('a.md').length, 1, 'kept open');
     fs.chmodSync(place.path('a.md'), 0o644);
