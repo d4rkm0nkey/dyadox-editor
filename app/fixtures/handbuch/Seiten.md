@@ -29,7 +29,7 @@ Probier es an der Unterseite [Beispiel](Seiten/Beispiel.md) aus.
 | sehen, wer auf eine Seite verlinkt | ans Ende der Seite scrollen („Verlinkt von“) oder Befehlspalette → *Verlinkt von …* |
 | umbenennen | **⋯** → *Umbenennen* oder im Baum <kbd>F2</kbd>. **Alle Links auf die Seite werden angepasst.** |
 | verschieben | Eintrag im Baum auf eine andere Seite ziehen, oder <kbd>Strg</kbd>+<kbd>X</kbd> und am Ziel <kbd>Strg</kbd>+<kbd>V</kbd>, oder <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>. Ordner und Links ziehen mit. |
-| löschen | **⋯** → *Löschen* oder im Baum <kbd>Entf</kbd> |
+| löschen | **⋯** → *Löschen* oder im Baum <kbd>Entf</kbd>; im Dialog ist „Abbrechen“ ausgewählt, <kbd>Tab</kbd> führt zu „Löschen“ |
 | Bilder und Darstellungen einer Seite sehen | im Baum <kbd>.</kbd> drücken: blendet die Elemente der Seiten ein und aus |
 
 ## Links

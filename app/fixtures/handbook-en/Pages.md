@@ -29,7 +29,7 @@ Try it out on the subpage [Example](Pages/Example.md).
 | see who links to a page | scroll to the end of the page (“Linked from”) or command palette → *Linked from …* |
 | rename | **⋯** → *Rename* or <kbd>F2</kbd> in the tree. **All links to the page are updated.** |
 | move | drag the entry in the tree onto another page, or <kbd>Ctrl</kbd>+<kbd>X</kbd> and <kbd>Ctrl</kbd>+<kbd>V</kbd> at the target, or <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>. Folder and links come along. |
-| delete | **⋯** → *Delete* or <kbd>Del</kbd> in the tree |
+| delete | **⋯** → *Delete* or <kbd>Del</kbd> in the tree; the dialog starts on “Cancel”, <kbd>Tab</kbd> leads to “Delete” |
 | see the images and visuals of a page | press <kbd>.</kbd> in the tree: shows and hides the elements of the pages |
 
 ## Links

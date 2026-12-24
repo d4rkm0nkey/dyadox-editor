@@ -131,8 +131,10 @@ watch(d, async (v, before) => {
     input.value.focus();
     input.value.select();
   } else {
-    // Dialog without an input field (e.g. delete): focus the main button, Enter confirms
-    document.querySelector<HTMLElement>('.dialog .btn.primary, .dialog .actions button:last-child')?.focus();
+    // Dialog without an input field: focus the main button, Enter confirms. Deleting has to be chosen: there it is
+    // "Cancel", so that Delete and Enter pressed by mistake, or meant for another place, delete nothing.
+    (document.querySelector<HTMLElement>('.dialog [data-first-focus]')
+      ?? document.querySelector<HTMLElement>('.dialog .btn.primary, .dialog .actions button:last-child'))?.focus();
   }
 });
 
@@ -311,7 +313,7 @@ void uniquePath; void stem;
         <p v-else class="text">{{ deleteHint }}</p>
         <p v-if="deleteUsages" class="text warn-text">{{ t('ui.dialogDeleteTypeUsed', { n: deleteUsages }) }}</p>
         <div class="actions">
-          <button type="button" class="btn" @click="close">{{ t('common.cancel') }}</button>
+          <button type="button" class="btn" data-first-focus @click="close">{{ t('common.cancel') }}</button>
           <button v-if="node?.dir && node?.file" type="button" class="btn" :disabled="busy" @click="del('lift')">{{ t('ui.dialogDeleteLift') }}</button>
           <button type="button" class="btn primary danger-bg" :disabled="busy" @click="del('all')">{{ node?.dir ? t('ui.dialogDeleteAll') : t('common.delete') }}</button>
         </div>
@@ -324,7 +326,7 @@ void uniquePath; void stem;
         </ul>
         <p class="text">{{ t('ui.dialogDeleteManyFiles', { n: manyFiles }) }} {{ deleteHint }}</p>
         <div class="actions">
-          <button type="button" class="btn" @click="close">{{ t('common.cancel') }}</button>
+          <button type="button" class="btn" data-first-focus @click="close">{{ t('common.cancel') }}</button>
           <button type="button" class="btn primary danger-bg" :disabled="busy" @click="delMany">{{ t('common.delete') }}</button>
         </div>
       </template>
