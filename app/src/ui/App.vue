@@ -7,7 +7,7 @@ import { useSidebar, TREE_W } from './app/useSidebar';
 import { useNavigation } from './app/useNavigation';
 import { useBreadcrumbs, parentPage } from './app/useBreadcrumbs';
 import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, getCached, subscribe, flushAll, brokenLinks, undo, redo, live, followLive, layoutPath, hasLayout } from '../core/store';
-import { nav, top, openFile, hashOf, popTo, backIndex, hasMoreThanDiagram, entryLabel, entryFile, validateStack, pageNameOf } from './nav';
+import { nav, top, openFile, hashOf, popTo, backIndex, hasMoreThanDiagram, entryLabel, entryFile, validateStack, pageNameOf, pageFile } from './nav';
 import { useCommands, runCommand, canRun, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, recentFiles } from '../core/commands';
 import JumpOverlay from './JumpOverlay.vue';
 import { ext } from '../core/paths';
@@ -46,6 +46,11 @@ import { loadComponents, isSpecFile } from '../core/components';
 const PluginWorkshop = defineAsyncComponent(() => import('../editors/PluginWorkshop.vue'));
 const WritingDialog = defineAsyncComponent(() => import('./WritingDialog.vue'));
 import ChatPanel from './ChatPanel.vue';
+import { ask, diagramContext } from '../ai/assistant';
+import { assistantShown, hostAi } from '../ai/host';
+import { conn, connected, loadConfig } from '../ai/llm';
+import { explainDiagramsWith, type ExplainRequest } from '../core/render';
+import { readElement } from '../core/scan';
 import SearchReplacePanel from './SearchReplacePanel.vue';
 import { replacePanel, openReplacePanel } from './searchJump';
 import type { FindOptions } from '../core/search';
@@ -63,12 +68,32 @@ import { leaveInert, useLate } from './motion';
 function setUiLanguage(lang: 'auto' | 'en' | 'de') {
   setSetting('ui.language', lang);
 }
-const chatOpen = ref(getPref('state', 'chat.open', false));
+const chatWanted = ref(getPref('state', 'chat.open', false));
+const chatOpen = computed(() => chatWanted.value && assistantShown());
 function setChat(open: boolean) {
-  chatOpen.value = open;
+  chatWanted.value = open;
   setPref('state', 'chat.open', open);
   if (!open) focusRegion('editor');
 }
+
+/** "Explain this diagram": the question goes to the assistant together with the source of the diagram. */
+function explain(r: ExplainRequest) {
+  if (!connected() || conn.generating) { setChat(true); return; }
+  const text = getCached(r.file) ?? '';
+  const el = readElement(text, r.start);
+  // Text changed above it: the page moved under the drawn diagram, but what is drawn is what was asked about
+  const there = el && (r.content === undefined || text.slice(el.innerStart, el.innerEnd) === r.content);
+  if (!there && r.content === undefined) return;
+  const source = there ? text.slice(el.outerStart, el.outerEnd) : `<${r.type}>${r.content}</${r.type}>`;
+  setChat(true);
+  void ask(t('ui.chatExplain', { title: r.title }), pageFile(), diagramContext(r.file, source, there ? text.slice(0, el.outerStart).split('\n').length : undefined));
+}
+/** The diagram that is open in its editor. */
+function openDiagram(): ExplainRequest | null {
+  const e = nav.stack[nav.stack.length - 1];
+  return e?.kind === 'plugin' ? { file: e.ref.file, start: e.ref.start, title: entryLabel(e) } : null;
+}
+explainDiagramsWith(explain);
 
 const ready = ref(false);
 const current = computed(() => top());
@@ -110,7 +135,7 @@ watch(() => [chatOpen.value, linkPanel.open, replacePanel.open, replacePanel.seq
 /** Columns of the app, also for the placeholder while loading */
 const frame = computed(() => ({
   class: { 'with-chat': !!host.panel || chatOpen.value || replacePanel.open || linkPanel.open, narrow: narrow.value, 'side-open': sideOpen.value, 'tree-off': treeOff.value, 'has-rail': !!host.rail },
-  style: { '--tree-w': treeOff.value ? '0px' : treeWidth.value + 'px', '--rail-w': host.rail ? `${host.railWidth ?? 52}px` : '0px' },
+  style: { '--tree-w': treeOff.value ? '0px' : treeWidth.value + 'px', '--sd-explain': connected() && !conn.generating ? 'block' : undefined, '--rail-w': host.rail ? `${host.railWidth ?? 52}px` : '0px' },
 }));
 const { start: startNavigation, missingView, missingSimilar, createMissing } = useNavigation();
 const { trail, onCrumbKey, goCrumb, goAncestor, crumbTitle } = useBreadcrumbs({ showTree });
@@ -210,7 +235,8 @@ useCommands({
   'settings.language.auto': () => void setUiLanguage('auto'),
   'settings.language.en': () => void setUiLanguage('en'),
   'settings.language.de': () => void setUiLanguage('de'),
-  'ai.toggleChat': () => setChat(!chatOpen.value),
+  'ai.toggleChat': { run: () => setChat(!chatOpen.value), enabled: assistantShown },
+  'ai.explainDiagram': { run: () => { const d = openDiagram(); if (d) explain(d); }, enabled: () => connected() && !!openDiagram() },
   'app.brokenLinks': () => toggleLinkPanel(true),
   'app.trust': { run: () => void setTrusted(true), enabled: () => !isTrusted() },
   'app.untrust': { run: () => void setTrusted(false), enabled: () => isTrusted() },
@@ -234,6 +260,8 @@ onMounted(async () => {
   await loadFiles();
   await loadAllTexts();
   await loadComponents();
+  // Whether the local server knows an AI decides about the buttons that need one (an embedding page says so itself)
+  if (!hostAi.value && assistantShown()) void loadConfig().catch(() => { /* the panel shows the error */ });
   warmUp();   // build the search index in the background
   await loadTheme();
   stopEvents = connectEvents((p) => nav.stack.some((e) => entryFile(e) === p));
@@ -302,7 +330,7 @@ onBeforeUnmount(() => {
         <div class="app-tools">
           <CmdButton cmd="app.shortcuts" class="icon-btn shortcuts-btn" :label="t('ui.shortcutsButton')"><Icon name="keyboard" /></CmdButton>
           <CmdButton cmd="app.settings" class="icon-btn settings-btn" :label="t('settings.title')"><Icon name="settings" /></CmdButton>
-          <CmdButton cmd="ai.toggleChat" class="icon-btn labeled phone-moved" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="message" /><span>{{ t('ui.aiShort') }}</span></CmdButton>
+          <CmdButton v-if="assistantShown()" cmd="ai.toggleChat" class="icon-btn labeled phone-moved" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="message" /><span>{{ t('ui.aiShort') }}</span></CmdButton>
         </div>
       </nav>
       <div class="editor" v-if="current" data-editor-root data-region="editor">

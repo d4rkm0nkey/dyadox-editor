@@ -3,6 +3,7 @@
 // conflict instead of being overwritten, a command of the page runs from the palette, the page's frame (rail, header and
 // footer of the sidebar) and its search hits appear in the editor, and mounting again with other files shows only those. The page's own frame keeps its path; the editor uses the hash.
 // Mounted read only, the reason shows and nothing is written; a web panel shows only the origins the page allows.
+// With an assistant of the page the AI panel uses its model, finds pages of its other documentation and links them; without one there is no AI button.
 // Its actions stand in the menu of the open file and work on selected entries of the tree; it can show a side panel.
 // Runs in a headless Chromium; skipped without Chromium or dist-lib/ (npm run build:lib).
 import assert from 'node:assert/strict';
@@ -30,6 +31,7 @@ const files = { a: new Map([['README.md', { text: '# Start A\\n\\nHello.\\n', ve
                 b: new Map([['README.md', { text: '# Other B\\n', version: 'v1' }]]),
                 c: new Map([['README.md', { text: '# Locked C\\n\\nText.\\n\\n<web-panel src="https://allowed.example.com/d/1" title="Allowed"></web-panel>\\n\\n<web-panel src="https://other.example.org/x"></web-panel>\\n', version: 'v1' }]]),
                 e: new Map(['README.md', 'A.md', 'A/One.md', 'B.md', 'C.md', 'D.md'].map((p) => [p, { text: '# ' + p + '\\n', version: 'v1' }])),
+                f: new Map([['components/flow.plugin.yaml', { text: 'name: flow\\ntitle: Flow\\nicon: flow\\ndescription: Steps\\ntemplate: |\\n  A -> B\\n', version: 'v1' }], ['README.md', { text: '# Flow F\\n\\n## Steps\\n\\nText.\\n\\n<flow title="Returns">\\n  A -> B\\n</flow>\\n', version: 'v1' }]]),
                 d: new Map([['README.md', { text: '# Visual D\\n\\nText.\\n', version: 'v1' }]]) };
 let n = 1;
 window.ran = [];
@@ -70,6 +72,25 @@ const memory = (set) => {
   };
 };
 window.files = files;
+// An assistant of the page: scripted answers as a stream, one other documentation
+window.asked = [];
+window.answers = [];
+window.resets = 0;
+const sse = (...deltas) => new Response(deltas.map((d) => 'data: ' + JSON.stringify(d.error ? d : { choices: [{ delta: d }] }) + '\\n\\n').join('') + 'data: [DONE]\\n\\n', { headers: { 'content-type': 'text/event-stream' } });
+window.assistant = (space, status = { available: true, label: 'Model of the page', note: '3 of 200' }) => ({
+  space,
+  status: async () => status,
+  chat: (body, signal) => {
+    window.asked.push(JSON.parse(JSON.stringify(body)));
+    const next = window.answers.shift();
+    if (next === 'hang') return new Promise((_, no) => signal.addEventListener('abort', () => no(new DOMException('', 'AbortError'))));
+    return Promise.resolve(sse(...next));
+  },
+  search: async (q) => [{ path: 'space:other/Post.md', title: 'Post', heading: 'Labels', text: 'About ' + q }],
+  read: async (p) => (p === 'space:other/Post.md' ? '# Post\\n\\n## Labels\\n\\nIn the portal.\\n' : null),
+  errorText: (e) => 'Page says: ' + e.code,
+  reset: () => { window.resets++; },
+});
 const lib = await import('/editor/dyadox-editor.js');
 window.api = lib.EDITOR_API;
 const part = (id, text) => { const el = document.createElement('div'); el.id = id; el.textContent = text; return el; };
@@ -110,7 +131,7 @@ try {
   await page.addInitScript('globalThis.__name = (f) => f'); // tsx names the functions inside evaluate with it
   await page.goto(`${origin}/space/a`);
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready);
-  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 6, 'interface version');
+  assert.equal(await page.evaluate(() => (window as unknown as { api: number }).api), 8, 'interface version');
   const content = page.locator('main .cm-content');
   await content.waitFor();
   assert.ok((await content.innerText()).includes('Hello.'), 'shows the start page of the backend');
@@ -302,6 +323,84 @@ try {
   await page.evaluate(() => (window as unknown as { editor: { setReadOnly(r: string | null): void } }).editor.setReadOnly('Locked.'));
   await row('D.md').click({ modifiers: ['ControlOrMeta'] });
   assert.equal(await selbar.count(), 0);
+  // Without an assistant of the page and without an AI service there is no AI button
+  assert.equal(await page.getByRole('button', { name: 'AI assistant' }).count(), 0);
+  assert.equal(await page.evaluate(() => (window as unknown as { editor: { run(c: string): boolean } }).editor.run('ai.toggleChat')), false);
+
+  // The page's assistant: model, search over the other documentation, links into it, state that goes back unchanged
+  type A = { asked: { messages: { role: string; content: string; dyadox_state?: string }[]; tools: { function: { name: string } }[] }[]; answers: unknown[]; resets: number;
+    assistant(s: string, st?: unknown): unknown; mount(s: string, o?: unknown): Promise<void>; files: Record<string, Map<string, { text: string }>> };
+  const call = (id: string, name: string, args: object) => ({ index: Number(id), id: 'c' + id, function: { name, arguments: JSON.stringify(args) } });
+  await page.evaluate(() => { const w = window as unknown as A; location.hash = '#/README.md'; return w.mount('f', { assistant: w.assistant('f') }); });
+  await page.getByRole('button', { name: 'AI assistant' }).click();
+  const chat = page.locator('[data-region=chat]');
+  await chat.getByText('Model of the page').waitFor();
+  assert.ok((await chat.innerText()).includes('3 of 200'));
+  assert.equal(await chat.locator('input').count(), 0, 'no form for a connection');
+  await page.evaluate((calls) => { (window as unknown as A).answers.push([{ content: 'Let me look.' }, { tool_calls: calls }, { dyadox_state: 'keep' }],
+    [{ content: 'See [Post](space:other/Post.md), [Flow](README.md) and [Nothing](Nope.md).' }]); },
+  [call('0', 'search_pages', { query: 'labels' }), call('1', 'read_section', { path: 'space:other/Post.md', section: 'Labels' }), call('2', 'insert_text', { path: 'space:other/Post.md', text: 'x' })]);
+  await chat.locator('textarea').fill('Where are the labels?');
+  await page.keyboard.press('Enter');
+  await chat.locator('.answer a').first().waitFor();
+  assert.equal(await chat.locator('.answer a').first().getAttribute('href'), 'space:other/Post.md');
+  assert.equal(await chat.locator('.answer a').nth(1).getAttribute('data-sd-link'), 'README.md');
+  assert.equal(await chat.locator('.answer a.broken').count(), 1);
+  const asked = await page.evaluate(() => (window as unknown as A).asked);
+  assert.equal(asked[1].messages.find((m) => m.role === 'assistant')!.dyadox_state, 'keep');
+  const results = asked[1].messages.filter((m) => m.role === 'tool').map((m) => m.content);
+  assert.ok(results[0].includes('space:other/Post.md'), results[0]);
+  assert.ok(results[1].includes('In the portal.'), results[1]);
+  assert.ok(results[2].startsWith('Error: '), 'nothing is written into another documentation');
+
+  // "Explain" at a diagram asks with its source
+  await page.evaluate(() => { (window as unknown as A).answers.push([{ content: 'A comes before B.' }]); });
+  const explain = page.locator('main .sd-explain').first();
+  await page.locator('main .cm-lp-block').hover();
+  await explain.waitFor();
+  assert.equal(await explain.evaluate((b) => new Promise((r) => setTimeout(() => r(getComputedStyle(b).opacity), 300))), '1', 'shows under the pointer');
+  await explain.click();
+  await chat.getByText('A comes before B.').waitFor();
+  assert.ok((await chat.locator('.bubble').last().innerText()).includes('Returns'));
+  assert.ok((await page.evaluate(() => (window as unknown as A).asked[2].messages.at(-1)!.content)).includes('A -> B'));
+
+  // A suggestion waits for its files; an answer under way stops when they go, and its links lead back
+  await page.evaluate((c) => { (window as unknown as A).answers.push([{ tool_calls: [c] }], [{ content: 'Done.' }], 'hang'); }, call('0', 'insert_text', { path: 'README.md', text: 'More.' }));
+  await chat.locator('textarea').fill('Add a line');
+  await page.keyboard.press('Enter');
+  await chat.locator('.prop').waitFor();
+  await chat.locator('textarea').fill('And now?');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => (window as unknown as A).answers.length === 0);
+  await page.evaluate(() => { const w = window as unknown as A; return w.mount('b', { assistant: w.assistant('b'), readOnly: 'Not yours.' }); });
+  await page.getByRole('button', { name: 'AI assistant' }).click();
+  await chat.getByText('Stopped.').waitFor();
+  assert.equal(await chat.locator('.prop').count(), 0);
+  assert.equal(await chat.locator('.answer a').nth(1).getAttribute('href'), 'space:f/README.md');
+  assert.ok(!(await page.evaluate(() => (window as unknown as A).files.f.get('README.md')!.text)).includes('More.'));
+  // Read only: no tools that write; an error in the stream in the words of the page
+  await page.evaluate(() => { (window as unknown as A).answers.push([{ content: 'Half' }, { error: { message: 'x', code: 'E1' } }]); });
+  await chat.locator('textarea').fill('Why?');
+  await page.keyboard.press('Enter');
+  await chat.getByText('Page says: E1').waitFor();
+  const names = await page.evaluate(() => (window as unknown as A).asked.at(-1)!.tools.map((x) => x.function.name));
+  assert.deepEqual(names, ['list_pages', 'search_pages', 'get_outline', 'read_section', 'read_lines']);
+  await chat.getByTitle('Clear conversation').click();
+  assert.equal(await page.evaluate(() => (window as unknown as A).resets), 1);
+
+  // Not available, with a reason: the panel says it. Without one: no trace of it
+  await page.evaluate(() => { const w = window as unknown as A; return w.mount('f', { assistant: w.assistant('f', { available: false, reason: 'AI is off here.' }) }); });
+  await page.getByRole('button', { name: 'AI assistant' }).click();
+  await chat.getByText('AI is off here.').waitFor();
+  assert.equal(await chat.locator('textarea').count(), 0);
+  await page.evaluate(() => { const w = window as unknown as A; return w.mount('f', { assistant: w.assistant('f') }); });
+  await page.getByRole('button', { name: 'AI assistant' }).click();
+  await chat.locator('.prop').waitFor();
+  await page.evaluate(() => { const w = window as unknown as A; return w.mount('f', { assistant: w.assistant('f', { available: false }) }); });
+  await page.locator('main .cm-content, main .doc').first().waitFor();
+  assert.equal(await chat.count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'AI assistant' }).count(), 0);
+
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

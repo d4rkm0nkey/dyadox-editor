@@ -14,7 +14,9 @@
 // a rail left of the sidebar, a header on top of the sidebar (in place of the editor's name) and a part below the file
 // tree. `actions` puts the page's entries into the "…" menu of the open file and into the file tree, for one entry or
 // several selected ones; `setPanel` shows an element of the page as a side panel. `onOpen` tells the page which file is open. `run` on the mounted editor runs one of its commands, e.g. `app.quickOpen` from a search button of the page.
-// Further points (assistant) follow as hosts need them; anything a single host needs stays with it.
+// `assistant` gives the AI assistant the page's model and its other documentation (ai/host.ts); without it, and without
+// an AI service of the backend, there is no assistant.
+// Further points follow as hosts need them; anything a single host needs stays with it.
 //
 // Fonts and theme as in main.ts (src/libStyles.ts). The page may use the same variables (--ui-*, --doc-*) for its frame.
 import { setReadOnly } from './core/lock';
@@ -27,14 +29,17 @@ import { getSetting, initSettings, onSetting, setSettingDefault } from './core/s
 import { applyTheme } from './core/colorScheme';
 import type { KeySpec } from './core/keys';
 import { watch } from 'vue';
+import type { HostAssistant } from './ai/host';
 import { host, setHost, setHostActions, type HostActions, type HostFrame, type HostPanel, type HostSearchHit } from './ui/host';
 
 /**
  * Version of this interface (mountEditor, Backend, EditorCommand). It counts up with every change a page has to
  * follow; a page checks it before mounting and keeps its own copy of the types for exactly this version.
+ * 7 is the interface for local files (branch lokal-basis), so that no number means two things.
  */
-export const EDITOR_API = 6;
+export const EDITOR_API = 8;
 
+export type { HostAssistant as EditorAssistant, HostAssistantStatus as EditorAssistantStatus, HostPageHit as EditorPageHit } from './ai/host';
 export type { Backend, Change, PathText, FileEvent, TextFile, WriteBase, WriteResult, PrefKind, Prefs, PrefsStore, KeyBinding, KeyBindingStore } from './core/backend';
 export type { FileEntry } from './core/store';
 export type { LiveConnect, LiveLink, LiveIn, LiveOut, LivePerson } from './core/live';
@@ -88,6 +93,8 @@ export interface MountOptions {
    * (docs/30-editor-ohne-markdown.md). Without it Markdown, as in the local editor. The page asks the question itself.
    */
   writingDefault?: 'visual' | 'markdown';
+  /** The AI assistant over the page's own service (since EDITOR_API 8), see ai/host.ts. */
+  assistant?: HostAssistant;
 }
 
 export interface MountedEditor {
@@ -101,6 +108,8 @@ export interface MountedEditor {
   setActions(actions: HostActions): void;
   /** Shows this side panel, or none with null (since EDITOR_API 6). */
   setPanel(panel: HostPanel | null): void;
+  /** Asks the page's assistant anew whether it can be used, e.g. after a setting changed (since EDITOR_API 8). */
+  refreshAssistant(): void;
 }
 
 let mounted = false;
@@ -130,7 +139,7 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
     }
     initTrust();
     // The app's modules read their settings at load time: imported only now (as in main.ts)
-    const { startApp, resetStore, startLive, nav, entryFile, defineCommands, bindCommand, runCommand } = await import('./app');
+    const { startApp, resetStore, startLive, nav, entryFile, defineCommands, bindCommand, runCommand, setHostAssistant, refreshHostStatus } = await import('./app');
     await resetStore();
     startLive();
     nav.stack.splice(0);
@@ -144,6 +153,7 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
     host.deleteHint = options.deleteHint ?? '';
     setFrameSources(options.frameSources);
     setReadOnly(options.readOnly);
+    setHostAssistant(options.assistant ?? null);
     const app = startApp(el);
     const stopOpen = options.onOpen ? watch(() => (nav.stack[0] ? entryFile(nav.stack[0]) : null), (f) => { if (f) options.onOpen!(f); }, { immediate: true }) : null;
     const stopMissing = options.onMissing ? watch(() => nav.missing?.file ?? null, (f) => { if (f) options.onMissing!(f); }, { immediate: true }) : null;
@@ -151,6 +161,7 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
       async unmount() {
         stopOpen?.();
         stopMissing?.();
+        setHostAssistant(null);
         app.unmount();
         unbind.forEach((u) => u());
         setHost(undefined, undefined);
@@ -167,6 +178,7 @@ export async function mountEditor(el: HTMLElement, options: MountOptions): Promi
       setReadOnly,
       setActions: setHostActions,
       setPanel: (panel) => { host.panel = panel; },
+      refreshAssistant: () => void refreshHostStatus(),
     };
   } catch (e) {
     mounted = false;

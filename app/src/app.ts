@@ -12,6 +12,8 @@ import App from './ui/App.vue';
 
 export { resetStore, startLive } from './core/store';
 export { nav, entryFile } from './ui/nav';
+export { setHostAssistant } from './ai/assistant';
+export { refreshHostStatus } from './ai/host';
 export { defineCommands, bindCommand, runCommand } from './core/commands';
 
 let setUp = false;
