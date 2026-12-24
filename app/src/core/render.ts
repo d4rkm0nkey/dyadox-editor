@@ -34,10 +34,12 @@ docSheet.replaceSync(docCss + BROKEN_CSS);
 
 /** Is the target of a link missing in the space? (folders count as present; without a docs folder, as in the embed bundle, nothing is; nor is anything next to a single file, core/single.ts) */
 const missing = (target: string) => !!state.root && !outsideSingle(target) && !hasFile(target) && !hasDir(target);
+/** Next to the only file and not listed: nobody knows whether it exists (core/single.ts). */
+const unknown = (target: string) => outsideSingle(target) && !hasFile(target);
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** Placeholder for a missing .viz embed (instead of an empty box). */
 export function missingVizHtml(path: string): string {
-  if (outsideSingle(path)) return `<div class="sd-missing sd-needs-folder" title="${esc(path)}">${esc(t('content.renderVizNeedsFolder', { path }))}<small>${esc(t('content.renderNeedsFolderHint'))}</small></div>`;
+  if (unknown(path)) return `<div class="sd-missing sd-needs-folder" title="${esc(path)}">${esc(t('content.renderVizNeedsFolder', { path }))}<small>${esc(t('content.renderNeedsFolderHint'))}</small></div>`;
   return `<div class="sd-missing" title="${esc(t('content.renderTargetMissing', { path }))}">${esc(t('content.renderVizMissing', { path }))}<small>${esc(t('content.renderVizMissingHint'))}</small></div>`;
 }
 
@@ -95,7 +97,7 @@ md.renderer.rules.image = (tokens, idx, _opts, env: { file: string; depth: numbe
   const alt = tok.content;
   const target = resolveLink(env.file, src);
   if (target && ext(target) === '.viz') {
-    if (missing(target) || outsideSingle(target)) return missingVizHtml(target);
+    if (missing(target) || unknown(target)) return missingVizHtml(target);
     const params = tok.attrGet('title') ?? '';
     return `<sd-viz src="${escapeAttr(target)}" data-title="${escapeAttr(alt)}" data-params="${escapeAttr(params)}" data-sd-depth="${env.depth + 1}" data-sd-wide${env.editable ? ' data-sd-editable="1"' : ''}></sd-viz>`;
   }
@@ -600,7 +602,7 @@ class SdViz extends HTMLElement {
     const text = getCached(src);
     const params = Object.fromEntries((this.dataset.params ?? '').split(/[\s;]+/).filter(Boolean).map((p) => p.split('=')));
     if (params.height) this.style.height = /^\d+$/.test(params.height) ? `${params.height}px` : params.height;
-    if (missing(src) || outsideSingle(src) || text === undefined || text === '' && !getCached(src)) {
+    if (missing(src) || unknown(src) || text === undefined || text === '' && !getCached(src)) {
       sr.innerHTML = missingVizHtml(src);
       return;
     }

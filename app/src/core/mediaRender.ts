@@ -24,7 +24,7 @@ export function mediaFor(path: string, alt: string, title: string | null | undef
   const f = entry(path);
   // As long as the file list is not loaded yet, do not report "missing"
   const exists = !!f || !state.files.length;
-  return mediaHtml({ path, url: fileUrl(path), alt, title: t.title, width: t.width, size: f?.size, exists, unknown: outsideSingle(path), inline, card });
+  return mediaHtml({ path, url: fileUrl(path), alt, title: t.title, width: t.width, size: f?.size, exists, unknown: !f && outsideSingle(path), inline, card });
 }
 
 /**
