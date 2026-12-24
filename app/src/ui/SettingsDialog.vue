@@ -11,6 +11,7 @@ import { hasMessage, t, type MessageKey } from '../core/i18n';
 import { vGlideBar } from './motion';
 import { DOC_LANGUAGES } from '../core/i18n/docLang';
 import { projectDocLang, setProjectDocLang } from '../core/store';
+import { serviceUrl } from '../core/backend';
 import { single } from '../core/single';
 
 const popModal = pushModal('settings');
@@ -34,7 +35,8 @@ const defaultText = (key: SettingKey) => {
 /** The settings file in the user's home folder as ~/…, the full path is in the tooltip. */
 const home = (p: string) => p.replace(/^(?:\/home|\/Users|[A-Za-z]:\\Users)[/\\][^/\\]+/, '~');
 
-const sections = computed(() => SECTIONS.map((s) => ({ name: s, keys: settingKeys(s) })).filter((s) => s.keys.length));
+/** Without a service for the assistant its settings would change nothing. */
+const sections = computed(() => SECTIONS.filter((s) => s !== 'ai' || serviceUrl('/api/ai/chat')).map((s) => ({ name: s, keys: settingKeys(s) })).filter((s) => s.keys.length));
 const sectionTitle = (s: SettingSection) => msg(`section${cap(s)}`);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
