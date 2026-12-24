@@ -2,7 +2,7 @@
 // and shifts registered text ranges (RangeRef) when a file changes.
 // Also keeps the document language of the open page (state.docLang, see updateDocLang()).
 // With a live backend (core/live.ts) the texts of open files go to the server as changes instead of being saved.
-import { backend, serviceUrl, type Change, type FileEvent, type TextFile } from './backend';
+import { backend, serviceUrl, type FileEvent, type TextFile } from './backend';
 import { reactive, watch } from 'vue';
 import { ChangeSet, Text } from '@codemirror/state';
 import { diffChanges } from './textDiff';
@@ -74,7 +74,16 @@ const saveTimers = new Map<string, number>();
  * say "saved" in between; the next save (typing, Mod+S, leaving, the lock going away or the next change from outside)
  * tries again. `base` is the stored text the change began with.
  */
-interface Unsaved { why: 'waiting' | 'failed' | 'conflict'; base: string }
+interface Unsaved {
+  why: 'waiting' | 'failed' | 'conflict';
+  base: string;
+  /** Sent, and nobody knows whether it arrived (the save failed): finding exactly this stored is no change by someone else. */
+  sent?: string;
+  /** The question that is open (why: 'conflict'), asked again under the new name if the file is renamed. */
+  question?: Question;
+}
+/** `current`: version of the other text; `seen`: the other text itself, without versions. Neither: nothing to save over. */
+interface Question { current?: string; seen?: string; message: string }
 const unsaved = new Map<string, Unsaved>();
 
 function syncUnsaved() {
@@ -91,7 +100,7 @@ function markUnsaved(path: string, base: string) {
   if (!unsaved.has(path)) unsaved.set(path, { why: 'waiting', base });
 }
 function setWhy(path: string, why: Unsaved['why']) {
-  unsaved.set(path, { why, base: unsaved.get(path)?.base ?? texts.get(path) ?? '' });
+  unsaved.set(path, { base: texts.get(path) ?? '', ...unsaved.get(path), why });
   syncUnsaved();
 }
 /** Nothing of `path` waits any more: it is stored, or its text is dropped on purpose. */
@@ -107,7 +116,10 @@ function clearUnsaved(path: string) {
 const hasOwnText = (path: string) => unsaved.has(path);
 /** Something is not saved yet: it waits, is being saved, or the save failed. */
 export const hasPending = () => unsaved.size > 0 || liveFiles.unsentPaths().length > 0;
-/** Changed outside while an own text was not saved: looked at again once it is (the event may have been about a later version). */
+/**
+ * The stored text may be another one than the text here: changed outside while an own text was not saved, or it could not
+ * be read yet. Looked at again once that is over, and compared before a save where the backend has no versions.
+ */
 const missed = new Set<string>();
 /** Files deleted outside the app: saving does not write them again until they come back or are created anew (createFile). */
 const deletedOutside = new Set<string>();
@@ -344,6 +356,8 @@ export function replaceRange(path: string, start: number, end: number, insert: s
 function commit(path: string, text: string, changes: ChangeSet, origin: unknown) {
   mapRangesBy(path, changes);
   const old = texts.get(path) ?? '';
+  const take = taking.get(path);
+  if (take?.typed.newLength === changes.length) take.typed = take.typed.compose(changes);
   texts.set(path, text);
   if (!liveFiles.change(path, changes)) scheduleSave(path, old);
   notify(path, origin, changes);
@@ -428,38 +442,69 @@ function scheduleSave(path: string, base = texts.get(path) ?? '') {
 }
 
 const saves = new Map<string, Promise<void>>();
+/** Saves past the gate of `moving`: they write to the name the file has now. */
+const writing = new Set<Promise<void>>();
 
-/** Files are being renamed: a save would write to the old name. */
+/** Files are being renamed or deleted: a save would write to the old name. */
 let moving: Promise<unknown> | null = null;
 
+/** Runs renames and deletions one after the other, with no save in between: a file saved under its old name would be a ghost. */
+async function withoutSaves<T>(run: () => Promise<T>): Promise<T> {
+  const mine = (moving ?? Promise.resolve()).then(async () => {
+    await Promise.all(writing);
+    return run();
+  });
+  const done = mine.catch(() => {});
+  moving = done;
+  try { return await mine; } finally { if (moving === done) moving = null; }
+}
+
 /**
- * Without versions (the local editor) nobody notices that a save replaces the text of someone else. So before one that
- * comes after a failure or after an event about the file, the stored text is compared with the one the change began with.
+ * Without versions (the local editor) nobody notices that a save replaces the text of someone else. So the stored text is
+ * compared right before: it has to be the one the change began with, or the one the person saw and saves over
+ * (`seen`). What is written between this look and the save is not noticed; only a backend with versions can do that.
  * True: the file is as expected. False: it was changed, the person is asked.
  */
-async function unchangedOutside(path: string): Promise<boolean> {
-  const u = unsaved.get(path)!;
-  if (versions.has(path) || anew.has(path) || (u.why === 'waiting' && !missed.has(path))) return true;
-  const file = await backend().readText(path);
-  missed.delete(path);
-  if (!file || file.text === unsaved.get(path)?.base || file.text === texts.get(path)) return true;
-  if (!unsaved.has(path)) return false;
-  setWhy(path, 'conflict');
-  showConflict(path, { message: '' }, true);
+async function unchangedOutside(path: string, seen?: string): Promise<boolean> {
+  if (versions.has(path)) return true;
+  let file: TextFile | null;
+  do {
+    missed.delete(path);
+    file = await backend().readText(path);
+    // Told of a change while it was read: that one may be newer
+  } while (missed.has(path));
+  const u = unsaved.get(path);
+  if (!u) return false;
+  // Deleted by someone else, which nobody told yet: treated like a deletion that was told (saveOnce)
+  if (!file && hasFile(path) && !anew.has(path)) deletedOutside.add(path);
+  if (deletedOutside.has(path)) { setWhy(path, 'failed'); return false; }
+  if (!file || [u.base, u.sent, seen, texts.get(path)].includes(file.text)) return true;
+  askConflict(path, { seen: file.text, message: '' });
   return false;
 }
 
-/** Saves of one file run one after the other: each builds on the version the one before got. `overwrite`: the version (or, without versions, whatever is stored) to save over on purpose. */
-export function saveNow(path: string, overwrite?: string | true): Promise<void> {
+/**
+ * Saves of one file run one after the other: each builds on the version the one before got. `over`: the version or,
+ * without versions, the text the person decided to save over.
+ */
+export function saveNow(path: string, over?: Question): Promise<void> {
   clearTimeout(saveTimers.get(path));
   saveTimers.delete(path);
-  const run = saves.get(path)?.then(() => saveOnce(path, overwrite)) ?? saveOnce(path, overwrite);
+  return inLine(path, async () => {
+    while (moving) await moving;
+    const w = saveOnce(path, over);
+    writing.add(w);
+    try { await w; } finally { writing.delete(w); }
+  });
+}
+
+function inLine(path: string, once: () => Promise<void>): Promise<void> {
+  const run = saves.get(path)?.then(once) ?? once();
   saves.set(path, run);
   return run.finally(() => { if (saves.get(path) === run) saves.delete(path); });
 }
 
-async function saveOnce(path: string, overwrite?: string | true) {
-  if (moving) await moving;
+async function saveOnce(path: string, over?: Question) {
   // The save before may have stored this text already
   if (!unsaved.has(path)) return;
   // A live file is saved by the server with every confirmed change
@@ -470,16 +515,23 @@ async function saveOnce(path: string, overwrite?: string | true) {
   if (readOnly.value !== null) { setWhy(path, 'failed'); return; }
   state.saving++;
   try {
-    if (overwrite === undefined && !await unchangedOutside(path)) return;
+    if (!await unchangedOutside(path, over?.seen)) return;
     const body = texts.get(path);
     if (body === undefined || !unsaved.has(path)) return;
-    // The version the change is based on; `overwrite` is the other version after a conflict, saved over on purpose.
-    const result = await backend().writeText(path, body, { version: typeof overwrite === 'string' ? overwrite : versions.get(path), exists: hasFile(path) && !anew.has(path) });
+    const write = (version: string | undefined) => backend().writeText(path, body, { version, exists: hasFile(path) && !anew.has(path) });
+    const before = unsaved.get(path)!.sent;
+    unsaved.get(path)!.sent = body;
+    // The version the change is based on; after a conflict the other version, saved over on purpose
+    let result = await write(over?.current ?? versions.get(path));
+    if (!result.ok && result.current !== undefined) {
+      // An earlier save may have arrived although its answer did not, or both wrote the same: no change by someone else
+      const file = await backend().readText(path).catch(() => null);
+      if (file?.version === result.current && [before, body].includes(file.text)) result = file.text === body ? { ok: true, version: file.version } : await write(file.version);
+    }
     if (!result.ok) {
       // Decided or dropped while the save ran: nothing to ask
-      if (!unsaved.has(path)) return;
-      setWhy(path, 'conflict');
-      showConflict(path, result);
+      const u = unsaved.get(path);
+      if (u) { u.sent = before; askConflict(path, { current: result.current, message: result.message }); }
       return;
     }
     anew.delete(path);
@@ -520,30 +572,60 @@ export function setConflictSink(sink: ((c: Conflict) => void) | null | undefined
 
 /**
  * Shows the stored text of a file in place of the own one that is not saved. One step in the history: undo brings the
- * own text back (and saves it over the other then, because the person saw both).
+ * own text back (and saves it over the other then, because the person saw both). What is typed until the other text is
+ * there was not meant: it goes on in the other text.
  */
-export async function takeTheirs(path: string) {
-  let file: TextFile | null;
+export function takeTheirs(path: string): Promise<void> {
+  // Clicked again while it waits or is read: still the same answer
+  const running = taking.get(path);
+  if (running) return running.done;
+  // The text the person saw at the click; a save that still runs is waited for
+  const own = texts.get(path) ?? '';
+  const take = { typed: ChangeSet.empty(own.length), done: Promise.resolve() };
+  taking.set(path, take);
+  return take.done = inLine(path, () => loadTheirs(path, own, take)).finally(() => { if (taking.get(path) === take) taking.delete(path); });
+}
+/** Files whose other text was chosen and is not there yet, with what changed here since. */
+const taking = new Map<string, { typed: ChangeSet; done: Promise<void> }>();
+
+async function loadTheirs(path: string, own: string, take: { typed: ChangeSet }) {
+  const u = unsaved.get(path);
+  if (!u) return;
+  let file: TextFile | null = null;
+  let problem = '';
   try {
     file = await backend().readText(path);
-  } catch (e) {
-    state.error = t('content.storeReadFailed', { path, message: (e as Error).message });
+  } catch (e) { problem = (e as Error).message; }
+  // Renamed while it was read (the question is asked again there), or given up
+  if (!unsaved.has(path)) return;
+  // Not readable, or deleted in the meantime: the own text is the only one there is, and the question stays
+  if (!file) {
+    if (problem) state.error = t('content.storeReadFailed', { path, message: problem });
+    if (u.question) askConflict(path, u.question);
     return;
   }
-  // Deleted in the meantime: the own text is the only one left
-  if (!file) return;
   clearUnsaved(path);
   keepVersion(path, file.version);
-  const own = texts.get(path) ?? '';
-  if (own === file.text) return;
-  const changes = diffChanges(own, file.text);
+  const now = texts.get(path) ?? '';
+  const typed = take.typed.newLength === now.length ? take.typed : diffChanges(own, now);
+  // The changed lines as one block: typed in the middle of them, a word stays whole and comes after the block
+  let from = 0, to = own.length, end = file.text.length;
+  while (from < to && from < end && own[from] === file.text[from]) from++;
+  while (to > from && end > from && own[to - 1] === file.text[end - 1]) { to--; end--; }
+  from = own.lastIndexOf('\n', from - 1) + 1;
+  const eol = own.indexOf('\n', to);
+  const rest = eol < 0 ? own.length - to : eol - to;
+  const changes = ChangeSet.of({ from, to: to + rest, insert: file.text.slice(from, end + rest) }, own.length).map(typed);
+  const text = changes.apply(docOf(now)).toString();
+  if (text !== file.text) { scheduleSave(path, file.text); syncUnsaved(); }
+  if (changes.empty) return;
   mapRangesBy(path, changes);
-  texts.set(path, file.text);
-  recordStep(path, own, file.text);
+  texts.set(path, text);
+  recordStep(path, now, text);
   notify(path, 'theirs', changes);
-  const text = t('content.storeTheirsLoaded', { path });
-  state.noticeAction = { text, label: t('editor.undo'), run: () => void undo(), step: state.undoStep };
-  state.notice = text;
+  const loaded = t('content.storeTheirsLoaded', { path });
+  state.noticeAction = { text: loaded, label: t('editor.undo'), run: () => void undo(), step: state.undoStep };
+  state.notice = loaded;
 }
 
 /** A text as someone else saved it takes the place of the loaded one. False if it is the same. */
@@ -560,19 +642,23 @@ function replaceLoaded(path: string, file: TextFile): boolean {
  * Someone else changed the file since it was loaded or created it in the meantime.
  * The own text stays in the editor; the button saves it over the other version.
  */
-function showConflict(path: string, conflict: { current?: string; message: string }, noVersions = false) {
-  const current = conflict.current ?? (noVersions || undefined);
-  if (conflictSink && current) {
-    conflictSink({ path, keepMine: () => void saveNow(path, current), takeTheirs: () => void takeTheirs(path) });
+function askConflict(path: string, question: Question) {
+  setWhy(path, 'conflict');
+  unsaved.get(path)!.question = question;
+  const known = question.current !== undefined || question.seen !== undefined;
+  const mine = () => { void saveNow(path, question); };
+  const theirs = () => { void takeTheirs(path); };
+  if (conflictSink && known) {
+    conflictSink({ path, keepMine: mine, takeTheirs: theirs });
     return;
   }
   const text = t('content.storeConflict', { path });
-  const theirs = { label: t('content.storeConflictTheirs'), run: () => { void takeTheirs(path); } };
-  state.noticeAction = current
-    ? { text, label: t('content.storeConflictOverwrite'), run: () => { void saveNow(path, current); }, other: theirs, stay: true }
-    : { text, ...theirs, stay: true };
+  const other = { label: t('content.storeConflictTheirs'), run: theirs };
+  state.noticeAction = known
+    ? { text, label: t('content.storeConflictOverwrite'), run: mine, other, stay: true }
+    : { text, ...other, stay: true };
   state.notice = text;
-  if (!current) state.error = t('content.storeSaveFailed', { path, message: conflict.message });
+  if (!known) state.error = t('content.storeSaveFailed', { path, message: question.message });
 }
 
 /** Saves everything that waits and tries again what failed. Resolves once no save runs any more. */
@@ -589,7 +675,10 @@ export async function flushAll() {
 /** The files whose text is not stored, whatever the reason. */
 export const pendingFiles = () => [...new Set([...unsaved.keys(), ...liveFiles.unsentPaths()])];
 
-/** Gives up what is not saved, because the person said so: nothing of it is written any more. */
+/**
+ * Gives up what is not saved, because the person said so. Nothing of it is sent any more; a save that already runs
+ * cannot be called back, so the text it carries may still be stored (MountedEditor.unmount waits for it).
+ */
 export function dropUnsaved() {
   for (const path of [...unsaved.keys()]) clearUnsaved(path);
   liveFiles.stop();
@@ -623,6 +712,10 @@ export async function removePaths(paths: string[]) {
   if (readOnly.value !== null) throw readOnlyError();
   assertHasFolder(...paths);
   await flushAll();
+  await withoutSaves(() => removeStored(paths));
+}
+
+async function removeStored(paths: string[]) {
   const b = backend();
   try {
     if (b.apply && paths.length > 1) await b.apply(paths.map((path) => ({ op: 'remove', path })));
@@ -647,25 +740,20 @@ export async function renamePath(from: string, to: string) {
   if (readOnly.value !== null) throw readOnlyError();
   assertHasFolder(from, to);
   await flushAll();
-  await renameStored(from, to);
-  await loadFiles();
+  await withoutSaves(async () => {
+    await renameStored(from, to);
+    await loadFiles();
+  });
   state.version++;
 }
 
-/** Renames in the backend and here; saves wait until both know the new name. */
 async function renameStored(from: string, to: string) {
-  const run = (moving ?? Promise.resolve()).then(async () => {
-    await backend().rename(from, to);
-    moveLoaded(from, to);
-  });
-  const done = run.catch(() => {});
-  moving = done;
-  try { await run; } finally { if (moving === done) moving = null; }
+  await backend().rename(from, to);
+  moveLoaded(from, to);
 }
 
 /** One rename after the other, for a backend that cannot do them at once. If one fails, those before it are taken back. */
 async function renameAll(moves: { from: string; to: string }[]) {
-  await flushAll();
   const done: { from: string; to: string }[] = [];
   try {
     for (const m of moves) { await renameStored(m.from, m.to); done.unshift(m); }
@@ -680,43 +768,98 @@ async function renameAll(moves: { from: string; to: string }[]) {
   }
 }
 
+/** A page with links, for the renames: `at` is its path before them, `now` after them. */
+export interface Linking { at: string; now: string; text: string }
+
 /**
- * Renames and rewritten texts as one step (ops.ts relocate): with Backend.apply in one call, all or none, otherwise
- * rename by rename and file by file. `updates`: new path → new text; `base`: the path the text was loaded under.
+ * Renames, and the links to and from the renamed files, as one step (ops.ts relocate): with Backend.apply in one call,
+ * all or none, otherwise rename by rename and file by file. `relink` gives the new texts (new path → text); it runs on
+ * the texts as they are when they are needed, because typing goes on while files are renamed. The history stays.
  */
-export async function moveWithTexts(moves: { from: string; to: string }[], updates: { path: string; base: string; text: string }[]) {
+export async function moveWithTexts(moves: { from: string; to: string }[], pages: () => Linking[], relink: (pages: Linking[]) => Map<string, string>) {
   if (readOnly.value !== null) throw readOnlyError();
-  assertHasFolder(...moves.flatMap((m) => [m.from, m.to]), ...updates.map((u) => u.path));
-  const b = backend();
-  if (!b.apply) {
-    await renameAll(moves);
-    for (const u of updates) {
-      setText(u.path, u.text, 'relocate');
-      await saveNow(u.path);
-    }
-    return;
-  }
+  assertHasFolder(...moves.flatMap((m) => [m.from, m.to]));
   await flushAll();
-  // A live file has no version to write on: it gets its new text as a live change after the renames.
-  const liveUpdates = updates.filter((u) => liveFiles.has(u.base));
-  const changes: Change[] = [
-    ...moves.map((m) => ({ op: 'rename' as const, ...m })),
-    ...updates.filter((u) => !liveUpdates.includes(u)).map((u) => ({ op: 'write' as const, path: u.path, text: u.text, version: versions.get(u.base) })),
-  ];
-  const { versions: written } = await b.apply(changes);
-  for (const m of moves) moveLoaded(m.from, m.to);
-  for (const u of updates) {
-    if (liveUpdates.includes(u)) {
-      setText(u.path, u.text, 'relocate');
-      continue;
+  const relinked: string[] = [];
+  /** New links in the text as it is now, as an own change that is saved; undo of earlier steps leaves them alone. */
+  const relinkNow = (page: Linking) => {
+    const text = texts.get(page.now);
+    const next = text !== undefined && liveFiles.canEdit(page.now) ? relink([{ ...page, text }]).get(page.now) : undefined;
+    if (next === undefined) return;
+    const changes = diffChanges(text!, next);
+    rebaseHistory(page.now, changes);
+    commit(page.now, next, changes, 'relocate');
+    relinked.push(page.now);
+  };
+  await withoutSaves(async () => {
+    const before = pages();
+    const planned = relink(before);
+    const linking = before.filter((p) => planned.has(p.now));
+    const b = backend();
+    const relinkRest = async (rest: Linking[]) => {
+      for (const p of rest) {
+        // Someone else may have written it meanwhile: the links go into that text
+        if (!hasOwnText(p.now) && !liveFiles.has(p.now)) await takeOutside(p.now, false);
+        relinkNow(p);
+      }
+    };
+    if (!b.apply) {
+      await renameAll(moves);
+      await relinkRest(linking);
+      return;
     }
-    const old = texts.get(u.path);
-    texts.set(u.path, u.text);
-    keepVersion(u.path, written[u.path]);
-    notify(u.path, 'relocate', old !== undefined ? diffChanges(old, u.text) : undefined);
-  }
-  await loadFiles();
-  state.version++;
+    // Not sent, but changed after the renames: a live file has no version to write on, and an own text that could not be
+    // saved, or met a conflict, must not get into the file this way. Without versions a look at the file shows whether
+    // someone else changed it.
+    const isStored = async (p: string) => !hasOwnText(p) && (versions.has(p) || (await b.readText(p).catch(() => null))?.text === texts.get(p));
+    const checks = await Promise.all(linking.map(async (p) => !liveFiles.has(p.at) && await isStored(p.at)));
+    const sent = linking.filter((p, i) => checks[i] && texts.get(p.at) === p.text);
+    const { versions: written } = await b.apply([
+      ...moves.map((m) => ({ op: 'rename' as const, ...m })),
+      ...sent.map((p) => ({ op: 'write' as const, path: p.now, text: planned.get(p.now)!, version: versions.get(p.at) })),
+    ]);
+    for (const m of moves) moveLoaded(m.from, m.to);
+    await relinkRest(linking.filter((p) => !sent.includes(p)));
+    for (const p of sent) {
+      const text = texts.get(p.now);
+      const stored = planned.get(p.now)!;
+      if (text === undefined) continue;
+      if (text !== p.text && !hasOwnText(p.now)) {
+        // From outside. With versions it came after the renames and is newer than what was sent. Without, what was sent
+        // may have replaced it: it is saved again, with the new links.
+        if (!versions.has(p.now)) {
+          const next = relink([{ ...p, text }]).get(p.now) ?? text;
+          commit(p.now, next, diffChanges(text, next), 'relocate');
+          scheduleSave(p.now, text);
+          unsaved.get(p.now)!.sent = stored;
+          syncUnsaved();
+        }
+        continue;
+      }
+      const typed = text !== p.text;
+      const next = typed ? relink([{ ...p, text }]).get(p.now) ?? text : stored;
+      const changes = diffChanges(text, next);
+      mapRangesBy(p.now, changes);
+      rebaseHistory(p.now, changes);
+      texts.set(p.now, next);
+      clearUnsaved(p.now);
+      keepVersion(p.now, written[p.now]);
+      // Typed while the files were renamed: not in what was sent
+      if (typed) scheduleSave(p.now, stored);
+      notify(p.now, 'relocate', changes);
+    }
+    await loadFiles();
+    state.version++;
+  });
+  await Promise.all(relinked.map((path) => saveNow(path)));
+}
+
+/** Renames of the last seconds: a change from outside that is told late still names the old path. */
+const MOVED_FOR = 5000;
+let lately: { moved(path: string): string; until: number }[] = [];
+function nameNow(path: string): string {
+  for (const x of lately) if (x.until > Date.now() && !texts.has(path)) path = x.moved(path);
+  return path;
 }
 
 /** Texts, versions and tracked ranges of a renamed file or folder follow it. */
@@ -730,17 +873,26 @@ function moveLoaded(from: string, to: string) {
       const version = versions.get(k);
       versions.delete(k);
       if (version) versions.set(nk, version);
+      if (anew.delete(k)) anew.add(nk);
+      if (deletedOutside.delete(k)) deletedOutside.add(nk);
+      const look = missed.has(k);
       // Typed while the rename ran: the text goes to the new name
       const u = unsaved.get(k);
       clearUnsaved(k);
       if (u) {
         unsaved.set(nk, u);
         if (u.why === 'waiting') scheduleSave(nk);
+        if (u.question) askConflict(nk, u.question);
         syncUnsaved();
       }
+      // Being read under the old name, or still to be read
+      if (look) { missed.add(nk); if (!u) void takeOutside(nk); }
     }
   }
-  for (const r of ranges) if (r.file === from) r.file = to;
+  const moved = (p: string) => (p === from || p.startsWith(from + '/') ? to + p.slice(from.length) : p);
+  for (const r of ranges) r.file = moved(r.file);
+  moveHistory(moved);
+  lately = [...lately.filter((x) => x.until > Date.now()), { moved, until: Date.now() + MOVED_FOR }];
   liveFiles.renamed(from, to);
 }
 
@@ -868,6 +1020,20 @@ function rebaseHistory(path: string, m: ChangeSet) {
   }
 }
 
+/**
+ * Files got new names: the steps follow. Steps that created, deleted or renamed files name places that may not fit any
+ * more; they go, and with them everything that lies behind them.
+ */
+function moveHistory(moved: (path: string) => string) {
+  for (const steps of [undoStack, redoStack]) {
+    let i = steps.length;
+    while (i && !steps[i - 1].renames?.length && [...steps[i - 1].files.values()].every((f) => f.kind === 'edit')) i--;
+    steps.splice(0, i);
+  }
+  for (const s of [...undoStack, ...redoStack, ...(group ? [group] : [])]) s.files = new Map([...s.files].map(([p, f]) => [moved(p), f]));
+  syncFlags();
+}
+
 /** Runs several changes as one step. */
 export async function transact<T>(fn: () => Promise<T> | T): Promise<T> {
   if (groupDepth++ === 0) group = { id: ++lastId, files: new Map(), origin: 'transact', start: Date.now(), time: Date.now() };
@@ -963,17 +1129,38 @@ let isShown: (path: string) => boolean = () => false;
 const others = new Set<string>();
 let othersNotice = '';
 
-/** Loads the stored text of a file that was changed outside, unless there is an own text that is not saved. */
-async function takeOutside(path: string) {
-  for (;;) {
+/** How long to wait before a text is read again that could not be read, one after the other. */
+const READ_AGAIN = [200, 800, 3000, 10_000];
+
+/**
+ * Loads the stored text of a file that was changed outside, unless there is an own text that is not saved. Until it is
+ * there, the file counts as `missed`: something typed meanwhile is then not saved over it. `wait: false`: returns after
+ * the first attempt, further ones follow on their own.
+ */
+async function takeOutside(path: string, wait = true) {
+  missed.add(path);
+  for (let failed = 0; ;) {
     const before = texts.get(path);
-    if (before === undefined || hasOwnText(path)) return;
+    if (before === undefined) { missed.delete(path); return; }
+    if (hasOwnText(path)) return;
     const version = versions.get(path);
-    const file = await backend().readText(path).catch(() => null);
-    if (!file) return;
+    let file: TextFile | null;
+    try {
+      file = await backend().readText(path);
+    } catch (e) {
+      if (!wait) { void takeOutside(path); return; }
+      if (failed === READ_AGAIN.length) {
+        if (texts.has(path)) state.error = t('content.storeReadFailed', { path, message: (e as Error).message });
+        return;
+      }
+      await new Promise((r) => setTimeout(r, READ_AGAIN[failed++]));
+      continue;
+    }
+    if (!file) { missed.delete(path); return; }
     if (hasOwnText(path)) { missed.add(path); return; }
     // Typed and saved while reading: what was read is older than that
     if (texts.get(path) !== before || versions.get(path) !== version) continue;
+    missed.delete(path);
     if (!replaceLoaded(path, file)) return;
     if (isShown(path)) state.notice = t('content.storeChangedOutside', { path });
     else {
@@ -993,7 +1180,8 @@ async function takeOutside(path: string) {
 export function connectEvents(isOpen: (path: string) => boolean): () => void {
   let listTimer = 0;
   isShown = isOpen;
-  const onEvent = async ({ event, path, own, version }: FileEvent) => {
+  const onEvent = async ({ event, path: told, own, version }: FileEvent) => {
+    let path = told;
     for (const l of fsListeners) l(event, path, own);
     if (event === 'unlink' && !own) deletedOutside.add(path);
     else deletedOutside.delete(path);
@@ -1006,6 +1194,9 @@ export function connectEvents(isOpen: (path: string) => boolean): () => void {
     if (liveFiles.has(path) && (event === 'change' || event === 'add')) return;
     // Could not be read before: perhaps it can now
     if ((event === 'change' || event === 'add') && path in state.unreadable) { await retryRead(path); return; }
+    const now = nameNow(path);
+    if (event === 'change') path = now;
+    else if (now !== path && event === 'add') void onEvent({ event: 'change', path: now, own, version });
     // New page from outside: load its text, otherwise its links are missing from the index until reload
     if (event === 'add' && !texts.has(path) && (ext(path) === '.md' || ext(path) === '.viz')) {
       await getText(path);
