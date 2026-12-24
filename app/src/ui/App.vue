@@ -314,7 +314,7 @@ onBeforeUnmount(() => {
         </div>
       </nav>
       <div class="editor" v-if="current" data-editor-root data-region="editor">
-        <div v-if="readOnly" class="lock-bar" role="status"><Icon name="lock" :size="14" /><span>{{ t('ui.readOnlyBar', { reason: readOnly }) }}</span><button v-if="lockAction" class="btn" @click="lockAction.run()">{{ lockAction.label }}</button></div>
+        <div v-if="readOnly" class="lock-bar" role="status"><Icon name="lock" :size="14" /><span>{{ t('ui.readOnlyBar', { reason: readOnly }) }}</span><button v-if="lockAction" class="btn primary" @click="lockAction.run()">{{ lockAction.label }}</button></div>
         <div v-if="fileLevel >= 0" class="file-bar">
           <span>{{ t('ui.fileBarText', { file: entryLabel(nav.stack[fileLevel]) }) }}</span>
           <CmdButton cmd="viz.editFile" class="btn">{{ t('ui.fileBarButton') }}</CmdButton>
@@ -538,6 +538,8 @@ onBeforeUnmount(() => {
 /* Phones: one column. The sidebar is a drawer (hidden, so it takes no focus while closed), a side panel
    (chat, search and replace, broken links) takes the place of the page, the bar keeps only what fits. */
 .app.narrow, .app.narrow.with-chat { grid-template-columns: minmax(0, 1fr); }
+/* One column: the places tree-off gives .main belong to the wide layout */
+.app.narrow.tree-off > .main { grid-column: auto; }
 /* The rail opens with the drawer, at its left */
 .app.narrow .rail { position: fixed; z-index: 901; top: 0; bottom: 0; left: 0; width: var(--rail-w); transform: translateX(-102%); visibility: hidden;
   transition: transform calc(var(--ui-dur-flow) * 2 / 3) var(--ui-ease-exit), visibility 0s linear calc(var(--ui-dur-flow) * 2 / 3); }
