@@ -2,7 +2,7 @@
 use dyadox_desktop::apply::{Change, apply};
 use dyadox_desktop::error::Code;
 use dyadox_desktop::workspace::Workspace;
-use dyadox_desktop::write::{Base, Written, hash, hex, write, write_raw};
+use dyadox_desktop::write::{Base, Written, hash, hex, sweep, write, write_raw, write_unless};
 use std::fs;
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
@@ -405,4 +405,35 @@ fn the_trash_needs_no_permission() {
     fs::write(&p, "x").unwrap();
     dyadox_desktop::apply::system_trash(std::slice::from_ref(&p)).unwrap();
     assert!(!p.exists());
+}
+
+#[test]
+fn a_text_that_was_given_up_is_not_written() {
+    let (_dir, ws) = folder(&[("a.md", "old")]);
+    // Given up while the new file is being finished: asked only right before it would take the place of the old one
+    let gave_up = std::cell::Cell::new(0);
+    let dropped = || {
+        gave_up.set(gave_up.get() + 1);
+        assert_eq!(fs::read_dir(&ws.root).unwrap().count(), if gave_up.get() == 1 { 2 } else { 1 });
+        true
+    };
+    assert_eq!(write_unless(&ws.root.join("a.md"), b"new", base("old"), "a.md", &dropped).unwrap_err().code, Code::Dropped);
+    assert_eq!(write_unless(&ws.root.join("b.md"), b"new", Base::New, "b.md", &|| true).unwrap_err().code, Code::Dropped);
+    assert_eq!(all_files(&ws.root), [("a.md".into(), "old".into())], "and nothing is left behind");
+}
+
+#[test]
+fn cleans_up_only_what_is_surely_its_own() {
+    let names = [".dyadox-a1B2c3.tmp", ".dyadox-a1B2c3.tmp.old", ".dyadox-12-0-note.md", ".dyadox-notes.tmp", ".dyadox-a-b_c3.tmp", "x.dyadox-a1B2c3.tmp"];
+    let (_dir, ws) = folder(&names.map(|n| (n, "x")));
+    fs::create_dir(ws.root.join(".dyadox-folder.tmp")).unwrap();
+    let day = std::time::Duration::from_secs(24 * 60 * 60);
+    let now = std::time::SystemTime::now();
+    sweep(&ws.root, now + day / 2);
+    assert_eq!(all_files(&ws.root).len(), names.len(), "somebody may still be writing it");
+    sweep(&ws.root, now + day * 2);
+    let mut left: Vec<String> = names[1..].iter().map(|n| n.to_string()).collect();
+    left.sort();
+    assert_eq!(all_files(&ws.root).into_iter().map(|f| f.0).collect::<Vec<_>>(), left);
+    assert!(ws.root.join(".dyadox-folder.tmp").is_dir());
 }

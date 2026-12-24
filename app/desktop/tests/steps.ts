@@ -61,10 +61,10 @@ export function closeWindow(title: string) {
   xdo('key', 'ctrl+w');
 }
 
-/** Makes flushing documents to the disk slow. */
-export function slow(t: { after(fn: () => void): void }, ms: number): NodeJS.ProcessEnv {
+/** Makes flushing to the disk slow for files whose path contains `where`. */
+export function slow(t: { after(fn: () => void): void }, ms: number, where = '/docs/'): NodeJS.ProcessEnv {
   const dir = fs.mkdtempSync('/tmp/dyadox-slow-');
   t.after(() => fs.rmSync(dir, { recursive: true }));
   execFileSync('cc', ['-shared', '-fPIC', '-o', path.join(dir, 'slow.so'), path.join(import.meta.dirname, 'slow.c'), '-ldl']);
-  return { LD_PRELOAD: path.join(dir, 'slow.so'), DYADOX_SLOW_MS: String(ms) };
+  return { LD_PRELOAD: path.join(dir, 'slow.so'), DYADOX_SLOW_MS: String(ms), DYADOX_SLOW_IN: where };
 }

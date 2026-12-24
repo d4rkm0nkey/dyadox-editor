@@ -4,5 +4,5 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
 const dir = import.meta.dirname;
-const { status } = spawnSync(path.join(dir, 'session.sh'), [process.execPath, '--import', 'tsx', '--test', '--test-concurrency=1', ...process.argv.slice(2), ...['ui', 'loss', 'unsaved'].map((name) => path.join(dir, `${name}.test.ts`))], { stdio: 'inherit', cwd: path.join(dir, '../..') });
+const { status } = spawnSync(path.join(dir, 'session.sh'), [process.execPath, '--import', 'tsx', '--test', '--test-concurrency=1', ...process.argv.slice(2), ...['ui', 'loss', 'unsaved', 'windows'].map((name) => path.join(dir, `${name}.test.ts`))], { stdio: 'inherit', cwd: path.join(dir, '../..') });
 process.exit(status ?? 1);

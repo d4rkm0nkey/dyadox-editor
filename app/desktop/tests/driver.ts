@@ -171,10 +171,10 @@ export class App {
 export const KEY = { ctrl: '\uE009', shift: '\uE008', alt: '\uE00A', enter: '\uE007', escape: '\uE00C', end: '\uE010', home: '\uE011', down: '\uE015', up: '\uE013', left: '\uE012', right: '\uE014', delete: '\uE017', backspace: '\uE003', tab: '\uE004', f2: '\uE032' };
 
 /** Starts the program a second time, as the file manager or a shell does. */
-export function startAgain(place: Place, args: string[], cwd = place.docs) {
+export function startAgain(place: Place, args: string[], cwd = place.docs, env: NodeJS.ProcessEnv = {}, program = binary) {
   return new Promise<{ code: number | null; ms: number }>((resolve) => {
     const start = Date.now();
-    const p = spawn(binary, args, { env: place.env(), cwd, stdio: 'ignore' });
+    const p = spawn(program, args, { env: { ...place.env(), ...env }, cwd, stdio: 'ignore' });
     p.on('close', (code) => resolve({ code, ms: Date.now() - start }));
   });
 }

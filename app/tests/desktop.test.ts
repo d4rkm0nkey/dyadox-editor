@@ -66,7 +66,7 @@ class Fake implements Bridge {
           const now = this.files.get(a.path);
           if ((now ? sha(now) : null) !== a.version) return { conflict: true, current: now ? sha(now) : null };
           this.files.set(a.path, bytes(a.text));
-          return { version: sha(this.files.get(a.path)!) };
+          return { version: sha(this.files.get(a.path)!), large: (a.text as string).startsWith('LARGE') };
         }
         case 'apply': {
           const versions: Record<string, string> = {};
@@ -171,6 +171,52 @@ for (const together of [false, true]) {
   const other = make(files).b;
   await other.readTexts();
   await assert.rejects(other.apply!(changes), /^Error: mixed\.md: .*line endings/);
+}
+
+// While the person thinks about that question nothing has been renamed yet: a save under the old name keeps the form of the file
+for (const yes of [false, true]) {
+  let during = () => Promise.resolve();
+  const { fake, b } = make({ 'a.md': 'a\r\n', 'mixed.md': '[a](a.md)\r\n\n' }, undefined, { askLockedLinks: () => during().then(() => yes) });
+  await b.readTexts();
+  const version = sha(bytes('a\r\n'));
+  during = async () => { assert.ok((await b.writeText('a.md', 'b\n', { version, exists: true })).ok); };
+  const locked = sha(bytes('[a](a.md)\r\n\n'));
+  const run = b.apply!([{ op: 'rename', from: 'a.md', to: 'n.md' }, { op: 'write', path: 'mixed.md', text: '[a](n.md)\n\n', version: locked }]);
+  if (yes) assert.deepEqual((await run).versions, { 'mixed.md': locked }, 'every page has a version, also one left as it is');
+  else await assert.rejects(run, /Nothing was renamed/);
+  const name = yes ? 'n.md' : 'a.md';
+  assert.equal(fake.text(name), 'b\r\n');
+  assert.ok((await b.writeText(name, 'c\n', { version: sha(bytes('b\r\n')), exists: true })).ok);
+  assert.equal(fake.text(name), 'c\r\n');
+}
+
+// A rename says which pages could not be looked at. Not without a rename, and not once they can be read
+{
+  const said: string[][][] = [];
+  const { fake, b } = make({ 'a.md': 'a\n', 'b.md': 'b\n', 'x.png': 'x' }, undefined, { onLinksLeft: (...all: string[][]) => { said.push(all); } });
+  const wait = () => new Promise((r) => { setTimeout(r, 150); });
+  for (const p of ['b.md', 'x.png']) { fake.broken.set(p, 'no-access'); await assert.rejects(b.readText(p)); }
+  await b.apply!([{ op: 'write', path: 'a.md', text: 'a2\n' }]);
+  await wait();
+  assert.deepEqual(said, []);
+  await b.apply!([{ op: 'rename', from: 'a.md', to: 'n.md' }]);
+  await b.apply!([{ op: 'rename', from: 'b.md', to: 'd/c.md' }]);
+  await wait();
+  assert.deepEqual(said, [[[], ['b.md']], [[], ['d/c.md']]]);
+  fake.broken.clear();
+  await b.readText('d/c.md');
+  await b.apply!([{ op: 'rename', from: 'n.md', to: 'a.md' }]);
+  await wait();
+  assert.equal(said.length, 2);
+}
+
+// Grown over the limit: said once
+{
+  const said: string[] = [];
+  const { b } = make({}, undefined, { onLarge: (p: string) => { said.push(p); } });
+  for (const text of ['small', 'LARGE 1', 'LARGE 2']) await b.writeText(`${text.slice(0, 5)}.md`, text, { exists: false });
+  await b.writeText('LARGE.md', 'LARGE 3', { version: sha(bytes('LARGE 1')), exists: true });
+  assert.deepEqual(said, ['LARGE.md']);
 }
 
 // A conflict is an answer, not an error. Without a version the file must be new, whatever the editor's list says

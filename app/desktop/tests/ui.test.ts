@@ -194,7 +194,9 @@ test('deleting goes to the trash of the computer', async (t) => {
     await app.keys(KEY.delete);
     await app.see('trash of the computer');
     await app.shot('delete');
-    await (await app.find('[role="dialog"] button, [role="alertdialog"] button', 'Delete')).click();
+    // "Cancel" has the focus
+    await app.keys(KEY.tab);
+    await app.keys(KEY.enter);
     await until('gone', () => !fs.existsSync(place.path('Other.md')));
     const trash = path.join(place.home, '.local/share/Trash');
     assert.ok(fs.existsSync(path.join(trash, 'files/Other.md')), 'in the trash');
