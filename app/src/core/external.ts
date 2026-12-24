@@ -86,6 +86,8 @@ const isNameChar = (c: string | undefined) => isNameStart(c) || (c !== undefined
 export function cleanCss(css: string): string {
   // Without a string and without the name url (which may be escaped) there is no address
   if (!ask || !/["'\\]|url/i.test(css)) return css;
+  // As the browser does before it reads anything: a letter then, which a name goes on with
+  css = css.replaceAll('\0', '\ufffd');
   const startsName = (i: number): boolean => css[i] === '-'
     ? css[i + 1] === '-' || isNameStart(css[i + 1]) || escapeAt(css, i + 1) > 0
     : isNameStart(css[i]) || escapeAt(css, i) > 0;
@@ -185,9 +187,10 @@ export function themeCss(text: string): string {
 
 /** Attributes that load something at once. Links (`<a href>`) only do when they are clicked. */
 const LOADS = new Set(['src', 'srcset', 'imagesrcset', 'poster', 'background', 'data', 'lowsrc', 'dynsrc']);
-/** Attributes that are only text, whatever they contain. */
-const TEXT = /^(?:alt|title|id|class|value|placeholder|label|summary|name|lang|data-.*|aria-.*)$/;
-/** An animation in an SVG can set an address, too. */
+/** Attributes whose value is CSS: the style, and those of SVG that can name an address. All others are left as they are. */
+const STYLES = new Set(['style', 'fill', 'stroke', 'filter', 'mask', 'clip-path', 'marker', 'marker-start', 'marker-mid', 'marker-end', 'cursor']);
+/** An animation in an SVG can set an address, too, plain or in CSS. */
+const ANIMATES = new Set(['set', 'animate', 'animatemotion', 'animatetransform', 'animatecolor']);
 const ANIMATED = new Set(['from', 'to', 'by', 'values']);
 const srcsetUrls = (v: string) => v.split(',').map((x) => x.trim().split(/\s+/)[0]).filter(Boolean);
 
@@ -209,7 +212,8 @@ export function cleanTree(root: ParentNode): boolean {
       // A diagram or web panel loads nothing by its attributes (what it draws from them asks here as well), but its style
       // applies like any other
       if (tag.includes('-') && name !== 'style') continue;
-      if (ANIMATED.has(name) && a.value.split(';').some((u) => blockedHost(u.trim()))) { el.removeAttribute(a.name); found = true; continue; }
+      const animated = ANIMATES.has(tag) && ANIMATED.has(name);
+      if (animated && a.value.split(';').some((u) => blockedHost(u.trim()))) { el.removeAttribute(a.name); found = true; continue; }
       const href = (name === 'href' || name.endsWith(':href')) && tag !== 'a' && tag !== 'area';
       if (LOADS.has(name) || href) {
         const bad = (name.endsWith('srcset') ? srcsetUrls(a.value) : [a.value]).find((u) => blockedHost(u));
@@ -218,7 +222,7 @@ export function cleanTree(root: ParentNode): boolean {
         el.setAttribute(`data-sd-blocked-${name.replace(/[^a-z]/g, '')}`, a.value);
         from ??= bad;
         found = true;
-      } else if (!TEXT.test(name)) {
+      } else if (animated || STYLES.has(name)) {
         const css = cleanCss(a.value);
         if (css !== a.value) { el.setAttribute(a.name, css); found = true; }
       }
