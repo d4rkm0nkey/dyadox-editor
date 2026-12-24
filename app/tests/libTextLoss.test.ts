@@ -322,6 +322,18 @@ await given('unreadable: closed with its reason, never written', { files: { 'Not
   assert.equal(await t.stored(), 'Real text. More.\n');
 });
 
+await given('unreadable: trying again without success leaves the page usable', { files: { 'Note.md': 'Real text.\n' }, unreadable: 'Note.md' }, async (t) => {
+  const view = t.page.locator('main .empty');
+  for (let i = 0; i < 3; i++) {
+    await view.getByRole('button', { name: 'Try again' }).click();
+    await t.page.waitForTimeout(100);
+    await view.getByText('Too large').waitFor();
+  }
+  await t.w((w) => { w.readable = true; });
+  await view.getByRole('button', { name: 'Try again' }).click();
+  await t.has('Real text.');
+});
+
 await given('unreadable: opens once it changes to something readable', { files: { 'Note.md': 'Real text.\n' }, unreadable: 'Note.md' }, async (t) => {
   await t.page.locator('main .empty').getByText('Too large').waitFor();
   await t.w((w) => { w.readable = true; w.outside('Short.\n'); });
