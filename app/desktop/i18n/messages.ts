@@ -56,11 +56,12 @@ export const en = {
   errorTooLarge: '{path} is too large to edit',
   errorFull: '{path}: the disk is full. The file is as it was before.',
   errorLocked: '{path}: {reason}',
-  // Why a file could not be read; the editor names the file
+  // Why a file could not be read or saved; the editor names the file
   readTooLarge: 'it is larger than 5 MB, the window would no longer respond',
   readNoAccess: 'you have no permission to read it',
   readOutside: 'its link leads out of the opened folder',
   readIo: 'the system reports “{detail}”. Is the drive still connected?',
+  writeFull: 'the disk is full. The file is as it was before.',
   errorTrash: '{path} could not be moved to the trash: {detail}',
   errorNotAllowed: 'only the open file can be changed here',
   errorIo: '{path}: {detail}',
@@ -169,6 +170,7 @@ export const de: Translation<typeof en> = {
   readNoAccess: 'du darfst sie nicht lesen',
   readOutside: 'ihre Verknüpfung führt aus dem geöffneten Ordner hinaus',
   readIo: 'das System meldet „{detail}“. Ist das Laufwerk noch verbunden?',
+  writeFull: 'der Datenträger ist voll. Die Datei ist wie vorher.',
   errorTrash: '{path} ließ sich nicht in den Papierkorb verschieben: {detail}',
   errorNotAllowed: 'hier lässt sich nur die geöffnete Datei ändern',
   errorIo: '{path}: {detail}',

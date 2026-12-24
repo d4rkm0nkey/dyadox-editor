@@ -196,11 +196,10 @@ fn unread(mut e: Fail, root_is_there: bool) -> Fail {
 /// One text as bytes: 1 if it may be changed, its version (32 bytes), then the content as it is in the file. Line endings and
 /// encoding are up to the interface (local/textFormat.ts).
 fn read(w: &Watched, path: &str) -> Result<(bool, Hash, Vec<u8>)> {
-    let (real, bytes) = w
-        .ws
-        .existing(path)
-        .and_then(|real| write::read_with_meta(&real, MAX_TEXT, path).map(|(bytes, _)| (real, bytes)))
-        .map_err(|e| unread(e, w.ws.root.is_dir()))?;
+    let (real, bytes) =
+        w.ws.existing(path)
+            .and_then(|real| write::read_with_meta(&real, MAX_TEXT, path).map(|(bytes, _)| (real, bytes)))
+            .map_err(|e| unread(e, w.ws.root.is_dir()))?;
     let version = write::hash(&bytes);
     w.lock().read(path, version);
     Ok((write::writable(&real), version, bytes))

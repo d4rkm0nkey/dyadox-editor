@@ -58,7 +58,7 @@ const layoutOf = (file: string) => file.replace(/\.[^./]+$/, '') + '/layout.json
 export function desktopBackend(o: DesktopOptions): DesktopBackend {
   const only = o.only ?? null;
   const call = <T>(command: string, args?: Record<string, unknown> | Uint8Array, headers?: Record<string, string>): Promise<T> =>
-    o.bridge.invoke<T>(command, args, headers && { headers }).catch((e: unknown) => { throw failure(e, command === 'read_text'); });
+    o.bridge.invoke<T>(command, args, headers && { headers }).catch((e: unknown) => { throw failure(e, command); });
 
   const known = new Map<string, Known>();
   let listener: { file(e: FileEvent): void } | undefined;

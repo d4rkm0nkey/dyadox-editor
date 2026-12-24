@@ -40,12 +40,13 @@ const TEXTS: Record<string, DesktopKey> = {
   gone: 'lockGone',
 };
 
-/** Why a file could not be read, without its name: the editor says which one it is. */
-const UNREAD: Record<string, DesktopKey> = { 'too-large': 'readTooLarge', 'no-access': 'readNoAccess', gone: 'lockGone', outside: 'readOutside', io: 'readIo' };
+/** Why one file could not be read or saved, without its name: the editor says which one it is. */
+const READING: Record<string, DesktopKey> = { 'too-large': 'readTooLarge', 'no-access': 'readNoAccess', gone: 'lockGone', outside: 'readOutside', io: 'readIo' };
+const WRITING: Record<string, DesktopKey> = { 'read-only': 'lockFile', full: 'writeFull', io: 'readIo' };
 
-/** The error in the person's language; `reading`: as the reason why a file stays closed. */
-export function failure(e: unknown, reading = false): Error {
+/** The error in the person's language; `command`: what failed. */
+export function failure(e: unknown, command = ''): Error {
   if (!isFail(e)) return e instanceof Error ? e : new Error(String(e));
-  const text = reading ? UNREAD[e.code] ?? 'readIo' : TEXTS[e.code] ?? 'errorIo';
+  const text = (command === 'read_text' ? READING[e.code] ?? 'readIo' : command === 'write_text' ? WRITING[e.code] : undefined) ?? TEXTS[e.code] ?? 'errorIo';
   return Object.assign(new Error(td(text, { path: e.path, detail: e.detail })), { code: e.code });
 }

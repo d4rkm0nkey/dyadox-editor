@@ -62,6 +62,7 @@ class Fake implements Bridge {
           return [n, Buffer.from(p), l, r];
         }))).buffer;
         case 'write_text': {
+          if (this.broken.has(a.path)) fail(this.broken.get(a.path)!);
           const now = this.files.get(a.path);
           if ((now ? sha(now) : null) !== a.version) return { conflict: true, current: now ? sha(now) : null };
           this.files.set(a.path, bytes(a.text));
@@ -193,6 +194,11 @@ for (const together of [false, true]) {
   fake.broken.clear();
   assert.equal((await b.readText('a.md'))!.text, 'a\n');
   assert.equal(await b.readText('no.md'), null);
+  // The same for saving
+  for (const [code, text] of [['read-only', 'the file is write-protected'], ['full', 'the disk is full. The file is as it was before.']]) {
+    fake.broken.set('a.md', code);
+    await assert.rejects(b.writeText('a.md', 'b\n', { exists: true }), (e: Error) => e.message === text);
+  }
 }
 
 // A single file: neighbours through its views
