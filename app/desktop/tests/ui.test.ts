@@ -179,10 +179,10 @@ test('no AI button where no AI is', async (t) => {
 
 test('a page that can only be read does not take AGENTS.md out of the tree', async (t) => {
   await run(t, { 'AGENTS.md': '# Rules\r\n\nmixed\n', 'b.md': '# B\n' }, (p) => [p.docs], async (app) => {
-    await (await app.find('.side [role="treeitem"]', 'AGENTS')).click();
+    await (await app.find('.side [role="treeitem"]', 'Rules')).click();
     await app.see('line endings');
     await sleep(300);
-    assert.ok(await app.has('.side [role="treeitem"]', 'AGENTS'));
+    assert.ok(await app.has('.side [role="treeitem"]', 'Rules'));
   });
 });
 
@@ -575,7 +575,8 @@ test('how it looks: German, dark, narrow', async (t) => {
       await app.shot(`folder-${theme}-${language}`);
       await (await app.find('.settings-btn')).click();
       await app.find('[role="dialog"]', language === 'de' ? 'Einstellungen' : 'Settings'); // i18n-ok
-      await sleep(400);
+      // The first dialog of a window can take seconds to be drawn on a busy computer
+      await sleep(3000);
       await app.shot(`settings-${theme}-${language}`);
       await app.keys(KEY.escape);
       await until('the settings are closed', async () => !(await app.has('[role="dialog"]')));

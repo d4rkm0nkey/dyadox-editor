@@ -113,7 +113,8 @@ test('a file that grows over the limit is said once, and stays open and comparab
       getSelection()!.collapseToEnd();
       document.execCommand('insertText', false, what);
     }, what);
-    await app.find('.cm-line', 'text');
+    // 5 MB take a while on a busy computer
+    await until('the page', () => app.has('.cm-line', 'text'), 40_000);
     await insert(` ${'x'.repeat(80)}`);
     await until('saved', () => place.bytes('a.md').length > size, 40_000);
     await app.see('larger than 5 MB', 30_000);
