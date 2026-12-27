@@ -35,5 +35,8 @@ export function pageTitle(file: string): string {
   return isStart(file) ? START_TITLE : stem(file);
 }
 
+/** Rules for AI tools (dyadox docs), not for people: read only, the tree leaves them out, and the search puts them last. */
+export const AI_GUIDES: ReadonlySet<string> = new Set(['AGENTS.md', 'CLAUDE.md']);
+
 /** Entries in the root folder that the tree does not show. The project settings (dyadox.yaml) are edited in the settings dialog. */
 export const HIDDEN_ROOT: ReadonlySet<string> = new Set(['components', 'theme.css', PROJECT_CONFIG_FILE, START_FILE, START_DIR]);

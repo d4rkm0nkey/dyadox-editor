@@ -5,6 +5,7 @@
 // Board and columns have built-in behavior (code); they become available via "extends".
 import { reactive } from 'vue';
 import { state, getText, getCached, setText, subscribe, subscribeAny, createFile, hasFile } from './store';
+import { readOnly } from './lock';
 import { unregisterPlugin, registerPlugin, allPlugins, typeRestore, type PluginDef } from './registry';
 import { parseSpec, buildGraphPlugin, registerGraphPlugin, unregisterGraphPlugin, SpecError, type GraphSpec } from '../plugins/graph/plugins';
 import { parseBlockSpec, parseExtendSpec, buildBlockPlugin, extendPlugin, specKind, type BlockSpec, type ExtendSpec } from '../plugins/block/block';
@@ -363,7 +364,7 @@ export async function addShippedTypes(): Promise<string[]> {
 export const inCatalog = (name: string) => !!CATALOG.types[name] && !CATALOG.types[name].removed;
 
 // Only when no file defines the type (a file with an error in it shows that error instead)
-typeRestore.can = (name) => inCatalog(name) && !types.byName[name] && !shipped.has(name) && ![...docTexts.values()].some((text) => specName(text) === name);
+typeRestore.can = (name) => readOnly.value === null && inCatalog(name) && !types.byName[name] && !shipped.has(name) && ![...docTexts.values()].some((text) => specName(text) === name);
 typeRestore.run = async (name) => {
   try {
     const file = await addCatalogType(name);

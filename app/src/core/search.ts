@@ -9,9 +9,9 @@
 // - Diagrams (plugin blocks, .viz) are indexed with element names and descriptions, not as raw text.
 // - The index can be updated per file (set/remove) without rebuilding everything.
 // - Stop words of all known document languages are ignored (core/i18n/stopwords.ts).
-import { isPage } from './paths';
 import { segment, type Attr } from './scan';
-import { isStart, START_TITLE } from './start';
+import { AI_GUIDES, isStart, START_TITLE } from './start';
+import { basename, isPage } from './paths';
 import { stopwordSet } from './i18n/stopwords';
 import { t } from './i18n';
 
@@ -533,7 +533,7 @@ export class SearchIndex {
 
     const scored: { e: Entry; s: number }[] = [];
     for (const e of touched) {
-      const x = score[e.id];
+      const x = AI_GUIDES.has(basename(e.chunk.path)) ? score[e.id] * 0.3 : score[e.id];
       if (x <= 0 || out[e.doc.id]) continue;
       if (mode === 'all' && (groupMask[e.doc.id] & full) !== full) continue;
       scored.push({ e, s: x });

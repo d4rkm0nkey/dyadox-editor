@@ -5,13 +5,14 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import Icon from './Icon.vue';
 import { pushModal, ui, useCommands } from '../core/commands';
-import { SECTIONS, getSetting, isDefault, resetSetting, setSetting, settingDef, settingDefault, settingKeys, type SettingKey, type SettingSection } from '../core/settings';
+import { SECTIONS, getSetting, isDefault, isFixed, resetSetting, setSetting, settingDef, settingDefault, settingKeys, type SettingKey, type SettingSection } from '../core/settings';
 import { prefsInfo } from '../core/prefs';
 import { hasMessage, t, type MessageKey } from '../core/i18n';
 import { vGlideBar } from './motion';
 import { DOC_LANGUAGES } from '../core/i18n/docLang';
+import { readOnly } from '../core/lock';
 import { projectDocLang, setProjectDocLang } from '../core/store';
-import { serviceUrl } from '../core/backend';
+import { assistantShown } from '../ai/host';
 import { single } from '../core/single';
 
 const popModal = pushModal('settings');
@@ -32,11 +33,11 @@ const defaultText = (key: SettingKey) => {
   return typeof v === 'string' ? optionLabel(key, v) : v ? msg('on') : msg('off');
 };
 
-/** The settings file in the user's home folder as ~/…, the full path is in the tooltip. */
+/** The settings file in the user's home folder as ~/…, the full path is in the tooltip. A page that embeds the editor has no file to name. */
 const home = (p: string) => p.replace(/^(?:\/home|\/Users|[A-Za-z]:\\Users)[/\\][^/\\]+/, '~');
 
-/** Without a service for the assistant its settings would change nothing. */
-const sections = computed(() => SECTIONS.filter((s) => s !== 'ai' || serviceUrl('/api/ai/chat')).map((s) => ({ name: s, keys: settingKeys(s) })).filter((s) => s.keys.length));
+/** Without an assistant its settings would change nothing. */
+const sections = computed(() => SECTIONS.filter((s) => s !== 'ai' || assistantShown()).map((s) => ({ name: s, keys: settingKeys(s).filter((k) => !isFixed(k)) })).filter((s) => s.keys.length));
 const sectionTitle = (s: SettingSection) => msg(`section${cap(s)}`);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -113,7 +114,7 @@ onMounted(() => {
           </component>
         </section>
         <!-- dyadox.yaml lies in the folder: not with a single file -->
-        <section v-if="!single" aria-labelledby="sd-set-project">
+        <section v-if="!single && readOnly === null" aria-labelledby="sd-set-project">
           <h3 id="sd-set-project">{{ msg('sectionProject') }}</h3>
           <p class="note">{{ msg('projectNote') }}</p>
           <fieldset class="row" aria-describedby="sd-hint-project-lang">
@@ -131,7 +132,7 @@ onMounted(() => {
         </section>
       </div>
       <footer :title="prefsInfo.paths.settings">
-        {{ t('settings.footer', { path: home(prefsInfo.paths.settings || '~/.config/dyadox/settings.json') }) }}
+        {{ prefsInfo.paths.settings ? t('settings.footer', { path: home(prefsInfo.paths.settings) }) : msg('footerPlain') }}
       </footer>
     </div>
   </div>

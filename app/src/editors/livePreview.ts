@@ -638,6 +638,7 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-bar': { position: 'absolute', top: '-17px', right: '12px', zIndex: '40', display: 'flex', gap: '2px', alignItems: 'center', fontSize: '13px',
     color: 'var(--ui-muted)', opacity: '0', transform: 'translateY(2px)', transition: 'opacity var(--ui-fast), transform var(--ui-fast)',
     background: 'var(--ui-raised)', borderRadius: 'var(--ui-r-l)', padding: '3px', boxShadow: 'var(--ui-shadow-2)', fontFamily: 'var(--ui-font)' },
+  '.cm-lp-block:hover, .cm-lp-active': { '--sd-explain-on': '1' },
   '.cm-lp-block:hover .cm-lp-bar, .cm-lp-active .cm-lp-bar': { opacity: '1', transform: 'none' },
   '.cm-lp-active': { borderColor: 'var(--ui-accent) !important', boxShadow: '0 0 0 3px var(--ui-selection)' },
   '.cm-lp-active::after': { content: 'attr(data-hint)', position: 'absolute', left: '12px', top: '-11px', zIndex: '41', fontSize: '12px',

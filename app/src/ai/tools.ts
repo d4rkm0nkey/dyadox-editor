@@ -11,6 +11,9 @@ import { liveIndex } from '../core/liveSearch';
 import { formatOutline, findSection, numbered, lines } from './doc';
 import { viewText, propose, proposeNewPage, changes } from './changes';
 import { TOOLS, WRITE_TOOLS, MAX_READ_LINES, pageTree as treeOf, withHeader } from './toolSpecs';
+import { hostAi, isForeign } from './host';
+import type { ToolSpec } from './llm';
+import { readOnly } from '../core/lock';
 import { t } from '../core/i18n';
 
 /** Short description of a call for display in the chat */
@@ -34,6 +37,15 @@ export function describeCall(name: string, a: Record<string, unknown>): string {
 export const ERROR_PREFIX = 'Error: ';
 
 export { TOOLS, WRITE_TOOLS, MAX_READ_LINES };
+
+/** The tools for the open files: none that write while they are read only; with a page's assistant they reach its other documentation. */
+export function availableTools(): ToolSpec[] {
+  const tools = readOnly.value === null ? TOOLS : TOOLS.filter((x) => !WRITE_TOOLS.has(x.function.name));
+  if (!hostAi.value?.search) return tools;
+  return tools.map((x) => (x.function.name !== 'search_pages' ? x : {
+    ...x, function: { ...x.function, description: `${x.function.description} Also finds pages of other spaces; their paths start with "space:" and work in get_outline, read_section and read_lines.` },
+  }));
+}
 
 // ---------------------------------------------------------------------------------------------
 // Search
@@ -73,7 +85,15 @@ function need(a: Record<string, unknown>, key: string): string {
   return v;
 }
 
+/** Pages of other documentation, as read for the current call (see runToolAsync). */
+const foreign = new Map<string, string>();
+
 function page(path: string): string {
+  if (isForeign(path)) {
+    const text = foreign.get(path);
+    if (text === undefined) throw new Error(`Page not found: ${path}. Take the paths from search_pages.`);
+    return text;
+  }
   const t = viewText(path);
   if (t === undefined) {
     const similar = allFiles().filter((f) => f.toLowerCase().endsWith('/' + basename(path).toLowerCase()) || basename(f).toLowerCase() === basename(path).toLowerCase());
@@ -85,6 +105,33 @@ function page(path: string): string {
 function changed(path: string): string {
   const mode = changes.mode === 'review' ? 'noted as a suggestion (the user reviews it)' : 'noted (applied at the end)';
   return `OK, change to ${path} ${mode}.`;
+}
+
+/** Like runTool, with the pages of other documentation the embedding page offers. */
+export async function runToolAsync(name: string, a: Record<string, unknown>): Promise<string> {
+  const ai = hostAi.value;
+  if (WRITE_TOOLS.has(name) && readOnly.value !== null) return `${ERROR_PREFIX}The pages are read only: ${readOnly.value}`;
+  const path = typeof a.path === 'string' ? a.path : '';
+  if (isForeign(path)) {
+    if (WRITE_TOOLS.has(name)) return `${ERROR_PREFIX}${path} belongs to another space. You can change only pages of the open one.`;
+    foreign.clear();
+    try {
+      const text = await ai?.read?.(path);
+      if (typeof text === 'string') foreign.set(path, text);
+    } catch (e) {
+      return `${ERROR_PREFIX}${(e as Error).message}`;
+    }
+  }
+  const own = runTool(name, a);
+  if (name !== 'search_pages' || !ai?.search || own.startsWith(ERROR_PREFIX)) return own;
+  try {
+    const hits = await ai.search(String(a.query), Math.min(10, Number(a.limit ?? 6)));
+    if (!hits.length) return own;
+    const found = hits.map((h) => `- ${h.path} "${h.title}"${h.heading && h.heading !== h.title ? ` › ${h.heading}` : ''}\n  ${h.text.replace(/\s+/g, ' ').slice(0, 220)}`).join('\n');
+    return `${own}\n\nIn other spaces:\n${found}`;
+  } catch {
+    return own; // the hits here are worth more than an error about the others
+  }
 }
 
 /** Runs a tool and returns text for the AI. Errors are returned as text. */

@@ -27,7 +27,7 @@ export async function openDocument(el: HTMLElement, boot: Boot): Promise<void> {
   /** A file that can only be read locks the editor while it is open; so does a folder that is gone. */
   function updateLock() {
     const lock = current !== null ? backend.lockOf(current) : null;
-    editor?.setReadOnly(gone ? td('lockGone') : lock ? lockText(lock) : null);
+    editor?.setReadOnly(gone ? td('lockGone') : lock ? lockText(lock) : null, null, !gone);
   }
 
   async function mount(kind: 'file' | 'folder', page: string | null) {

@@ -13,6 +13,8 @@ import App from './ui/App.vue';
 export { resetStore, startLive, state, flushAll, getCached, hasPending, pendingFiles, dropUnsaved, setConflictSink } from './core/store';
 export { setShippedTypes } from './core/components';
 export { nav, entryFile } from './ui/nav';
+export { setHostAssistant } from './ai/assistant';
+export { refreshHostStatus } from './ai/host';
 export { defineCommands, bindCommand, runCommand } from './core/commands';
 
 let setUp = false;

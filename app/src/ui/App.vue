@@ -3,14 +3,13 @@ import { readOnly, lockAction } from '../core/lock';
 import { isTrusted, trustFixed } from '../core/trust';
 import { single } from '../core/single';
 import { themeCss } from '../core/external';
-import { serviceUrl } from '../core/backend';
 import { setTrusted } from '../core/trustPrefs';
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { useSidebar, TREE_W } from './app/useSidebar';
 import { useNavigation } from './app/useNavigation';
 import { useBreadcrumbs, parentPage } from './app/useBreadcrumbs';
 import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, getCached, subscribe, flushAll, brokenLinks, undo, redo, retryRead, live, followLive, layoutPath, hasLayout } from '../core/store';
-import { nav, top, openFile, hashOf, popTo, backIndex, hasMoreThanDiagram, entryLabel, entryFile, validateStack, pageNameOf } from './nav';
+import { nav, top, openFile, hashOf, popTo, backIndex, hasMoreThanDiagram, entryLabel, entryFile, validateStack, pageNameOf, pageFile } from './nav';
 import { useCommands, runCommand, canRun, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, recentFiles } from '../core/commands';
 import JumpOverlay from './JumpOverlay.vue';
 import { ext, isPage } from '../core/paths';
@@ -49,6 +48,11 @@ import { loadComponents, isSpecFile } from '../core/components';
 const PluginWorkshop = defineAsyncComponent(() => import('../editors/PluginWorkshop.vue'));
 const WritingDialog = defineAsyncComponent(() => import('./WritingDialog.vue'));
 import ChatPanel from './ChatPanel.vue';
+import { ask, diagramContext } from '../ai/assistant';
+import { assistantShown, hostAi } from '../ai/host';
+import { conn, connected, loadConfig } from '../ai/llm';
+import { explainDiagramsWith, type ExplainRequest } from '../core/render';
+import { readElement } from '../core/scan';
 import SearchReplacePanel from './SearchReplacePanel.vue';
 import { replacePanel, openReplacePanel } from './searchJump';
 import type { FindOptions } from '../core/search';
@@ -57,24 +61,39 @@ import { linkPanel, toggleLinkPanel, offer, acceptOffer, dismissOffer, problemTe
 import { installLinkWatch } from './linkWatch';
 import { warmUp } from '../core/liveSearch';
 import { getPref, setPref } from '../core/prefs';
-import { getSetting, setSetting } from '../core/settings';
+import { getSetting, isFixed, setSetting } from '../core/settings';
 import { writingQuestion } from '../core/writing';
 import { t } from '../core/i18n';
 import { leaveInert, useLate } from './motion';
 
-/** Saves the UI language and reloads the window: texts are resolved once at load time (see core/i18n). */
-function setUiLanguage(lang: 'auto' | 'en' | 'de') {
-  setSetting('ui.language', lang);
-}
-const chatOpen = ref(getPref('state', 'chat.open', false));
+/** Saves the UI language and reloads the window: texts are resolved once at load time (see core/i18n). Off where the page decides. */
+const languageCommand = (lang: 'auto' | 'en' | 'de') => ({ run: () => setSetting('ui.language', lang), enabled: () => !isFixed('ui.language') });
+const chatWanted = ref(getPref('state', 'chat.open', false));
+const chatOpen = computed(() => chatWanted.value && assistantShown());
 function setChat(open: boolean) {
-  chatOpen.value = open;
+  chatWanted.value = open;
   setPref('state', 'chat.open', open);
   if (!open) focusRegion('editor');
 }
 
-/** The assistant is only offered if the backend has the service for it: no button that leads nowhere. */
-const aiOffered = computed(() => !!serviceUrl('/api/ai/chat'));
+/** "Explain this diagram": the question goes to the assistant together with the source of the diagram. */
+function explain(r: ExplainRequest) {
+  if (!connected() || conn.generating) { setChat(true); return; }
+  const text = getCached(r.file) ?? '';
+  const el = readElement(text, r.start);
+  // Text changed above it: the page moved under the drawn diagram, but what is drawn is what was asked about
+  const there = el && (r.content === undefined || text.slice(el.innerStart, el.innerEnd) === r.content);
+  if (!there && r.content === undefined) return;
+  const source = there ? text.slice(el.outerStart, el.outerEnd) : `<${r.type}>${r.content}</${r.type}>`;
+  setChat(true);
+  void ask(t('ui.chatExplain', { title: r.title }), pageFile(), diagramContext(r.file, source, there ? text.slice(0, el.outerStart).split('\n').length : undefined));
+}
+/** The diagram that is open in its editor. */
+function openDiagram(): ExplainRequest | null {
+  const e = nav.stack[nav.stack.length - 1];
+  return e?.kind === 'plugin' ? { file: e.ref.file, start: e.ref.start, title: entryLabel(e) } : null;
+}
+explainDiagramsWith(explain);
 
 const ready = ref(false);
 const current = computed(() => top());
@@ -117,8 +136,8 @@ watch(() => [chatOpen.value, linkPanel.open, replacePanel.open, replacePanel.seq
 });
 /** Columns of the app, also for the placeholder while loading */
 const frame = computed(() => ({
-  class: { 'with-chat': !!host.panel || (chatOpen.value && aiOffered.value) || replacePanel.open || linkPanel.open, narrow: narrow.value, 'side-open': sideOpen.value, 'tree-off': treeOff.value, 'has-rail': !!host.rail },
-  style: { '--tree-w': treeOff.value ? '0px' : treeWidth.value + 'px', '--rail-w': host.rail ? `${host.railWidth ?? 52}px` : '0px' },
+  class: { 'with-chat': !!host.panel || chatOpen.value || replacePanel.open || linkPanel.open, narrow: narrow.value, 'side-open': sideOpen.value, 'tree-off': treeOff.value, 'has-rail': !!host.rail },
+  style: { '--tree-w': treeOff.value ? '0px' : treeWidth.value + 'px', '--sd-explain': connected() && !conn.generating ? 'block' : undefined, '--rail-w': host.rail ? `${host.railWidth ?? 52}px` : '0px' },
 }));
 /** The open file exists but could not be read: its reason in place of an editor, which would show it as empty. */
 const unreadable = computed(() => {
@@ -223,10 +242,11 @@ useCommands({
   'settings.layout.auto': () => setLayout('auto'),
   'settings.layout.de': () => setLayout('de'),
   'settings.layout.us': () => setLayout('us'),
-  'settings.language.auto': () => void setUiLanguage('auto'),
-  'settings.language.en': () => void setUiLanguage('en'),
-  'settings.language.de': () => void setUiLanguage('de'),
-  'ai.toggleChat': { run: () => setChat(!chatOpen.value), enabled: () => aiOffered.value },
+  'settings.language.auto': languageCommand('auto'),
+  'settings.language.en': languageCommand('en'),
+  'settings.language.de': languageCommand('de'),
+  'ai.toggleChat': { run: () => setChat(!chatOpen.value), enabled: assistantShown },
+  'ai.explainDiagram': { run: () => { const d = openDiagram(); if (d) explain(d); }, enabled: () => connected() && !!openDiagram() },
   'app.brokenLinks': () => toggleLinkPanel(true),
   'app.trust': { run: () => void setTrusted(true), enabled: () => !trustFixed() && !isTrusted() },
   'app.untrust': { run: () => void setTrusted(false), enabled: () => !trustFixed() && isTrusted() },
@@ -251,6 +271,8 @@ onMounted(async () => {
   await loadFiles();
   await loadAllTexts();
   await loadComponents();
+  // Whether the local server knows an AI decides about the buttons that need one (an embedding page says so itself)
+  if (!hostAi.value && assistantShown()) void loadConfig().catch(() => { /* the panel shows the error */ });
   warmUp();   // build the search index in the background
   await loadTheme();
   stopEvents = connectEvents((p) => nav.stack.some((e) => entryFile(e) === p));
@@ -311,15 +333,15 @@ onBeforeUnmount(() => {
         <ul v-if="peers.length" class="peers" :aria-label="t('ui.peersLabel')">
           <li v-for="p in peers" :key="p.name" class="peer" :class="`sd-peer-${p.color}`">{{ p.name }}</li>
         </ul>
-        <span class="save" :class="{ busy: savingShown, offline: !!notSaved, unsaved: state.unsaved.length > 0 }" role="status" :title="state.unsaved.length ? state.unsaved.join('\n') : undefined"><span :key="notSaved || String(savingShown)" class="save-text">{{ notSaved || (savingShown ? t('ui.saving') : t('ui.saved')) }}</span></span>
-        <CmdButton cmd="app.undo" class="icon-btn phone-moved"><Icon name="undo" /></CmdButton>
-        <CmdButton cmd="app.redo" class="icon-btn phone-moved"><Icon name="redo" /></CmdButton>
+        <span v-if="!readOnly || notSaved" class="save" :class="{ busy: savingShown, offline: !!notSaved, unsaved: state.unsaved.length > 0 }" role="status" :title="state.unsaved.length ? state.unsaved.join('\n') : undefined"><span :key="notSaved || String(savingShown)" class="save-text">{{ notSaved || (savingShown ? t('ui.saving') : t('ui.saved')) }}</span></span>
+        <CmdButton v-if="!readOnly" cmd="app.undo" class="icon-btn phone-moved"><Icon name="undo" /></CmdButton>
+        <CmdButton v-if="!readOnly" cmd="app.redo" class="icon-btn phone-moved"><Icon name="redo" /></CmdButton>
         <div id="sd-bar-tools" class="bar-tools" />
         <PageMenu v-if="host.pageActions.length && current && editorKind !== 'page'" />
         <div class="app-tools">
           <CmdButton cmd="app.shortcuts" class="icon-btn shortcuts-btn" :label="t('ui.shortcutsButton')"><Icon name="keyboard" /></CmdButton>
           <CmdButton cmd="app.settings" class="icon-btn settings-btn" :label="t('settings.title')"><Icon name="settings" /></CmdButton>
-          <CmdButton v-if="aiOffered" cmd="ai.toggleChat" class="icon-btn labeled phone-moved" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="message" /><span>{{ t('ui.aiShort') }}</span></CmdButton>
+          <CmdButton v-if="assistantShown()" cmd="ai.toggleChat" class="icon-btn labeled phone-moved" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="message" /><span>{{ t('ui.aiShort') }}</span></CmdButton>
         </div>
       </nav>
       <div v-if="unreadable" class="empty" role="alert">
@@ -353,15 +375,15 @@ onBeforeUnmount(() => {
           <template v-for="(f, i) in missingSimilar" :key="f">{{ i ? ' · ' : '' }}<a :href="hashOf(f)" :title="f">{{ pageTitle(f) }}</a></template>
         </p>
         <p class="actions">
-          <button v-if="nav.missing.deleted || (!single && ext(nav.missing.file) === '.md')" class="btn primary" @click="createMissing">{{ nav.missing.deleted ? t('ui.notFoundRestore') : t('tools.linkCreatePage') }}</button>
+          <button v-if="!readOnly && (nav.missing.deleted || (!single && ext(nav.missing.file) === '.md'))" class="btn primary" @click="createMissing">{{ nav.missing.deleted ? t('ui.notFoundRestore') : t('tools.linkCreatePage') }}</button>
           <a v-if="hasFile(START_FILE)" :href="hashOf(START_FILE)">{{ t('ui.crumbHome') }}</a>
         </p>
       </div>
       <div v-else-if="noPages" class="empty">
         <Icon name="file-plus" :size="28" />
         <h2>{{ t('ui.emptyNoPagesTitle') }}</h2>
-        <p>{{ t('ui.emptyNoPagesText') }}</p>
-        <p class="actions"><CmdButton cmd="page.newSub" class="btn primary" :label="t('ui.treeCreateFirst')" kbd>{{ t('ui.treeCreateFirst') }}</CmdButton></p>
+        <p v-if="!readOnly">{{ t('ui.emptyNoPagesText') }}</p>
+        <p v-if="!readOnly" class="actions"><CmdButton cmd="page.newSub" class="btn primary" :label="t('ui.treeCreateFirst')" kbd>{{ t('ui.treeCreateFirst') }}</CmdButton></p>
       </div>
       <div v-else class="empty">
         <template v-if="hasRecent">
@@ -380,7 +402,7 @@ onBeforeUnmount(() => {
     <HostPanel v-if="host.panel" :key="host.panel.title" :panel="host.panel" />
     <SearchReplacePanel v-else-if="replacePanel.open" />
     <BrokenLinksPanel v-else-if="linkPanel.open" />
-    <ChatPanel v-else-if="chatOpen && aiOffered" @close="setChat(false)" />
+    <ChatPanel v-else-if="chatOpen" @close="setChat(false)" />
     <div class="toasts" aria-live="polite">
       <TransitionGroup name="toast">
         <div v-if="state.error" key="err" class="toast err" role="alert" @click="state.error = ''">

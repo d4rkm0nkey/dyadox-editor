@@ -11,8 +11,12 @@ export const readOnly = ref<string | null>(null);
 export interface LockAction { label: string; run(): void }
 export const lockAction = shallowRef<LockAction | null>(null);
 
-export function setReadOnly(reason: string | null | undefined, action?: LockAction | null): void {
+/** The reason holds for the open file only: the tree goes on showing everything (core/tree.ts). */
+export const lockedFileOnly = ref(false);
+
+export function setReadOnly(reason: string | null | undefined, action?: LockAction | null, fileOnly = false): void {
   readOnly.value = reason?.trim() || null;
+  lockedFileOnly.value = readOnly.value !== null && fileOnly;
   lockAction.value = (readOnly.value && action) || null;
 }
 

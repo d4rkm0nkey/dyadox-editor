@@ -5,7 +5,8 @@ import { COMPONENTS_DIR, isSpecFile, specFileName, folderTree, type FolderTree }
 import { types } from './components';
 import { pluginFor } from './registry';
 import { dirname, basename, stem, ext, join, isPage, pageOfDir } from './paths';
-import { HIDDEN_ROOT, START_FILE } from './start';
+import { AI_GUIDES, HIDDEN_ROOT, START_FILE } from './start';
+import { lockedFileOnly, readOnly } from './lock';
 import { TEMPLATES_DIR } from './templates';
 import { t, getLocale } from './i18n';
 import { compareText } from './i18n/docLang';
@@ -59,6 +60,7 @@ export function buildTree(): TreeNode[] {
       const b = basename(f);
       if (dir === '' && HIDDEN_ROOT.has(b)) continue;
       if (HIDDEN_ANY.has(b)) continue;
+      if (readOnly.value !== null && !lockedFileOnly.value && AI_GUIDES.has(b)) continue;
       const e = ext(f);
       const companion = join(dir, stem(f));
       const hasDir = dirSet.has(companion);

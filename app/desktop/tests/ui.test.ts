@@ -165,6 +165,24 @@ test('no AI button where no AI is', async (t) => {
     xdo('key', 'ctrl+comma');
     await app.see('Color scheme');
     assert.doesNotMatch(await app.text(), /AI assistant|Changes by the AI/);
+    await app.keys(KEY.escape);
+    await app.eval(() => { location.hash = '#/Page.md'; });
+    await app.see('Alpha');
+    assert.equal(await app.has('.sd-explain'), false, 'no "Explain" at a diagram');
+    await app.keys(...CTRL_K);
+    await app.find('[role="dialog"] input');
+    await app.type('>Explain');
+    await sleep(400);
+    assert.equal(await app.has('[role="option"]', 'Explain this diagram'), false);
+  });
+});
+
+test('a page that can only be read does not take AGENTS.md out of the tree', async (t) => {
+  await run(t, { 'AGENTS.md': '# Rules\r\n\nmixed\n', 'b.md': '# B\n' }, (p) => [p.docs], async (app) => {
+    await (await app.find('.side [role="treeitem"]', 'AGENTS')).click();
+    await app.see('line endings');
+    await sleep(300);
+    assert.ok(await app.has('.side [role="treeitem"]', 'AGENTS'));
   });
 });
 

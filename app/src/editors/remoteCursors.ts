@@ -1,8 +1,8 @@
 // Cursors and selections of other people in a live file (core/live.ts): a bar in their colour with their name above
 // it, the selection tinted. The name always shows, so the colours need not be told apart (theme/app.css, --ui-peer-*).
 // Positions come from the server as the other browser sent them; between two updates they move with the text.
-import { Facet, StateEffect, StateField, type EditorState } from '@codemirror/state';
-import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
+import { Facet, StateEffect, type EditorState } from '@codemirror/state';
+import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import type { LivePerson } from '../core/live';
 import { t } from '../core/i18n';
 
@@ -45,14 +45,29 @@ function build(state: EditorState, people: LivePerson[]): DecorationSet {
   return Decoration.set(marks, true);
 }
 
-const peers = StateField.define<DecorationSet>({
-  create: () => Decoration.none,
-  update(value, tr) {
-    for (const e of tr.effects) if (e.is(setPeers)) return build(tr.state, e.value);
-    return tr.docChanged ? value.map(tr.changes) : value;
-  },
-  provide: (f) => EditorView.decorations.from(f),
-});
+const moved = (people: LivePerson[], to: (pos: number) => number): LivePerson[] =>
+  people.map((p) => ({ ...p, ranges: p.ranges.map((r) => ({ anchor: to(r.anchor), head: to(r.head) })) }));
+
+// A plugin, not a state field: the visual mode asks EditorView.decorations where a cursor may stand (guards in visual.ts),
+// so a field that is one of these decorations itself would depend on itself.
+const peers = ViewPlugin.fromClass(class {
+  decorations: DecorationSet = Decoration.none;
+  people: LivePerson[] = [];
+  update(u: ViewUpdate) {
+    if (u.docChanged && this.people.length) {
+      this.people = moved(this.people, (n) => u.changes.mapPos(n, 1));
+    }
+    let sent = false;
+    for (const tr of u.transactions) for (const e of tr.effects) if (e.is(setPeers)) {
+      // A cursor may arrive before the text it stands behind
+      this.people = moved(e.value, (n) => Math.max(0, Math.min(u.state.doc.length, n)));
+      sent = true;
+    }
+    // Also when the writing mode changes: then other characters are hidden
+    if (sent || u.startState.facet(peerPosition) !== u.state.facet(peerPosition)) this.decorations = build(u.state, this.people);
+    else if (u.docChanged) this.decorations = this.decorations.map(u.changes);
+  }
+}, { decorations: (v) => v.decorations });
 
 const colors = Object.fromEntries([...Array(8).keys()].map((i) => [`.sd-peer-${i}`, { '--sd-peer': `var(--ui-peer-${i})` }]));
 

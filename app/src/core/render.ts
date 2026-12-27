@@ -1,7 +1,7 @@
 // Rendering pipeline: Markdown + HTML + plugin tags → DOM.
 import MarkdownIt from 'markdown-it';
 import { segment, findElements, readOpenTag, readElement, escapeAttr, findParts } from './scan';
-import { pluginFor, isPluginTag, isWide, onPluginRegistered, typeRestore, type PluginCtx } from './registry';
+import { pluginFor, isPluginTag, isWide, onPluginRegistered, typeRestore, type PluginCtx, type PluginDef } from './registry';
 import { resolveLink, ext, dirname, isOutside } from './paths';
 import { state, getText, getCached, subscribe, readLayout, ensureLayoutLoaded, layoutPath, writeLayout, replaceRange, hasFile, hasDir, hasLayout, noticeNeedsFolder } from './store';
 import { headingSlug, headingsOf, lineAnchor } from './linkCheck';
@@ -494,7 +494,7 @@ function ensureElement(name: string) {
           },
           linkAttrs: (href) => linkAttrs(file, href),
         };
-        Array.from(root.children).filter((x) => x.classList.contains('sd-edit-btn') || x.classList.contains('sd-error')).forEach((x) => x.remove());
+        Array.from(root.children).filter((x) => x.classList.contains('sd-edit-btn') || x.classList.contains('sd-explain') || x.classList.contains('sd-error')).forEach((x) => x.remove());
         try {
           const r = def.render(ctx);
           if (r instanceof Promise) {
@@ -510,6 +510,7 @@ function ensureElement(name: string) {
           if (css) applyFileCss(root, fileText);
         }
         if (editable && outerStart >= 0 && !this.closest('[data-sd-own-editor]')) addEditButton(root, def.title, () => openEditor({ kind: 'plugin', file, start: outerStart }));
+        if (explaining && isDiagram(def) && outerStart >= 0 && !this.closest('[data-sd-own-editor]')) addExplainButton(root, { file, start: outerStart, content: raw, type: def.alias, title: attrs.title || def.title });
       }
     });
   }
@@ -530,6 +531,14 @@ const CHROME_CSS = `
   /* Only shown in an editable preview (file editor): visible right away, so the way into the diagram editor is clear */
   .sd-edit-btn { opacity: .85; }
   :host(:hover) > .sd-edit-btn, .sd-edit-btn:focus { opacity: 1; }
+  /* The app sets --sd-explain while its assistant can be used; elsewhere (print, export, embedded) the button is not there */
+  .sd-explain { display: var(--sd-explain, none); position: absolute; bottom: 6px; right: 6px; z-index: 20; opacity: var(--sd-explain-on, 0); transition: opacity var(--ui-dur-quick, 90ms) var(--ui-ease-snap, ease-out);
+    font: 600 12px var(--ui-font, var(--doc-font)); background: var(--ui-raised, var(--doc-bg)); color: var(--ui-text, var(--doc-text)); border: 0;
+    border-radius: var(--ui-r-m); padding: 4px 10px; cursor: pointer; box-shadow: var(--ui-shadow-2, 0 2px 8px rgba(0,0,0,.15)); }
+  :host(:hover) > .sd-explain, .sd-explain:focus-visible { opacity: 1; }
+  .sd-explain:hover { color: var(--ui-accent, var(--doc-primary)); }
+  /* --sd-explain-on: a block of the text around it is under the pointer or selected (editors/livePreview.ts) */
+  @media (hover: none) { .sd-explain { opacity: .85; } }
   .sd-error { color: var(--doc-danger); font: 13px var(--doc-font-mono); white-space: pre-wrap;
     border: 1px dashed var(--doc-danger); border-radius: var(--doc-radius); padding: 8px; margin: 4px 0; }
 `;
@@ -542,6 +551,31 @@ function addEditButton(root: ShadowRoot, title: string, onClick: () => void) {
   b.textContent = `✎ ${t('content.renderEditTitle', { title })}`;
   b.title = t('content.renderEditTitle', { title });
   b.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+  root.appendChild(b);
+}
+
+/** Shorthand or a graph, not a building block such as a card or a figure. */
+const isDiagram = (def: PluginDef) => !def.htmlContent && (def.textContent || def.editor === 'graph' || def.editor === 'timeline');
+
+/** `start` is where the diagram stood when it was drawn; `content` finds out whether it still stands there. */
+export interface ExplainRequest { file: string; start: number; title: string; content?: string; type?: string }
+
+let explaining: ((r: ExplainRequest) => void) | null = null;
+
+/** The app has an assistant that explains diagrams: each gets a button for it. Shown while --sd-explain is set. */
+export function explainDiagramsWith(run: (r: ExplainRequest) => void): void {
+  explaining = run;
+}
+
+function addExplainButton(root: ShadowRoot, r: ExplainRequest) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'sd-explain';
+  b.textContent = t('content.renderExplain');
+  b.title = t('content.renderExplainTitle', { title: r.title });
+  // In the live preview a click on a diagram opens its text
+  b.addEventListener('mousedown', (e) => e.stopPropagation());
+  b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); explaining?.(r); });
   root.appendChild(b);
 }
 

@@ -13,7 +13,7 @@ import { diagramCompletion } from './diagramComplete';
 import { slashSource } from './slashMenu';
 import { codeLangSource } from './codeLangComplete';
 import { linkSource } from './linkComplete';
-import { serviceUrl } from '../core/backend';
+import { assistantShown } from '../ai/host';
 import { single } from '../core/single';
 import { linkTools } from './brokenLinks';
 import { copyHeadingLink, hasHeadingAt, headingLinkPaste } from './headingLink';
@@ -32,6 +32,8 @@ import { stem, withoutPageExt } from '../core/paths';
 import { pageDir } from '../core/start';
 import { embedLine, createViz } from '../core/ops';
 import { useCommands, commandKeys, shortcut } from '../core/commands';
+import { askPage, pageAsks } from '../core/writing';
+import { blockedByReadOnly, readOnly as locked } from '../core/lock';
 import { getSetting, getViewMode, setSetting, setViewMode, type ViewMode } from '../core/settings';
 import { focusWanted } from '../ui/regions';
 import DiagramPicker, { type PickMode } from '../ui/DiagramPicker.vue';
@@ -89,7 +91,8 @@ watch(moreMenu, (open) => {
 });
 // Bar buttons that the tight bar hides (here and in App.vue); the menu shows them instead. Phones also move PHONE_MOVED.
 const MOVED_TO_MENU = ['app.undo', 'app.redo', 'md.diagram', 'ai.toggleChat', 'app.print', 'app.shortcuts', 'app.settings'];
-const movedToMenu = computed(() => MOVED_TO_MENU.filter((c) => c !== 'ai.toggleChat' || serviceUrl('/api/ai/chat')));
+// Read only: what writes is not greyed out but gone, as are the ways to write (mode, toolbar, page width)
+const movedToMenu = computed(() => MOVED_TO_MENU.filter((c) => !blockedByReadOnly(c) && (c !== 'ai.toggleChat' || assistantShown())));
 const PHONE_MOVED = ['app.undo', 'app.redo', 'ai.toggleChat'];
 // Phones get one button instead of the mode switch: it shows the current mode and switches to the next
 const MODE_ICON: Record<ViewMode, string> = { edit: 'pencil', read: 'book', raw: 'code' };
@@ -151,6 +154,23 @@ const ownCursor = EditorView.updateListener.of((u) => {
   if (u.selectionSet || u.docChanged) sendCursor(u.state);
 });
 watch(() => live.people[file], (people) => ed?.view.dispatch({ effects: setPeers.of(people ?? []) }), { deep: true });
+// The question of the page how the person wants to write (core/writing.ts): after they typed for the first time, at the
+// first pause, so that no key goes to the dialog instead of the page. Reading, moving and menus do not ask.
+const ASK_AFTER = 700;
+let askTimer: ReturnType<typeof setTimeout> | undefined;
+const TYPED = ['input.type', 'input.paste', 'delete'];
+const askAfterTyping = EditorView.updateListener.of((u) => {
+  if (!u.docChanged || raw.value || !pageAsks() || !u.transactions.some((tr) => TYPED.some((e) => tr.isUserEvent(e)))) return;
+  waitToAsk();
+});
+function waitToAsk() {
+  clearTimeout(askTimer);
+  askTimer = setTimeout(() => {
+    if (!ed || !pageAsks()) return;
+    if (ed.view.composing) return waitToAsk();
+    void askPage().then(() => nextTick(() => ed?.view.focus()));
+  }, ASK_AFTER);
+}
 let ed: ReturnType<typeof codeEditor> | null = null;
 let unsub: (() => void) | null = null;
 let pendingLine: number | null = null;
@@ -185,7 +205,7 @@ onMounted(() => {
     lineNumbers: 'page',
     placeholder: t('editor.placeholder'),
     onChange: (doc, changes) => { setText(file, doc, ORIGIN, changes); pageText.value = doc; },
-    extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), landedHighlight(), attachments(file), langAttr.of(langExt()), remoteCursors(), ownCursor, trackFormat],
+    extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), landedHighlight(), attachments(file), langAttr.of(langExt()), remoteCursors(), ownCursor, trackFormat, askAfterTyping],
   });
   setLineNumbers(ed.view, numbersKind());
   if (live.people[file]) ed.view.dispatch({ effects: setPeers.of(live.people[file]) });
@@ -216,7 +236,7 @@ watch(() => searchHighlight.seq, showHighlight);
 // Show images and attachments again when files appear or disappear (e.g. dropped from outside)
 watch(() => state.files, () => ed?.view.dispatch({ effects: refreshBlocks.of(null) }));
 function onPlugins() { ed?.view.dispatch({ effects: refreshBlocks.of(null) }); }
-onBeforeUnmount(() => { if (ed) rememberView(props.entry.id, ed.view); unsub?.(); ed?.destroy(); document.removeEventListener('pointerdown', closeMoreOutside, true); });
+onBeforeUnmount(() => { clearTimeout(askTimer); if (ed) rememberView(props.entry.id, ed.view); unsub?.(); ed?.destroy(); document.removeEventListener('pointerdown', closeMoreOutside, true); });
 
 function setMode(m: ViewMode) {
   moreMenu.value = false;
@@ -367,19 +387,20 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 <template>
   <div class="md" :class="{ reading: viewMode === 'read' }" data-scope="editor.md">
     <Teleport to="#sd-bar-tools">
-      <CmdButton cmd="md.diagram" class="icon-btn labeled insert-btn" :label="t('editor.insertView')" keep-focus><Icon name="plus" /><span>{{ t('editor.insert') }}</span></CmdButton>
-      <div v-glide-bar class="modes btn-group switch" role="group" :aria-label="t('editor.viewModes')">
+      <CmdButton v-if="locked === null" cmd="md.diagram" class="icon-btn labeled insert-btn" :label="t('editor.insertView')" keep-focus><Icon name="plus" /><span>{{ t('editor.insert') }}</span></CmdButton>
+      <div v-if="locked === null" v-glide-bar class="modes btn-group switch" role="group" :aria-label="t('editor.viewModes')">
         <CmdButton cmd="md.mode.edit" :label="t('common.edit')" :class="{ on: viewMode === 'edit' }" :aria-pressed="viewMode === 'edit'">{{ t('common.edit') }}</CmdButton>
         <CmdButton cmd="md.mode.read" :label="t('editor.modeRead')" :class="{ on: viewMode === 'read' }" :aria-pressed="viewMode === 'read'">{{ t('editor.modeRead') }}</CmdButton>
         <CmdButton cmd="md.mode.raw" :label="t('editor.modeRawLabel')" :class="{ on: viewMode === 'raw' }" :aria-pressed="viewMode === 'raw'">{{ t('editor.modeRaw') }}</CmdButton>
       </div>
-      <CmdButton :cmd="`md.mode.${NEXT_MODE[viewMode]}`" class="icon-btn mode-btn" :label="t('editor.modeNext', { mode: MODE_LABEL[viewMode], next: MODE_LABEL[NEXT_MODE[viewMode]] })"><Icon :name="MODE_ICON[viewMode]" /></CmdButton>
+      <CmdButton v-if="locked === null" :cmd="`md.mode.${NEXT_MODE[viewMode]}`" class="icon-btn mode-btn" :label="t('editor.modeNext', { mode: MODE_LABEL[viewMode], next: MODE_LABEL[NEXT_MODE[viewMode]] })"><Icon :name="MODE_ICON[viewMode]" /></CmdButton>
       <CmdButton cmd="app.print" class="icon-btn print-btn" :label="t('editor.print')"><Icon name="printer" /></CmdButton>
       <div ref="moreWrap" class="more-wrap" @keydown.esc.stop="moreMenu = false" @focusout="onMoreFocusOut">
         <button class="icon-btn" :class="{ on: moreMenu, 'has-mark': pageMenuMarked }" :title="page.pageActions.length ? pageMenuTitle : t('editor.moreSettings')" aria-haspopup="menu" :aria-expanded="moreMenu" @click="moreMenu = !moreMenu"><Icon name="more" /></button>
         <Transition name="sd-out" @before-leave="leaveInert">
         <div v-if="moreMenu" class="more-menu" role="menu">
           <template v-if="page.pageActions.length"><PageActions @ran="moreMenu = false" /><hr /></template>
+          <template v-if="locked === null">
           <div class="mm-title">{{ t('editor.pageWidth') }}</div>
           <button role="menuitemradio" :aria-checked="!ownWidth" :disabled="viewMode === 'read'" @click="setWidth(undefined)">
             <span>{{ t('editor.widthDefault', { width: WIDTH_LABEL[getSetting('editor.pageWidth')] }) }}</span><Icon v-if="!ownWidth" name="check" :size="15" />
@@ -396,7 +417,8 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
           <button role="menuitemcheckbox" :aria-checked="showToolbar" @click="toggleToolbar">
             <span>{{ t('editor.showToolbar') }}</span><Icon v-if="showToolbar" name="check" :size="15" />
           </button>
-          <hr class="moved" />
+          </template>
+          <hr v-if="locked === null" class="moved" />
           <CmdButton v-for="c in movedToMenu" :key="c" :cmd="c" :class="PHONE_MOVED.includes(c) ? 'phone-only' : 'moved'" role="menuitem" kbd @ran="moreMenu = false" />
         </div>
         </Transition>
