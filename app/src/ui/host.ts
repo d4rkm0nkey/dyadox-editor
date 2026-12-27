@@ -32,7 +32,56 @@ export interface HostFrame {
   sideFooter?: HTMLElement;
 }
 
-export const host = shallowReactive<HostFrame & { search: HostSearch | null }>({ search: null });
+/** An action of the page for the open file, in the "…" menu of the header bar (since EDITOR_API 6). */
+export interface HostPageAction {
+  id: string;
+  title: string;
+  /** Name of an editor icon (ui/Icon.vue). */
+  icon?: string;
+  /** Something waits here (e.g. an open report): the menu's button gets a dot, the entry stands out. */
+  mark?: boolean;
+  run(path: string): unknown;
+}
+
+/** An entry of the file tree: a file, a folder, or a page with the folder that belongs to it. */
+export interface HostTreeEntry { name: string; file?: string; dir?: string }
+
+/** An action of the page for entries of the tree: in the menu of an entry and for the selected ones (since EDITOR_API 6).
+ *  Offered only while the files can be changed. */
+export interface HostTreeAction {
+  id: string;
+  title: string;
+  icon?: string;
+  /** Entries inside another chosen one are left out. */
+  run(entries: HostTreeEntry[]): unknown;
+}
+
+export interface HostActions { page?: HostPageAction[]; tree?: HostTreeAction[] }
+
+/** A side panel of the page, right of the sheet like the editor's own; opening one of those closes it. */
+export interface HostPanel {
+  title: string;
+  el: HTMLElement;
+  /** The person closed it (or opened another panel). */
+  onClose?(): void;
+}
+
+export const host = shallowReactive<HostFrame & {
+  search: HostSearch | null; pageActions: HostPageAction[]; treeActions: HostTreeAction[]; panel: HostPanel | null; deleteHint: string;
+  /** In place of "saved" in the header bar, e.g. that the changes are not in the file yet. */
+  saveNote: string;
+}>({ search: null, pageActions: [], treeActions: [], panel: null, deleteHint: '', saveNote: '' });
+
+export function setHostActions(actions: HostActions | undefined): void {
+  host.pageActions = actions?.page ?? [];
+  host.treeActions = actions?.tree ?? [];
+}
+
+export function closeHostPanel(): void {
+  const p = host.panel;
+  host.panel = null;
+  p?.onClose?.();
+}
 
 export function setHost(frame: HostFrame | undefined, search: HostSearch | undefined): void {
   host.rail = frame?.rail;

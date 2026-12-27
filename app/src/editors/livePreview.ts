@@ -18,7 +18,7 @@ import { getCached } from '../core/store';
 import { graphPlugins } from '../plugins';
 import { isPluginTag, pluginFor } from '../core/registry';
 import { mount, openEditor, openViz, docSheet } from '../core/render';
-import { resolveLink, ext } from '../core/paths';
+import { resolveLink, ext, isPage } from '../core/paths';
 import { VIZ_LINE } from './enterTarget';
 import { verticalTarget } from './vertical';
 import { showFullscreen } from '../ui/fullscreen';
@@ -488,11 +488,11 @@ function stopAtBlocks(field: StateField<DecorationSet>): Extension {
   ]))];
 }
 
-/** The selected rendering: the cursor is at its edge. */
+/** The selected rendering: the cursor is at its edge. The view "Text" has none, not even the field. */
 function activeBlock(view: EditorView, field: StateField<DecorationSet>): BlockRange | undefined {
   const head = view.state.selection.main;
   if (!head.empty) return undefined;
-  return blockRanges(view.state.field(field)).filter((b) => b.widget).find((b) => b.from === head.head || b.to === head.head);
+  return blockRanges(view.state.field(field, false) ?? Decoration.none).filter((b) => b.widget).find((b) => b.from === head.head || b.to === head.head);
 }
 
 function activeBlockEl(view: EditorView, field: StateField<DecorationSet>): HTMLElement | undefined {
@@ -548,9 +548,18 @@ const widgetResize = ViewPlugin.fromClass(class {
   observer: ResizeObserver | null;
   seen = new WeakSet<Element>();
   constructor(readonly view: EditorView) {
-    this.observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => view.requestMeasure());
-    this.scan();
+    this.observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(this.resized);
+    // Not right now: the view is only put into the page after its plugins were made
+    requestAnimationFrame(() => this.scan());
+    // Pictures within a line of text are in no widget of their own block
+    view.contentDOM.addEventListener('load', this.resized, true);
   }
+  resized = () => {
+    // requestMeasure alone reads the lines again only if the whole content changed its height. A page shorter than the
+    // window keeps it (min-height), so the flag CodeMirror sets for itself after drawing is needed too.
+    (this.view as unknown as { viewState?: { setMustMeasure?(): void } }).viewState?.setMustMeasure?.();
+    this.view.requestMeasure();
+  };
   update(u: ViewUpdate) {
     if (u.docChanged || u.viewportChanged || u.transactions.length) requestAnimationFrame(() => this.scan());
   }
@@ -562,7 +571,7 @@ const widgetResize = ViewPlugin.fromClass(class {
       this.observer.observe(el);
     }
   }
-  destroy() { this.observer?.disconnect(); }
+  destroy() { this.observer?.disconnect(); this.view.contentDOM.removeEventListener('load', this.resized, true); }
 });
 
 function blockField(file: string) {
@@ -629,6 +638,7 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-bar': { position: 'absolute', top: '-17px', right: '12px', zIndex: '40', display: 'flex', gap: '2px', alignItems: 'center', fontSize: '13px',
     color: 'var(--ui-muted)', opacity: '0', transform: 'translateY(2px)', transition: 'opacity var(--ui-fast), transform var(--ui-fast)',
     background: 'var(--ui-raised)', borderRadius: 'var(--ui-r-l)', padding: '3px', boxShadow: 'var(--ui-shadow-2)', fontFamily: 'var(--ui-font)' },
+  '.cm-lp-block:hover, .cm-lp-active': { '--sd-explain-on': '1' },
   '.cm-lp-block:hover .cm-lp-bar, .cm-lp-active .cm-lp-bar': { opacity: '1', transform: 'none' },
   '.cm-lp-active': { borderColor: 'var(--ui-accent) !important', boxShadow: '0 0 0 3px var(--ui-selection)' },
   '.cm-lp-active::after': { content: 'attr(data-hint)', position: 'absolute', left: '12px', top: '-11px', zIndex: '41', fontSize: '12px',
@@ -679,7 +689,7 @@ export function livePreview(file: string, onOpenLink: (href: string) => void, o:
     details(),
     blocks,
     // .viz files have no page header and no backlinks
-    ...(file.endsWith('.md') ? [pageProperties(file)] : []),
+    ...(isPage(file) ? [pageProperties(file)] : []),
     codeBlocks(),
     inlineMedia(file),
     mediaTheme,

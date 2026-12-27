@@ -12,8 +12,10 @@
 // Render mode (dyadox render, diff, build) counts as trusted: it runs against a server for read access
 // only, in a separate short-lived browser, and build does not copy scripts into the page.
 //
-// This module deliberately has no dependencies: blocks and node templates use setHtml, and through the
+// This module deliberately has no dependencies (besides external.ts, which has none either): blocks and node templates use setHtml, and through the
 // diagram types they also end up in the command line. Reading and storing the trust is in trustPrefs.ts.
+
+import { cleanTree, externalAsks } from './external';
 
 let trusted = false;
 let forced: boolean | null = null;
@@ -21,8 +23,13 @@ let forced: boolean | null = null;
 /** State from the project settings (trustPrefs.ts, once at startup). */
 export function setTrustState(v: boolean) { trusted = v; }
 
-/** For render mode and tests: set the trust fixed instead of reading it from the settings. */
+/** For render mode, tests and pages that never run scripts of the docs (lib.ts, `scripts`): set the trust fixed instead of reading it from the settings. */
 export function forceTrust(v: boolean | null) { forced = v; }
+
+/** The trust cannot be changed here: neither the notice nor the commands offer it. */
+export function trustFixed(): boolean {
+  return forced !== null;
+}
 
 export function isTrusted(): boolean {
   return forced ?? trusted;
@@ -86,6 +93,7 @@ export function sanitizedTag(openTag: string): { tagName: string; attributes: Re
   if (!el || el.firstChild || tpl.content.childNodes.length !== 1) return null;
   const count = el.attributes.length;
   sanitizeTree(tpl.content);
+  if (cleanTree(tpl.content)) return null;
   if (el.parentNode !== tpl.content || el.attributes.length !== count) return null;
   return { tagName: el.localName, attributes: Object.fromEntries(Array.from(el.attributes, (a) => [a.name, a.value])) };
 }
@@ -95,9 +103,10 @@ export function sanitizedTag(openTag: string): { tagName: string; attributes: Re
  * nothing, runs nothing), sanitize it and then attach it.
  */
 export function setHtml(target: Element | ShadowRoot, html: string) {
-  if (isTrusted()) { target.innerHTML = html; return; }
+  if (isTrusted() && !externalAsks()) { target.innerHTML = html; return; }
   const tpl = document.createElement('template');
   tpl.innerHTML = html;
-  sanitizeTree(tpl.content);
+  if (!isTrusted()) sanitizeTree(tpl.content);
+  cleanTree(tpl.content);
   target.replaceChildren(tpl.content);
 }

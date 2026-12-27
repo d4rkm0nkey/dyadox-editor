@@ -4,8 +4,9 @@ import { readOrder } from './order';
 import { COMPONENTS_DIR, isSpecFile, specFileName, folderTree, type FolderTree } from './typePaths';
 import { types } from './components';
 import { pluginFor } from './registry';
-import { dirname, basename, stem, ext, join } from './paths';
-import { HIDDEN_ROOT, START_FILE } from './start';
+import { dirname, basename, stem, ext, join, isPage, pageOfDir } from './paths';
+import { AI_GUIDES, HIDDEN_ROOT, START_FILE } from './start';
+import { lockedFileOnly, readOnly } from './lock';
 import { TEMPLATES_DIR } from './templates';
 import { t, getLocale } from './i18n';
 import { compareText } from './i18n/docLang';
@@ -32,8 +33,7 @@ const HIDDEN_ANY = new Set(['layout.json']);
 /** Page whose front matter holds the order of the entries of `dir`: X.md for the folder X/,
  *  at the top level README.md (the home page). Plain folders without a page have none. */
 export function orderOwner(dir: string): string | undefined {
-  const md = dir ? dir + '.md' : START_FILE;
-  return hasFile(md) ? md : undefined;
+  return dir ? pageOfDir(dir, hasFile) : hasFile(START_FILE) ? START_FILE : undefined;
 }
 
 export function buildTree(): TreeNode[] {
@@ -60,6 +60,7 @@ export function buildTree(): TreeNode[] {
       const b = basename(f);
       if (dir === '' && HIDDEN_ROOT.has(b)) continue;
       if (HIDDEN_ANY.has(b)) continue;
+      if (readOnly.value !== null && !lockedFileOnly.value && AI_GUIDES.has(b)) continue;
       const e = ext(f);
       const companion = join(dir, stem(f));
       const hasDir = dirSet.has(companion);
@@ -76,7 +77,7 @@ export function buildTree(): TreeNode[] {
           children: all.filter(isSub), elements: all.filter((n) => !isSub(n)), warn });
       } else if (e === '.viz') {
         // conflict X.md + X.viz: the folder belongs to the page
-        const pageTwin = s.files.includes(join(dir, stem(f) + '.md'));
+        const pageTwin = !!pageOfDir(companion, (p) => s.files.includes(p));
         const own = hasDir && !pageTwin;
         if (own) used.add(companion);
         nodes.push({ key: f, name: stem(f), kind: 'viz', file: f, dir: own ? companion : undefined, children: own ? build(companion) : [],
@@ -146,10 +147,11 @@ export function childDirOf(n: TreeNode | null): string {
 
 /** Page a file belongs to: the page itself or the nearest page in whose folder it lies. */
 export function ownerPage(file: string): string {
-  if (!file || file.endsWith('.md')) return file;
+  if (!file || isPage(file)) return file;
   let d = dirname(file);
   while (d) {
-    if (state.files.some((f) => f.path === d + '.md')) return d + '.md';
+    const page = pageOfDir(d, hasFile);
+    if (page) return page;
     d = dirname(d);
   }
   return '';

@@ -28,6 +28,15 @@ export const changes = reactive({
   list: [] as Proposal[],
 });
 
+/** Suggestions for files that are not open now (another documentation of the embedding page). */
+const waiting = new Map<string, Proposal[]>();
+
+/** The embedding page opens other files: suggestions belong to the files they were made for. */
+export function switchSpace(from: string | null, to: string | null): void {
+  if (from !== null) waiting.set(from, changes.list);
+  changes.list = (to !== null && waiting.get(to)) || [];
+}
+
 export function setMode(m: Mode) {
   setSetting('ai.changeMode', m);
 }

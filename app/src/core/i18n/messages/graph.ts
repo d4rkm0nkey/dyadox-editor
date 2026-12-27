@@ -173,6 +173,8 @@ export const en = {
   webPanelSrcInvalid: 'src must be an https address (http only for localhost): {src}',
   webPanelNotAllowed: '{origin} is not among the sources this hub may show. An admin adds it under Administration › Look.',
   webPanelOpen: 'Open in a new tab',
+  webPanelAsk: 'This page wants to show content from {host}. The server there only learns of it once you load it.',
+  webPanelLoad: 'Load',
 } satisfies Messages;
 
 export const de: Translation<typeof en> = {
@@ -335,4 +337,6 @@ export const de: Translation<typeof en> = {
   webPanelSrcInvalid: 'src muss eine https-Adresse sein (http nur für localhost): {src}',
   webPanelNotAllowed: '{origin} gehört nicht zu den Quellen, die dieser Hub zeigen darf. Ein Admin trägt sie unter Verwaltung › Aussehen ein.',
   webPanelOpen: 'In neuem Tab öffnen',
+  webPanelAsk: 'Diese Seite möchte Inhalte von {host} zeigen. Der Server dort erfährt davon erst, wenn du sie lädst.',
+  webPanelLoad: 'Laden',
 };

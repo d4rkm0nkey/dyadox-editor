@@ -10,7 +10,8 @@
 // - The index can be updated per file (set/remove) without rebuilding everything.
 // - Stop words of all known document languages are ignored (core/i18n/stopwords.ts).
 import { segment, type Attr } from './scan';
-import { isStart, START_TITLE } from './start';
+import { AI_GUIDES, isStart, START_TITLE } from './start';
+import { basename, isPage } from './paths';
 import { stopwordSet } from './i18n/stopwords';
 import { t } from './i18n';
 
@@ -175,7 +176,7 @@ const TEXT_ATTRS = new Set(['title', 'label', 'name', 'caption', 'text', 'value'
 
 /** Splits a file into text sections and diagram blocks. */
 export function chunkDoc(path: string, text: string, opts: IndexOptions = {}): Chunk[] {
-  const isMd = path.endsWith('.md');
+  const isMd = isPage(path);
   if (!opts.isPlugin) {
     return isMd ? chunkMarkdown(path, plain(text)) : [{ path, headings: [], anchor: '', line: 1, text: plain(text).slice(0, 1500).trim() }];
   }
@@ -532,7 +533,7 @@ export class SearchIndex {
 
     const scored: { e: Entry; s: number }[] = [];
     for (const e of touched) {
-      const x = score[e.id];
+      const x = AI_GUIDES.has(basename(e.chunk.path)) ? score[e.id] * 0.3 : score[e.id];
       if (x <= 0 || out[e.doc.id]) continue;
       if (mode === 'all' && (groupMask[e.doc.id] & full) !== full) continue;
       scored.push({ e, s: x });

@@ -1,10 +1,10 @@
 // File operations with link adjustment: rename, move, delete, extract.
 import {
-  state, hasFile, hasDir, getText, getCached, replaceRange, loadAllTexts, moveWithTexts, removePath,
+  state, hasFile, hasDir, getText, getCached, replaceRange, loadAllTexts, moveWithTexts, removePath, removePaths,
   createFile, flushAll, saveNow, clearHistory, ensureLayoutLoaded, readLayout, writeLayout,
 } from './store';
 import { mover, planRelinks, isLinkSource, type Move } from './linkCheck';
-import { dirname, stem, ext, join, relativeFrom, encodeLinkPath, basename } from './paths';
+import { dirname, stem, join, relativeFrom, encodeLinkPath, basename, suffix, pageOfDir } from './paths';
 import { pageDir } from './start';
 import { readElement, readOpenTag, buildOpenTag, dedent, type Attr } from './scan';
 import { pluginFor } from './registry';
@@ -19,19 +19,15 @@ export async function relocate(moves: Move[]) {
   await flushAll();
   await loadAllTexts();
   const map = mover(moves);
-  const entries = state.files.filter((f) => f.type === 'file' && isLinkSource(f.path))
-    .map((f) => ({ at: f.path, now: map(f.path), text: getCached(f.path) ?? '' }));
-  const updates = planRelinks(entries, moves); // new path → new text
-  const baseOf = new Map(entries.map((e) => [e.now, e.at]));
-
-  await moveWithTexts(moves, [...updates].map(([path, text]) => ({ path, base: baseOf.get(path) ?? path, text })));
-  clearHistory();
+  await moveWithTexts(moves,
+    () => state.files.filter((f) => f.type === 'file' && isLinkSource(f.path)).map((f) => ({ at: f.path, now: map(f.path), text: getCached(f.path) ?? '' })),
+    (pages) => planRelinks(pages, moves));
 }
 
 /** Moves for a tree node: file + folder of the same name. */
 export function movesFor(file: string | undefined, dir: string | undefined, newDir: string, newStem: string): Move[] {
   const moves: Move[] = [];
-  if (file) moves.push({ from: file, to: join(newDir, newStem + ext(file)) });
+  if (file) moves.push({ from: file, to: join(newDir, newStem + suffix(file)) });
   if (dir) moves.push({ from: dir, to: join(newDir, newStem) });
   return moves.filter((m) => m.from !== m.to);
 }
@@ -52,11 +48,18 @@ export async function deleteWithCompanion(file: string | undefined, dir: string 
   clearHistory();
 }
 
+/** Deletes several entries of the tree with everything in them (none of them lies inside another). */
+export async function deleteEntries(entries: { file?: string; dir?: string }[]) {
+  await removePaths(entries.flatMap((e) => [e.file, e.dir].filter((p): p is string => !!p)));
+  for (const parent of new Set(entries.map((e) => dirname(e.file ?? e.dir ?? '')))) await cleanupEmpty(parent);
+  clearHistory();
+}
+
 /** Removes empty folders of a page/view (the page stays). */
 export async function cleanupEmpty(dir: string) {
   let d = dir;
   while (d) {
-    const hasOwner = hasFile(d + '.md') || hasFile(d + '.viz');
+    const hasOwner = !!pageOfDir(d, hasFile) || hasFile(d + '.viz');
     const empty = !state.files.some((f) => dirname(f.path) === d);
     if (!(hasOwner && empty)) break;
     await removePath(d);

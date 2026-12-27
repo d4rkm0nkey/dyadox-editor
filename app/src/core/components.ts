@@ -5,9 +5,11 @@
 // Board and columns have built-in behavior (code); they become available via "extends".
 import { reactive } from 'vue';
 import { state, getText, getCached, setText, subscribe, subscribeAny, createFile, hasFile } from './store';
+import { readOnly } from './lock';
 import { unregisterPlugin, registerPlugin, allPlugins, typeRestore, type PluginDef } from './registry';
 import { parseSpec, buildGraphPlugin, registerGraphPlugin, unregisterGraphPlugin, SpecError, type GraphSpec } from '../plugins/graph/plugins';
 import { parseBlockSpec, parseExtendSpec, buildBlockPlugin, extendPlugin, specKind, type BlockSpec, type ExtendSpec } from '../plugins/block/block';
+import { single } from './single';
 import { t, getLocale } from './i18n';
 import { docLang } from './i18n/docLang';
 import { getPref, setPref } from './prefs';
@@ -65,9 +67,33 @@ const fromDocs = new Map<string, TypeSource>(); // file → type
 /** Texts of all description files, also faulty ones (for the catalog state). */
 const docTexts = reactive(new Map<string, string>());
 
+/**
+ * Shipped types that apply without a file: with a single file (core/single.ts, its folder is unknown) and, if the page
+ * wants it (lib.ts, `shippedTypes`), in a folder without any type. Not in types.byName: nothing in the docs defines them.
+ */
+const shipped = new Map<string, TypeSource>();
+let shippedWanted = false;
+export function setShippedTypes(on: boolean): void { shippedWanted = on; }
+
+async function syncShipped(hasOwn: boolean) {
+  const on = !!single.value || (shippedWanted && !hasOwn);
+  if (on === shipped.size > 0) return;
+  const names = [...shipped.keys()];
+  shipped.clear();
+  if (on) for (const e of await loadExamples()) {
+    shipped.set(e.name, { name: e.name, file: '', text: e.text, ...parseAny(e.text) });
+    names.push(e.name);
+  }
+  names.forEach(apply);
+}
+
 function apply(name: string) {
   const src = [...fromDocs.values()].find((t) => t.name === name);
-  if (!src) {
+  const own = shipped.get(name);
+  if (!src && own) {
+    register(own);
+    delete types.byName[name];
+  } else if (!src) {
     unregisterGraphPlugin(`sd-${name}`);
     unregisterPlugin(`sd-${name}`);
     delete types.byName[name];
@@ -104,25 +130,37 @@ function loadDocFile(file: string, text: string | undefined) {
   }
 }
 
-const watched = new Set<string>();
+/** Files with types that are followed, with the way to stop. */
+const watched = new Map<string, () => void>();
 const timers = new Map<string, number>();
 
 async function syncDocFiles() {
   const files = state.files.filter((f) => f.type === 'file' && isSpecFile(f.path)).map((f) => f.path);
+  await syncShipped(files.length > 0);
   for (const f of files) {
     if (watched.has(f)) continue;
-    watched.add(f);
-    subscribe(f, (t) => {
+    watched.set(f, subscribe(f, (t) => {
       clearTimeout(timers.get(f));
       timers.set(f, window.setTimeout(() => loadDocFile(f, t), 250));
-    });
+    }));
     loadDocFile(f, await getText(f));
   }
-  for (const f of [...watched]) {
-    if (files.includes(f)) continue;
-    watched.delete(f);
-    loadDocFile(f, undefined);
-  }
+  for (const f of [...watched.keys()]) if (!files.includes(f)) forget(f);
+}
+
+function forget(file: string) {
+  watched.get(file)?.();
+  watched.delete(file);
+  clearTimeout(timers.get(file));
+  loadDocFile(file, undefined);
+}
+
+/** Before other files are loaded: a type of the same name or in a file of the same path may look different there. */
+function forgetTypes() {
+  for (const f of [...watched.keys()]) forget(f);
+  const names = [...shipped.keys()];
+  shipped.clear();
+  names.forEach(apply);
 }
 
 /** Code plugins are only behavior: only a description with "extends" makes them available. */
@@ -138,6 +176,7 @@ let checking = false;
 
 /** Loads the types of the docs and follows changes; again after the files were replaced (another space, src/lib.ts). */
 export async function loadComponents() {
+  if (checking) forgetTypes();
   takeBehaviors();
   await syncDocFiles();
   if (checking) return;
@@ -325,7 +364,7 @@ export async function addShippedTypes(): Promise<string[]> {
 export const inCatalog = (name: string) => !!CATALOG.types[name] && !CATALOG.types[name].removed;
 
 // Only when no file defines the type (a file with an error in it shows that error instead)
-typeRestore.can = (name) => inCatalog(name) && !types.byName[name] && ![...docTexts.values()].some((text) => specName(text) === name);
+typeRestore.can = (name) => readOnly.value === null && inCatalog(name) && !types.byName[name] && !shipped.has(name) && ![...docTexts.values()].some((text) => specName(text) === name);
 typeRestore.run = async (name) => {
   try {
     const file = await addCatalogType(name);

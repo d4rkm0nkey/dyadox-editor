@@ -16,6 +16,7 @@
 //
 // Languages: controls and notices follow the UI language (t()). The printed document itself (lang attribute,
 // date, page numbers, cover, table of contents) follows the document language (docLang()).
+import { themeCss as folderTheme } from '../core/external';
 import { t, translate } from '../core/i18n';
 import { docLang, formatDate } from '../core/i18n/docLang';
 import { propertiesHtml, statusBandHtml } from '../core/properties';
@@ -587,7 +588,7 @@ export async function preparePrint(target: PrintTarget, withChildren: boolean): 
 
     const sectionPages = sections.map((s) => ({ page: s.page, title: s.title, path: s.entry.file! }));
     const pageRules = sectionPages.map((s) => `[data-page="${s.page}"] { page: ${s.page}; } [data-page="${s.page}-wide"] { page: ${s.page}-wide; }`).join('\n');
-    const companyTheme = hasFile('theme.css') ? stripDarkMedia(getCached('theme.css') ?? await getText('theme.css')) : '';
+    const companyTheme = hasFile('theme.css') ? stripDarkMedia(folderTheme(getCached('theme.css') ?? await getText('theme.css'))) : '';
     const doc = `<!doctype html><html lang="${escAttr(docLang())}"><head><meta charset="utf-8"><meta name="color-scheme" content="light">`
       + `<base href="${escAttr(location.href)}"><title>${esc(docTitle)}</title>`
       + `<style>${fontFaces()}</style><style>${stripDarkMedia(themeCss)}</style><style>${companyTheme}</style>`

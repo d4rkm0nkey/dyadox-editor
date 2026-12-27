@@ -3,12 +3,14 @@
 import { serviceUrl } from '../core/backend';
 import { reactive } from 'vue';
 import { t } from '../core/i18n';
+import { hostAi, hostStatus } from './host';
 
 export interface ToolCall { id: string; type: 'function'; function: { name: string; arguments: string } }
 
+/** `dyadox_state`: what the service sent along with an answer that calls tools and wants back unchanged (e.g. the thinking of a model). */
 export type ChatMessage =
   | { role: 'system' | 'user'; content: string }
-  | { role: 'assistant'; content: string | null; tool_calls?: ToolCall[] }
+  | { role: 'assistant'; content: string | null; tool_calls?: ToolCall[]; dyadox_state?: string }
   | { role: 'tool'; tool_call_id: string; content: string };
 
 export interface ToolSpec { type: 'function'; function: { name: string; description: string; parameters: Record<string, unknown> } }
@@ -31,7 +33,7 @@ export const conn = reactive({
 });
 
 export function connected(): boolean {
-  return !!conn.baseUrl && !!conn.model;
+  return hostAi.value ? hostStatus.available : !!conn.baseUrl && !!conn.model;
 }
 
 /** Address of the AI service of the local server; without one (e.g. an embedding page without AI) AI is off. */
@@ -69,50 +71,57 @@ export function stopGenerating() {
   ctrl?.abort();
 }
 
-export interface Completion { content: string; toolCalls: ToolCall[] }
+export interface Completion { content: string; toolCalls: ToolCall[]; state?: string }
 
 /**
  * A request to the AI. Streams the text (onText gets the whole text so far) and collects tool calls.
  * If the service answers without a stream (some proxies), the whole answer is read at once.
  */
-export async function chatCompletion(messages: ChatMessage[], tools: ToolSpec[], onText: (t: string) => void): Promise<Completion> {
-  ctrl = new AbortController();
+/** An answer begins: from here to `endRun` it can be stopped, also while its tools run. */
+export function beginRun(): AbortController {
   conn.generating = true;
-  try {
-    const r = await fetch(aiUrl('/api/ai/chat'), {
-      method: 'POST',
-      body: JSON.stringify({ messages, tools, stream: true, temperature: 0.2 }),
-      signal: ctrl.signal,
-    });
-    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? `${r.status} ${r.statusText}`);
-    if (!(r.headers.get('content-type') ?? '').includes('event-stream')) {
-      const j = await r.json();
-      const m = j.choices?.[0]?.message ?? {};
-      onText(m.content ?? '');
-      return { content: m.content ?? '', toolCalls: m.tool_calls ?? [] };
-    }
-    return await readStream(r.body!, onText);
-  } finally {
-    conn.generating = false;
-    ctrl = null;
-  }
+  return (ctrl = new AbortController());
 }
 
-interface Delta { content?: string | null; tool_calls?: { index?: number; id?: string; function?: { name?: string; arguments?: string } }[] }
+export function endRun(run: AbortController): void {
+  if (ctrl !== run) return; // stopped, and the next one is already under way
+  ctrl = null;
+  conn.generating = false;
+}
+
+export async function chatCompletion(messages: ChatMessage[], tools: ToolSpec[], onText: (t: string) => void, signal: AbortSignal): Promise<Completion> {
+  const r = hostAi.value ? await hostAi.value.chat({ messages, tools }, signal) : await fetch(aiUrl('/api/ai/chat'), {
+    method: 'POST',
+    body: JSON.stringify({ messages, tools, stream: true, temperature: 0.2 }),
+    signal,
+  });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? `${r.status} ${r.statusText}`);
+  if (!(r.headers.get('content-type') ?? '').includes('event-stream')) {
+    const j = await r.json();
+    const m = j.choices?.[0]?.message ?? {};
+    onText(m.content ?? '');
+    return { content: m.content ?? '', toolCalls: m.tool_calls ?? [] };
+  }
+  return await readStream(r.body!, onText);
+}
+
+interface Delta { content?: string | null; dyadox_state?: string; tool_calls?: { index?: number; id?: string; function?: { name?: string; arguments?: string } }[] }
 
 async function readStream(body: ReadableStream<Uint8Array>, onText: (t: string) => void): Promise<Completion> {
   const reader = body.getReader();
   const dec = new TextDecoder();
   let buf = '';
   let content = '';
+  let state: string | undefined;
   const calls: ToolCall[] = [];
   const handle = (data: string) => {
     if (data === '[DONE]') return;
-    let j: { choices?: { delta?: Delta }[]; error?: { message?: string } };
+    let j: { choices?: { delta?: Delta }[]; error?: { message?: string; code?: string } };
     try { j = JSON.parse(data); } catch { return; }
-    if (j.error) throw new Error(j.error.message ?? t('ai.llmError'));
+    if (j.error) throw new Error(hostAi.value?.errorText?.(j.error) ?? j.error.message ?? t('ai.llmError'));
     const d = j.choices?.[0]?.delta;
     if (!d) return;
+    state = d.dyadox_state ?? state;
     if (d.content) { content += d.content; onText(content); }
     for (const tc of d.tool_calls ?? []) {
       const i = tc.index ?? calls.length;
@@ -135,5 +144,5 @@ async function readStream(body: ReadableStream<Uint8Array>, onText: (t: string) 
   }
   if (buf.trim().startsWith('data:')) handle(buf.trim().slice(5).trim());
   const toolCalls = calls.filter(Boolean).map((c, i) => ({ ...c, id: c.id || `call_${i}` }));
-  return { content, toolCalls };
+  return { content, toolCalls, state };
 }

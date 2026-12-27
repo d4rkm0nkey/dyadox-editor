@@ -104,6 +104,8 @@ export const en = {
   cmdSettingsMediaRemoveLocationHint: 'Default: on. Applies to JPEG photos that get into a page via Ctrl+V, dragging or “Insert file …”.',
   cmdAiToggleChat: 'AI assistant on/off',
   cmdAiToggleChatHint: 'Ask questions about the documentation and find pages, with your own AI (OpenAI-compatible).',
+  cmdAiExplainDiagram: 'Explain this diagram',
+  cmdAiExplainDiagramHint: 'The AI assistant says in words what the open diagram shows. On a page every diagram has a button for it.',
   cmdAppFocusTree: 'Go to file tree',
   cmdAppToggleTree: 'Show/hide file tree',
   cmdAppNextRegion: 'Next region',
@@ -151,6 +153,9 @@ export const en = {
   cmdTreeMoveDown: 'Move down',
   cmdTreeMoveDownHint: 'Order among siblings; stored as “order:” in the parent page',
   cmdTreeMoveTo: 'Move to …',
+  cmdTreeSelect: 'Select entry',
+  cmdTreeSelectUp: 'Extend selection up',
+  cmdTreeSelectDown: 'Extend selection down',
   cmdTreeMenu: 'Action menu',
 
   // --- commands: overlays, panel, settings ---
@@ -515,6 +520,8 @@ export const de: Translation<typeof en> = {
   cmdSettingsMediaRemoveLocationHint: 'Standard: an. Gilt für JPEG-Fotos, die per Strg+V, Ziehen oder „Datei einfügen …“ in eine Seite kommen.',
   cmdAiToggleChat: 'KI-Assistent ein/aus',
   cmdAiToggleChatHint: 'Fragen zur Doku stellen und Seiten finden, mit der eigenen KI (OpenAI-kompatibel).',
+  cmdAiExplainDiagram: 'Dieses Diagramm erklären',
+  cmdAiExplainDiagramHint: 'Der KI-Assistent sagt in Worten, was die geöffnete Darstellung zeigt. Auf einer Seite hat jede Darstellung dafür eine Schaltfläche.',
   cmdAppFocusTree: 'Zum Dateibaum',
   cmdAppToggleTree: 'Dateibaum ein-/ausblenden',
   cmdAppNextRegion: 'Nächster Bereich',
@@ -561,6 +568,9 @@ export const de: Translation<typeof en> = {
   cmdTreeMoveDown: 'Nach unten schieben',
   cmdTreeMoveDownHint: 'Reihenfolge unter Geschwistern; steht als „order:“ in der Elternseite',
   cmdTreeMoveTo: 'Verschieben nach …',
+  cmdTreeSelect: 'Eintrag auswählen',
+  cmdTreeSelectUp: 'Auswahl nach oben erweitern',
+  cmdTreeSelectDown: 'Auswahl nach unten erweitern',
   cmdTreeMenu: 'Aktionsmenü',
 
   cmdShortcutsClose: 'Kürzel-Übersicht schließen',

@@ -10,7 +10,7 @@ import { readFrontmatter, setFrontmatterValue, asText } from '../core/frontmatte
 import { supersededWord, isClosedStatus } from '../core/status';
 import { pageTitle } from '../core/printDoc';
 import { pageLabel } from '../core/properties';
-import { relativeFrom, dirname } from '../core/paths';
+import { relativeFrom, dirname, isPage } from '../core/paths';
 import { serviceUrl } from '../core/backend';
 import { requestFocus } from './regions';
 import { intlLocale, parseProjectConfig, PROJECT_CONFIG_FILE } from '../core/i18n/docLang';
@@ -49,7 +49,7 @@ const candidates = computed(() => {
   void state.version;
   const dir = folder.value.replace(/^\/+|\/+$/g, '');
   return state.files
-    .filter((f) => f.type === 'file' && f.path.endsWith('.md') && dirname(f.path) === dir)
+    .filter((f) => f.type === 'file' && isPage(f.path) && dirname(f.path) === dir)
     .map((f) => ({ path: f.path, label: pageLabel(f.path, pageTitle(f.path, getCached(f.path) ?? '')) }))
     .sort((a, b) => b.path.localeCompare(a.path, intlLocale(), { numeric: true }));
 });

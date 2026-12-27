@@ -9,7 +9,7 @@
 //   pairRenames      unlink + add shortly after each other → rename from outside (git mv, file manager)
 //
 // Messages of findings are user-facing texts (t()); the finding codes (LinkIssue.code) are fixed English IDs.
-import { ext, dirname, basename, stem, resolveLink, relativeFrom, encodeLinkPath, isOutside } from './paths';
+import { ext, dirname, basename, stem, resolveLink, relativeFrom, encodeLinkPath, isOutside, isPage } from './paths';
 import { findFences, parseLineRange } from './codeInfo';
 import { fuzzyScore } from './keys';
 import { frontmatterLinks, frontmatterRange } from './frontmatter';
@@ -78,7 +78,7 @@ export function linkSuffix(raw: string): string {
 export function linksIn(file: string, text: string, opts: { selfAnchors?: boolean } = {}): LinkRef[] {
   const out: LinkRef[] = [];
   // Paths in the page header (supersedes: [0001-x.md]); otherwise the header contains no links
-  const head = /\.md$/i.test(file) ? frontmatterRange(text) : null;
+  const head = isPage(file) ? frontmatterRange(text) : null;
   if (head) {
     for (const f of frontmatterLinks(text)) {
       const target = resolveLink(file, f.raw);

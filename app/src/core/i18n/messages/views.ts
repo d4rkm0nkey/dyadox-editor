@@ -411,6 +411,7 @@ export const en = {
   pageListColLinks: 'Linked from',
   pageListNoValue: '(not set)',
   pageListEmpty: 'No pages.',
+  pageListNeedsFolder: 'The page list needs the folder: only this file is open.',
   pageListTemplate: '<page-list columns="number, title, status, date" sort="-number"></page-list>',
 } satisfies Messages;
 
@@ -816,5 +817,6 @@ export const de: Translation<typeof en> = {
   pageListColLinks: 'Verlinkt von',
   pageListNoValue: '(ohne Angabe)',
   pageListEmpty: 'Keine Seiten.',
+  pageListNeedsFolder: 'Die Seitenliste braucht den Ordner: Geöffnet ist nur diese Datei.',
   pageListTemplate: '<page-list columns="nummer, titel, status, date" sort="-nummer"></page-list>',
 };

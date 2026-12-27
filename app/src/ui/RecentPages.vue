@@ -5,7 +5,7 @@ import { computed, nextTick, onMounted, ref } from 'vue';
 import { recentFiles } from '../core/commands';
 import { getCached, getText, hasFile, state } from '../core/store';
 import { summaryOf } from '../core/printDoc';
-import { dirname } from '../core/paths';
+import { dirname, isPage } from '../core/paths';
 import { openFile, pageNameOf } from './nav';
 import { focusRegion } from './regions';
 import Kbd from './Kbd.vue';
@@ -16,7 +16,7 @@ const MAX = 6;
 
 const files = computed(() => {
   void state.version; // pages deleted or renamed meanwhile drop out
-  return recentFiles().filter((f) => f.endsWith('.md') && hasFile(f)).slice(0, MAX);
+  return recentFiles().filter((f) => isPage(f) && hasFile(f)).slice(0, MAX);
 });
 const cards = computed(() => files.value.map((file) => {
   const text = getCached(file);

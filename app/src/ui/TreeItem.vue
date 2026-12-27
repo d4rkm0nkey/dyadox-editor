@@ -5,7 +5,6 @@ import { nav, openFile, pageNameOf } from './nav';
 import { createFile, hasFile } from '../core/store';
 import { isAttachment } from '../core/media';
 import { stem } from '../core/paths';
-import { moveNode } from './treeActions';
 import { askPrint, targetOf } from './print';
 import { TREE_KEY, type RowApi } from './treeContext';
 import { shortcut } from '../core/commands';
@@ -20,6 +19,9 @@ import { typeStatuses } from '../core/components';
 import { isUpdate } from '../core/catalog';
 import { t } from '../core/i18n';
 import { leaveInert } from './motion';
+import { selection, selectable } from './treeSelection';
+import { host } from './host';
+import { readOnly } from '../core/lock';
 
 const props = defineProps<{ node: TreeNode; depth: number; expanded: Set<string>; current: string; referenced: Set<string>; currentPage: string; toggledElements: Set<string> }>();
 const ctx = inject(TREE_KEY)!;
@@ -68,7 +70,7 @@ const typeState = computed(() => {
 const open = computed(() => props.expanded.has(props.node.key));
 const hasChildren = computed(() => props.node.children.length > 0);
 /** Sections with a "+" instead of a menu: new template, new diagram type. */
-const addKind = computed(() => (props.node.special === 'templates' ? 'newPage' : props.node.special === 'types' ? 'newType' : null));
+const addKind = computed(() => (readOnly.value !== null ? null : props.node.special === 'templates' ? 'newPage' : props.node.special === 'types' ? 'newType' : null));
 const selected = computed(() => !!props.node.file && props.node.file === props.current);
 const unreferenced = computed(() => isUnused(props.node));
 /** Pages show their title, the file name is in the tooltip; sorting and renaming stay with the file name */
@@ -94,7 +96,18 @@ function toggle() {
   else props.expanded.add(props.node.key);
 }
 
-function click() {
+/** Read only: no entry that changes something. What is left of the menu is printing. */
+const writable = computed(() => readOnly.value === null);
+const hasMenu = computed(() => writable.value || canHaveChildren.value);
+
+const canSelect = computed(() => selectable(props.node) && readOnly.value === null);
+const checking = computed(() => selection.size > 0 && canSelect.value);
+
+function click(e?: MouseEvent) {
+  if (canSelect.value && (selection.size || e?.ctrlKey || e?.metaKey || e?.shiftKey)) {
+    ctx.select(props.node, !!e?.shiftKey);
+    return;
+  }
   if (props.node.file) openFile(props.node.file);
   else toggle();
 }
@@ -130,7 +143,7 @@ async function drop(e: DragEvent) {
   if (!data) return;
   const n = JSON.parse(data) as TreeNode;
   if (n.key === props.node.key) return;
-  if (await moveNode(n, props.node)) props.expanded.add(props.node.key);
+  if (await ctx.dropOn(n, props.node)) props.expanded.add(props.node.key);
 }
 
 /** Are there page templates (templates/)? Then offer "New page from template …". */
@@ -140,6 +153,7 @@ const canHaveChildren = computed(() => !props.node.special && (props.node.kind =
 // --- Keyboard: menu ----------------------------------------------------------------------------
 /** Floats above the page (outside the scrolling tree): at the pointer, or below the row when opened by keyboard or "…"; flips at the window edge. */
 async function openMenu(at?: MouseEvent) {
+  if (!hasMenu.value) return;
   const r = rowEl.value!.getBoundingClientRect();
   const x = at ? at.clientX : r.left + 4 + props.depth * 16;
   menuPos.value = { x, y: at ? at.clientY : r.bottom + 2 };
@@ -215,33 +229,35 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
       :aria-level="depth + 1"
       :aria-expanded="hasChildren ? open : undefined"
       :aria-selected="selected"
+      :aria-checked="checking ? selection.has(node.key) : undefined"
       :class="{ sel: selected, dim: unreferenced, drop: dropHover, cut: ctx.cutKey.value === node.key }"
       :style="{ paddingLeft: `${8 + depth * 16}px`, '--bar-x': `${2 + depth * 16}px` }"
-      draggable="true"
+      :draggable="writable"
       @focus="ctx.setFocus(node.key)"
       @dragstart="dragStart"
       @dragover.prevent="canHaveChildren && (dropHover = true)"
       @dragleave="dropHover = false"
       @drop.prevent.stop="drop"
       @click="click"
-      @dblclick="elements.length && toggleElements()"
+      @dblclick="!checking && elements.length && toggleElements()"
       @contextmenu.prevent="openMenu($event)"
     >
       <span class="chev sd-travel" :class="{ open, hidden: !hasChildren }" @click.stop="toggle"><Icon name="chevron-right" :size="13" /></span>
-      <span class="ic"><Icon :name="icon" /></span>
+      <span v-if="checking" class="ic check" :class="{ on: selection.has(node.key) }"><Icon v-if="selection.has(node.key)" name="check" :size="12" /></span>
+      <span v-else class="ic"><Icon :name="icon" /></span>
       <StatusDot v-if="page?.status" :status="page.status" />
       <span class="name" :title="page ? node.file!.split('/').pop() : unreferenced && node.kind === 'file' ? t('ui.treeAttachmentUnused') : undefined">{{ page?.label ?? node.name }}</span>
       <span v-if="unreferenced && node.kind === 'viz'" class="tag" :title="t('ui.treeVizUnusedTitle')">{{ t('ui.treeVizUnused') }}</span>
       <span v-if="node.warn" class="warn" :title="node.warn"><Icon name="warn" :size="14" /></span>
-      <button v-if="catalogLabel" class="tag upd" tabindex="-1" :title="t('ui.treeTypeUpdatesTitle')" @click.stop="openCatalog">{{ catalogLabel }}</button>
+      <button v-if="catalogLabel && writable" class="tag upd" tabindex="-1" :title="t('ui.treeTypeUpdatesTitle')" @click.stop="openCatalog">{{ catalogLabel }}</button>
       <span v-if="typeState === 'outdated' || typeState === 'diverged'" class="tag upd" :title="t('ui.treeTypeOutdatedTitle')">{{ t('ui.treeTypeOutdated') }}</span>
       <span v-else-if="typeState === 'retired'" class="tag" :title="t('ui.treeTypeRetiredTitle')">{{ t('ui.treeTypeRetired') }}</span>
       <button v-if="elements.length" class="els-count" tabindex="-1" :class="{ on: showElements, dot: unreferencedCount > 0 }"
         :title="elementsTitle" @click.stop="toggleElements"><Icon name="chart" :size="12" />{{ elements.length }}</button>
-      <button v-if="usageCount !== null" class="els-count" :class="{ zero: usageCount === 0 }" tabindex="-1" :title="usageTitle" @click.stop="click">{{ usageCount }}</button>
+      <button v-if="usageCount !== null" class="els-count" :class="{ zero: usageCount === 0 }" tabindex="-1" :title="usageTitle" @click.stop="click()">{{ usageCount }}</button>
       <!-- Sections templates / diagram types (and type categories): "+" is their only action, so no "…" menu -->
       <button v-if="addKind" class="more add" :class="{ empty: !hasChildren }" tabindex="-1" :title="addKind === 'newPage' ? t('ui.dialogNewTemplate') : t('ui.dialogNewType')" @click.stop="action(addKind)"><Icon name="plus" :size="15" /></button>
-      <button v-else class="more" tabindex="-1" :title="t('ui.treeActions', { key: shortcut('tree.menu') })" @click.stop="menu ? closeMenu(false) : openMenu()"><Icon name="more" :size="15" /></button>
+      <button v-else-if="hasMenu" class="more" tabindex="-1" :title="t('ui.treeActions', { key: shortcut('tree.menu') })" @click.stop="menu ? closeMenu(false) : openMenu()"><Icon name="more" :size="15" /></button>
     </div>
     <Teleport to="body">
     <Transition name="sd-out" @before-leave="leaveInert">
@@ -256,7 +272,7 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
       <template v-else-if="node.special === 'type'">
         <button role="menuitem" class="danger" @click="action('delete')"><span><Icon name="trash" />{{ t('common.delete') }}</span> <Kbd cmd="tree.delete" /></button>
       </template>
-      <template v-else-if="canHaveChildren">
+      <template v-else-if="canHaveChildren && writable">
         <button role="menuitem" @click="action('newPage')"><span><Icon name="file-plus" />{{ node.kind === 'page' ? t('ui.treeNewSubpage') : t('ui.dialogNewPage') }}</span> <Kbd cmd="tree.newPage" /></button>
         <button role="menuitem" @click="action('newViz')"><span><Icon name="chart" />{{ t('ui.dialogNewViz') }}</span> <Kbd cmd="tree.newViz" /></button>
         <button v-if="hasTemplates" role="menuitem" @click="action('fromTemplate')"><span><Icon name="file-plus" />{{ t('ui.treeFromTemplate') }}</span></button>
@@ -265,9 +281,13 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
         <hr />
       </template>
       <template v-if="!node.special">
+        <button v-if="canSelect" role="menuitem" @click="closeMenu(true); ctx.select(node, false)"><span><Icon name="list-checks" />{{ t('ui.treeSelect') }}</span> <Kbd cmd="tree.select" /></button>
+        <template v-if="canSelect">
+          <button v-for="a in host.treeActions" :key="a.id" role="menuitem" @click="closeMenu(false); ctx.hostAction(a.id, node)"><span><Icon :name="a.icon ?? 'arrow-up-right'" />{{ a.title }}</span></button>
+        </template>
         <button v-if="canHaveChildren" role="menuitem" @click="printNode"><span><Icon name="printer" />{{ t('ui.treeAsPdf') }}</span></button>
-        <button role="menuitem" @click="action('rename')"><span><Icon name="rename" />{{ t('common.rename') }}</span> <Kbd cmd="tree.rename" /></button>
-        <button role="menuitem" class="danger" @click="action('delete')"><span><Icon name="trash" />{{ t('common.delete') }}</span> <Kbd cmd="tree.delete" /></button>
+        <button v-if="writable" role="menuitem" @click="action('rename')"><span><Icon name="rename" />{{ t('common.rename') }}</span> <Kbd cmd="tree.rename" /></button>
+        <button v-if="writable" role="menuitem" class="danger" @click="action('delete')"><span><Icon name="trash" />{{ t('common.delete') }}</span> <Kbd cmd="tree.delete" /></button>
       </template>
     </div>
     </Transition>
@@ -309,6 +329,9 @@ const elementsTitle = computed(() => t(showElements.value ? 'ui.treeElementsHide
 .chev.open { transform: rotate(90deg); }
 .chev.hidden { visibility: hidden; }
 .ic { display: grid; place-items: center; color: var(--ui-muted); flex: none; }
+/* While selecting, a check box takes the place of the icon */
+.check { width: 16px; height: 16px; border-radius: var(--ui-r-s); box-shadow: inset 0 0 0 1.5px var(--ui-muted); }
+.check.on, .row.sel .check.on { background: var(--ui-accent); box-shadow: none; color: var(--ui-on-accent); }
 .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 /* Status marks are things: 6 px corners, not pills. On a tint the text mixes with the text color, so it stays readable */
 .tag { font-size: 12px; color: color-mix(in srgb, var(--ui-warn) 75%, var(--ui-text)); background: color-mix(in srgb, var(--ui-warn) 12%, transparent); border-radius: var(--ui-r-s); padding: 0 6px;

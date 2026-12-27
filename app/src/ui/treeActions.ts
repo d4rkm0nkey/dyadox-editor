@@ -19,10 +19,16 @@ export function moveProblem(n: TreeNode, target: TreeNode | null): string | null
 }
 
 /** Moves an entry including its folder; `relocate` adjusts the links. Returns true on success. */
-export async function moveNode(n: TreeNode, target: TreeNode | null): Promise<boolean> {
-  const problem = moveProblem(n, target);
+export const moveNode = (n: TreeNode, target: TreeNode | null) => moveNodes([n], target);
+
+/** Moves several entries (none inside another) in one step. */
+export async function moveNodes(nodes: TreeNode[], target: TreeNode | null): Promise<boolean> {
+  const problem = nodes.map((n) => moveProblem(n, target)).find((p) => p);
   if (problem) { state.error = problem; return false; }
-  const moves = movesFor(n.file, n.dir, childDirOf(target), n.kind === 'folder' || !n.file ? n.name : stem(n.file));
+  const moves = nodes.flatMap((n) => movesFor(n.file, n.dir, childDirOf(target), n.kind === 'folder' || !n.file ? n.name : stem(n.file)));
+  const twice = moves.find((m, i) => moves.findIndex((o) => o.to === m.to) !== i);
+  if (twice) { state.error = t('core.opsExists', { path: twice.to }); return false; }
+  if (!moves.length) return true;
   try {
     await relocate(moves);
   } catch (err) {
@@ -31,8 +37,8 @@ export async function moveNode(n: TreeNode, target: TreeNode | null): Promise<bo
   }
   // Take the open page along
   const cur = nav.stack[0] && 'file' in nav.stack[0] ? nav.stack[0].file : '';
-  const moved = moves.find((m) => m.from === cur);
-  if (moved) await openFile(moved.to);
+  const moved = moves.find((m) => m.from === cur) ?? moves.find((m) => cur.startsWith(m.from + '/'));
+  if (moved) await openFile(moved.to + cur.slice(moved.from.length));
   return true;
 }
 

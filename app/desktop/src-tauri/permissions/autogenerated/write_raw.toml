@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-write-raw"
+description = "Enables the write_raw command without any pre-configured scope."
+commands.allow = ["write_raw"]
+
+[[permission]]
+identifier = "deny-write-raw"
+description = "Denies the write_raw command without any pre-configured scope."
+commands.deny = ["write_raw"]

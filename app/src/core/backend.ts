@@ -25,7 +25,8 @@ export interface TextFile {
 
 /**
  * What a save is based on. A backend with versions writes only if the file is still at `version` (or, without one,
- * does not exist yet if `exists` is false); a backend without versions ignores it and overwrites.
+ * does not exist yet if `exists` is false); a backend without versions ignores it and overwrites
+ * (the editor reads the file right before and asks if someone else changed it; what is written after that look is lost).
  */
 export interface WriteBase {
   version?: string;
@@ -38,11 +39,12 @@ export type WriteResult =
   | { ok: false; conflict: true; current?: string; message: string };
 
 /**
- * One change of Backend.apply: rename a file or folder, or write a text file based on `version` (as WriteBase; without
+ * One change of Backend.apply: rename or remove (since EDITOR_API 6) a file or folder, or write a text file based on `version` (as WriteBase; without
  * one the file must be new).
  */
 export type Change =
   | { op: 'rename'; from: string; to: string }
+  | { op: 'remove'; path: string }
   | { op: 'write'; path: string; text: string; version?: string };
 
 /** A text file of Backend.readTexts. */
@@ -73,7 +75,10 @@ export interface Backend {
   fileUrl(path: string): string;
   /** All files and folders; `root` is a name for display. Throws with a message the editor shows. */
   listFiles(): Promise<{ root: string; files: FileEntry[] }>;
-  /** A text file, or null if it does not exist. */
+  /**
+   * A text file, or null if it does not exist: only then it counts as empty. Anything else (too large, no permission, no
+   * connection) must throw, with a message for the person: the editor then keeps the file closed and never writes it.
+   */
   readText(path: string): Promise<TextFile | null>;
   writeText(path: string, text: string, base: WriteBase): Promise<WriteResult>;
   /** Binary file (image, attachment): replaces it without a version check. */

@@ -27,8 +27,12 @@ export function fixLink(href: string, files: string[]): string | null {
 
 const md = new MarkdownIt({ html: false, linkify: false, breaks: true });
 
-/** Renders an answer. Documentation links get `data-sd-link` (the app opens them), unknown targets are marked. */
-export function renderAnswer(text: string, files: string[]): string {
+/**
+ * Renders an answer. Documentation links get `data-sd-link` (the app opens them), unknown targets are marked.
+ * `space`, in a page with several documentations: which one is open (`own`) and which one the answer is about (`of`).
+ * Links to another one are `space:` links, which the page opens.
+ */
+export function renderAnswer(text: string, files: string[], space?: { own?: string; of?: string }): string {
   const env = { files };
   const tokens = md.parse(text, env);
   for (const tok of tokens) {
@@ -39,6 +43,14 @@ export function renderAnswer(text: string, files: string[]): string {
       if (/^https?:/i.test(href)) {
         c.attrSet('target', '_blank');
         c.attrSet('rel', 'noopener noreferrer');
+        continue;
+      }
+      const elsewhere = !!space?.of && space.of !== space.own;
+      if (space && (/^space:/i.test(href) || (elsewhere && !/^[a-z][a-z0-9+.-]*:/i.test(href)))) {
+        const link = /^space:/i.test(href) ? href : `space:${space.of}/${href.replace(/^#?\.?\/*/, '')}`;
+        c.attrSet('href', link);
+        c.attrSet('title', link.slice('space:'.length));
+        c.attrSet('class', 'doc-link');
         continue;
       }
       const target = fixLink(href, files);

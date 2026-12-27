@@ -5,6 +5,7 @@ import { EditorSelection, EditorState, type TransactionSpec } from '@codemirror/
 import { ensureSyntaxTree } from '@codemirror/language';
 import { langExt } from '../src/editors/cm';
 import { hiddenSyntax, linePrefix } from '../src/editors/hiddenSyntax';
+import { remoteCursors, setPeers } from '../src/editors/remoteCursors';
 import { backspaceAt, deleteAt, enterAt, guards, isVisual, settle, stepLeft, stepRight, visualEditing } from '../src/editors/visual';
 
 function make(doc: string, at = 0, visual = true): EditorState {
@@ -153,6 +154,17 @@ const show = (s: EditorState, p: number) => `${s.doc.sliceString(0, p)}|${s.doc.
   const [e, q] = at('```\nc\n```|');
   const after = e.update({ changes: { from: q, insert: 'n' }, selection: EditorSelection.cursor(q + 1), userEvent: 'input.type' }).state;
   assert.equal(after.doc.toString(), '```\nc\n```\n\nn');
+}
+
+// --- Cursors of others -------------------------------------------------------------------------
+{
+  // Drawing them asks the guards, and the guards ask the decorations: the cursors must not be one of those a state
+  // computes, else "Cyclic dependency" and nobody shows (e2e/together.mjs of the hub checks the drawing)
+  const s = EditorState.create({ doc: 'x\n\n```\nc\n```', extensions: [langExt('md'), visualEditing(), remoteCursors()] });
+  ensureSyntaxTree(s, s.doc.length, 5000);
+  const ben = { client: 'c', user: 'u', name: 'Ben', color: 1, ranges: [{ anchor: 1, head: 1 }] };
+  const shown = s.update({ effects: setPeers.of([ben]) }).state;
+  assert.doesNotThrow(() => settle(shown, guards(shown), 1, true));
 }
 
 console.log('visual: ok');

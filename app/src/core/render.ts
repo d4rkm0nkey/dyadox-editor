@@ -1,9 +1,9 @@
 // Rendering pipeline: Markdown + HTML + plugin tags → DOM.
 import MarkdownIt from 'markdown-it';
 import { segment, findElements, readOpenTag, readElement, escapeAttr, findParts } from './scan';
-import { pluginFor, isPluginTag, isWide, onPluginRegistered, typeRestore, type PluginCtx } from './registry';
+import { pluginFor, isPluginTag, isWide, onPluginRegistered, typeRestore, type PluginCtx, type PluginDef } from './registry';
 import { resolveLink, ext, dirname, isOutside } from './paths';
-import { state, getText, getCached, subscribe, readLayout, ensureLayoutLoaded, layoutPath, writeLayout, replaceRange, hasFile, hasDir, hasLayout } from './store';
+import { state, getText, getCached, subscribe, readLayout, ensureLayoutLoaded, layoutPath, writeLayout, replaceRange, hasFile, hasDir, hasLayout, noticeNeedsFolder } from './store';
 import { headingSlug, headingsOf, lineAnchor } from './linkCheck';
 import { pageTitle } from './printDoc';
 import { mediaFor, mediaCards, fileUrl } from './mediaRender';
@@ -14,7 +14,8 @@ import { fenceHtml } from './codeHighlight';
 import { convertMermaid, findMermaidBlocks, componentFor } from './mermaid';
 import { taskPrefix } from './tasks';
 import { beginRender, endRender } from './ready';
-import { isTrusted, setHtml } from './trust';
+import { isTrusted, setHtml, trustFixed } from './trust';
+import { outsideSingle, single } from './single';
 import { setTrusted } from './trustPrefs';
 import { t } from './i18n';
 import { followTheme } from './colorScheme';
@@ -26,15 +27,19 @@ const BROKEN_CSS = `
   a.sd-broken { color: var(--doc-danger); text-decoration: underline line-through wavy var(--doc-danger); text-decoration-thickness: 1px; }
   .sd-missing { color: var(--doc-danger); font: 13px var(--doc-font-mono); border: 1px dashed var(--doc-danger); border-radius: var(--doc-radius);
     padding: 10px 12px; margin: 4px 0; }
+  .sd-missing.sd-needs-folder { color: var(--doc-muted); border-color: var(--doc-muted); }
   .sd-missing small { display: block; color: var(--doc-muted); font: 12px var(--doc-font); margin-top: 2px; }
 `;
 docSheet.replaceSync(docCss + BROKEN_CSS);
 
-/** Is the target of a link missing in the space? (folders count as present; without a docs folder, as in the embed bundle, nothing is) */
-const missing = (target: string) => !!state.root && !hasFile(target) && !hasDir(target);
+/** Is the target of a link missing in the space? (folders count as present; without a docs folder, as in the embed bundle, nothing is; nor is anything next to a single file, core/single.ts) */
+const missing = (target: string) => !!state.root && !outsideSingle(target) && !hasFile(target) && !hasDir(target);
+/** Next to the only file and not listed: nobody knows whether it exists (core/single.ts). */
+const unknown = (target: string) => outsideSingle(target) && !hasFile(target);
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** Placeholder for a missing .viz embed (instead of an empty box). */
 export function missingVizHtml(path: string): string {
+  if (unknown(path)) return `<div class="sd-missing sd-needs-folder" title="${esc(path)}">${esc(t('content.renderVizNeedsFolder', { path }))}<small>${esc(t('content.renderNeedsFolderHint'))}</small></div>`;
   return `<div class="sd-missing" title="${esc(t('content.renderTargetMissing', { path }))}">${esc(t('content.renderVizMissing', { path }))}<small>${esc(t('content.renderVizMissingHint'))}</small></div>`;
 }
 
@@ -92,7 +97,7 @@ md.renderer.rules.image = (tokens, idx, _opts, env: { file: string; depth: numbe
   const alt = tok.content;
   const target = resolveLink(env.file, src);
   if (target && ext(target) === '.viz') {
-    if (missing(target)) return missingVizHtml(target);
+    if (missing(target) || unknown(target)) return missingVizHtml(target);
     const params = tok.attrGet('title') ?? '';
     return `<sd-viz src="${escapeAttr(target)}" data-title="${escapeAttr(alt)}" data-params="${escapeAttr(params)}" data-sd-depth="${env.depth + 1}" data-sd-wide${env.editable ? ' data-sd-editable="1"' : ''}></sd-viz>`;
   }
@@ -379,6 +384,11 @@ function blockedNotice(n: number): HTMLElement {
   box.setAttribute('role', 'note');
   const text = document.createElement('span');
   text.textContent = t('content.renderScriptsBlocked', { n });
+  if (trustFixed()) {
+    text.textContent = t('content.renderScriptsNever', { n });
+    box.append(text);
+    return box;
+  }
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.textContent = t('content.renderTrustFolder');
@@ -465,6 +475,8 @@ function ensureElement(name: string) {
         const ctx: PluginCtx = {
           el: this, root, raw, attrs, file, outerStart, innerStart, layoutKey: key, layoutFile, positions, editable, depth,
           savePositions: editable && layoutFile && outerStart >= 0 ? (moves, remove = []) => {
+            // Without the folder there is no layout.json (core/single.ts): the notice says so and the element goes back
+            if (single.value) { noticeNeedsFolder(); this.scheduleRender(); return; }
             const id = ensureId(file, outerStart, def.alias);
             const next = { ...(readLayout(layoutFile)[key] ?? {}), ...moves };
             for (const r of remove) delete next[r];
@@ -482,7 +494,7 @@ function ensureElement(name: string) {
           },
           linkAttrs: (href) => linkAttrs(file, href),
         };
-        Array.from(root.children).filter((x) => x.classList.contains('sd-edit-btn') || x.classList.contains('sd-error')).forEach((x) => x.remove());
+        Array.from(root.children).filter((x) => x.classList.contains('sd-edit-btn') || x.classList.contains('sd-explain') || x.classList.contains('sd-error')).forEach((x) => x.remove());
         try {
           const r = def.render(ctx);
           if (r instanceof Promise) {
@@ -498,6 +510,7 @@ function ensureElement(name: string) {
           if (css) applyFileCss(root, fileText);
         }
         if (editable && outerStart >= 0 && !this.closest('[data-sd-own-editor]')) addEditButton(root, def.title, () => openEditor({ kind: 'plugin', file, start: outerStart }));
+        if (explaining && isDiagram(def) && outerStart >= 0 && !this.closest('[data-sd-own-editor]')) addExplainButton(root, { file, start: outerStart, content: raw, type: def.alias, title: attrs.title || def.title });
       }
     });
   }
@@ -518,6 +531,14 @@ const CHROME_CSS = `
   /* Only shown in an editable preview (file editor): visible right away, so the way into the diagram editor is clear */
   .sd-edit-btn { opacity: .85; }
   :host(:hover) > .sd-edit-btn, .sd-edit-btn:focus { opacity: 1; }
+  /* The app sets --sd-explain while its assistant can be used; elsewhere (print, export, embedded) the button is not there */
+  .sd-explain { display: var(--sd-explain, none); position: absolute; bottom: 6px; right: 6px; z-index: 20; opacity: var(--sd-explain-on, 0); transition: opacity var(--ui-dur-quick, 90ms) var(--ui-ease-snap, ease-out);
+    font: 600 12px var(--ui-font, var(--doc-font)); background: var(--ui-raised, var(--doc-bg)); color: var(--ui-text, var(--doc-text)); border: 0;
+    border-radius: var(--ui-r-m); padding: 4px 10px; cursor: pointer; box-shadow: var(--ui-shadow-2, 0 2px 8px rgba(0,0,0,.15)); }
+  :host(:hover) > .sd-explain, .sd-explain:focus-visible { opacity: 1; }
+  .sd-explain:hover { color: var(--ui-accent, var(--doc-primary)); }
+  /* --sd-explain-on: a block of the text around it is under the pointer or selected (editors/livePreview.ts) */
+  @media (hover: none) { .sd-explain { opacity: .85; } }
   .sd-error { color: var(--doc-danger); font: 13px var(--doc-font-mono); white-space: pre-wrap;
     border: 1px dashed var(--doc-danger); border-radius: var(--doc-radius); padding: 8px; margin: 4px 0; }
 `;
@@ -530,6 +551,31 @@ function addEditButton(root: ShadowRoot, title: string, onClick: () => void) {
   b.textContent = `✎ ${t('content.renderEditTitle', { title })}`;
   b.title = t('content.renderEditTitle', { title });
   b.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+  root.appendChild(b);
+}
+
+/** Shorthand or a graph, not a building block such as a card or a figure. */
+const isDiagram = (def: PluginDef) => !def.htmlContent && (def.textContent || def.editor === 'graph' || def.editor === 'timeline');
+
+/** `start` is where the diagram stood when it was drawn; `content` finds out whether it still stands there. */
+export interface ExplainRequest { file: string; start: number; title: string; content?: string; type?: string }
+
+let explaining: ((r: ExplainRequest) => void) | null = null;
+
+/** The app has an assistant that explains diagrams: each gets a button for it. Shown while --sd-explain is set. */
+export function explainDiagramsWith(run: (r: ExplainRequest) => void): void {
+  explaining = run;
+}
+
+function addExplainButton(root: ShadowRoot, r: ExplainRequest) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'sd-explain';
+  b.textContent = t('content.renderExplain');
+  b.title = t('content.renderExplainTitle', { title: r.title });
+  // In the live preview a click on a diagram opens its text
+  b.addEventListener('mousedown', (e) => e.stopPropagation());
+  b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); explaining?.(r); });
   root.appendChild(b);
 }
 
@@ -590,7 +636,7 @@ class SdViz extends HTMLElement {
     const text = getCached(src);
     const params = Object.fromEntries((this.dataset.params ?? '').split(/[\s;]+/).filter(Boolean).map((p) => p.split('=')));
     if (params.height) this.style.height = /^\d+$/.test(params.height) ? `${params.height}px` : params.height;
-    if (missing(src) || text === undefined || text === '' && !getCached(src)) {
+    if (missing(src) || unknown(src) || text === undefined || text === '' && !getCached(src)) {
       sr.innerHTML = missingVizHtml(src);
       return;
     }

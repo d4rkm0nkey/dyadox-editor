@@ -74,9 +74,9 @@ assert.equal(keywordLang('storyStatus', 'in-arbeit'), 'de'); // i18n-ok
 
 // --- 2. no German in code ------------------------------------------------------------------------
 
-const ROOTS = ['src', 'server', 'bin', 'ci'];
-const SKIP_DIRS = new Set(['node_modules', 'i18n']);
-const EXT = /\.(ts|vue|mjs|js|css|ya?ml)$|^pre-commit$/;
+const ROOTS = ['src', 'server', 'local', 'desktop', 'bin', 'ci'];
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'bundle', 'target', 'gen', 'i18n']);
+const EXT = /\.(ts|vue|mjs|js|css|ya?ml|rs)$|^pre-commit$/;
 const UMLAUT = /[äöüÄÖÜß]/;
 const WORDS = /\b(und|oder|nicht|ist|sind|wird|werden|wurde|eine?[mnrs]?|keine?[mnrs]?|wenn|noch|schon|beim|zum|zur|für|über|auch|nur|mit|bei|aus|auf|dem|den|der|das|dass|des|sich|hier|gibt|fehlt|Seite|Seiten|Datei|Dateien|Zeile|Zeilen|Fehler|Ordner|Bild|Beispiel|Eintrag|Knoten|Verbindung|Speichern|Abbrechen)\b/;
 

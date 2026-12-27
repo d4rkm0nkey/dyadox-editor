@@ -12,6 +12,7 @@
 // Framework free: runs in the browser, in the CLI and in tests. Vue templates get `t` as a global
 // property (see ./vue.ts).
 import { catalogs, type MessageKey, type Msg } from './catalog';
+import type { Messages, Translation } from './types';
 
 export type { MessageKey } from './catalog';
 
@@ -102,6 +103,17 @@ export function translate(lang: string, key: MessageKey, params?: Params): strin
   const msg = catalogs[l]?.[key] ?? catalogs.en[key];
   if (msg === undefined) return key;
   return fill(pick(msg, l, params), params);
+}
+
+/**
+ * t() for a catalog that is not part of the app's (./catalog.ts), e.g. of the web app for local files (app/pwa): only the
+ * page that needs these texts loads them.
+ */
+export function ownMessages<T extends Messages>(own: { en: T; de: Translation<T> }): (key: keyof T & string, params?: Params) => string {
+  return (key, params) => {
+    if (current === PSEUDO) return pseudo(fill(pick(own.en[key], 'en', params), params));
+    return fill(pick(current === 'de' ? own.de[key] : own.en[key], current, params), params);
+  };
 }
 
 /** Does a text exist for `key`? For keys built at runtime, e.g. from a category folder name. */

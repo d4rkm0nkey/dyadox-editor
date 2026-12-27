@@ -30,7 +30,8 @@ export function localBackend(): Backend {
 
     async readText(path) {
       const r = await fetch(filePath(path));
-      return r.ok ? { text: await r.text() } : null;
+      if (r.status === 404) return null;
+      return { text: await (await ok(r)).text() };
     },
 
     async writeText(path, text) {

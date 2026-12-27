@@ -2,6 +2,7 @@
 // connects the pure markup from core/media.ts with the file list (size, present?) and the server address.
 import { backend } from './backend';
 import { state } from './store';
+import { outsideSingle } from './single';
 import { mediaHtml, parseMediaTitle, isCardTarget } from './media';
 import { parseVideoUrl, embedHtml } from './videoEmbed';
 
@@ -23,7 +24,7 @@ export function mediaFor(path: string, alt: string, title: string | null | undef
   const f = entry(path);
   // As long as the file list is not loaded yet, do not report "missing"
   const exists = !!f || !state.files.length;
-  return mediaHtml({ path, url: fileUrl(path), alt, title: t.title, width: t.width, size: f?.size, exists, inline, card });
+  return mediaHtml({ path, url: fileUrl(path), alt, title: t.title, width: t.width, size: f?.size, exists, unknown: !f && outsideSingle(path), inline, card });
 }
 
 /**

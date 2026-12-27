@@ -112,6 +112,12 @@ interface SeqCandidate { def: CommandDef; rest: Binding[]; keys: string }
 let pending: { cands: SeqCandidate[]; timer: number; hintTimer: number } | null = null;
 
 const isModifierKey = (e: KeyboardEvent) => ['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock'].includes(e.key);
+
+/** Tells of every key press before anything else handles it, except of a held modifier (ui/regions.ts). It cannot stop it. */
+export function onAnyKey(fn: () => void) {
+  window.addEventListener('keydown', (e) => { if (!isModifierKey(e)) fn(); }, true);
+}
+
 const keyMatches = (b: Binding, ev: KeyboardEvent) => {
   const e: KeyInput = localKey(ev, kb.layout);
   return matches(b, e, mac) || (needsCodeFallback(e) && matches(b, e, mac, true));

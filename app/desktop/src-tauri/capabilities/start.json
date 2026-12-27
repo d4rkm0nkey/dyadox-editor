@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "start",
+  "description": "The start window: the native dialogs, the recently used list, the settings for language and theme. No files.",
+  "windows": ["start"],
+  "permissions": [
+    "core:event:allow-listen", "core:event:allow-unlisten",
+    "allow-boot", "allow-ready", "allow-choose", "allow-open-recent", "allow-forget-recent", "allow-set-restore",
+    "allow-load-prefs", "allow-save-prefs"
+  ]
+}

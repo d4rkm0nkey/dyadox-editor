@@ -1,0 +1,7 @@
+.question { width: min(460px, calc(100vw - 32px)); box-sizing: border-box; padding: 24px; border: 0; border-radius: var(--ui-r-xl); background: var(--ui-raised); color: var(--ui-text);
+  box-shadow: var(--ui-shadow-2); font: 14px/1.5 var(--ui-font); }
+.question::backdrop { background: var(--ui-scrim); }
+.question h3 { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
+.question ul { margin: 0 0 12px; padding-left: 18px; max-height: 40vh; overflow: auto; overflow-wrap: anywhere; }
+.question p { margin: 0; color: var(--ui-muted); }
+.question .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }

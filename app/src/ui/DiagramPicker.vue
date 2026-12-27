@@ -9,6 +9,7 @@ import { OTHER, groupOf, groupLabel, comparePlugins } from './pluginGroups';
 import { openFile, nav } from './nav';
 import { t, translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
+import { single } from '../core/single';
 
 export type PickMode = 'inline' | 'file';
 
@@ -26,11 +27,12 @@ interface Item { key: string; def: PluginDef | null; icon: string; title: string
 const items = computed<Item[]>(() => [
   ...[...allPlugins()].sort(comparePlugins)
     .map((d) => ({ key: d.name, def: d, icon: d.icon, title: d.title, description: d.description, useWhen: d.useWhen, template: d.template, syntax: d.syntax ?? [], group: groupOf(d) })),
-  { key: 'html', def: null, group: OTHER, icon: 'code', title: t('ui.pickerHtmlTitle'), description: t('ui.pickerHtmlDescription'), useWhen: t('ui.pickerHtmlUseWhen'), template: htmlTemplate(), syntax: [
+  // Custom HTML needs a .viz file of its own; without its folder (core/single.ts) the page cannot have one
+  ...(single.value ? [] : [{ key: 'html', def: null, group: OTHER, icon: 'code', title: t('ui.pickerHtmlTitle'), description: t('ui.pickerHtmlDescription'), useWhen: t('ui.pickerHtmlUseWhen'), template: htmlTemplate(), syntax: [
     { code: '<div class="x">…</div>', text: t('ui.pickerHtmlSyntaxHtml') },
     { code: '<style>…</style>', text: t('ui.pickerHtmlSyntaxStyle') },
     { code: '<script>…<\/script>', text: t('ui.pickerHtmlSyntaxScript') },
-  ] },
+  ] }]),
 ]);
 
 const filter = ref('');
@@ -129,7 +131,7 @@ onMounted(() => {
           <button class="btn small back" @click="detailOpen = false"><Icon name="chevron-left" :size="14" />{{ t('ui.pickerBack') }}</button>
           <div class="use-row">
             <p class="use">{{ current.useWhen }}</p>
-            <button v-if="current.def" class="btn small" :title="t('ui.pickerEditTypeTitle')" @click="editType"><Icon name="pencil" :size="14" />{{ t('ui.pickerEditType') }}</button>
+            <button v-if="current.def && fileOf(current.def.alias)" class="btn small" :title="t('ui.pickerEditTypeTitle')" @click="editType"><Icon name="pencil" :size="14" />{{ t('ui.pickerEditType') }}</button>
           </div>
           <div class="panel-title">{{ t('ui.pickerPreview') }}</div>
           <div ref="preview" class="pv" />
@@ -141,7 +143,7 @@ onMounted(() => {
         </div>
       </div>
       <div class="foot">
-        <button class="btn small" :title="t('ui.pickerNewTypeTitle')" @click="newType"><Icon name="blocks" :size="14" />{{ t('ui.pickerNewType') }}</button>
+        <button v-if="!single" class="btn small" :title="t('ui.pickerNewTypeTitle')" @click="newType"><Icon name="blocks" :size="14" />{{ t('ui.pickerNewType') }}</button>
         <span v-if="hint" class="hint">{{ hint }}</span>
         <label v-if="modes.includes('file')" class="nm">{{ t('ui.pickerFileName') }} <input v-model="name" @keydown.enter.prevent="choose('file')" /><span class="hint">.viz</span></label>
         <span class="spacer" />

@@ -13,6 +13,8 @@ import { diagramCompletion } from './diagramComplete';
 import { slashSource } from './slashMenu';
 import { codeLangSource } from './codeLangComplete';
 import { linkSource } from './linkComplete';
+import { assistantShown } from '../ai/host';
+import { single } from '../core/single';
 import { linkTools } from './brokenLinks';
 import { copyHeadingLink, hasHeadingAt, headingLinkPaste } from './headingLink';
 import { openLinkFrom } from '../ui/linkFix';
@@ -26,10 +28,12 @@ import { editLink } from './linkWindow';
 import { pushViz, pushPlugin, type Entry } from '../ui/nav';
 import { targetAt, type EnterTarget } from './enterTarget';
 import { isPluginTag } from '../core/registry';
-import { stem } from '../core/paths';
+import { stem, withoutPageExt } from '../core/paths';
 import { pageDir } from '../core/start';
 import { embedLine, createViz } from '../core/ops';
 import { useCommands, commandKeys, shortcut } from '../core/commands';
+import { askPage, pageAsks } from '../core/writing';
+import { blockedByReadOnly, readOnly as locked } from '../core/lock';
 import { getSetting, getViewMode, setSetting, setViewMode, type ViewMode } from '../core/settings';
 import { focusWanted } from '../ui/regions';
 import DiagramPicker, { type PickMode } from '../ui/DiagramPicker.vue';
@@ -58,6 +62,10 @@ function enter() {
   else pushPlugin(file, target.start);
 }
 
+import { host as page } from '../ui/host';
+import PageActions from '../ui/PageActions.vue';
+import { pageMenuMarked, pageMenuTitle } from '../ui/pageMenu';
+
 const props = defineProps<{ entry: Entry }>();
 const file = (props.entry as { file: string }).file;
 const host = ref<HTMLElement | null>(null);
@@ -83,6 +91,8 @@ watch(moreMenu, (open) => {
 });
 // Bar buttons that the tight bar hides (here and in App.vue); the menu shows them instead. Phones also move PHONE_MOVED.
 const MOVED_TO_MENU = ['app.undo', 'app.redo', 'md.diagram', 'ai.toggleChat', 'app.print', 'app.shortcuts', 'app.settings'];
+// Read only: what writes is not greyed out but gone, as are the ways to write (mode, toolbar, page width)
+const movedToMenu = computed(() => MOVED_TO_MENU.filter((c) => !blockedByReadOnly(c) && (c !== 'ai.toggleChat' || assistantShown())));
 const PHONE_MOVED = ['app.undo', 'app.redo', 'ai.toggleChat'];
 // Phones get one button instead of the mode switch: it shows the current mode and switches to the next
 const MODE_ICON: Record<ViewMode, string> = { edit: 'pencil', read: 'book', raw: 'code' };
@@ -133,7 +143,7 @@ const readExt = () => viewMode.value === 'read' ? [EditorView.editable.of(false)
 updateDocLang(file);
 const langAttr = new Compartment();
 // The name tells screen readers which page this is (the text area otherwise has none)
-const pageName = file.split('/').pop()!.replace(/\.md$/, '');
+const pageName = withoutPageExt(file.split('/').pop()!);
 const langExt = () => EditorView.contentAttributes.of({ spellcheck: 'true', lang: state.docLang, 'aria-label': t('editor.pageAria', { name: pageName }) });
 watch(() => state.docLang, () => ed?.view.dispatch({ effects: langAttr.reconfigure(langExt()) }));
 const ORIGIN = Symbol('md');
@@ -144,6 +154,23 @@ const ownCursor = EditorView.updateListener.of((u) => {
   if (u.selectionSet || u.docChanged) sendCursor(u.state);
 });
 watch(() => live.people[file], (people) => ed?.view.dispatch({ effects: setPeers.of(people ?? []) }), { deep: true });
+// The question of the page how the person wants to write (core/writing.ts): after they typed for the first time, at the
+// first pause, so that no key goes to the dialog instead of the page. Reading, moving and menus do not ask.
+const ASK_AFTER = 700;
+let askTimer: ReturnType<typeof setTimeout> | undefined;
+const TYPED = ['input.type', 'input.paste', 'delete'];
+const askAfterTyping = EditorView.updateListener.of((u) => {
+  if (!u.docChanged || raw.value || !pageAsks() || !u.transactions.some((tr) => TYPED.some((e) => tr.isUserEvent(e)))) return;
+  waitToAsk();
+});
+function waitToAsk() {
+  clearTimeout(askTimer);
+  askTimer = setTimeout(() => {
+    if (!ed || !pageAsks()) return;
+    if (ed.view.composing) return waitToAsk();
+    void askPage().then(() => nextTick(() => ed?.view.focus()));
+  }, ASK_AFTER);
+}
 let ed: ReturnType<typeof codeEditor> | null = null;
 let unsub: (() => void) | null = null;
 let pendingLine: number | null = null;
@@ -178,7 +205,7 @@ onMounted(() => {
     lineNumbers: 'page',
     placeholder: t('editor.placeholder'),
     onChange: (doc, changes) => { setText(file, doc, ORIGIN, changes); pageText.value = doc; },
-    extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), landedHighlight(), attachments(file), langAttr.of(langExt()), remoteCursors(), ownCursor, trackFormat],
+    extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), landedHighlight(), attachments(file), langAttr.of(langExt()), remoteCursors(), ownCursor, trackFormat, askAfterTyping],
   });
   setLineNumbers(ed.view, numbersKind());
   if (live.people[file]) ed.view.dispatch({ effects: setPeers.of(live.people[file]) });
@@ -209,7 +236,7 @@ watch(() => searchHighlight.seq, showHighlight);
 // Show images and attachments again when files appear or disappear (e.g. dropped from outside)
 watch(() => state.files, () => ed?.view.dispatch({ effects: refreshBlocks.of(null) }));
 function onPlugins() { ed?.view.dispatch({ effects: refreshBlocks.of(null) }); }
-onBeforeUnmount(() => { if (ed) rememberView(props.entry.id, ed.view); unsub?.(); ed?.destroy(); document.removeEventListener('pointerdown', closeMoreOutside, true); });
+onBeforeUnmount(() => { clearTimeout(askTimer); if (ed) rememberView(props.entry.id, ed.view); unsub?.(); ed?.destroy(); document.removeEventListener('pointerdown', closeMoreOutside, true); });
 
 function setMode(m: ViewMode) {
   moreMenu.value = false;
@@ -360,18 +387,20 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 <template>
   <div class="md" :class="{ reading: viewMode === 'read' }" data-scope="editor.md">
     <Teleport to="#sd-bar-tools">
-      <CmdButton cmd="md.diagram" class="icon-btn labeled insert-btn" :label="t('editor.insertView')" keep-focus><Icon name="plus" /><span>{{ t('editor.insert') }}</span></CmdButton>
-      <div v-glide-bar class="modes btn-group switch" role="group" :aria-label="t('editor.viewModes')">
+      <CmdButton v-if="locked === null" cmd="md.diagram" class="icon-btn labeled insert-btn" :label="t('editor.insertView')" keep-focus><Icon name="plus" /><span>{{ t('editor.insert') }}</span></CmdButton>
+      <div v-if="locked === null" v-glide-bar class="modes btn-group switch" role="group" :aria-label="t('editor.viewModes')">
         <CmdButton cmd="md.mode.edit" :label="t('common.edit')" :class="{ on: viewMode === 'edit' }" :aria-pressed="viewMode === 'edit'">{{ t('common.edit') }}</CmdButton>
         <CmdButton cmd="md.mode.read" :label="t('editor.modeRead')" :class="{ on: viewMode === 'read' }" :aria-pressed="viewMode === 'read'">{{ t('editor.modeRead') }}</CmdButton>
         <CmdButton cmd="md.mode.raw" :label="t('editor.modeRawLabel')" :class="{ on: viewMode === 'raw' }" :aria-pressed="viewMode === 'raw'">{{ t('editor.modeRaw') }}</CmdButton>
       </div>
-      <CmdButton :cmd="`md.mode.${NEXT_MODE[viewMode]}`" class="icon-btn mode-btn" :label="t('editor.modeNext', { mode: MODE_LABEL[viewMode], next: MODE_LABEL[NEXT_MODE[viewMode]] })"><Icon :name="MODE_ICON[viewMode]" /></CmdButton>
+      <CmdButton v-if="locked === null" :cmd="`md.mode.${NEXT_MODE[viewMode]}`" class="icon-btn mode-btn" :label="t('editor.modeNext', { mode: MODE_LABEL[viewMode], next: MODE_LABEL[NEXT_MODE[viewMode]] })"><Icon :name="MODE_ICON[viewMode]" /></CmdButton>
       <CmdButton cmd="app.print" class="icon-btn print-btn" :label="t('editor.print')"><Icon name="printer" /></CmdButton>
       <div ref="moreWrap" class="more-wrap" @keydown.esc.stop="moreMenu = false" @focusout="onMoreFocusOut">
-        <button class="icon-btn" :class="{ on: moreMenu }" :title="t('editor.moreSettings')" aria-haspopup="menu" :aria-expanded="moreMenu" @click="moreMenu = !moreMenu"><Icon name="more" /></button>
+        <button class="icon-btn" :class="{ on: moreMenu, 'has-mark': pageMenuMarked }" :title="page.pageActions.length ? pageMenuTitle : t('editor.moreSettings')" aria-haspopup="menu" :aria-expanded="moreMenu" @click="moreMenu = !moreMenu"><Icon name="more" /></button>
         <Transition name="sd-out" @before-leave="leaveInert">
         <div v-if="moreMenu" class="more-menu" role="menu">
+          <template v-if="page.pageActions.length"><PageActions @ran="moreMenu = false" /><hr /></template>
+          <template v-if="locked === null">
           <div class="mm-title">{{ t('editor.pageWidth') }}</div>
           <button role="menuitemradio" :aria-checked="!ownWidth" :disabled="viewMode === 'read'" @click="setWidth(undefined)">
             <span>{{ t('editor.widthDefault', { width: WIDTH_LABEL[getSetting('editor.pageWidth')] }) }}</span><Icon v-if="!ownWidth" name="check" :size="15" />
@@ -388,8 +417,9 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
           <button role="menuitemcheckbox" :aria-checked="showToolbar" @click="toggleToolbar">
             <span>{{ t('editor.showToolbar') }}</span><Icon v-if="showToolbar" name="check" :size="15" />
           </button>
-          <hr class="moved" />
-          <CmdButton v-for="c in MOVED_TO_MENU" :key="c" :cmd="c" :class="PHONE_MOVED.includes(c) ? 'phone-only' : 'moved'" role="menuitem" kbd @ran="moreMenu = false" />
+          </template>
+          <hr v-if="locked === null" class="moved" />
+          <CmdButton v-for="c in movedToMenu" :key="c" :cmd="c" :class="PHONE_MOVED.includes(c) ? 'phone-only' : 'moved'" role="menuitem" kbd @ran="moreMenu = false" />
         </div>
         </Transition>
       </div>
@@ -436,7 +466,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
       </nav>
     </div>
     <Transition name="sd-out-flow" @before-leave="leaveInert">
-      <DiagramPicker v-if="picker" :modes="['inline', 'file']" :hint="t('editor.pickerHint', { dir: pageDir(file) })" @choose="onPick" @close="picker = false; ed?.view.focus()" />
+      <DiagramPicker v-if="picker" :modes="single ? ['inline'] : ['inline', 'file']" :hint="single ? undefined : t('editor.pickerHint', { dir: pageDir(file) })" @choose="onPick" @close="picker = false; ed?.view.focus()" />
     </Transition>
   </div>
 </template>
@@ -484,11 +514,11 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
 .more-wrap { position: relative; }
 .more-menu { position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 50; min-width: 220px; white-space: nowrap; display: flex; flex-direction: column; background: var(--ui-raised);
   border-radius: var(--ui-r-l); padding: 4px; box-shadow: var(--ui-shadow-2); animation: sd-pop var(--ui-dur-base) var(--ui-ease-snap); transform-origin: top right; }
-.more-menu button { border: 0; background: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: var(--ui-r-m);
+.more-menu button:not(.page-action) { border: 0; background: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: var(--ui-r-m);
   cursor: pointer; text-align: left; }
 .more-menu button:hover:not(:disabled) { background: var(--ui-hover); }
 .more-menu button:disabled { color: var(--ui-faint); cursor: default; }
-.more-menu .sd-icon { color: var(--ui-accent); }
+.more-menu button:not(.page-action) .sd-icon { color: var(--ui-accent); }
 .mm-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); padding: 6px 8px 2px; }
 /* Tight bar (App.vue, not phones): the commands in MOVED_TO_MENU but not in PHONE_MOVED move from the bar into this menu, the mode switch gets narrower */
 .more-menu :is(.moved, .phone-only), .mode-btn { display: none; }

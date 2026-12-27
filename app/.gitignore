@@ -3,3 +3,6 @@ dist
 dist-cli
 dist-embed
 dist-lib
+desktop/bundle
+desktop/src-tauri/target
+desktop/src-tauri/gen

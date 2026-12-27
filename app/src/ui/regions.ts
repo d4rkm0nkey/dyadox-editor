@@ -7,6 +7,7 @@
 //   4. the first focusable element
 
 import { nextTick } from 'vue';
+import { onAnyKey } from '../core/commands/dispatch';
 
 const focusers = new Map<string, () => boolean>();
 
@@ -78,9 +79,20 @@ export function cycleRegion(dir: 1 | -1) {
 
 // ---------------------------------------------------------------------------------------------
 // Focus request: "the focus belongs in region X in a moment", even if the region is still being rebuilt
-// (e.g. the tree after renaming the open page, which is reloaded in the process). Expires after one second.
+// (e.g. the tree after renaming the open page, which is reloaded in the process). Expires after one second, and as soon
+// as the person clicks or presses a key: from then on they decide where the focus is. Otherwise the next key would go
+// into the tree, where Delete deletes a page.
 
 let wanted: { region: string; until: number } | null = null;
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  window.addEventListener('pointerdown', () => { wanted = null; }, true);
+  onAnyKey(() => {
+    const a = document.activeElement;
+    // While the focus is nowhere, or in the dialog that is about to close, a key decides nothing
+    if (a && a !== document.body && !a.closest('[role="dialog"]')) wanted = null;
+  });
+}
 
 /** `now: false`: only note it (e.g. while a dialog is still open). */
 export function requestFocus(region: string, now = true) {

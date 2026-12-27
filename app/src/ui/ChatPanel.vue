@@ -5,7 +5,9 @@ import Icon from './Icon.vue';
 import CmdButton from './CmdButton.vue';
 import DiffView from './DiffView.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import { chat, ask, clearChat } from '../ai/assistant';
+import { chat, ask, clearChat, type Turn } from '../ai/assistant';
+import { hostAi, hostStatus } from '../ai/host';
+import { readOnly } from '../core/lock';
 import { conn, connected, loadConfig, saveConfig, listModels, stopGenerating, PRESETS } from '../ai/llm';
 import { changes, setMode, accept, reject, acceptAll, rejectAll, beforeText, afterText, conflictOf, type Proposal } from '../ai/changes';
 import { diffLines, diffStats } from '../ai/doc';
@@ -83,8 +85,8 @@ function openSettings() {
 }
 
 // --- Chat ------------------------------------------------------------------------------------
-function html(text: string) {
-  return renderAnswer(text, files.value);
+function html(turn: Turn) {
+  return renderAnswer(turn.text, files.value, hostAi.value ? { own: hostAi.value.space, of: turn.space } : undefined);
 }
 
 async function send() {
@@ -153,8 +155,10 @@ onBeforeUnmount(off);
 onMounted(async () => {
   // Focus first, not after loading: Esc right after opening must already reach the panel
   if (!focusFirst()) panelEl.value?.focus();
-  try { await loadConfig(); } catch (e) { test.error = (e as Error).message; }
-  if (!connected()) { fillForm(); showSettings.value = true; }
+  if (!hostAi.value) {
+    try { await loadConfig(); } catch (e) { test.error = (e as Error).message; }
+    if (!connected()) { fillForm(); showSettings.value = true; }
+  }
   await nextTick();
   if (document.activeElement === panelEl.value) focusFirst();
   scrollDown();
@@ -169,7 +173,7 @@ const examples = computed(() => {
   return [
     t('ui.chatExampleSummarize', { title: pageNameOf(file).label }),
     ...heading ? [t('ui.chatExampleSection', { heading })] : [],
-    t('ui.chatExampleAddSection'),
+    ...readOnly.value === null ? [t('ui.chatExampleAddSection')] : [],
   ];
 });
 function useExample(q: string) { input.value = q; send(); }
@@ -180,13 +184,13 @@ function useExample(q: string) { input.value = q; send(); }
     <header class="head">
       <span class="title"><Icon name="message" :size="15" />{{ t('ui.aiAssistant') }}</span>
       <span class="spacer" />
-      <div v-if="connected()" v-glide-bar class="seg btn-group switch" role="radiogroup" :aria-label="t('ui.chatModeLabel')">
+      <div v-if="connected() && readOnly === null" v-glide-bar class="seg btn-group switch" role="radiogroup" :aria-label="t('ui.chatModeLabel')">
         <button role="radio" :aria-checked="changes.mode === 'review'" :class="{ on: changes.mode === 'review' }"
           :title="t('ui.chatModeReviewTitle')" @click="setMode('review')">{{ t('ui.chatModeReview') }}</button>
         <button role="radio" :aria-checked="changes.mode === 'auto'" :class="{ on: changes.mode === 'auto' }"
           :title="t('ui.chatModeAutoTitle')" @click="setMode('auto')">{{ t('ui.chatModeAuto') }}</button>
       </div>
-      <button v-if="connected()" class="icon" :class="{ active: showSettings }" :title="t('ui.chatConnection')" @click="openSettings"><Icon name="settings" :size="15" /></button>
+      <button v-if="connected() && !hostAi" class="icon" :class="{ active: showSettings }" :title="t('ui.chatConnection')" @click="openSettings"><Icon name="settings" :size="15" /></button>
       <button v-if="chat.turns.length" class="icon" :title="t('ui.chatClear')" @click="clearChat"><Icon name="trash" :size="15" /></button>
       <button class="icon" :title="t('common.close')" @click="emit('close')"><Icon name="x" :size="15" /></button>
     </header>
@@ -219,11 +223,13 @@ function useExample(q: string) { input.value = q; send(); }
       <div v-if="test.error" class="warn">{{ test.error }}</div>
       <p class="hint">{{ t('ui.chatSettingsIn') }} <code>{{ conn.path || '~/.config/dyadox/ai.json' }}</code>{{ t('ui.chatSettingsNotInDocs') }}</p>
     </section>
-    <div v-else-if="connected()" class="status" :title="conn.baseUrl"><span class="dot" /> {{ conn.model }}</div>
+    <div v-else-if="connected()" class="status" :title="hostAi ? undefined : conn.baseUrl"><span class="dot" /> {{ hostAi ? hostStatus.label : conn.model }}</div>
+    <p v-else-if="hostAi" class="blocked" role="status">{{ hostStatus.reason }}</p>
 
     <div v-if="connected()" ref="listEl" class="list" @click="onListClick">
       <div v-if="!chat.turns.length" class="empty">
-        <p>{{ t('ui.chatEmptyIntro') }} {{ t('ui.chatEmptyModeBefore') }}<b>{{ t('ui.chatModeReview') }}</b>{{ t('ui.chatEmptyModeAfter') }}</p>
+        <p v-if="readOnly !== null">{{ t('ui.chatEmptyRead') }}</p>
+        <p v-else>{{ t('ui.chatEmptyIntro') }} {{ t('ui.chatEmptyModeBefore') }}<b>{{ t('ui.chatModeReview') }}</b>{{ t('ui.chatEmptyModeAfter') }}</p>
         <button v-for="q in examples" :key="q" class="example" @click="useExample(q)">{{ q }}</button>
       </div>
       <div v-for="turn in chat.turns" :key="turn.id" class="turn" :class="turn.role">
@@ -236,7 +242,7 @@ function useExample(q: string) { input.value = q; send(); }
           </ul>
           <div v-if="turn.pending && !turn.text" class="typing sd-late">{{ t('ui.chatWorking') }}</div>
           <!-- eslint-disable-next-line vue/no-v-html -- markdown-it with html: false (ai/links.ts): the answer cannot bring its own markup -->
-          <div v-if="turn.text" class="answer" v-html="html(turn.text)" />
+          <div v-if="turn.text" class="answer" v-html="html(turn)" />
           <div v-if="turn.error" class="warn">{{ turn.error }}</div>
           <div v-if="turn.applied?.length" class="applied">
             <Icon name="check" :size="13" /> {{ t('ui.chatApplied', { files: turn.applied.join(', ') }) }} · <kbd>{{ t('ui.chatUndoKey') }}</kbd> {{ t('ui.chatUndoHint') }}
@@ -249,7 +255,7 @@ function useExample(q: string) { input.value = q; send(); }
           <b>{{ t('ui.chatProposalCount', { n: changes.list.length }) }}</b>
           <span class="spacer" />
           <button class="btn small" @click="rejectAll">{{ t('ui.chatRejectAll') }}</button>
-          <button class="btn primary small" @click="acceptAll">{{ t('ui.chatAcceptAll') }}</button>
+          <button class="btn primary small" :disabled="readOnly !== null" @click="acceptAll">{{ t('ui.chatAcceptAll') }}</button>
         </div>
         <div v-for="r in rows" :key="r.p.path" class="prop">
           <div class="prop-head">
@@ -261,7 +267,7 @@ function useExample(q: string) { input.value = q; send(); }
             </button>
             <span class="st"><span class="plus">+{{ r.stats.added }}</span> <span class="minus">−{{ r.stats.removed }}</span></span>
             <button class="icon" :title="t('ui.chatReject')" @click="reject([r.p.path])"><Icon name="x" :size="14" /></button>
-            <button class="icon ok" :title="r.conflict ? t('ui.chatConflict') : t('common.apply')" :disabled="!!r.conflict" @click="accept([r.p.path])"><Icon name="check" :size="14" /></button>
+            <button class="icon ok" :title="r.conflict ? t('ui.chatConflict') : t('common.apply')" :disabled="!!r.conflict || readOnly !== null" @click="accept([r.p.path])"><Icon name="check" :size="14" /></button>
           </div>
           <div v-if="r.conflict" class="warn">{{ r.conflict }}</div>
           <DiffView v-if="open.has(r.p.path)" :before="r.before" :after="r.after" />
@@ -274,6 +280,7 @@ function useExample(q: string) { input.value = q; send(); }
       <button v-if="conn.generating" class="btn small" @click="stopGenerating">■ {{ t('ui.chatStop') }}</button>
       <button v-else class="btn primary small" :disabled="!input.trim()" @click="send">{{ t('ui.chatSend') }}</button>
     </footer>
+    <p v-if="hostAi && connected() && hostStatus.note" class="note">{{ hostStatus.note }}</p>
   </aside>
 </template>
 
@@ -306,6 +313,8 @@ function useExample(q: string) { input.value = q; send(); }
 .ok { color: var(--ui-success); margin-top: 6px; }
 .warn { color: var(--ui-warn); margin-top: 4px; font-size: 13px; white-space: pre-wrap; }
 .status { display: flex; align-items: center; gap: 6px; padding: 2px 12px 6px; font-size: 13px; color: var(--ui-muted); }
+.blocked { margin: 0; padding: 4px 12px 10px; font-size: 13px; color: var(--ui-muted); }
+.note { margin: -4px 0 0; padding: 0 12px 10px; font-size: 12px; color: var(--ui-muted); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ui-success); }
 .dot.off { background: var(--ui-muted); }
 .link { border: 0; background: none; color: var(--ui-accent); cursor: pointer; padding: 0; font-size: 13px; }

@@ -3,6 +3,7 @@
 // embeds the editor names the origins it allows (MountOptions.frameSources, the same as its CSP frame-src); others
 // show a note with a link instead of an empty frame. In print and export the panel is a link.
 import { registerPlugin } from '../core/registry';
+import { blockedHost, allowExternal } from '../core/external';
 import { frameSources, originAllowed, panelUrl, webPanelProblems } from '../core/frameSources';
 import { uiHost } from '../core/uiHost';
 import { t, translate } from '../core/i18n';
@@ -19,7 +20,13 @@ const CSS = `
 .wp-head a:hover { background: color-mix(in srgb, var(--doc-text) 7%, transparent); color: var(--doc-text); }
 iframe { display: block; width: 100%; border: 0; background: var(--doc-bg); }
 .wp-note { margin: 0; padding: 14px 12px; font: 13px/1.5 var(--doc-font); color: var(--doc-muted); }
-@media print { iframe { display: none; } }
+.wp-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px; }
+.wp-ask .wp-note { flex: 1 1 220px; padding: 0; overflow-wrap: anywhere; }
+.wp-ask button { height: 28px; padding: 0 12px; border: 1px solid var(--doc-border); border-radius: var(--doc-radius-s); background: var(--doc-bg);
+  color: var(--doc-text); font: 600 13px var(--doc-font); cursor: pointer; }
+.wp-ask button:hover { background: color-mix(in srgb, var(--doc-text) 7%, var(--doc-bg)); }
+.wp-ask button:focus-visible { outline: 2px solid var(--doc-primary); outline-offset: 2px; }
+@media print { .wp-ask { display: none; } iframe { display: none; } }
 `;
 
 export const MIN_HEIGHT = 120;
@@ -81,6 +88,21 @@ registerPlugin({
       return;
     }
     const height = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, Number.parseInt(ctx.attrs.height ?? '', 10) || DEFAULT_HEIGHT));
+    if (blockedHost(url.href)) {
+      const wait = document.createElement('div');
+      wait.className = 'wp-ask';
+      const text = document.createElement('p');
+      text.className = 'wp-note';
+      text.textContent = t('graph.webPanelAsk', { host: url.host });
+      const load = document.createElement('button');
+      load.type = 'button';
+      load.textContent = t('graph.webPanelLoad');
+      // Draws the panel again, now with its page
+      load.addEventListener('click', () => allowExternal(url.href));
+      wait.append(text, load);
+      box.append(wait);
+      return;
+    }
     const frame = document.createElement('iframe');
     frame.src = url.href;
     frame.title = ctx.attrs.title || url.host;

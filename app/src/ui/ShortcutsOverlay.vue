@@ -10,6 +10,8 @@ import {
 import { SCOPE_NAMES, type CommandDef } from '../core/commandDefs';
 import { PRESETS, fuzzyScore, bindingFromEvent, localKey, type Layout, type Preset } from '../core/keys';
 import Kbd from './Kbd.vue';
+import { blockedBySingle } from '../core/single';
+import { assistantShown } from '../ai/host';
 import { t } from '../core/i18n';
 
 /** Display names of the keyboard layouts; the values 'de' and 'us' are layout identifiers. */
@@ -27,6 +29,7 @@ onBeforeUnmount(popModal);
 const groups = computed(() => {
   const byScope = new Map<string, CommandDef[]>();
   for (const d of allCommands()) {
+    if (blockedBySingle(d.id) || (d.category === 'ai' && !assistantShown())) continue;
     if (!bindingsOf(d.id).length && !showAll.value && !isCustomized(d.id)) continue;
     if (query.value && fuzzyScore(query.value, `${d.title} ${d.category} ${d.hint ?? ''} ${bindingsOf(d.id).join(' ')}`) < 0) continue;
     const sc = d.scope ?? 'global';
@@ -202,8 +205,12 @@ onMounted(() => input.value?.focus());
           <Kbd binding="Mod+Delete" /> {{ t('ui.shortcutsKeysRemove') }}
         </p>
         {{ t('ui.shortcutsFooterBefore') }} <button class="link" @click="toPalette">{{ t('ui.paletteLabel') }}</button> (<Kbd cmd="app.commandPalette" />).
-        {{ t('ui.shortcutsFooterOwn') }} <code>{{ userKeys.path || '~/.config/dyadox/keybindings.json' }}</code>
-        {{ t('ui.shortcutsFooterEdit') }} <code>"G X"</code>).
+        <template v-if="userKeys.path">
+          {{ t('ui.shortcutsFooterOwn') }}
+          <!-- A backend may keep them elsewhere than in a file ("in this browser"): then nothing to edit by hand -->
+          <template v-if="!/[\\/]/.test(userKeys.path)">{{ userKeys.path }}</template>
+          <template v-else><code>{{ userKeys.path }}</code> {{ t('ui.shortcutsFooterEdit') }} <code>"G X"</code>).</template>
+        </template>
       </footer>
     </div>
   </div>

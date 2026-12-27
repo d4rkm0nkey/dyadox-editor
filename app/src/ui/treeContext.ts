@@ -19,6 +19,11 @@ export interface TreeContext {
   focusKey: Ref<string>;
   cutKey: Ref<string>;
   setFocus(key: string): void;
+  /** Adds or removes the entry, with `range` everything from the one chosen last. */
+  select(node: TreeNode, range: boolean): void;
+  /** Drop on an entry: this one, or all selected ones if it is one of them. */
+  dropOn(dragged: TreeNode, target: TreeNode | null): Promise<boolean>;
+  hostAction(id: string, node: TreeNode): void;
   register(key: string, api: RowApi): void;
   unregister(key: string, api: RowApi): void;
 }

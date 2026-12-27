@@ -1,8 +1,9 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { state, hasFile, getCached, getText, createFile } from '../../core/store';
+import { state, hasFile, getCached, getText, createFile, noticeNeedsFolder } from '../../core/store';
 import { nav, openFile, pushViz, pushPlugin, popTo } from '../nav';
 import { START_FILE } from '../../core/start';
 import { stem } from '../../core/paths';
+import { outsideSingle, single } from '../../core/single';
 import { suggestTargets } from '../../core/linkCheck';
 import { showCodeFile } from '../../plugins/codeFile';
 import type { OpenRequest } from '../../core/render';
@@ -21,6 +22,9 @@ export function useNavigation() {
   function routeFromHash() {
     const p = decodeURI(location.hash.replace(/^#\/?/, ''));
     nav.missing = null;
+    // One file: every other address leads back to it
+    const only = single.value?.path;
+    if (only && hasFile(only) && p !== only && !p.startsWith(only + '#')) { openFile(only); return; }
     // #/path#anchor opens a section (a hit of a search); a file name with # in it still wins
     const cut = p.lastIndexOf('#');
     if (p && hasFile(p)) openFile(p);
@@ -31,6 +35,8 @@ export function useNavigation() {
 
   function onOpen(e: Event) {
     const req = (e as CustomEvent<OpenRequest>).detail;
+    // A view next to the only file is shown, but only the folder can be edited
+    if (outsideSingle(req.file)) { noticeNeedsFolder(); return; }
     if (req.kind === 'viz') pushViz(req.file);
     else if (req.kind === 'plugin') pushPlugin(req.file, req.start);
     else openFile(req.file);
@@ -40,9 +46,11 @@ export function useNavigation() {
     const a = e.composedPath().find((x) => x instanceof HTMLAnchorElement && (x.dataset.sdLink || x.dataset.sdCode)) as HTMLAnchorElement | undefined;
     if (!a) return;
     e.preventDefault();
+    if (a.dataset.sdCode && outsideSingle(a.dataset.sdCode)) { noticeNeedsFolder(); return; }
     if (a.dataset.sdCode) { void showCodeFile(a.dataset.sdCode, a.dataset.sdLines); return; }
     const target = a.dataset.sdLink!;
-    if (hasFile(target)) openSection(target, a.dataset.sdAnchor);
+    if (outsideSingle(target)) noticeNeedsFolder();
+    else if (hasFile(target)) openSection(target, a.dataset.sdAnchor);
     else state.error = t('ui.linkTargetNotFound', { target });
   }
 

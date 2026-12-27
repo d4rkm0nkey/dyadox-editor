@@ -150,6 +150,7 @@ const SPECS: CommandSpec[] = [
   { id: 'app.toggleTips', category: 'settings' },
   { id: 'settings.media.removeLocation', category: 'settings' },
   { id: 'ai.toggleChat', category: 'ai', keys: ['Mod+Shift+L'], forms: true, code: true },
+  { id: 'ai.explainDiagram', category: 'ai' },
   { id: 'app.focusTree', category: 'navigation', keys: ['Mod+Shift+E', 'G T'] },
   { id: 'app.toggleTree', category: 'view', keys: ['Mod+Shift+B'], forms: true, code: true },
   { id: 'app.nextRegion', category: 'navigation', keys: ['F6'] },
@@ -189,6 +190,9 @@ const SPECS: CommandSpec[] = [
   { id: 'tree.moveUp', category: 'tree', scope: 'tree', keys: ['Alt+ArrowUp'] },
   { id: 'tree.moveDown', category: 'tree', scope: 'tree', keys: ['Alt+ArrowDown'] },
   { id: 'tree.moveTo', category: 'tree', scope: 'tree', keys: ['Mod+Alt+M'] },
+  { id: 'tree.select', category: 'tree', scope: 'tree', keys: ['Mod+Space'] },
+  { id: 'tree.selectUp', category: 'tree', scope: 'tree', keys: ['Shift+ArrowUp'], palette: false },
+  { id: 'tree.selectDown', category: 'tree', scope: 'tree', keys: ['Shift+ArrowDown'], palette: false },
   { id: 'tree.menu', category: 'tree', scope: 'tree', keys: ['Shift+F10', 'ContextMenu'] },
 
   // --- Properties panel --------------------------------------------------------------------

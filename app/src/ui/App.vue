@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { readOnly } from '../core/lock';
-import { isTrusted } from '../core/trust';
+import { readOnly, lockAction } from '../core/lock';
+import { isTrusted, trustFixed } from '../core/trust';
+import { single } from '../core/single';
+import { themeCss } from '../core/external';
 import { setTrusted } from '../core/trustPrefs';
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { useSidebar, TREE_W } from './app/useSidebar';
 import { useNavigation } from './app/useNavigation';
 import { useBreadcrumbs, parentPage } from './app/useBreadcrumbs';
-import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, getCached, subscribe, flushAll, brokenLinks, undo, redo, live, followLive, layoutPath, hasLayout } from '../core/store';
-import { nav, top, openFile, hashOf, popTo, backIndex, hasMoreThanDiagram, entryLabel, entryFile, validateStack, pageNameOf } from './nav';
+import { state, loadFiles, loadAllTexts, connectEvents, hasFile, getText, getCached, subscribe, flushAll, brokenLinks, undo, redo, retryRead, live, followLive, layoutPath, hasLayout } from '../core/store';
+import { nav, top, openFile, hashOf, popTo, backIndex, hasMoreThanDiagram, entryLabel, entryFile, validateStack, pageNameOf, pageFile } from './nav';
 import { useCommands, runCommand, canRun, installKeyDispatcher, openPalette, openShortcuts, openSettings, setLayout, setPreset, setVim, setVimDeleteToClipboard, vimSettings, setTips, setTipSink, tips, ui, tip, recentFiles } from '../core/commands';
 import JumpOverlay from './JumpOverlay.vue';
-import { ext } from '../core/paths';
+import { ext, isPage } from '../core/paths';
 import { START_FILE, pageTitle } from '../core/start';
 import { buildTree } from '../core/tree';
 import CmdButton from './CmdButton.vue';
@@ -27,7 +29,9 @@ import KeyDisplay from './KeyDisplay.vue';
 import { focusRegion, cycleRegion, canFocusRegion, currentRegion, keepFocusInEditor } from './regions';
 import FileTree from './FileTree.vue';
 import HostSlot from './HostSlot.vue';
-import { host } from './host';
+import { host, closeHostPanel } from './host';
+import HostPanel from './HostPanel.vue';
+import PageMenu from './PageMenu.vue';
 import DialogHost from './DialogHost.vue';
 import TemplateDialog from './TemplateDialog.vue';
 import NodeDialog from './NodeDialog.vue';
@@ -44,6 +48,11 @@ import { loadComponents, isSpecFile } from '../core/components';
 const PluginWorkshop = defineAsyncComponent(() => import('../editors/PluginWorkshop.vue'));
 const WritingDialog = defineAsyncComponent(() => import('./WritingDialog.vue'));
 import ChatPanel from './ChatPanel.vue';
+import { ask, diagramContext } from '../ai/assistant';
+import { assistantShown, hostAi } from '../ai/host';
+import { conn, connected, loadConfig } from '../ai/llm';
+import { explainDiagramsWith, type ExplainRequest } from '../core/render';
+import { readElement } from '../core/scan';
 import SearchReplacePanel from './SearchReplacePanel.vue';
 import { replacePanel, openReplacePanel } from './searchJump';
 import type { FindOptions } from '../core/search';
@@ -52,21 +61,39 @@ import { linkPanel, toggleLinkPanel, offer, acceptOffer, dismissOffer, problemTe
 import { installLinkWatch } from './linkWatch';
 import { warmUp } from '../core/liveSearch';
 import { getPref, setPref } from '../core/prefs';
-import { getSetting, setSetting } from '../core/settings';
+import { getSetting, isFixed, setSetting } from '../core/settings';
 import { writingQuestion } from '../core/writing';
 import { t } from '../core/i18n';
 import { leaveInert, useLate } from './motion';
 
-/** Saves the UI language and reloads the window: texts are resolved once at load time (see core/i18n). */
-function setUiLanguage(lang: 'auto' | 'en' | 'de') {
-  setSetting('ui.language', lang);
-}
-const chatOpen = ref(getPref('state', 'chat.open', false));
+/** Saves the UI language and reloads the window: texts are resolved once at load time (see core/i18n). Off where the page decides. */
+const languageCommand = (lang: 'auto' | 'en' | 'de') => ({ run: () => setSetting('ui.language', lang), enabled: () => !isFixed('ui.language') });
+const chatWanted = ref(getPref('state', 'chat.open', false));
+const chatOpen = computed(() => chatWanted.value && assistantShown());
 function setChat(open: boolean) {
-  chatOpen.value = open;
+  chatWanted.value = open;
   setPref('state', 'chat.open', open);
   if (!open) focusRegion('editor');
 }
+
+/** "Explain this diagram": the question goes to the assistant together with the source of the diagram. */
+function explain(r: ExplainRequest) {
+  if (!connected() || conn.generating) { setChat(true); return; }
+  const text = getCached(r.file) ?? '';
+  const el = readElement(text, r.start);
+  // Text changed above it: the page moved under the drawn diagram, but what is drawn is what was asked about
+  const there = el && (r.content === undefined || text.slice(el.innerStart, el.innerEnd) === r.content);
+  if (!there && r.content === undefined) return;
+  const source = there ? text.slice(el.outerStart, el.outerEnd) : `<${r.type}>${r.content}</${r.type}>`;
+  setChat(true);
+  void ask(t('ui.chatExplain', { title: r.title }), pageFile(), diagramContext(r.file, source, there ? text.slice(0, el.outerStart).split('\n').length : undefined));
+}
+/** The diagram that is open in its editor. */
+function openDiagram(): ExplainRequest | null {
+  const e = nav.stack[nav.stack.length - 1];
+  return e?.kind === 'plugin' ? { file: e.ref.file, start: e.ref.start, title: entryLabel(e) } : null;
+}
+explainDiagramsWith(explain);
 
 const ready = ref(false);
 const current = computed(() => top());
@@ -88,6 +115,8 @@ watch(() => [...new Set(nav.stack.map(entryFile))].flatMap((f) => (hasLayout(f) 
   () => followLive([...new Set(nav.stack.map(entryFile))].flatMap((f) => (hasLayout(f) ? [f, layoutPath(f)] : [f]))), { immediate: true });
 /** Without a connection changes wait in the browser; the save state says so instead of "saved". */
 const offline = computed(() => live.status === 'offline');
+/** Why it does not say "saved": no connection, a failed save, or what the embedding page says */
+const notSaved = computed(() => (offline.value ? t('ui.offline') : state.conflicts.length ? t('ui.notSavedConflict') : state.unsaved.length ? t('ui.notSaved') : host.saveNote));
 /** Who else has the current file open (pills, as for people everywhere). */
 const peers = computed(() => {
   const f = current.value ? entryFile(current.value) : null;
@@ -99,15 +128,25 @@ const peers = computed(() => {
 watch(() => current.value?.id, () => { sideOpen.value = false; });
 // So does opening a side panel, which would otherwise open below the scrim. Closing it shows the page again
 // (hidden behind the panel on phones), which then takes the focus.
-watch(() => [chatOpen.value, linkPanel.open, replacePanel.open, replacePanel.seq], () => {
-  if (chatOpen.value || linkPanel.open || replacePanel.open) sideOpen.value = false;
+watch(() => [chatOpen.value, linkPanel.open, replacePanel.open, replacePanel.seq, host.panel], (now, before) => {
+  // One panel at a time: opening one of the editor's closes the page's
+  if (host.panel && now[4] === before[4]) closeHostPanel();
+  if (chatOpen.value || linkPanel.open || replacePanel.open || host.panel) sideOpen.value = false;
   else keepFocusInEditor();
 });
 /** Columns of the app, also for the placeholder while loading */
 const frame = computed(() => ({
-  class: { 'with-chat': chatOpen.value || replacePanel.open || linkPanel.open, narrow: narrow.value, 'side-open': sideOpen.value, 'tree-off': treeOff.value, 'has-rail': !!host.rail },
-  style: { '--tree-w': treeOff.value ? '0px' : treeWidth.value + 'px', '--rail-w': host.rail ? `${host.railWidth ?? 52}px` : '0px' },
+  class: { 'with-chat': !!host.panel || chatOpen.value || replacePanel.open || linkPanel.open, narrow: narrow.value, 'side-open': sideOpen.value, 'tree-off': treeOff.value, 'has-rail': !!host.rail },
+  style: { '--tree-w': treeOff.value ? '0px' : treeWidth.value + 'px', '--sd-explain': connected() && !conn.generating ? 'block' : undefined, '--rail-w': host.rail ? `${host.railWidth ?? 52}px` : '0px' },
 }));
+/** The open file exists but could not be read: its reason in place of an editor, which would show it as empty. */
+const unreadable = computed(() => {
+  const file = current.value ? entryFile(current.value) : '';
+  return file && file in state.unreadable ? { file, reason: state.unreadable[file] } : null;
+});
+async function retryUnreadable() {
+  if (await retryRead(unreadable.value!.file)) keepFocusInEditor();
+}
 const { start: startNavigation, missingView, missingSimilar, createMissing } = useNavigation();
 const { trail, onCrumbKey, goCrumb, goAncestor, crumbTitle } = useBreadcrumbs({ showTree });
 
@@ -124,7 +163,7 @@ let noticeTimer = 0;
 watch(() => state.notice, (n) => {
   clearTimeout(noticeTimer);
   // Notices with a button (e.g. "Delete") stay longer
-  if (n) noticeTimer = window.setTimeout(() => { if (state.notice === n) state.notice = ''; }, state.noticeAction?.text === n ? 12000 : 6000);
+  if (n && !(state.noticeAction?.stay && state.noticeAction.text === n)) noticeTimer = window.setTimeout(() => { if (state.notice === n) state.notice = ''; }, state.noticeAction?.text === n ? 12000 : 6000);
 });
 const broken = computed(() => { void state.version; void state.files; return brokenLinks(); });
 
@@ -133,9 +172,9 @@ const themeEl = document.createElement('style');
 themeEl.id = 'sd-doc-theme';
 document.head.appendChild(themeEl);
 async function loadTheme() {
-  if (hasFile('theme.css')) themeEl.textContent = await getText('theme.css');
+  if (hasFile('theme.css')) themeEl.textContent = themeCss(await getText('theme.css'));
 }
-subscribe('theme.css', (text) => { themeEl.textContent = text; });
+subscribe('theme.css', (text) => { themeEl.textContent = themeCss(text); });
 
 /** Documentation without pages (templates and types do not count): offer the first one */
 const noPages = computed(() => !buildTree().some((n) => !n.special));
@@ -146,7 +185,7 @@ function typeIntoSearch(e: KeyboardEvent) {
   openPalette(e.key);
 }
 /** Pages opened before (in this documentation) that still exist: shown as cards instead of "no page open" */
-const hasRecent = computed(() => { void state.version; return recentFiles().some((f) => f.endsWith('.md') && hasFile(f)); });
+const hasRecent = computed(() => { void state.version; return recentFiles().some((f) => isPage(f) && hasFile(f)); });
 
 // App commands (definitions and shortcuts: core/commandDefs.ts)
 useCommands({
@@ -203,13 +242,14 @@ useCommands({
   'settings.layout.auto': () => setLayout('auto'),
   'settings.layout.de': () => setLayout('de'),
   'settings.layout.us': () => setLayout('us'),
-  'settings.language.auto': () => void setUiLanguage('auto'),
-  'settings.language.en': () => void setUiLanguage('en'),
-  'settings.language.de': () => void setUiLanguage('de'),
-  'ai.toggleChat': () => setChat(!chatOpen.value),
+  'settings.language.auto': languageCommand('auto'),
+  'settings.language.en': languageCommand('en'),
+  'settings.language.de': languageCommand('de'),
+  'ai.toggleChat': { run: () => setChat(!chatOpen.value), enabled: assistantShown },
+  'ai.explainDiagram': { run: () => { const d = openDiagram(); if (d) explain(d); }, enabled: () => connected() && !!openDiagram() },
   'app.brokenLinks': () => toggleLinkPanel(true),
-  'app.trust': { run: () => void setTrusted(true), enabled: () => !isTrusted() },
-  'app.untrust': { run: () => void setTrusted(false), enabled: () => isTrusted() },
+  'app.trust': { run: () => void setTrusted(true), enabled: () => !trustFixed() && !isTrusted() },
+  'app.untrust': { run: () => void setTrusted(false), enabled: () => !trustFixed() && isTrusted() },
   'app.print': { run: () => { const e = nav.stack[0]; if (e?.kind === 'page') askPrint({ file: e.file, name: e.file }); }, enabled: () => nav.stack[0]?.kind === 'page' },
   // The find in the page (editors/find.ts) hands over its search term and options
   'app.searchReplace': (arg) => {
@@ -219,10 +259,11 @@ useCommands({
 });
 let uninstallKeys: (() => void) | null = null;
 let stopEvents: (() => void) | null = null;
-// Changes the live server has not confirmed yet would be lost: the browser asks before leaving
+// Changes the live server has not confirmed yet or that could not be saved would be lost: the browser asks before leaving
 const flushOnUnload = (e: BeforeUnloadEvent) => {
+  const lost = live.unconfirmed > 0 || state.unsaved.length > 0;
   void flushAll();
-  if (live.unconfirmed > 0) e.preventDefault();
+  if (lost) e.preventDefault();
 };
 setTipSink((text) => { state.notice = text; });
 
@@ -230,6 +271,8 @@ onMounted(async () => {
   await loadFiles();
   await loadAllTexts();
   await loadComponents();
+  // Whether the local server knows an AI decides about the buttons that need one (an embedding page says so itself)
+  if (!hostAi.value && assistantShown()) void loadConfig().catch(() => { /* the panel shows the error */ });
   warmUp();   // build the search index in the background
   await loadTheme();
   stopEvents = connectEvents((p) => nav.stack.some((e) => entryFile(e) === p));
@@ -250,7 +293,7 @@ onBeforeUnmount(() => {
   <div class="app" v-bind="frame" v-if="ready">
     <div v-if="narrow && sideOpen" class="scrim" aria-hidden="true" @click="closeSide" />
     <div v-if="host.rail" class="rail sd-travel"><HostSlot :el="host.rail" /></div>
-    <aside id="sd-side" class="side sd-travel" data-region="tree" :aria-label="t('ui.sidebarLabel')" @keydown.esc="narrow && sideOpen && (closeSide(), $event.stopPropagation())">
+    <aside v-if="!single" id="sd-side" class="side sd-travel" data-region="tree" :aria-label="t('ui.sidebarLabel')" @keydown.esc="narrow && sideOpen && (closeSide(), $event.stopPropagation())">
       <HostSlot v-if="host.sideHeader" :el="host.sideHeader" />
       <div v-else class="brand" :title="state.root">
         <span class="mark" aria-hidden="true"><svg width="27" height="18" viewBox="0 0 720 480" fill="currentColor"><rect width="336" height="72" rx="24"/><rect x="36" y="180" width="264" height="264" rx="48" fill="none" stroke="currentColor" stroke-width="72"/><path d="M468 0H696a24 24 0 0 1 24 24V48a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V192a12 12 0 0 0 12 12H648a24 24 0 0 1 24 24V252a24 24 0 0 1-24 24H468a12 12 0 0 0-12 12V396a12 12 0 0 0 12 12H696a24 24 0 0 1 24 24V456a24 24 0 0 1-24 24H468a84 84 0 0 1-84-84V84a84 84 0 0 1 84-84Z"/></svg></span>
@@ -272,7 +315,7 @@ onBeforeUnmount(() => {
     </aside>
     <main class="main">
       <nav class="crumbs" data-region="crumbs" :aria-label="t('ui.crumbsLabel')" @keydown="onCrumbKey">
-        <CmdButton cmd="app.toggleTree" class="icon-btn menu-btn" :class="{ on: narrow && sideOpen }" aria-controls="sd-side" :aria-expanded="treeShown"
+        <CmdButton v-if="!single" cmd="app.toggleTree" class="icon-btn menu-btn" :class="{ on: narrow && sideOpen }" aria-controls="sd-side" :aria-expanded="treeShown"
           :label="treeShown ? t('ui.sidebarClose') : t('ui.sidebarOpen')"><Icon name="panel-left" /></CmdButton>
         <div class="trail">
           <template v-for="a in trail" :key="a.file ?? a.folder">
@@ -290,18 +333,26 @@ onBeforeUnmount(() => {
         <ul v-if="peers.length" class="peers" :aria-label="t('ui.peersLabel')">
           <li v-for="p in peers" :key="p.name" class="peer" :class="`sd-peer-${p.color}`">{{ p.name }}</li>
         </ul>
-        <span class="save" :class="{ busy: savingShown, offline }" role="status"><span :key="offline ? 'offline' : String(savingShown)" class="save-text">{{ offline ? t('ui.offline') : savingShown ? t('ui.saving') : t('ui.saved') }}</span></span>
-        <CmdButton cmd="app.undo" class="icon-btn phone-moved"><Icon name="undo" /></CmdButton>
-        <CmdButton cmd="app.redo" class="icon-btn phone-moved"><Icon name="redo" /></CmdButton>
+        <span v-if="!readOnly || notSaved" class="save" :class="{ busy: savingShown, offline: !!notSaved, unsaved: state.unsaved.length > 0 }" role="status" :title="state.unsaved.length ? state.unsaved.join('\n') : undefined"><span :key="notSaved || String(savingShown)" class="save-text">{{ notSaved || (savingShown ? t('ui.saving') : t('ui.saved')) }}</span></span>
+        <CmdButton v-if="!readOnly" cmd="app.undo" class="icon-btn phone-moved"><Icon name="undo" /></CmdButton>
+        <CmdButton v-if="!readOnly" cmd="app.redo" class="icon-btn phone-moved"><Icon name="redo" /></CmdButton>
         <div id="sd-bar-tools" class="bar-tools" />
+        <PageMenu v-if="host.pageActions.length && current && editorKind !== 'page'" />
         <div class="app-tools">
           <CmdButton cmd="app.shortcuts" class="icon-btn shortcuts-btn" :label="t('ui.shortcutsButton')"><Icon name="keyboard" /></CmdButton>
           <CmdButton cmd="app.settings" class="icon-btn settings-btn" :label="t('settings.title')"><Icon name="settings" /></CmdButton>
-          <CmdButton cmd="ai.toggleChat" class="icon-btn labeled phone-moved" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="message" /><span>{{ t('ui.aiShort') }}</span></CmdButton>
+          <CmdButton v-if="assistantShown()" cmd="ai.toggleChat" class="icon-btn labeled phone-moved" :class="{ on: chatOpen }" :label="t('ui.aiAssistant')"><Icon name="message" /><span>{{ t('ui.aiShort') }}</span></CmdButton>
         </div>
       </nav>
-      <div class="editor" v-if="current" data-editor-root data-region="editor">
-        <div v-if="readOnly" class="lock-bar" role="status"><Icon name="lock" :size="14" /><span>{{ t('ui.readOnlyBar', { reason: readOnly }) }}</span></div>
+      <div v-if="unreadable" class="empty" role="alert">
+        <Icon name="warn" :size="28" />
+        <h2>{{ t('ui.unreadableTitle') }}</h2>
+        <p>{{ t('ui.unreadableText', { path: unreadable.file }) }}</p>
+        <p>{{ t('ui.unreadableReason', { reason: unreadable.reason }) }}</p>
+        <p class="actions"><button class="btn primary" @click="retryUnreadable">{{ t('ui.unreadableRetry') }}</button></p>
+      </div>
+      <div class="editor" v-else-if="current" data-editor-root data-region="editor">
+        <div v-if="readOnly" class="lock-bar" role="status"><Icon name="lock" :size="14" /><span>{{ t('ui.readOnlyBar', { reason: readOnly }) }}</span><button v-if="lockAction" class="btn primary" @click="lockAction.run()">{{ lockAction.label }}</button></div>
         <div v-if="fileLevel >= 0" class="file-bar">
           <span>{{ t('ui.fileBarText', { file: entryLabel(nav.stack[fileLevel]) }) }}</span>
           <CmdButton cmd="viz.editFile" class="btn">{{ t('ui.fileBarButton') }}</CmdButton>
@@ -324,15 +375,15 @@ onBeforeUnmount(() => {
           <template v-for="(f, i) in missingSimilar" :key="f">{{ i ? ' · ' : '' }}<a :href="hashOf(f)" :title="f">{{ pageTitle(f) }}</a></template>
         </p>
         <p class="actions">
-          <button v-if="nav.missing.deleted || ext(nav.missing.file) === '.md'" class="btn primary" @click="createMissing">{{ nav.missing.deleted ? t('ui.notFoundRestore') : t('tools.linkCreatePage') }}</button>
+          <button v-if="!readOnly && (nav.missing.deleted || (!single && ext(nav.missing.file) === '.md'))" class="btn primary" @click="createMissing">{{ nav.missing.deleted ? t('ui.notFoundRestore') : t('tools.linkCreatePage') }}</button>
           <a v-if="hasFile(START_FILE)" :href="hashOf(START_FILE)">{{ t('ui.crumbHome') }}</a>
         </p>
       </div>
       <div v-else-if="noPages" class="empty">
         <Icon name="file-plus" :size="28" />
         <h2>{{ t('ui.emptyNoPagesTitle') }}</h2>
-        <p>{{ t('ui.emptyNoPagesText') }}</p>
-        <p class="actions"><CmdButton cmd="page.newSub" class="btn primary" :label="t('ui.treeCreateFirst')" kbd>{{ t('ui.treeCreateFirst') }}</CmdButton></p>
+        <p v-if="!readOnly">{{ t('ui.emptyNoPagesText') }}</p>
+        <p v-if="!readOnly" class="actions"><CmdButton cmd="page.newSub" class="btn primary" :label="t('ui.treeCreateFirst')" kbd>{{ t('ui.treeCreateFirst') }}</CmdButton></p>
       </div>
       <div v-else class="empty">
         <template v-if="hasRecent">
@@ -348,7 +399,8 @@ onBeforeUnmount(() => {
       </div>
       <HintBar />
     </main>
-    <SearchReplacePanel v-if="replacePanel.open" />
+    <HostPanel v-if="host.panel" :key="host.panel.title" :panel="host.panel" />
+    <SearchReplacePanel v-else-if="replacePanel.open" />
     <BrokenLinksPanel v-else-if="linkPanel.open" />
     <ChatPanel v-else-if="chatOpen" @close="setChat(false)" />
     <div class="toasts" aria-live="polite">
@@ -364,6 +416,7 @@ onBeforeUnmount(() => {
         <div v-if="state.notice" key="notice" class="toast" @click="state.notice = ''">
           <Icon name="info" :size="15" /><span>{{ state.notice }}</span>
           <button v-if="state.noticeAction?.text === state.notice && (!state.noticeAction.step || state.noticeAction.step === state.undoStep)" class="act" @click.stop="state.notice = ''; state.noticeAction!.run()">{{ state.noticeAction!.label }}</button>
+          <button v-if="state.noticeAction?.text === state.notice && state.noticeAction.other" class="act" @click.stop="state.notice = ''; state.noticeAction!.other!.run()">{{ state.noticeAction.other.label }}</button>
           <button class="icon-btn x" :title="t('common.close')"><Icon name="x" :size="14" /></button>
         </div>
       </TransitionGroup>
@@ -385,7 +438,7 @@ onBeforeUnmount(() => {
   <!-- While loading: the frame with placeholders in the shape of tree and page -->
   <div v-else class="app" v-bind="frame" aria-busy="true">
     <div v-if="host.rail" class="rail"><HostSlot :el="host.rail" /></div>
-    <div class="side"><HostSlot v-if="host.sideHeader" :el="host.sideHeader" /><span v-for="w in [70, 55, 80, 60, 75, 50]" :key="w" class="ph" :style="{ width: `${w}%` }" /></div>
+    <div v-if="!single" class="side"><HostSlot v-if="host.sideHeader" :el="host.sideHeader" /><span v-for="w in [70, 55, 80, 60, 75, 50]" :key="w" class="ph" :style="{ width: `${w}%` }" /></div>
     <div class="main"><div class="crumbs" /><div class="ph-page"><span class="ph title" /><span v-for="w in [100, 96, 100, 70]" :key="w" class="ph" :style="{ width: `${w}%` }" /></div></div>
   </div>
 </template>
@@ -460,14 +513,15 @@ onBeforeUnmount(() => {
 .peer.sd-peer-4 { --sd-peer: var(--ui-peer-4); } .peer.sd-peer-5 { --sd-peer: var(--ui-peer-5); }
 .peer.sd-peer-6 { --sd-peer: var(--ui-peer-6); } .peer.sd-peer-7 { --sd-peer: var(--ui-peer-7); }
 /* "saved" and "saving …" cross over quickly; "saving …" only shows once saving takes longer than 200 ms (savingShown) */
-.save-text { animation: sd-fade var(--ui-dur-quick) var(--ui-ease-snap); }
+.save-text { overflow: hidden; text-overflow: ellipsis; animation: sd-fade var(--ui-dur-quick) var(--ui-ease-snap); }
 .bar-tools { display: contents; }
 .app-tools { display: flex; align-items: center; gap: 2px; margin-left: 12px; }
 /* Tight bar (window with a side panel, not phones): the save state keeps only its dot, only the current page stays in
    the trail, and where the page editor has its "…" menu, shortcuts and settings move into it (MarkdownEditor.vue) */
 @container sd-bar (max-width: 600px) {
   @media (min-width: 761px) {
-    .save { font-size: 0; margin: 0 4px; }
+    .save:not(.unsaved) { font-size: 0; margin: 0 4px; }
+    .save.unsaved { flex-shrink: 1; min-width: 60px; }
     .crumbs .anc, .crumbs .anc + .sep { display: none; }
     .crumbs:has(.more-wrap) :is(.shortcuts-btn, .settings-btn) { display: none; }
   }
@@ -484,6 +538,9 @@ onBeforeUnmount(() => {
 .lock-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 5px 12px; font-size: 13px; color: var(--ui-muted);
   background: var(--ui-surface); box-shadow: inset 3px 0 var(--ui-accent); }
 .lock-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* With a button the reason may wrap instead of being cut off */
+.lock-bar:has(.btn) span { white-space: normal; }
+.lock-bar .btn { flex: none; padding: 3px 12px; font-size: 13px; }
 .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ui-muted); text-align: center; padding: 40px; }
 .empty h2 { margin: 10px 0 2px; font-size: 17px; font-weight: 600; color: var(--ui-text); }
 .empty p { margin: 2px 0; }
@@ -515,12 +572,14 @@ onBeforeUnmount(() => {
    so a side panel overlays the page from the right, below the header bar (46px), which stays usable. */
 @media (min-width: 761px) and (max-width: 1099px) {
   .app.with-chat { grid-template-columns: var(--tree-w) minmax(0, 1fr); }
-  .app > :is(.srp, .blp, .chat) { position: fixed; z-index: 40; top: 46px; bottom: 0; right: 0; width: 400px; box-shadow: var(--ui-shadow-3); }
+  .app > :is(.srp, .blp, .chat, .host-panel) { position: fixed; z-index: 40; top: 46px; bottom: 0; right: 0; width: 400px; box-shadow: var(--ui-shadow-3); }
 }
 
 /* Phones: one column. The sidebar is a drawer (hidden, so it takes no focus while closed), a side panel
    (chat, search and replace, broken links) takes the place of the page, the bar keeps only what fits. */
 .app.narrow, .app.narrow.with-chat { grid-template-columns: minmax(0, 1fr); }
+/* One column: the places tree-off gives .main belong to the wide layout */
+.app.narrow.tree-off > .main { grid-column: auto; }
 /* The rail opens with the drawer, at its left */
 .app.narrow .rail { position: fixed; z-index: 901; top: 0; bottom: 0; left: 0; width: var(--rail-w); transform: translateX(-102%); visibility: hidden;
   transition: transform calc(var(--ui-dur-flow) * 2 / 3) var(--ui-ease-exit), visibility 0s linear calc(var(--ui-dur-flow) * 2 / 3); }
@@ -538,11 +597,13 @@ onBeforeUnmount(() => {
 .app.narrow .crumbs .anc, .app.narrow .crumbs .anc + .sep { display: none; }
 .app.narrow .crumbs .trail { flex: 0 1 auto; min-width: 48px; }
 .app.narrow .crumb { max-width: none; }
-.app.narrow .save { font-size: 0; margin: 0 4px; }
+/* That something is not saved is said in words here too */
+.app.narrow .save:not(.unsaved) { font-size: 0; margin: 0 4px; }
+.app.narrow .save.unsaved { flex-shrink: 1; min-width: 60px; }
 .app.narrow .shortcuts-btn { display: none; }
 /* Where the page editor has its "…" menu, these move into it (MarkdownEditor.vue), so the page title has room and
    the bar need not scroll, which would cut off the menu */
-.app.narrow .crumbs:has(.more-wrap) { overflow-x: clip; }
+.app.narrow .crumbs:has(.more-wrap, .page-menu) { overflow-x: clip; }
 .app.narrow .crumbs:has(.more-wrap) :is(.phone-moved, .settings-btn) { display: none; }
 .app.narrow .search-key { display: none; }
 .app.narrow .toasts { bottom: 16px; }

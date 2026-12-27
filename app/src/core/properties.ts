@@ -4,7 +4,7 @@
 // Labels follow the UI language, dates the document language.
 import { readFrontmatter, asList, asText, isPageValue } from './frontmatter';
 import { statusBadge, isClosedStatus, canonicalStatus, statusColor } from './status';
-import { resolveLink, relativeFrom, encodeLinkPath } from './paths';
+import { resolveLink, relativeFrom, encodeLinkPath, withoutPageExt } from './paths';
 import { leadingNumber } from './templates';
 import { pageTitle } from './printDoc';
 import type { Backlink } from './backlinkIndex';
@@ -48,7 +48,7 @@ export interface PropertiesOpts {
 
 /** Link text for a page: "3. Pulsar instead of Kafka" (number from the file name if the title does not have it). */
 export function pageLabel(path: string, title: string | undefined): string {
-  const text = title ?? path.slice(path.lastIndexOf('/') + 1).replace(/\.md$/i, '');
+  const text = title ?? withoutPageExt(path.slice(path.lastIndexOf('/') + 1));
   const n = leadingNumber(path);
   return n !== null && !new RegExp(`^0*${n}[.:]\\s`).test(text) ? `${n}. ${text}` : text;
 }

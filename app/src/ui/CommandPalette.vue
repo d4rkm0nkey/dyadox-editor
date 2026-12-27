@@ -6,6 +6,7 @@ import StatusDot from './StatusDot.vue';
 //   >     → commands
 //   # @   → headings of the current page (# as in Markdown, @ as in VS Code)
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { single } from '../core/single';
 import { ui, allCommands, hasHandler, canRun, runCommand, bindingsOf, pushModal, recent, recentFiles, mac } from '../core/commands';
 import { SCOPE_NAMES } from '../core/commandDefs';
 import { fuzzyScore } from '../core/keys';
@@ -163,7 +164,7 @@ function offerItems(): Item[] {
   const name = nameQuery.value;
   const section = t('ui.paletteNothingFound');
   return [
-    { key: 'new', label: t('ui.paletteCreatePage', { name }), icon: 'file-plus', opens: true, section, run: async () => openFile(await createPage('', name)) },
+    ...(single.value ? [] : [{ key: 'new', label: t('ui.paletteCreatePage', { name }), icon: 'file-plus', opens: true, section, run: async () => openFile(await createPage('', name)) }]),
     { key: 'cmd', label: t('ui.paletteSearchCommands'), icon: 'command', stay: true, section, run: () => { query.value = `>${q.value}`; } },
   ];
 }
@@ -252,6 +253,9 @@ async function choose(it: Item | undefined) {
   if (!it) return;
   if (it.stay) return it.run();
   close(!it.opens);
+  // The palette fades out and keeps the focus meanwhile: release it, so that the editor that opens takes it (as the
+  // file tree does on Enter); otherwise the focus ends up nowhere once the palette is gone
+  if (it.opens) (document.activeElement as HTMLElement | null)?.blur();
   await nextTick();
   await it.run();
 }

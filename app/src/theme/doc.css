@@ -58,6 +58,10 @@ hr { border: 0; border-top: 1px solid var(--doc-border); margin: 2em 0; }
 .sd-trust button { font: inherit; font-weight: 600; color: var(--doc-text); background: var(--doc-bg); border: 1px solid var(--doc-border);
   border-radius: var(--doc-radius-s); padding: 4px 10px; cursor: pointer; }
 .sd-trust button:hover { border-color: var(--doc-primary); }
+/* In place of something from another server that waits for a click (core/external.ts) */
+.sd-external { font: 600 13px/1.4 var(--doc-font); color: var(--doc-text); background: var(--doc-surface); border: 1px dashed var(--doc-border-strong);
+  border-radius: var(--doc-radius-s); padding: 6px 12px; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; text-align: start; }
+.sd-external:hover { border-color: var(--doc-primary); }
 /* Images and attachments (core/media.ts): image with width from the title, small inline, PDF embedded, card */
 .sd-img { max-width: 100%; height: auto; cursor: zoom-in; border-radius: var(--doc-radius-s); }
 .sd-img-inline { max-height: 2.4em; max-width: 12em; vertical-align: middle; }
@@ -77,6 +81,8 @@ hr { border: 0; border-top: 1px solid var(--doc-border); margin: 2em 0; }
 .sd-file-meta { color: var(--doc-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sd-media-missing { display: inline-block; color: var(--doc-danger); font: 12.5px var(--doc-font-mono); border: 1px dashed var(--doc-danger);
   border-radius: var(--doc-radius); padding: 4px 8px; }
+/* Only this file is open (core/single.ts): nothing is wrong, so not in the color of errors */
+.sd-media-missing.sd-needs-folder { color: var(--doc-muted); border-color: var(--doc-muted); }
 @media print { .sd-pdf-bar button, .sd-file-card button { display: none; } }
 /* Search hits in views (also in their shadow root; editors/searchMarks.ts) */
 ::highlight(sd-search) { background-color: #ffe58a; color: #1f2937; }

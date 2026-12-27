@@ -1,0 +1,59 @@
+# Packages of the desktop app (app/desktop) for Windows and macOS. Started by hand only, unsigned, uploaded as artifacts of
+# the run and nowhere else. What signing needs is in app/desktop/README.md.
+name: Desktop packages
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, os: windows-latest, args: '--bundles nsis,msi' }
+          - { name: macos, os: macos-latest, args: '--target universal-apple-darwin --bundles app,dmg', targets: 'aarch64-apple-darwin x86_64-apple-darwin' }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    steps:
+      # The repo uses SHA-256 object IDs, which actions/checkout cannot fetch: check out by hand.
+      - name: Checkout
+        working-directory: .
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git config core.autocrlf false
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy
+          rustup default stable
+          for t in ${{ matrix.targets }}; do rustup target add "$t"; done
+      - run: npm ci
+      - run: npm run desktop:web
+      - name: Rust tests on this system
+        working-directory: app/desktop/src-tauri
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+      - run: npm run build:desktop -- ${{ matrix.args }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dyadox-desktop-${{ matrix.name }}
+          path: app/desktop/bundle/*
+          if-no-files-found: error

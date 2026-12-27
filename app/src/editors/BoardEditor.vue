@@ -279,6 +279,7 @@ useCommands({
 
 /** Pins all elements at their current place (adds missing ids). */
 function saveAll(resized: HTMLElement | null) {
+  if (!p.canPlace()) { render(); return; }
   const els = Array.from(boardEl?.querySelectorAll<HTMLElement>(':scope > .board-item') ?? []);
   const geo = els.map((el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el === resized || el.style.height ? el.offsetHeight : undefined }));
   // add missing ids (from the back, so the offsets stay correct)

@@ -2,6 +2,7 @@
 // @codemirror/search; only the bar is our own. Its counter covers the whole document, also the lines CodeMirror does
 // not draw, which the browser's own search cannot see. Read mode only finds: the replace row is hidden there.
 // Literal as in the search across pages: without a regular expression \n is a backslash and an n, not a line break.
+import { single } from '../core/single';
 import { h, render, type Component } from 'vue';
 import { EditorView, type Command, type Panel } from '@codemirror/view';
 import type { EditorState, Extension } from '@codemirror/state';
@@ -95,10 +96,11 @@ function findBar(view: EditorView): Panel {
       button('sd-find-icon', t('editor.findNext'), ChevronDown, () => jump(view, findNext)),
       button('sd-find-icon', t('ui.closeEsc'), X, () => closeSearchPanel(view))),
     replaceRow,
-    button('sd-find-link', t('editor.findAllPages'), t('editor.findAllPages'), () => {
+    // One file (core/single.ts): there are no other pages to search
+    ...(single.value ? [] : [button('sd-find-link', t('editor.findAllPages'), t('editor.findAllPages'), () => {
       const { search, caseSensitive, wholeWord, regexp } = query();
       runCommand('app.searchReplace', { find: search, caseSensitive, wholeWord, regex: regexp });
-    }),
+    })]),
   );
   dom.onkeydown = (e) => {
     if (e.key === 'Escape') closeSearchPanel(view);
