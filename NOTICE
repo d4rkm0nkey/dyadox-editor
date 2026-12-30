@@ -12,5 +12,6 @@ Enthaltene Software von Dritten (im gebauten Frontend, unverändert):
 - JetBrains Mono, SIL Open Font License 1.1 (über @fontsource-variable/jetbrains-mono)
   https://github.com/JetBrains/JetBrainsMono
 
-Alle weiteren Abhängigkeiten stehen unter MIT-, ISC-, BSD- oder Apache-2.0-Lizenzen; ihre Lizenztexte
-liegen den jeweiligen Paketen bei.
+Alle weiteren Abhängigkeiten stehen unter MIT-, ISC-, BSD- oder Apache-2.0-Lizenzen. Copyright-Hinweise und
+Lizenztexte der gesamten mitgelieferten Software liegen als THIRD-PARTY-LICENSES.txt in jedem gebauten Ordner
+(dist, dist-cli, dist-embed, dist-lib).

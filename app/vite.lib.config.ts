@@ -4,11 +4,12 @@
 // dist-lib/assets/ with a hash in the name, so a page can cache it for good; only the entry changes in place.
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import { thirdPartyLicenses } from './scripts/thirdParty';
 
 export default defineConfig({
   base: './',
   publicDir: false,
-  plugins: [vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('sd-') } } })],
+  plugins: [vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('sd-') } } }), thirdPartyLicenses()],
   build: {
     outDir: 'dist-lib',
     // manifest.json: for tests/size.test.ts

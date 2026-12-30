@@ -6,6 +6,7 @@ import { fsStorage } from './server/storage/fsStorage';
 import { aiApi } from './server/aiApi';
 import { prefsApi } from './server/prefsApi';
 import { initServerLocale } from './server/prefs';
+import { thirdPartyLicenses } from './scripts/thirdParty';
 
 initServerLocale();
 
@@ -19,6 +20,7 @@ export default defineConfig({
     docsApi(fsStorage(docs)),
     aiApi(),
     prefsApi(docs),
+    thirdPartyLicenses(),
   ],
   // manifest.json: dependencies of the chunks, for tests/size.test.ts (start size)
   build: { manifest: true },
