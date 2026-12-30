@@ -44,7 +44,7 @@ fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .name(Some("Dyadox"))
         .version(Some(app.package_info().version.to_string()))
         .license(Some("Apache-2.0"))
-        .website(Some("https://dyadox.md"))
+        .website(Some("https://dyadox.dev"))
         .build();
     let about = PredefinedMenuItem::about(app, Some(&text("menuAbout")), Some(about))?;
     let quit = item("quit", "menuQuit", Some("CmdOrCtrl+Q"))?;

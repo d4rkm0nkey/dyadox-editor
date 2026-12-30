@@ -42,7 +42,7 @@ export class Place {
   readonly dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dyadox-ui-'));
   readonly home = path.join(this.dir, 'home');
   readonly docs = path.join(this.dir, 'docs');
-  readonly config = path.join(this.home, '.config/md.dyadox.desktop');
+  readonly config = path.join(this.home, '.config/dev.dyadox.desktop');
 
   constructor(files: Record<string, string | Uint8Array> = {}) {
     fs.mkdirSync(this.home);

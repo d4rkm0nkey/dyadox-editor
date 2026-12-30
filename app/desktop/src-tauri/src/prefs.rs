@@ -1,5 +1,5 @@
 //! Settings, shortcuts and what the app remembers, as readable files in the configuration folder of the app
-//! (Linux ~/.config/md.dyadox.desktop, macOS ~/Library/Application Support/…, Windows %APPDATA%\…):
+//! (Linux ~/.config/dev.dyadox.desktop, macOS ~/Library/Application Support/…, Windows %APPDATA%\…):
 //!
 //!   settings.json, keybindings.json   what the person sets; may be edited by hand
 //!   state.json, projects/*.json       what the editor remembers, in general and per file or folder

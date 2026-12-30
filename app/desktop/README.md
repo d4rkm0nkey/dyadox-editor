@@ -94,7 +94,7 @@ A web view can also reload its page. The keys for it are off, the native menu ke
 
 ### Settings
 
-In the configuration folder of the app (Linux `~/.config/md.dyadox.desktop`, macOS `~/Library/Application Support/md.dyadox.desktop`, Windows `%APPDATA%\md.dyadox.desktop`): `settings.json`, `keybindings.json`, `state.json`, `projects/`, and `app.json` with recently used files and open windows. "Help → Open Settings Folder" leads there.
+In the configuration folder of the app (Linux `~/.config/dev.dyadox.desktop`, macOS `~/Library/Application Support/dev.dyadox.desktop`, Windows `%APPDATA%\dev.dyadox.desktop`): `settings.json`, `keybindings.json`, `state.json`, `projects/`, and `app.json` with recently used files and open windows. "Help → Open Settings Folder" leads there.
 
 ## Limits
 
