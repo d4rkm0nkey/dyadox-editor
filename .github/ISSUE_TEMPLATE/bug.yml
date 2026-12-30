@@ -1,0 +1,36 @@
+name: Bug / Fehler
+description: Something is broken or does not do what you expected / Etwas ist kaputt oder tut nicht, was du erwartest
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: English or German, both are fine. / Deutsch oder Englisch, beides ist in Ordnung.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect? / Was passiert, und was hast du erwartet?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be reproduced? / Wie lässt es sich nachstellen?
+      description: The steps, and if possible a small piece of Markdown or a diagram that shows it. Please leave out anything confidential, issues are public. / Die Schritte und wenn möglich ein kleines Stück Markdown oder ein Diagramm, das es zeigt. Bitte nichts Vertrauliches, Issues sind öffentlich.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `dyadox --version` / Ausgabe von `dyadox --version`
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and browser / System und Browser
+      placeholder: Ubuntu 26.04, Chrome 148
+  - type: textarea
+    id: log
+    attributes:
+      label: Output or screenshot / Ausgabe oder Screenshot

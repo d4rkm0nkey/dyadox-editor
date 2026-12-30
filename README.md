@@ -51,9 +51,13 @@ Der Agent schreibt die Doku im selben MR wie den Code und bekommt nach jeder Än
 
 ## Loslegen
 
-Installieren, einrichten und alle Befehle: [app/README.md](app/README.md). Bauen und Mitarbeiten: [app/CONTRIBUTING.md](app/CONTRIBUTING.md). Claude-Code-Plugin: [plugin/README.md](plugin/README.md).
+Installieren, einrichten und alle Befehle: [app/README.md](app/README.md). Claude-Code-Plugin: [plugin/README.md](plugin/README.md). Selbst bauen: [app/CONTRIBUTING.md](app/CONTRIBUTING.md).
 
 Beispiel-Dokus zum Ausprobieren liegen auf Deutsch in [examples/de](examples/de) und auf Englisch in [examples/en](examples/en). `dyadox handbuch` legt außerdem ein Handbuch an, das jede Darstellungsart mit Beispiel zeigt.
+
+## Fehler und Ideen
+
+Etwas ist kaputt, unklar oder fehlt? [Schreib ein Issue](https://github.com/d4rkm0nkey/dyadox-editor/issues/new/choose). Pull Requests von außen nimmt Dyadox nicht an, siehe [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Leitsätze
 

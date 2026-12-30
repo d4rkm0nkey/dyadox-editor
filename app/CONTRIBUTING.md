@@ -1,4 +1,6 @@
-# An Dyadox mitarbeiten
+# Dyadox selbst bauen
+
+Fehler und Ideen sind als [Issue](https://github.com/d4rkm0nkey/dyadox-editor/issues/new/choose) willkommen, Pull Requests von außen nimmt Dyadox nicht an. Warum, steht in der [CONTRIBUTING.md](https://github.com/d4rkm0nkey/dyadox-editor/blob/main/CONTRIBUTING.md) des Repos. Diese Anleitung ist für alle, die den Code verstehen, selbst bauen oder in einer eigenen Fassung ändern wollen.
 
 Anleitung für Nutzer: [README.md](README.md). Hier steht, wie man Dyadox selbst baut, testet und erweitert.
 
@@ -9,8 +11,6 @@ npm install
 npm run dev                          # öffnet ../examples/de/beispiel-doku auf http://localhost:5180
 DOCS=/pfad/zur/doku npm run dev      # eigenen Doku-Ordner öffnen
 npm run beispiel:reset               # Beispiel-Doku auf den Ausgangszustand zurücksetzen
-npm run dev:lokal                  # zweite Beispiel-Doku (lokal)
-npm run lokal:reset                # lokale Beispiel-Doku zurücksetzen
 npm run dev:en                       # englische Beispiel-Doku (examples/en/example-docs)
 npm run dev:handbuch                 # Handbuch-Wiki (fixtures/handbuch) direkt bearbeiten
 npm run dev:handbook                 # englisches Handbuch (fixtures/handbook-en) direkt bearbeiten
@@ -94,7 +94,7 @@ ci/                       CI-Vorlagen und pre-commit, kommen ins Paket
 
 ## Oberfläche gestalten
 
-Editor, Dyadox Hub und Webseite folgen denselben Designregeln: Dinge sind Quadrate mit runden Ecken, Markierungen sind Balken, Menschen sind rund, Rahmen und Blatt fließen ineinander. Farben, Radien und Schriften stehen als Variablen in `src/theme/app.css`. Die Regeln mit allen Werten: [docs/34-gestaltung.md](../docs/34-gestaltung.md). Sie gelten für die Bedienung, nicht für den Inhalt einer Doku, der folgt dem Theme.
+Editor, Dyadox Hub und Webseite folgen denselben Designregeln: Dinge sind Quadrate mit runden Ecken, Markierungen sind Balken, Menschen sind rund, Rahmen und Blatt fließen ineinander. Farben, Radien und Schriften stehen als Variablen in `src/theme/app.css`. Sie gelten für die Bedienung, nicht für den Inhalt einer Doku, der folgt dem Theme.
 
 Bewegung nur über die Variablen `--ui-dur-*` und `--ui-ease-*` in `src/theme/app.css` und die Helfer in `src/ui/motion.ts`. Ein Markierungsbalken in einer Liste oder einem Umschalter kommt von `v-glide-bar` (`glideBar`): ein einziger Balken, der zum aktiven Eintrag gleitet und bei schnellen Folgen springt; die Liste zeichnet dann keinen eigenen Balken (`[data-glide]`). Menüs und Popover erscheinen mit `animation: sd-pop` (von oben) oder `sd-pop-up` (von unten) in `--ui-dur-base`, Dialoge mit `sd-grow` in `--ui-dur-flow`; zum Verschwinden `<Transition name="sd-out">` (Dialoge `sd-out-flow`) mit `@before-leave="leaveInert"`. Was einen Weg zurücklegt und per `transition` bewegt wird, trägt die Klasse `sd-travel`, damit es bei `prefers-reduced-motion` springt. Hinweise auf laufende Arbeit erst nach 200 ms (`useLate`, Klasse `sd-late`), die Stelle nach einem Sprung mit `flashLanded`. Den Inhalt einer neuen Seite nie ein- oder herschieben: Er steht im selben Bild da (`tests/motion.test.ts`).
 
