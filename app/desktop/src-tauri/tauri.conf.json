@@ -3,7 +3,7 @@
   "productName": "Dyadox",
   "mainBinaryName": "dyadox-desktop",
   "version": "../../package.json",
-  "identifier": "md.dyadox.desktop",
+  "identifier": "dev.dyadox.desktop",
   "build": {
     "beforeDevCommand": "npm run desktop:vite",
     "devUrl": "http://localhost:5190",
@@ -52,7 +52,7 @@
     "shortDescription": "Markdown with diagrams, in your own files",
     "longDescription": "Dyadox opens Markdown files and folders on your computer, with diagrams as text. Changes are saved in the same file.",
     "publisher": "Dyadox",
-    "homepage": "https://dyadox.md",
+    "homepage": "https://dyadox.dev",
     "license": "Apache-2.0",
     "copyright": "Copyright Tim Jeske",
     "icon": [

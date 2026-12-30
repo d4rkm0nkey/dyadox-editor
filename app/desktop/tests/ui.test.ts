@@ -277,7 +277,7 @@ test('start window: recent files, removing, missing ones, native dialogs', async
   t.after(() => place.remove());
   await use(t, place, [place.path('a.md'), place.path('b.md'), place.path('sub')], async () => { await until('three windows', () => place.app().recent.length === 3); });
   fs.rmSync(place.path('b.md'));
-  place.write('../home/.config/md.dyadox.desktop/app.json', JSON.stringify({ ...place.app(), windows: [] }));
+  place.write('../home/.config/dev.dyadox.desktop/app.json', JSON.stringify({ ...place.app(), windows: [] }));
   await use(t, place, [], async (app) => {
     await app.see('Recently used');
     await app.see('no longer there');
