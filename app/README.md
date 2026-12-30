@@ -159,6 +159,8 @@ Der erste Aufruf von `dyadox` startet einen Hintergrundprozess auf `127.0.0.1:51
 | `~/.local/state/dyadox/state.json` | was sich die App projektübergreifend merkt |
 | `~/.local/state/dyadox/projects/*.json` | was sich die App je Doku-Ordner merkt (aufgeklappte Ordner, zuletzt geöffnet, Vertrauen) |
 
-## Mitarbeiten und Lizenz
+## Fehler, Ideen und Lizenz
 
-Das Dateiformat ist festgeschrieben, damit eine Doku mit jeder künftigen Version gleich aussieht: [FORMAT.md](FORMAT.md). Bauen, Testen und Aufbau des Codes: [CONTRIBUTING.md](CONTRIBUTING.md). Lizenz: Apache License 2.0, siehe `LICENSE` und `NOTICE`.
+Etwas ist kaputt, unklar oder fehlt? [Schreib ein Issue](https://github.com/d4rkm0nkey/dyadox-editor/issues/new/choose). Pull Requests von außen nimmt Dyadox nicht an.
+
+Das Dateiformat ist festgeschrieben, damit eine Doku mit jeder künftigen Version gleich aussieht: [FORMAT.md](FORMAT.md). Bauen, Testen und Aufbau des Codes: [CONTRIBUTING.md](CONTRIBUTING.md). Lizenz: Apache License 2.0, siehe `LICENSE` und `NOTICE`. Lizenztexte der mitgelieferten Software von Dritten: `THIRD-PARTY-LICENSES.txt` in jedem `dist*`-Ordner.

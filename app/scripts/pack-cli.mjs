@@ -23,6 +23,7 @@ try {
   fs.mkdirSync(path.join(stage, 'dist-cli'));
   fs.copyFileSync(path.join(appDir, 'bin', 'dyadox.mjs'), path.join(stage, 'bin', 'dyadox.mjs'));
   fs.copyFileSync(bundle, path.join(stage, 'dist-cli', 'dyadox.mjs'));
+  fs.copyFileSync(path.join(appDir, 'dist-cli', 'THIRD-PARTY-LICENSES.txt'), path.join(stage, 'dist-cli', 'THIRD-PARTY-LICENSES.txt'));
   for (const f of ['LICENSE', 'NOTICE']) fs.copyFileSync(path.join(appDir, f), path.join(stage, f));
   fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify({
     name: pkg.name,

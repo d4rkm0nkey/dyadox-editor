@@ -5,7 +5,7 @@ Damit schreibt Claude Dyadox-Doku ohne Hilfe richtig: Es kennt Format und Kompon
 ## Installieren
 
 ```text
-/plugin marketplace add <pfad-oder-git-url-des-dyadox-repos>
+/plugin marketplace add d4rkm0nkey/dyadox-editor
 /plugin install dyadox@dyadox
 ```
 

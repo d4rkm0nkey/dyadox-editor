@@ -8,7 +8,7 @@
 
 ## Oberfläche gestalten
 
-- Editor, Hub und Webseite folgen [docs/34-gestaltung.md](docs/34-gestaltung.md). Nur Radien 6, 8, 12 und 16 px; Pillen nur für Menschen; Markierungen als Balken; Farben nur über die `--ui-*`-Variablen in `app/src/theme/app.css`.
+- Editor, Hub und Webseite folgen denselben Regeln; ausführlich stehen sie in `docs/34-gestaltung.md` (der Ordner `docs/` liegt nur lokal, nicht im Repo). Nur Radien 6, 8, 12 und 16 px; Pillen nur für Menschen; Markierungen als Balken; Farben nur über die `--ui-*`-Variablen in `app/src/theme/app.css`.
 - Die Dyadox-Schrift nie im Inhalt einer Doku und nie unter 32 px. Inhalt folgt dem Theme (`theme-default.css`), nicht diesen Regeln.
 
 ## Code schreiben
@@ -18,4 +18,4 @@
 - **Texte nur für KI-Modelle** (Prompts, Werkzeugausgaben) fest auf Englisch, nicht über `t()`.
 - **Doku-Sprache statt fester Locale:** Zahlen, Daten, Sortierung und `lang` über `app/src/core/i18n/docLang.ts` (`docLang()`, `formatNumber`, `formatDate`, `compareText`). Inhalte, die in die Doku geschrieben werden, richten sich nach der Doku-Sprache, Bedientexte nach der UI-Sprache.
 - **Schlüsselwörter im Format** (Status, Monatsnamen, Zeilenarten) haben eine englische Hauptform und deutsche Aliasse in `app/src/core/i18n/keywords.ts`. Parser verstehen immer alle Formen.
-- Nach Änderungen am Code `npx tsx tests/i18n.test.ts` im Ordner `app/` ausführen: Er meldet deutsche Texte im Code und Fehler in den Katalogen. Konzept: [docs/24-internationalisierung.md](docs/24-internationalisierung.md).
+- Nach Änderungen am Code `npx tsx tests/i18n.test.ts` im Ordner `app/` ausführen: Er meldet deutsche Texte im Code und Fehler in den Katalogen. Konzept: `docs/24-internationalisierung.md` (nur lokal).

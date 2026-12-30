@@ -1,0 +1,22 @@
+name: Idea / Idee
+description: Something is missing or could be better / Etwas fehlt oder ginge besser
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: English or German, both are fine. / Deutsch oder Englisch, beides ist in Ordnung.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What do you want to achieve? / Was willst du erreichen?
+      description: The situation you were in, not the solution. / Die Situation, in der du warst, nicht die Lösung.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today, and what is in the way? / Wie machst du es heute, und was stört?
+  - type: textarea
+    id: idea
+    attributes:
+      label: Do you have a solution in mind? / Hast du schon eine Lösung im Kopf?
