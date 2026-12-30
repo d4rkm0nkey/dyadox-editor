@@ -62,8 +62,6 @@
     "test:a11y": "node scripts/test.mjs a11y",
     "test:all": "node scripts/test.mjs --all",
     "beispiel:reset": "find ../examples/de/beispiel-doku -mindepth 1 -delete && cp -r fixtures/beispiel-doku/. ../examples/de/beispiel-doku/",
-    "dev:lokal": "DOCS=../examples/de/beispiel-doku-lokal vite --open",
-    "lokal:reset": "find ../examples/de/beispiel-doku-lokal -mindepth 1 -delete && cp -r fixtures/beispiel-doku-lokal/. ../examples/de/beispiel-doku-lokal/",
     "dev:en": "DOCS=../examples/en/example-docs vite --open",
     "catalog": "tsx scripts/catalog.ts",
     "build:cli": "esbuild server/cli.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist-cli/dyadox.mjs --log-level=warning --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --metafile=dist-cli/meta.json && tsx scripts/thirdParty.ts dist-cli/meta.json dist-cli",

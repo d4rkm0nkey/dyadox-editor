@@ -37,13 +37,13 @@ const git = (cwd: string, ...args: string[]) =>
 // --- dyadox.yml: the same rules as the hub
 
 {
-  const ok = readConfig('space: retoure-api\nname: Retoure API\naccess:\n  read: [team-loans]\n  edit: team-loans\nvisibility: restricted\n');
-  assert.equal(ok.space, 'retoure-api');
+  const ok = readConfig('space: loans-api\nname: Loans API\naccess:\n  read: [team-loans]\n  edit: team-loans\nvisibility: restricted\n');
+  assert.equal(ok.space, 'loans-api');
   assert.deepEqual(ok.errors, []);
-  const bad = readConfig('space: retoure-api\nvisibility: public\naccess:\n  manage: [team-loans]\n  read: [""]\ntheme: dark\n');
+  const bad = readConfig('space: loans-api\nvisibility: public\naccess:\n  manage: [team-loans]\n  read: [""]\ntheme: dark\n');
   assert.deepEqual(bad.errors.map((e) => e.key), ['publishYmlVisibility', 'publishYmlRole', 'publishYmlGroups']);
   assert.deepEqual(bad.warnings.map((w) => w.params.field), ['theme']);
-  assert.equal(readConfig('space: [retoure\n').errors[0].key, 'publishYmlInvalid');
+  assert.equal(readConfig('space: [loans\n').errors[0].key, 'publishYmlInvalid');
   assert.deepEqual(readConfig('').errors, []);
   // ai: false keeps the space away from AI tools in the hub
   assert.deepEqual(readConfig('space: personal\nai: false\n').errors, []);
@@ -113,9 +113,9 @@ const write = (rel: string, text: string) => {
 };
 fs.mkdirSync(repo);
 git(repo, 'init', '-q', '-b', 'main');
-write('README.md', '# Retoure API\n\nSiehe [Prozess](Ablauf/Prozess.md).\n');
+write('README.md', '# Loans API\n\nSiehe [Prozess](Ablauf/Prozess.md).\n');
 write('Ablauf/Prozess.md', '# Prozess\n');
-write('dyadox.yml', 'space: retoure-api\naccess:\n  edit: [team-loans]\n');
+write('dyadox.yml', 'space: loans-api\naccess:\n  edit: [team-loans]\n');
 write('tool.exe', 'MZ');
 write('.gitignore', 'build/\n');
 write('build/out.md', '# generated\n');
@@ -167,13 +167,13 @@ async function withHub(status: number, answer: unknown, run: (url: string, seen:
   }
 }
 
-const published = { status: 'Published', space: 'retoure-api', changed: { added: 3, changed: 0, removed: 0 }, warnings: ["The group 'team-loans' from dyadox.yml does not exist."], errors: [], url: 'https://hub/s/retoure-api' };
+const published = { status: 'Published', space: 'loans-api', changed: { added: 3, changed: 0, removed: 0 }, warnings: ["The group 'team-loans' from dyadox.yml does not exist."], errors: [], url: 'https://hub/s/loans-api' };
 
 await withHub(200, published, async (url, seen) => {
   const result = await runPublish({ root: docs, hub: url, token: 'sdp_test', version: '0.1.0', env: {} });
   assert.equal(result.kind, 'answer');
   assert.equal(seen.auth, 'Bearer sdp_test');
-  assert.equal(seen.manifest!.space, 'retoure-api');
+  assert.equal(seen.manifest!.space, 'loans-api');
   assert.equal(seen.manifest!.files, 3);
   assert.equal(seen.manifest!.sha256, seen.packageSha, 'the manifest carries the checksum of the package as sent');
   assert.equal((seen.manifest!.source as { docsPath: string }).docsPath, 'docs');
@@ -183,9 +183,9 @@ await withHub(200, published, async (url, seen) => {
   assert.deepEqual(lines.filter((l) => !l.startsWith('✔ Package')), [
     '✔ Check without errors',
     '⚠ Not in the package (type not allowed or a link): link.md, tool.exe',
-    '✔ retoure-api published: 3 new, 0 changed, 0 removed',
+    '✔ loans-api published: 3 new, 0 changed, 0 removed',
     "⚠ The group 'team-loans' from dyadox.yml does not exist.",
-    '→ https://hub/s/retoure-api',
+    '→ https://hub/s/loans-api',
   ]);
 });
 
@@ -210,13 +210,13 @@ await withHub(409, { type: 'https://dyadox.dev/problems/outdated', title: 'A new
   assert.equal(dry.kind, 'built');
   assert.equal(formatPublish(dry).ok, true);
 
-  write('README.md', '# Retoure API\n\nSiehe [Prozess](Ablauf/Fehlt.md).\n');
+  write('README.md', '# Loans API\n\nSiehe [Prozess](Ablauf/Fehlt.md).\n');
   const broken = await runPublish({ root: docs, hub: 'http://127.0.0.1:9', token: 'sdp_test', version: '0.1.0', env: {} });
   assert.equal(broken.kind, 'check', 'a broken link stops the pipeline before anything is sent');
   assert.equal(formatPublish(broken).ok, false);
 
-  write('README.md', '# Retoure API\n');
-  write('dyadox.yml', 'space: retoure-api\nvisibility: public\n');
+  write('README.md', '# Loans API\n');
+  write('dyadox.yml', 'space: loans-api\nvisibility: public\n');
   const config = await runPublish({ root: docs, hub: 'http://127.0.0.1:9', token: 'sdp_test', version: '0.1.0', env: {} });
   assert.deepEqual(formatPublish(config).lines, ['✖ dyadox.yml: visibility is internal or restricted, not public.']);
 
