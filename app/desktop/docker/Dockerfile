@@ -1,6 +1,7 @@
 # Everything needed to build and test the desktop app without installing anything on the computer itself.
 # See docker/run.sh. Ubuntu 22.04 on purpose: the binary then runs on every system with glibc 2.35 or newer
 # (Ubuntu 22.04+, Debian 12+, Fedora 36+). WebKitGTK 4.1 comes with its updates and is current.
+# The WebDriver has another name on newer systems; 22.04 knows that name too, but has no candidate to install.
 ARG BASE=ubuntu:22.04
 FROM ${BASE}
 
@@ -10,7 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libssl-dev libxdo-dev libayatana-appindicator3-dev \
       xdg-utils dbus dbus-x11 gvfs \
       xvfb xauth xdotool openbox imagemagick x11-utils wmctrl xclip \
-      $(apt-cache show webkitgtk-webdriver >/dev/null 2>&1 && echo webkitgtk-webdriver || echo webkit2gtk-driver) \
+      $(apt-cache policy webkitgtk-webdriver | grep -q 'Candidate: [0-9]' && echo webkitgtk-webdriver || echo webkit2gtk-driver) \
       fonts-dejavu-core fonts-noto-color-emoji libgl1-mesa-dri procps vim-tiny \
     && rm -rf /var/lib/apt/lists/*
 
