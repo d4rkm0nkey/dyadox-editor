@@ -139,8 +139,23 @@ try {
   assert.equal(sw.firstRight, '3px', 'inner corners are joined');
 
   // With motion: the palette rises from 4 px, a dialog grows, a toast rises
-  const keyframeProps = (sel: string) => page.locator(sel).first().evaluate((el) => el.getAnimations({ subtree: true })
-    .flatMap((x) => (x.effect as KeyframeEffect).getKeyframes()).flatMap((k) => Object.keys(k)));
+  // (their names are noted as they start and the keyframes read from the styles: on a busy computer a short animation is
+  // over before the test could ask the element for it)
+  await page.evaluate(() => {
+    const started: { el: Element; name: string }[] = [];
+    Object.assign(window, { started });
+    document.addEventListener('animationstart', (e) => started.push({ el: e.target as Element, name: e.animationName }), true);
+  });
+  const keyframeProps = async (sel: string) => {
+    const props = () => page.locator(sel).first().evaluate((el) => {
+      const names = (window as unknown as { started: { el: Element; name: string }[] }).started.filter((s) => el.contains(s.el)).map((s) => s.name);
+      return [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])
+        .filter((rule): rule is CSSKeyframesRule => rule instanceof CSSKeyframesRule && names.includes(rule.name))
+        .flatMap((rule) => [...rule.cssRules]).flatMap((k) => [...(k as CSSKeyframeRule).style]);
+    });
+    for (let i = 0; i < 40 && !(await props()).length; i++) await page.waitForTimeout(50);
+    return props();
+  };
   await page.keyboard.press('Control+k');
   await page.locator('.pal').waitFor();
   assert.ok(await page.locator('.pal input').evaluate((i) => i === document.activeElement), 'the palette input has the focus at once');
