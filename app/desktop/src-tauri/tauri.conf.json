@@ -80,7 +80,13 @@
     "createUpdaterArtifacts": false,
     "linux": {
       "deb": {
-        "section": "editors"
+        "section": "editors",
+        "files": {
+          "/usr/share/doc/dyadox/copyright": "../../../LICENSE",
+          "/usr/share/doc/dyadox/NOTICE": "../../../NOTICE",
+          "/usr/share/doc/dyadox/THIRD-PARTY-LICENSES.txt": "../dist/THIRD-PARTY-LICENSES.txt",
+          "/usr/share/doc/dyadox/THIRD-PARTY-LICENSES-RUST.txt": "gen/licenses/THIRD-PARTY-LICENSES-RUST.txt"
+        }
       },
       "appimage": {
         "bundleMediaFramework": false
