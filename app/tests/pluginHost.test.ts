@@ -23,6 +23,7 @@ try {
   await page.reload();
   const cf = page.locator('.cf');
   await cf.locator('.cf-tools').waitFor();
+  await cf.locator('.cf-tools button svg').nth(1).waitFor(); // icons are drawn after the buttons
   assert.equal(await cf.locator('.cf-name svg').count(), 1, 'the file name has its icon');
   assert.equal(await cf.locator('.cf-tools button svg').count(), 2, 'copy and open have their icons');
   await cf.locator('.cf-tools button').nth(1).click();

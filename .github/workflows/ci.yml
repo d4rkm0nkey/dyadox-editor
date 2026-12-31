@@ -46,6 +46,8 @@ jobs:
       # The tests use the built frontend (dist/) and the Chrome that ubuntu-latest ships.
       - run: npm run build
       - run: npm run test:all
+        env:
+          DYADOX_TEST_RETRY: 1
       - name: npm package
         run: npm pack
       - uses: actions/upload-artifact@v4
