@@ -182,7 +182,8 @@ h1, h2, h3, h4, h5, h6 { break-after: avoid; }
 tr, .sd-cl { break-inside: avoid; }
 thead { display: table-header-group; }
 table { max-width: 100%; }
-td, th { overflow-wrap: anywhere; }
+/* Words stay whole: "anywhere" squeezes a short column to a few letters. Too wide tables are already shrunk (planFigures) */
+td, th { overflow-wrap: break-word; }
 .sd-img { cursor: default; max-height: ${CONTENT_H - 40}px; object-fit: contain; }
 a { text-decoration: none; }
 .sd-team > .sd-print-note { position: static; margin-left: 3px; vertical-align: super; }

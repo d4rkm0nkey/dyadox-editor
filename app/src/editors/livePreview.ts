@@ -624,11 +624,13 @@ export const livePreviewTheme = EditorView.theme({
   // No wrapping: a wrapped row would break the lined-up pipes; a wider table sticks out to the right
   // (contain: it does not widen the text column, which would make the other lines wrap wider than the pane)
   '.cm-lp-table': { fontFamily: 'var(--doc-font-mono)', fontSize: '.86em', whiteSpace: 'pre', contain: 'inline-size' },
+  // Drawn content does not inherit the line wrapping of CodeMirror (white-space, and breaks anywhere in a word, which let a
+  // table squeeze a short column to a few letters): words stay whole as on the built page, only one wider than the page breaks.
   // contain: a wide table scrolls here instead of widening the page on narrow screens
-  '.cm-lp-tablewrap': { whiteSpace: 'normal', margin: '0 calc(var(--sd-gutter) - var(--sd-bleed))', cursor: 'text', fontFamily: 'var(--doc-font)', overflowX: 'auto', contain: 'inline-size' },
+  '.cm-lp-tablewrap': { whiteSpace: 'normal', wordBreak: 'normal', overflowWrap: 'break-word', margin: '0 calc(var(--sd-gutter) - var(--sd-bleed))', cursor: 'text', fontFamily: 'var(--doc-font)', overflowX: 'auto', contain: 'inline-size' },
   '.cm-lp-hr': { background: 'linear-gradient(var(--doc-border), var(--doc-border)) bottom / 100% 1px no-repeat content-box', color: 'transparent' },
   // Space above/below lies in the wrapper (blockSpace.ts), not as margin
-  '.cm-lp-block': { whiteSpace: 'normal', margin: '0 calc(var(--sd-gutter) - var(--sd-outdent))', border: '1px solid transparent', borderRadius: 'var(--ui-r-l)',
+  '.cm-lp-block': { whiteSpace: 'normal', wordBreak: 'normal', overflowWrap: 'break-word', margin: '0 calc(var(--sd-gutter) - var(--sd-outdent))', border: '1px solid transparent', borderRadius: 'var(--ui-r-l)',
     padding: '12px calc(var(--sd-outdent) - 1px)', position: 'relative', fontFamily: 'var(--doc-font)', transition: 'border-color var(--ui-fast), box-shadow var(--ui-fast)' },
   // Tables and wide renderings: the wrapper takes the bleed; the content is at least as wide as the text column and
   // centered, so a narrow one stays at the text edge and a wider one sticks out evenly on both sides

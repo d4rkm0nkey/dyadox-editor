@@ -103,6 +103,28 @@ else {
     assert.equal(await frame.locator('.sd-node[data-id="API"] .sd-print-note').innerText(), '1', 'the linked element has the number');
     assert.equal(await frame.locator('.sd-node[data-id="Plain"] .sd-print-note').count(), 0, 'no number without a link');
     await page.context().close();
+
+    // Tables: the words of a short column stay whole beside long text, and a table with a token wider than the page is
+    // shrunk (not measured: on screen the widths of small letters are rounded, in the PDF they are not)
+    const long = 'A long sentence that fills the second column. '.repeat(8);
+    fs.writeFileSync(path.join(h.root, 'Tables.md'), `| Mode | What for |\n|---|---|\n| **Reading** | ${long}|\n\n| Name | Value |\n|---|---|\n| Key | ${'x'.repeat(200)} |\n`);
+    const tables = await h.open('#/Tables.md', { mode: 'read' });
+    await tables.evaluate('window.print = () => {}');
+    await tables.keyboard.press('ControlOrMeta+Alt+P');
+    await tables.frameLocator('iframe.sd-print-frame').locator('table').nth(1).waitFor({ state: 'attached' });
+    const drawn = await tables.evaluate(() => {
+      const doc = document.querySelector<HTMLIFrameElement>('iframe.sd-print-frame')!.contentDocument!;
+      return [...doc.querySelectorAll('table')].map((table) => {
+        const range = doc.createRange();
+        const lines = [...table.querySelectorAll('tr > :first-child')].map((cell) => {
+          range.selectNodeContents(cell);
+          return new Set([...range.getClientRects()].map((b) => Math.round(b.top))).size;
+        });
+        return { lines, shrunk: Boolean(table.closest('.sd-print-fig[style*="zoom:0"]')) };
+      });
+    });
+    assert.deepEqual(drawn, [{ lines: [1, 1], shrunk: false }, { lines: [1, 1], shrunk: true }], 'the first column stays on one line');
+    await tables.context().close();
   } finally {
     await h.close();
   }
