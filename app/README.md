@@ -1,166 +1,207 @@
 # dyadox Editor
 
-**Doku, die dein KI-Agent schreibt, prüft und aktuell hält.**
+*[Deutsche Fassung](README.de.md)*
 
-Technische Doku als Markdown, mit Diagrammen, die als kurzer Text im selben Dokument stehen. Im Text steht, *was* gilt. *Wie* es aussieht, legen Diagrammtypen und ein gemeinsames Theme fest. Alles sind normale Dateien im Repo, neben dem Code. Agenten schreiben die Doku im selben MR wie den Code, und Dyadox sagt ihnen, ob sie stimmt: Fehler mit Zeile und Vorschlag, Diagramme als Bild mit Layout-Befunden, Seiten, deren Code sich geändert hat. Menschen lesen und korrigieren im Editor.
+**Docs that your AI agent writes, checks and keeps current.**
+
+Technical docs as Markdown, with diagrams that are short text in the same document. The text says *what* is true. *How* it looks is up to diagram types and a shared theme. Everything is a plain file in the repo, next to the code. Agents write the docs in the same merge request as the code, and Dyadox tells them whether the docs are correct: mistakes with line and suggestion, diagrams as images with layout findings, pages whose code has changed. People read and correct in the editor.
 
 ```markdown
-## Ausleih-Kontext
+## Loan context
 
 <c4-context>
-  Leserin [person]: leiht Bücher aus
-  Ausleihportal: Verlängern und Vormerken
-  Katalogservice: verwaltet Bestand und Fristen
-  Leserin -> Ausleihportal: verlängert
-  Ausleihportal --> Katalogservice: Frist verlängert
+  Reader [person]: borrows books
+  Loan portal: renew and reserve
+  Catalog service: manages stock and due dates
+  Reader -> Loan portal: renews
+  Loan portal --> Catalog service: extend due date
 </c4-context>
 
-Die Mahnung läuft asynchron, siehe [Mahnwesen](Ausleihe/Mahnwesen.md).
+Reminders are sent asynchronously, see [Reminders](Loans/Reminders.md).
 ```
 
-In GitLab oder im Terminal bleibt das lesbar. In Dyadox wird daraus ein gezeichnetes, bearbeitbares Diagramm.
+In GitLab or in the terminal this stays readable. In Dyadox it becomes a drawn diagram that you can edit.
 
-## In 5 Minuten
+## In 5 minutes
 
-Voraussetzung: Node.js ab 20 und ein Chrome, Edge oder Chromium. Der Browser dient als App-Fenster und zum Zeichnen von Bildern.
+You need Node.js 20 or later and Chrome, Edge or Chromium. The browser serves as the app window and draws the images.
 
 ```bash
 npm install -g dyadox
 
-cd mein-service
-dyadox init          # legt docs/ an: Startseite, Diagrammtypen, theme.css, AGENTS.md
-dyadox               # öffnet docs/ in einem eigenen Fenster
+cd my-service
+dyadox init          # creates docs/: start page, diagram types, theme.css, AGENTS.md
+dyadox               # opens docs/ in a window of its own
 ```
 
-**Zum Kennenlernen:** `dyadox handbuch` legt das Handbuch unter `~/Dyadox-Handbuch` an und öffnet es. Es zeigt jede Darstellungsart mit Beispiel und erklärt das Anpassen.
+**To get to know it:** `dyadox handbook` creates the handbook in `~/Dyadox-Handbook` and opens it. It shows every kind of diagram with an example and explains how to customize them.
 
-**Erstes Diagramm:** In der App **＋ Diagramm** wählen, einen Typ aussuchen, **In den Text**. Dann die Kurzschreibweise ändern oder in der Vorschau Elemente ziehen, verbinden und beschriften. Gespeichert wird automatisch, in die Markdown-Datei.
+**First diagram:** in the app choose **＋ Diagram**, pick a type, then **Insert**. Now change the shorthand, or drag, connect and label elements in the preview. Everything is saved automatically, into the Markdown file.
 
-**Prüfen:** `dyadox check` findet kaputte Links, unbekannte Komponenten, falsche Attribute und Fehler in der Kurzschreibweise, mit Zeile und Vorschlag.
+**Check:** `dyadox check` finds broken links, unknown components, wrong attributes and mistakes in the shorthand, with line and suggestion.
 
-**Mermaid:** Vorhandene ` ```mermaid `-Blöcke zeigt Dyadox im eigenen Stil an, `dyadox check` meldet sie, und `dyadox convert --write` oder der Knopf unter dem Diagramm wandelt sie um. Bisher für `flowchart`, `sequenceDiagram`, `pie` und `xychart`, andere Typen bleiben Codeblöcke. Dyadox bindet kein Mermaid ein, sondern liest die Syntax von Mermaid 11 selbst und zeichnet im eigenen Layout und Theme. Die Standards für Layout und Look einer Mermaid-Version (etwa die neuen in Mermaid 12) ändern daher nichts, Frontmatter und `%%{init}%%` werden übergangen.
+**Mermaid:** Dyadox shows existing ` ```mermaid ` blocks in its own style, `dyadox check` reports them, and `dyadox convert --write` or the button below the diagram converts them. So far this works for `flowchart`, `sequenceDiagram`, `pie` and `xychart`; other types stay code blocks. Dyadox does not include Mermaid. It reads the syntax of Mermaid 11 itself and draws with its own layout and theme. The layout and look defaults of a Mermaid version (such as the new ones in Mermaid 12) therefore change nothing, and front matter and `%%{init}%%` are ignored.
 
-## Befehle
+## Commands
 
 ```bash
-dyadox [ordner]                    # Doku öffnen (Standard: docs/ im Git-Root, sonst der aktuelle Ordner)
-dyadox handbuch                    # Handbuch anlegen und öffnen
-dyadox init [ordner]               # Doku einrichten; --templates entscheidung,besprechung oder keine
-dyadox status | dyadox stop      # Hintergrundprozess anzeigen / beenden
+dyadox [folder]                    # open docs (default: docs/ in the Git root, otherwise the current folder)
+dyadox handbook                    # create and open the handbook
+dyadox init [folder]               # set up docs; --templates decision,adr-nygard or none; --lang de for German docs
+dyadox status | dyadox stop        # show / stop the background process
 
-dyadox check [ordner|datei]        # prüfen; --json für Agenten, --changed nur Geändertes seit dem Ziel-Branch
-dyadox check --format gitlab --output gl-code-quality-report.json   # auch: sarif, junit
-dyadox check --fix                 # Status abgelöster Entscheidungen auf „abgelöst“ setzen
-dyadox docs [--check]              # AGENTS.md aus den Diagrammtypen erzeugen bzw. prüfen
+dyadox check [folder|file]         # check; --json for agents, --changed only what changed since the target branch
+dyadox check --format gitlab --output gl-code-quality-report.json   # also: sarif, junit
+dyadox check --fix                 # set the status of superseded decisions to "superseded"
+dyadox docs [--check]              # write AGENTS.md from the diagram types, or check it
 
-dyadox new <vorlage> "Titel"       # Seite aus templates/<vorlage>.md, z. B. dyadox new entscheidung "Pulsar statt Kafka"
-dyadox new … --supersedes <seite>  # neue Entscheidung löst eine alte ab, deren Status wird gesetzt
-dyadox adr import <ordner> [--write]  # ADRs von adr-tools: Status und Datum in den Seitenkopf übernehmen
+dyadox new <template> "Title"      # page from templates/<template>.md, e.g. dyadox new decision "Pulsar instead of Kafka"
+dyadox new … --supersedes <page>   # the new decision supersedes an old one, whose status is set
+dyadox adr import <folder> [--write]  # ADRs from adr-tools: take status and date over into the front matter
 
-dyadox render <datei> [--block n]  # Seite oder Diagramm als PNG, mit Befunden: Überlappung, abgeschnitten, zu breit, Kontrast
-dyadox diff [ordner] [--base ref]  # Diagramme vorher/nachher seit dem Ziel-Branch, Liste und Bilder für den MR
-dyadox drift [ordner] [--fix]      # Seiten, deren Code sich geändert hat, ohne dass die Seite angepasst wurde
-dyadox drift [ordner] --all        # jede Seite mit ihrer eigenen letzten Änderung vergleichen: findet, was in früheren MRs übersehen wurde
-dyadox build [ordner] --out public # statische Seite mit Navigation, dazu llms.txt und llms-full.txt
-dyadox mcp [ordner] [--read-only] # MCP-Server für KI-Clients (stdio)
-dyadox mcp --tools                # die Werkzeuge zum Lesen als JSON (der Hub bettet sie ein)
-dyadox convert [ordner|datei] [--write]  # Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow, sequenceDiagram → sequence, pie und xychart → bars)
-dyadox convert [ordner|datei] --to mermaid  # umgekehrt: Graph- und Sequenzdiagramme als Mermaid, was wegfällt, steht auf stderr
-dyadox publish [ordner] --hub <url> --token <t>  # prüfen, packen und als Repo-Space an einen Dyadox Hub schicken (in der Pipeline)
+dyadox render <file> [--block n]   # page or diagram as PNG, with findings: overlap, clipped, too wide, contrast
+dyadox diff [folder] [--base ref]  # diagrams before/after since the target branch, list and images for the merge request
+dyadox drift [folder] [--fix]      # pages whose code changed without the page being adjusted
+dyadox drift [folder] --all        # compare every page with its own last change: finds what earlier merge requests overlooked
+dyadox build [folder] --out public # static site with navigation, plus llms.txt and llms-full.txt
+dyadox mcp [folder] [--read-only]  # MCP server for AI clients (stdio)
+dyadox mcp --tools                 # the reading tools as JSON (the hub embeds them)
+dyadox convert [folder|file] [--write]  # convert Mermaid blocks to Dyadox diagrams (flowchart → flow, sequenceDiagram → sequence, pie and xychart → bars)
+dyadox convert [folder|file] --to mermaid  # the other way: graph and sequence diagrams as Mermaid, what is left out goes to stderr
+dyadox publish [folder] --hub <url> --token <t>  # check, pack and send to a Dyadox Hub as a repo space (in the pipeline)
 ```
 
-`dyadox --help` zeigt alle Optionen. `npm run pack:cli` packt nur die Kommandozeile als `dist-cli/dyadox-cli.tgz` (ohne App und Abhängigkeiten, etwa 0,7 MB); ein Dyadox Hub liefert diese Datei unter `/ci/dyadox-cli.tgz` aus, damit Pipelines ohne Zugang zu npmjs.com `check` und `publish` ausführen können. Befehle, die die App, das Handbuch oder den Katalog der Diagrammtypen brauchen (Öffnen, `init`, `types`, `render`, `build`), gehen damit nicht. `render`, die Bilder von `diff` und das HTML von `build` brauchen einen Chromium-Browser. Findet Dyadox keinen, hilft `DYADOX_RENDER_BROWSER=/pfad/zum/browser` oder `npx playwright install chromium-headless-shell`.
+`dyadox --help` shows all options. The commands and the interface are available in English and German.
 
-## In der Pipeline
+`render`, the images of `diff` and the HTML of `build` need a Chromium browser. If Dyadox finds none, set `DYADOX_RENDER_BROWSER=/path/to/browser` or run `npx playwright install chromium-headless-shell`.
 
-Vorlagen liegen im Paket unter `ci/` (`npm root -g` zeigt, wo):
+`npm run pack:cli` (in the repo) packs only the command line as `dist-cli/dyadox-cli.tgz`, without app and dependencies, about 0.7 MB. A Dyadox Hub serves this file at `/ci/dyadox-cli.tgz`, so that pipelines without access to npmjs.com can run `check` and `publish`. Commands that need the app, the handbook or the catalog of diagram types (opening, `init`, `types`, `render`, `build`) do not work with it.
 
-| Vorlage | Was sie tut |
+## In the pipeline
+
+Templates are in the package under `ci/` (`npm root -g` shows where):
+
+| Template | What it does |
 |---|---|
-| `dyadox.gitlab-ci.yml` | per `include:` einbinden. Im MR: Befunde von `check` und `drift` als Code-Quality-Hinweise im Diff, Diagramm-Änderungen vorher/nachher als Artefakt oder Kommentar. Auf dem Standard-Branch: alles prüfen. |
-| `dyadox.github-workflow.yml` | dasselbe für GitHub Actions, Befunde als SARIF |
-| `dyadox-pages.gitlab-ci.yml`, `dyadox-pages.github-workflow.yml` | Doku als statische Seite auf GitLab oder GitHub Pages |
-| `pre-commit` | Git-Hook: prüft vor jedem Commit, was sich geändert hat |
+| `dyadox.gitlab-ci.yml` | add with `include:`. In the merge request: findings of `check` and `drift` as Code Quality notes in the diff, diagram changes before and after as an artifact or comment. On the default branch: check everything. |
+| `dyadox.github-workflow.yml` | the same for GitHub Actions, findings as SARIF |
+| `dyadox-pages.gitlab-ci.yml`, `dyadox-pages.github-workflow.yml` | docs as a static site on GitLab or GitHub Pages |
+| `pre-commit` | Git hook: checks what changed before every commit |
 
-## Einbetten
+## With AI agents
 
-`dist-embed/dyadox-embed.js` (im Paket, aus dem Repo mit `npm run build:embed`) zeigt Diagramme auf fremden Seiten, etwa in Backstage: `<dyadox-diagram src="x.viz"></dyadox-diagram>` oder die Kurzschreibweise in einem `<script type="text/plain">` im Element. Mit Schrittwiedergabe und Links, ohne Server. Details im Handbuch unter „Befehl“.
+- `dyadox init` creates an `AGENTS.md`: rules and all diagram types with attributes and example. Codex, Cursor, Copilot and Claude read it.
+- For Claude Code there is a plugin with instructions, a check after every change and commands such as `/dyadox:aktualisieren` (update the docs after code changes). How to install it: [plugin/README.md](https://github.com/d4rkm0nkey/dyadox-editor/blob/main/plugin/README.md) (German).
+- Decisions (ADRs): templates in `templates/`, `dyadox new` to create one, `<page-list>` as an overview, status and “superseded by” at the top of the page. The handbook shows this on the page “Decisions and templates”.
+- Agents check their own work: `check --json` for mistakes, `render` for the image, `diff` for the summary, `drift` for pages that belong to the changed code.
 
-Den ganzen Editor in eine eigene Seite einbauen: `dist-lib/dyadox-editor.js` (aus dem Repo mit `npm run build:lib`) bietet `mountEditor(element, { backend, commands, search, frame, actions, assistant, onOpen, onMissing })`. Die Seite bringt ihr eigenes Backend mit, z. B. für einen Server, der die Doku in einer Datenbank hält: Dateien lesen und schreiben (mit Versionen, damit eine fremde Änderung zum Konflikt wird statt überschrieben zu werden), Ereignisse bei Änderungen von außen, Einstellungen und Tastenkürzel. Eigene Befehle erscheinen in der Befehlspalette, eigene Treffer (`search`) in der Suche. Eine Suche auf einem Server antwortet mit einem Promise; die Palette fragt dann erst nach einer kurzen Pause im Tippen und nimmt nur die Antwort auf die letzte Eingabe. Über `frame` setzt die Seite eigene Teile in den Rahmen: eine schmale Schiene links der Seitenleiste, einen Kopf an Stelle des Namens und einen Teil unter dem Dateibaum. `actions` (seit Schnittstelle 6) bringt eigene Einträge in das Menü „…“ der geöffneten Datei (`page`, mit `mark` bekommt der Knopf einen Punkt) und in den Dateibaum (`tree`, für einen oder mehrere ausgewählte Einträge); `setActions()` ändert sie später, `setPanel()` zeigt ein Element der Seite als Panel rechts. `deleteHint` ersetzt im Lösch-Dialog den Satz, dass es kein Zurück gibt, z. B. wenn der Server einen Papierkorb hat. `onOpen` meldet die geöffnete Datei, `onMissing` eine Adresse, unter der es keine Datei gibt (die Seite kann dann z. B. zum neuen Ort einer umbenannten Seite führen), `run()` am eingehängten Editor führt einen seiner Befehle aus. Mit `readOnly` (einem Grund als Text) öffnet der Editor nur zum Lesen: Seiten erscheinen in der Leseansicht, Befehle, die etwas ändern, fehlen, und eine Zeile über dem Inhalt nennt den Grund; `setReadOnly()` ändert das später, z. B. wenn die Lizenz während der Arbeit abläuft. `frameSources` nennt die Quellen, die `<web-panel>` zeigen darf, dieselben wie im `frame-src` der Seite. Bringt das Backend `live` mit (seit Schnittstelle 4), bearbeiten mehrere Personen offene Seiten gleichzeitig: Änderungen gehen als Schritte im Format von CodeMirror an einen Server, der ihre Reihenfolge festlegt, und kommen von dort zu allen anderen, ohne Speichern und ohne Konflikt (`src/core/live.ts` mit dem Protokoll). Rückgängig nimmt dann nur eigene Änderungen zurück, andere Personen erscheinen mit Namen, Cursor und ihrem Modus (Visuell oder Markdown, seit Schnittstelle 5), und ohne Verbindung warten die Änderungen im Browser („Nicht verbunden“). `writingDefault` legt fest, wie Personen schreiben, die noch nicht gewählt haben (seit Schnittstelle 5); die Frage „Wie möchtest du schreiben?“ stellt im eingebauten Editor die Seite: `askWriting` wird einmal aufgerufen, nach dem ersten Tippen (seit Schnittstelle 9). Mit `colorScheme` wendet die Seite das Farbschema selbst an, auch dort, wo der Editor nicht geladen ist (seit Schnittstelle 9). `single: { path, openFolder }` (seit Schnittstelle 10) öffnet nur eine Datei ohne ihren Ordner, z. B. eine vom Rechner: ohne Dateibaum und ohne alles, was weitere Dateien braucht. Wer doch ein Bild einfügt oder ein Element verschiebt, bekommt einen Hinweis; sein Knopf ruft `openFolder` auf, und die Seite hängt den Editor mit dem Ordner neu ein. Mit `scripts: 'never'` (seit Schnittstelle 10) laufen Skripte aus der Doku nie, und die Freigabe „Vertrauen“ wird nicht angeboten. Diagrammtypen liegen sonst im Ordner `components/`; eine einzelne Datei nutzt die mitgelieferten, mit `shippedTypes: true` auch ein Ordner, der keine eigenen hat. Was nicht gespeichert ist, geht nicht still verloren: Ein fehlgeschlagenes Speichern bleibt als „Nicht gespeichert“ stehen und wird erneut versucht, eine Änderung von außen ersetzt keinen eigenen Text. `save()` nennt vor dem Aushängen die Dateien, die sich nicht speichern ließen, `textOf()` liefert ihren Text, `onConflict` überlässt der Seite die Frage, welche Fassung gilt (alles seit Schnittstelle 10). `setReadOnly(grund, { label, run })` stellt einen Knopf neben den Grund, `setSaveNote()` ersetzt „Gespeichert“ durch einen eigenen Hinweis. `pending()` ist wahr vom ersten Tastendruck an, bis genau dieser Text gespeichert ist, auch bei Fehler, Sperre, Konflikt oder gelöschter Datei; eine eigene Liste ungespeicherter Dateien braucht die Seite nicht. Ohne `onConflict` bietet der Hinweis „Meine trotzdem speichern“ und „Andere Fassung laden“ an, das Laden lässt sich rückgängig machen. Liefert `readText` einen Fehler statt `null` („gibt es nicht“), bleibt die Datei mit dem Grund geschlossen, statt leer zu erscheinen. Mit `external: 'ask'` laden Web-Panels, Bilder und Player von anderen Servern erst nach einem Klick, Adressen in CSS entfallen, und `theme.css` darf nur die Variablen der Doku und das Aussehen eines Status setzen: sinnvoll für Dateien aus fremder Quelle, damit das Öffnen niemandem etwas meldet. `unmount({ discard: true })` verwirft, was nicht gespeichert ist; ein Speichern, das schon läuft, lässt sich nicht zurückrufen, sein Text kann also noch ankommen. Ein Backend ohne Versionen vergleicht der Editor vor jedem Speichern mit der gelesenen Datei und fragt bei einer fremden Änderung nach; was zwischen diesem Blick und dem Schreiben geändert wird, erkennt nur ein Backend mit Versionen. `assistant` (seit Schnittstelle 8) gibt dem KI-Assistenten das Modell der Seite: Die Seite nimmt Nachrichten und Werkzeuge entgegen und antwortet mit einem OpenAI-kompatiblen Ereignisstrom. Dazu kann sie Treffer und Seiten ihrer anderen Dokus liefern, die der Assistent dann unter `space:…` liest und verlinkt. Gespräch, Werkzeuge und Vorschläge bleiben im Editor (`src/ai/host.ts`). Ohne `assistant` gibt es den KI-Assistenten nur, wenn das Backend den Dienst dafür hat (`service('/api/ai/config')`). Die Schnittstelle steht in `src/lib.ts` und `src/core/backend.ts`, ihre Version in `EDITOR_API`. Der Editor selbst kennt keinen bestimmten Server.
+### MCP server
 
-## Mit KI-Agenten
-
-- `dyadox init` legt eine `AGENTS.md` an: Regeln und alle Diagrammtypen mit Attributen und Beispiel. Codex, Cursor, Copilot und Claude lesen sie.
-- Für Claude Code gibt es ein Plugin mit Anleitung, Prüfung nach jeder Änderung und Befehlen wie `/dyadox:aktualisieren` (Doku an Code-Änderungen anpassen). Installation siehe `plugin/README.md` im Repo.
-- Entscheidungen (ADRs): Vorlagen in `templates/`, `dyadox new` zum Anlegen, `<page-list>` als Übersicht, Status und „abgelöst durch“ oben auf der Seite. Das Handbuch zeigt es auf der Seite „Entscheidungen und Vorlagen“.
-- Agenten prüfen ihre Arbeit selbst: `check --json` für Fehler, `render` für das Bild, `diff` für die Zusammenfassung, `drift` für Seiten, die zum geänderten Code gehören.
-
-### MCP-Server
-
-`dyadox mcp <ordner>` macht die Doku für jeden MCP-Client zugänglich, auch für solche ohne Dateizugriff wie Claude Desktop. Der Agent sucht und liest gezielt (`search_pages`, `get_outline`, `read_section`), ändert einzelne Stellen (`replace_text`, `replace_section`, `insert_text`, `create_page`) und bekommt nach jeder Änderung die Befunde von `check` zurück. `render` liefert Seite oder Diagramm als Bild mit Layout-Befunden, `get_component_docs` die Diagrammtypen der Doku. Mit `--read-only` nur lesen, prüfen und rendern. Änderungen landen direkt in den Dateien, eine offene App zeigt sie sofort.
+`dyadox mcp <folder>` opens the docs to every MCP client, including those without access to files such as Claude Desktop. The agent searches and reads selectively (`search_pages`, `get_outline`, `read_section`), changes single places (`replace_text`, `replace_section`, `insert_text`, `create_page`) and gets the findings of `check` back after every change. `render` returns a page or diagram as an image with layout findings, `get_component_docs` the diagram types of the docs. With `--read-only` it only reads, checks and renders. Changes go straight into the files, and an open app shows them at once.
 
 Claude Code:
 
 ```bash
-claude mcp add dyadox -- dyadox mcp /pfad/zur/doku
+claude mcp add dyadox -- dyadox mcp /path/to/docs
 ```
 
-Claude Desktop und andere Clients (`claude_desktop_config.json` oder die Datei des Clients):
+Claude Desktop and other clients (`claude_desktop_config.json` or the file of the client):
 
 ```json
 {
   "mcpServers": {
-    "dyadox": { "command": "dyadox", "args": ["mcp", "/pfad/zur/doku"] }
+    "dyadox": { "command": "dyadox", "args": ["mcp", "/path/to/docs"] }
   }
 }
 ```
 
-Ohne Ordner nimmt der Server die Doku über dem Startordner. Clients starten Server oft im Home-Ordner, deshalb den Ordner besser immer angeben.
+Without a folder the server takes the docs above the folder it starts in. Clients often start servers in the home folder, so it is better to always name the folder.
 
-## Skripte und Vertrauen
+## Scripts and trust
 
-Eine Doku darf eigenes HTML, CSS und JavaScript enthalten. JavaScript läuft aber erst, wenn du dem Ordner vertraust: Ein Skript in der App könnte Dateien lesen und ändern, und ein fremdes, frisch geklontes Repo soll das nicht unbemerkt tun. Ohne Freigabe zeigt Dyadox die Darstellung ohne Skript und einen Knopf **Diesem Ordner vertrauen**. Die Freigabe steht in deinen Einstellungen, nicht in der Doku. Entziehen über die Befehlspalette (<kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>P</kbd>, „Ordner nicht mehr vertrauen“).
+Docs may contain their own HTML, CSS and JavaScript. JavaScript runs only once you trust the folder: a script in the app could read and change files, and a freshly cloned repo from someone else should not do that unnoticed. Until then Dyadox shows the content without scripts, and a button **Allow scripts in this folder**. Your decision is stored in your settings, not in the docs. To take it back, use the command palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, “Stop trusting folder”).
 
-## Bedienung in 2 Minuten
+## How to use it, in 2 minutes
 
-| Ich will … | So geht's |
+On the Mac, <kbd>Ctrl</kbd> is <kbd>⌘</kbd>, <kbd>Alt</kbd> is <kbd>⌥</kbd> and <kbd>Shift</kbd> is <kbd>⇧</kbd>.
+
+| I want to … | How it works |
 |---|---|
-| eine Seite schreiben | Seite links anklicken und tippen. Markdown-Zeichen sieht man nur in der Zeile mit dem Cursor. Gespeichert wird automatisch. |
-| einen Link öffnen | Strg/⌘ + Klick |
-| Text formatieren | Werkzeugleiste oben (Überschrift, Fett, Listen, Tabelle …) oder Text markieren → Menü erscheint. Kürzel: <kbd>Strg</kbd>+<kbd>B</kbd>/<kbd>I</kbd>/<kbd>K</kbd>, <kbd>Strg</kbd>+<kbd>1</kbd>–<kbd>3</kbd> Überschriften |
-| ein Diagramm einfügen | **＋ Diagramm**: alle Typen mit Beschreibung, Vorschau und Spickzettel; dann **In den Text** oder **Als eigene Datei** (landet in `Seite/name.viz`) |
-| Diagramm-Code schreiben | Vorschläge kommen beim Tippen: nach `<` die Komponenten, im Tag die Attribute und Werte, im Diagramm Element-Namen, Pfeile und Tags in `[…]`. <kbd>Strg</kbd>+<kbd>Leertaste</kbd> öffnet sie jederzeit, <kbd>Tab</kbd> oder <kbd>Enter</kbd> übernimmt. |
-| eine Darstellung bearbeiten | Maus über die Darstellung → **✎ Bearbeiten** |
-| den Rohtext eines Blocks sehen | Maus über die Darstellung → **</> Quelltext** |
-| im Diagramm ein Element anlegen | **＋ Element** oder Doppelklick auf eine freie Stelle, rechts benennen. In der Vorschau neben dem Code: **＋ Element** über dem Diagramm oder Doppelklick auf eine freie Stelle, dann Name und Beschreibung eingeben. In einer Gruppe landet es in der Gruppe; ist ein Element markiert, wird das neue damit verbunden. |
-| ein Element umbenennen oder löschen | Doppelklick auf das Element: im Graph-Editor landet der Cursor rechts im Namensfeld, in der Vorschau neben dem Code öffnet sich ein Dialog (dort auch markieren und <kbd>Enter</kbd>). Löschen im Dialog oder mit <kbd>Entf</kbd>. |
-| zwei Elemente verbinden | Element anklicken, den blauen Punkt auf ein anderes Element ziehen (auch in der Vorschau neben dem Code) |
-| eine Verbindung beschriften oder löschen | Linie oder Beschriftung doppelt anklicken: im Graph-Editor landet der Cursor rechts im Feld, in der Vorschau neben dem Code öffnet sich ein Dialog (oder anklicken und <kbd>Enter</kbd>); löschen im Dialog oder mit <kbd>Entf</kbd>. Nach dem Verbinden fragt der Dialog gleich nach der Beschriftung. |
-| ein Element verschieben | Ziehen, im Graph-Editor oder direkt in der Vorschau neben dem Code. Die Position wird gemerkt (📌), **Position lösen** gibt sie frei: im Graph-Editor, in der Vorschau im Dialog des Elements oder mit <kbd>P</kbd> (<kbd>Umschalt</kbd>+<kbd>P</kbd> löst alle). Linien weichen den anderen Kästen aus. |
-| eigenes HTML in ein Element | **＋ HTML-Inhalt** im Graph-Editor |
-| eine Ebene zurück | <kbd>Esc</kbd> oder Brotkrumen oben |
-| mehrere Elemente markieren | Umschalt/Strg + Klick, Rahmen auf freier Fläche ziehen oder <kbd>Strg</kbd>+<kbd>A</kbd>. Ziehen, Pfeiltasten (mit Umschalt größere Schritte) und <kbd>Entf</kbd> wirken auf alle. |
-| eine Seite als PDF speichern | <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> oder Drucker-Knopf oben; mit Unterseiten als ein Dokument mit Inhaltsverzeichnis. Im Baum: **⋯ → Als PDF …** |
-| rückgängig / wiederholen | <kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Strg</kbd>+<kbd>Y</kbd> oder ↶ ↷ oben rechts, gilt für alle Editoren und Dateien |
-| Seite anlegen, umbenennen, löschen | **⋯** am Eintrag im Baum (oder Rechtsklick). Ordner und Links ziehen mit. |
-| Seite verschieben | Eintrag im Baum auf eine andere Seite oder einen Ordner ziehen |
-| neuen Diagrammtyp anlegen | **+ Diagrammtyp** unten im Baum (oder im Auswahl-Dialog **🧩 Neuer Typ**). Es öffnet sich die Werkstatt mit einer kommentierten Vorlage. |
-| vorhandenen Typ anpassen | Auswahl-Dialog → Typ wählen → **✎ Typ anpassen**. Es entsteht eine Kopie in `components/`, die den mitgelieferten Typ ersetzt; Löschen stellt ihn wieder her. |
+| write a page | Click the page on the left and type. Markdown characters are visible only in the line with the cursor. Everything is saved automatically. |
+| open a link | <kbd>Ctrl</kbd> + click |
+| format text | Toolbar at the top (heading, bold, lists, table …), or select text and a menu appears. Shortcuts: <kbd>Ctrl</kbd>+<kbd>B</kbd>/<kbd>I</kbd>/<kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>3</kbd> for headings |
+| insert a diagram | **＋ Diagram**: all types with description, preview and cheat sheet; then **Insert** or **As separate file** (goes to `Page/name.viz`) |
+| write diagram code | Suggestions appear as you type: components after `<`, attributes and values inside the tag, element names, arrows and tags in `[…]` inside the diagram. <kbd>Ctrl</kbd>+<kbd>Space</kbd> opens them at any time, <kbd>Tab</kbd> or <kbd>Enter</kbd> accepts. |
+| edit a diagram | Move the mouse over it → **✎ Edit** |
+| see the raw text of a block | Move the mouse over it → **</>** |
+| add an element to a diagram | **＋ Element** or double-click an empty spot, then name it on the right. In the preview next to the code: **＋ Element** above the diagram or double-click an empty spot, then enter name and description. Inside a group it ends up in the group; if an element is selected, the new one is connected to it. |
+| rename or delete an element | Double-click the element: in the graph editor the cursor goes to the name field on the right, in the preview next to the code a dialog opens (there you can also select it and press <kbd>Enter</kbd>). Delete in the dialog or with <kbd>Del</kbd>. |
+| connect two elements | Click an element and drag the blue dot onto another one (also in the preview next to the code) |
+| label or delete a connection | Double-click the line or its label: in the graph editor the cursor goes to the field on the right, in the preview next to the code a dialog opens (or click it and press <kbd>Enter</kbd>); delete in the dialog or with <kbd>Del</kbd>. After connecting, the dialog asks for the label right away. |
+| move an element | Drag it, in the graph editor or directly in the preview next to the code. The position is remembered (📌). To release it: **Unpin position** in the graph editor, **Release position** in the dialog of the element in the preview, or <kbd>P</kbd> (<kbd>Shift</kbd>+<kbd>P</kbd> releases all). Lines route around the other boxes. |
+| put custom HTML into an element | **＋ HTML content** in the graph editor |
+| go back one level | <kbd>Esc</kbd> or the breadcrumbs at the top |
+| select several elements | <kbd>Shift</kbd>/<kbd>Ctrl</kbd> + click, drag a frame on an empty area or press <kbd>Ctrl</kbd>+<kbd>A</kbd>. Dragging, arrow keys (bigger steps with <kbd>Shift</kbd>) and <kbd>Del</kbd> apply to all of them. |
+| save a page as PDF | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> or the printer button at the top; with subpages as one document with a table of contents. In the tree: **⋯ → As PDF …** |
+| undo / redo | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> or ↶ ↷ at the top right, for all editors and files |
+| create, rename, delete a page | **⋯** on the entry in the tree (or right-click). Folder and links come along. |
+| move a page | Drag the entry in the tree onto another page or folder |
+| create a new diagram type | **＋ Diagram** → **New type …**. The workshop opens with a commented template. |
+| customize an existing type | **＋ Diagram** → pick the type → **Customize type**. This creates a copy in `components/` that replaces the shipped type; deleting it brings the shipped one back. |
 
-## Hintergrundprozess und Einstellungen
+## Background process and settings
 
-Der erste Aufruf von `dyadox` startet einen Hintergrundprozess auf `127.0.0.1:5180` (`DYADOX_PORT`), jeder weitere meldet nur das Projekt an. Er nimmt nur Anfragen von diesem Rechner an und verlangt eine Anmeldung, die nur der Befehl `dyadox` vergibt. Das Fenster ist Chrome, Edge oder Chromium im App-Modus (`DYADOX_BROWSER`), sonst der Standardbrowser. Ohne offenes Fenster beendet sich der Prozess nach einer Minute. Protokoll: `~/.local/state/dyadox/daemon.log`.
+The first call of `dyadox` starts a background process on `127.0.0.1:5180` (`DYADOX_PORT`), every further call only registers the project. It accepts requests only from this computer and requires a sign-in that only the `dyadox` command hands out. The window is Chrome, Edge or Chromium in app mode (`DYADOX_BROWSER`), otherwise the default browser. Without an open window the process ends after one minute. Log: `~/.local/state/dyadox/daemon.log`.
 
-| Datei | Inhalt |
+| File | Content |
 |---|---|
-| `~/.config/dyadox/settings.json` | Einstellungen (Vim, Tastaturlayout, Ansicht, KI-Modus …), auch von Hand bearbeitbar |
-| `~/.config/dyadox/keybindings.json` | eigene Tastenkürzel |
-| `~/.config/dyadox/ai.json` | Verbindung zur eigenen KI (mit Schlüssel, nur für den Nutzer lesbar) |
-| `~/.local/state/dyadox/state.json` | was sich die App projektübergreifend merkt |
-| `~/.local/state/dyadox/projects/*.json` | was sich die App je Doku-Ordner merkt (aufgeklappte Ordner, zuletzt geöffnet, Vertrauen) |
+| `~/.config/dyadox/settings.json` | settings (Vim, keyboard layout, view, AI mode …), can also be edited by hand |
+| `~/.config/dyadox/keybindings.json` | your own keyboard shortcuts |
+| `~/.config/dyadox/ai.json` | connection to your own AI (with key, readable only by you) |
+| `~/.local/state/dyadox/state.json` | what the app remembers across projects |
+| `~/.local/state/dyadox/projects/*.json` | what the app remembers per docs folder (expanded folders, last opened, trust) |
 
-## Fehler, Ideen und Lizenz
+## Embedding
 
-Etwas ist kaputt, unklar oder fehlt? [Schreib ein Issue](https://github.com/d4rkm0nkey/dyadox-editor/issues/new/choose). Pull Requests von außen nimmt Dyadox nicht an.
+### Diagrams on other pages
 
-Das Dateiformat ist festgeschrieben, damit eine Doku mit jeder künftigen Version gleich aussieht: [FORMAT.md](FORMAT.md). Bauen, Testen und Aufbau des Codes: [CONTRIBUTING.md](CONTRIBUTING.md). Lizenz: Apache License 2.0, siehe `LICENSE` und `NOTICE`. Lizenztexte der mitgelieferten Software von Dritten: `THIRD-PARTY-LICENSES.txt` in jedem `dist*`-Ordner.
+`dist-embed/dyadox-embed.js` (in the package, from the repo with `npm run build:embed`) shows diagrams on other pages, for example in Backstage: `<dyadox-diagram src="x.viz"></dyadox-diagram>`, or the shorthand in a `<script type="text/plain">` inside the element. With step player and links, without a server. Details are in the handbook under “Command”.
+
+### The whole editor in your own page
+
+`dist-lib/dyadox-editor.js` (from the repo with `npm run build:lib`) offers `mountEditor(element, { backend, commands, search, frame, actions, assistant, onOpen, onMissing })`. The editor itself knows no particular server. The interface is described in `src/lib.ts` and `src/core/backend.ts`, its version is `EDITOR_API`. Numbers in brackets say since which version something exists.
+
+**Backend.** The page brings its own backend, for example for a server that keeps the docs in a database: reading and writing files (with versions, so that a change by someone else becomes a conflict instead of being overwritten), events for changes from outside, settings and keyboard shortcuts. If `readText` returns an error instead of `null` (“does not exist”), the file stays closed with the reason instead of appearing empty. With a backend without versions, the editor compares the file with what it read before every save and asks if someone else changed it; what changes between this look and the write is noticed only by a backend with versions.
+
+**Commands and search.** Your own commands appear in the command palette, your own results (`search`) in the search. A search on a server answers with a promise; the palette then asks only after a short pause in typing and takes only the answer to the last input. `run()` on the mounted editor runs one of its commands.
+
+**Frame and actions.**
+- `frame` puts parts of the page into the frame: a narrow rail left of the sidebar, a header instead of the name and a part below the file tree.
+- `actions` (6) adds entries to the “…” menu of the open file (`page`, with `mark` the button gets a dot) and to the file tree (`tree`, for one or more selected entries). `setActions()` changes them later, `setPanel()` shows an element of the page as a panel on the right.
+- `deleteHint` replaces the sentence in the delete dialog that there is no way back, for example if the server has a trash.
+- `onOpen` reports the open file, `onMissing` an address without a file (the page can then lead to the new place of a renamed page, for example).
+
+**Read only.** With `readOnly` (a reason as text) the editor opens for reading only: pages appear in the reading view, commands that change something are missing, and a line above the content names the reason. `setReadOnly()` changes this later, for example if the license expires during work. `setReadOnly(reason, { label, run })` puts a button next to the reason.
+
+**Working together.** If the backend brings `live` (4), several people edit open pages at the same time: changes go to a server as steps in the format of CodeMirror, the server decides their order and sends them to everyone else, without saving and without conflicts (`src/core/live.ts` has the protocol). Undo then takes back only your own changes, other people appear with name, cursor and their mode (Visual or Markdown, 5), and without a connection the changes wait in the browser (“Not connected”).
+
+**Way of writing and color scheme.** `writingDefault` sets how people write who have not chosen yet (5). In the embedded editor the page asks “How do you want to write?”: `askWriting` is called once, after the first typing (9). With `colorScheme` the page applies the color scheme itself, also where the editor is not loaded (9).
+
+**A single file.** `single: { path, openFolder }` (10) opens only one file without its folder, for example one from the computer: without the file tree and everything that needs further files. Whoever inserts an image or moves an element anyway gets a hint; its button calls `openFolder`, and the page mounts the editor again with the folder. Diagram types are otherwise in the folder `components/`; a single file uses the shipped ones, and with `shippedTypes: true` so does a folder that has none of its own.
+
+**Saving and conflicts** (all 10). What is not saved is not lost silently: a failed save stays visible as “Not saved” and is tried again, and a change from outside does not replace your own text.
+- `save()` names the files that could not be saved before you unmount, `textOf()` returns their text.
+- `onConflict` leaves the question which version counts to the page. Without it the hint offers “Save mine anyway” and “Load the other version”; loading can be undone.
+- `setSaveNote()` replaces “Saved” with your own note.
+- `pending()` is true from the first keystroke until exactly this text is saved, also after an error, a lock, a conflict or a deleted file. The page needs no list of unsaved files of its own.
+- `unmount({ discard: true })` drops what is not saved. A save that is already running cannot be called back, so its text may still arrive.
+
+**Docs from others.** With `scripts: 'never'` (10) scripts from the docs never run, and trusting the folder is not offered. With `external: 'ask'` web panels, images and players load from other servers only after a click, addresses in CSS are dropped, and `theme.css` may set only the variables of the docs and the look of a status: useful for files from elsewhere, so that opening them tells nobody. `frameSources` names the sources that `<web-panel>` may show, the same as in the `frame-src` of the page.
+
+**AI assistant.** `assistant` (8) gives the AI assistant the model of the page: the page takes messages and tools and answers with an OpenAI-compatible event stream. It can also supply results and pages of its other docs, which the assistant then reads and links under `space:…`. Conversation, tools and suggestions stay in the editor (`src/ai/host.ts`). Without `assistant` there is an AI assistant only if the backend has the service for it (`service('/api/ai/config')`).
+
+## Bugs, ideas and license
+
+Something is broken, unclear or missing? [Open an issue](https://github.com/d4rkm0nkey/dyadox-editor/issues/new/choose), in English or German. Dyadox does not accept pull requests from outside.
+
+The file format is fixed, so that docs look the same with every future version: [FORMAT.md](FORMAT.md) (German). Building, testing and structure of the code: [CONTRIBUTING.md](CONTRIBUTING.md) (German). License: Apache License 2.0, see `LICENSE` and `NOTICE`. License texts of the included third-party software: `THIRD-PARTY-LICENSES.txt` in every `dist*` folder.
