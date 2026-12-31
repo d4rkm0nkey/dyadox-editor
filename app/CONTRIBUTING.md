@@ -2,7 +2,7 @@
 
 Fehler und Ideen sind als [Issue](https://github.com/d4rkm0nkey/dyadox-editor/issues/new/choose) willkommen, Pull Requests von außen nimmt Dyadox nicht an. Warum, steht in der [CONTRIBUTING.md](https://github.com/d4rkm0nkey/dyadox-editor/blob/main/CONTRIBUTING.md) des Repos. Diese Anleitung ist für alle, die den Code verstehen, selbst bauen oder in einer eigenen Fassung ändern wollen.
 
-Anleitung für Nutzer: [README.md](README.md). Hier steht, wie man Dyadox selbst baut, testet und erweitert.
+Anleitung für Nutzer: [README.de.md](README.de.md). Hier steht, wie man Dyadox selbst baut, testet und erweitert.
 
 ## Starten
 

@@ -2,75 +2,77 @@
 
 # Dyadox
 
-**Technische Doku im Git-Repo, die stimmt und einheitlich aussieht, egal ob du sie selbst schreibst oder dein KI-Agent.**
+*[Deutsche Fassung](README.de.md)*
 
-Dyadox ist ein Format und ein Werkzeug für technische Doku neben dem Code: Markdown mit Diagrammen als kurzer Text, einheitlich gestaltet durch ein gemeinsames Theme. Die Doku besteht aus normalen Dateien, wird im selben MR wie der Code geändert und bleibt auch als Rohtext in GitLab, GitHub oder im Terminal lesbar.
+**Technical docs in the Git repo that are correct and look consistent, whether you write them yourself or your AI agent does.**
 
-Dyadox braucht keine KI. Alles, was ein Agent tun kann, kannst du auch selbst tun, im Editor oder in der Kommandozeile. Wer mit Agenten arbeitet, bekommt dieselben Werkzeuge in einer Form, die Agenten verstehen.
+Dyadox is a format and a tool for technical docs next to the code: Markdown with diagrams as short text, given one look by a shared theme. The docs are plain files, change in the same merge request as the code, and stay readable as raw text in GitLab, GitHub or the terminal.
+
+Dyadox does not need AI. Everything an agent can do, you can do yourself, in the editor or on the command line. If you work with agents, they get the same tools in a form they understand.
 
 ```markdown
-<!-- Ausleihe.md -->
-## Ausleih-Kontext
+<!-- Loans.md -->
+## Loan context
 
-![Ausleih-Kontext](Ausleihe/kontext.viz)
+![Loan context](Loans/context.viz)
 
-Die Mahnung läuft asynchron, siehe [Mahnwesen](Ausleihe/Mahnwesen.md).
+Reminders are sent asynchronously, see [Reminders](Loans/Reminders.md).
 ```
 
-Die Datei `Ausleihe/kontext.viz` enthält zum Beispiel ein C4-Diagramm in Kurzschreibweise und, wenn gewünscht, frei gestaltetes HTML daneben. Der Ordner `Ausleihe/` gehört zur Seite `Ausleihe.md`. In der App erscheinen beide als **ein** Eintrag, der Seite und Ordner zugleich ist.
+The file `Loans/context.viz` holds, for example, a C4 diagram in shorthand and, if you like, free-form HTML next to it. The folder `Loans/` belongs to the page `Loans.md`. In the app both appear as **one** entry that is page and folder at the same time.
 
-## Was Dyadox für dich prüft
+## What Dyadox checks for you
 
-Diese Befehle sind für Menschen, Pipelines und Agenten gleich:
+These commands are the same for people, pipelines and agents:
 
-| Befehl | Was er tut |
+| Command | What it does |
 |---|---|
-| `dyadox check` | findet kaputte Links, unbekannte Komponenten, falsche Attribute und Fehler in der Kurzschreibweise, mit Zeile und Vorschlag; weist auf Seiten hin, die Code nur im Text nennen und deshalb für `drift` unsichtbar sind |
-| `dyadox render` | zeigt Seite oder Diagramm als Bild und meldet Überlappungen, abgeschnittene Teile und zu schwachen Kontrast |
-| `dyadox diff` | zeigt Diagramme vorher und nachher, als Liste und Bilder für den MR; Neues, Geändertes und Entferntes farbig markiert |
-| `dyadox drift` | meldet Seiten, deren Code sich geändert hat, ohne dass die Seite angepasst wurde; mit `--all` auch, was in früheren MRs übersehen wurde |
-| `dyadox build` | baut eine statische Seite mit Navigation |
-| `dyadox publish` | prüft die Doku und schickt sie an einen Dyadox Hub, der sie als Repo-Space zeigt |
+| `dyadox check` | finds broken links, unknown components, wrong attributes and mistakes in the shorthand, with line and suggestion; points out pages that mention code only in the text and are therefore invisible to `drift` |
+| `dyadox render` | shows a page or diagram as an image and reports overlaps, clipped parts and contrast that is too low |
+| `dyadox diff` | shows diagrams before and after, as a list and as images for the merge request; new, changed and removed parts are marked in color |
+| `dyadox drift` | reports pages whose code has changed without the page being adjusted; with `--all` also what was overlooked in earlier merge requests |
+| `dyadox build` | builds a static site with navigation |
+| `dyadox publish` | checks the docs and sends them to a Dyadox Hub, which shows them as a repo space |
 
-## Ohne KI
+## Without AI
 
-- **Editor:** Seiten und Diagramme im Text oder per Oberfläche bearbeiten. Die Oberfläche schreibt nur minimale Änderungen in den Text, der Diff im MR bleibt klein.
-- **Tastatur:** Jede Aktion ist ein Befehl in der Palette, die App lässt sich komplett ohne Maus bedienen, auf Wunsch mit Vim-Modus.
-- **Pipeline:** `dyadox check` läuft in GitLab CI oder GitHub Actions und liefert Berichte als Code Quality, SARIF oder JUnit.
-- **Kein Datenabfluss:** Die lokale Version hat keine eingebaute KI und schickt nichts an fremde Dienste.
+- **Editor:** edit pages and diagrams as text or with the mouse. The interface writes only minimal changes to the text, so the diff in the merge request stays small.
+- **Keyboard:** every action is a command in the palette, and the whole app works without a mouse, with a Vim mode if you want it.
+- **Pipeline:** `dyadox check` runs in GitLab CI or GitHub Actions and reports as Code Quality, SARIF or JUnit.
+- **No data leaves your computer:** the local version has no built-in AI and sends nothing to other services.
 
-## Mit KI
+## With AI
 
-| Weg | Für wen |
+| Way | For whom |
 |---|---|
-| `AGENTS.md` aus `dyadox init` | jeden Agenten mit Dateizugriff (Codex, Cursor, Copilot, Claude) |
-| Claude-Code-Plugin | Claude Code: Anleitung, Prüfung nach jeder Änderung, Befehle wie `/dyadox:aktualisieren` |
-| MCP-Server `dyadox mcp` | jeden MCP-Client, auch ohne Dateizugriff (Claude Desktop): suchen, lesen, ändern mit Prüfung, Diagramme als Bild |
+| `AGENTS.md` from `dyadox init` | every agent with access to files (Codex, Cursor, Copilot, Claude) |
+| Claude Code plugin | Claude Code: instructions, a check after every change, commands such as `/dyadox:aktualisieren` (update the docs after code changes) |
+| MCP server `dyadox mcp` | every MCP client, even without access to files (Claude Desktop): search, read, change with a check, diagrams as images |
 
-Der Agent schreibt die Doku im selben MR wie den Code und bekommt nach jeder Änderung die Befunde von `check` zurück. Menschen lesen, prüfen und korrigieren im Editor oder im MR-Review.
+The agent writes the docs in the same merge request as the code and gets the findings of `check` back after every change. People read, check and correct in the editor or in the review.
 
-## Loslegen
+## Get started
 
-Installieren, einrichten und alle Befehle: [app/README.md](app/README.md). Claude-Code-Plugin: [plugin/README.md](plugin/README.md). Selbst bauen: [app/CONTRIBUTING.md](app/CONTRIBUTING.md).
+Installation, setup and all commands: [app/README.md](app/README.md). Claude Code plugin: [plugin/README.md](plugin/README.md) (German). Building it yourself: [app/CONTRIBUTING.md](app/CONTRIBUTING.md) (German).
 
-Beispiel-Dokus zum Ausprobieren liegen auf Deutsch in [examples/de](examples/de) und auf Englisch in [examples/en](examples/en). `dyadox handbuch` legt außerdem ein Handbuch an, das jede Darstellungsart mit Beispiel zeigt.
+There are example docs to try out in English in [examples/en](examples/en) and in German in [examples/de](examples/de). `dyadox handbook` also creates a handbook that shows every kind of diagram with an example.
 
-## Fehler und Ideen
+## Bugs and ideas
 
-Etwas ist kaputt, unklar oder fehlt? [Schreib ein Issue](https://github.com/d4rkm0nkey/dyadox-editor/issues/new/choose). Pull Requests von außen nimmt Dyadox nicht an, siehe [CONTRIBUTING.md](CONTRIBUTING.md).
+Something is broken, unclear or missing? [Open an issue](https://github.com/d4rkm0nkey/dyadox-editor/issues/new/choose), in English or German. Dyadox does not accept pull requests from outside, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Leitsätze
+## Principles
 
-1. **Ein Format für alles.** Markdown, Komponenten-Tags und HTML lassen sich beliebig mischen.
-2. **Inhalt statt Darstellung.** In der Doku steht, *was* gilt. *Wie* es aussieht, legen Komponenten und Theme fest.
-3. **Nach oben offen.** Wer mehr will, kann jederzeit eigenes HTML, CSS und JavaScript schreiben.
-4. **Einheitlich durch Wiederverwendung.** Ein neuer Diagrammtyp wird einmal als Komponente gebaut und sieht danach überall gleich aus.
-5. **Normale Dateien.** Die Ablage funktioniert auch in Obsidian, VS Code und GitLab ohne Umwege.
-6. **Text ist die Quelle.** Die Oberfläche ist nur eine zweite Ansicht und schreibt minimale Änderungen in den Text.
-7. **Lesbar ohne Werkzeug.** Auch als Rohtext in GitLab oder im Terminal bleibt die Doku verständlich.
-8. **Rückmeldung statt Raten.** Wer schreibt, Mensch oder Agent, erfährt sofort, ob es stimmt und wie es aussieht.
-9. **KI ist eine Möglichkeit, keine Voraussetzung.** Jede Funktion ist ohne KI nutzbar.
+1. **One format for everything.** Markdown, component tags and HTML can be mixed freely.
+2. **Content, not presentation.** The docs say *what* is true. *How* it looks is up to components and theme.
+3. **Open at the top.** If you want more, you can always write your own HTML, CSS and JavaScript.
+4. **Consistent through reuse.** A new diagram type is built once as a component and then looks the same everywhere.
+5. **Plain files.** The folder also works in Obsidian, VS Code and GitLab without detours.
+6. **Text is the source.** The interface is only a second view and writes minimal changes to the text.
+7. **Readable without a tool.** The docs make sense even as raw text in GitLab or the terminal.
+8. **Feedback instead of guessing.** Whoever writes, person or agent, learns at once whether it is correct and how it looks.
+9. **AI is an option, not a requirement.** Every feature works without AI.
 
-## Lizenz
+## License
 
-Apache License 2.0, siehe [LICENSE](LICENSE) und [NOTICE](NOTICE). Das gilt für lokalen Editor, Kommandozeile, Format, Renderer, Claude-Code-Plugin und CI-Vorlagen. Server und Cloud sind eigene, geschlossene Produkte.
+Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). This covers the local editor, command line, format, renderer, Claude Code plugin and CI templates. Server and cloud are separate, closed products.
