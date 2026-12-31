@@ -1,0 +1,24 @@
+# Changelog
+
+When a new version number reaches `main`, the pipeline publishes a release with the text of its section here.
+
+## 0.1.1
+
+### Desktop app for Linux
+
+Dyadox is now also available as an app that opens a single `.md` file or a whole folder, without Node.js and without a terminal. For Ubuntu 22.04, Debian 12 or later, download `Dyadox_0.1.1_amd64.deb` below and install it:
+
+```bash
+sudo apt install ./Dyadox_0.1.1_amd64.deb
+```
+
+It appears as Dyadox in your list of apps; in the terminal it is `dyadox-desktop`. You can have it next to the command `dyadox` from npm. There are no packages for Windows and macOS yet.
+
+### Fixed
+
+- Words in tables no longer break in the middle when a short column stands beside long text, neither in the editor nor in print and PDF.
+- Tables and diagrams have the same width when editing and when reading.
+
+## 0.1.0
+
+The first public release: the editor, the command `dyadox` and the Claude Code plugin.

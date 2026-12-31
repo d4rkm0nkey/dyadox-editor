@@ -1,4 +1,8 @@
 # CI for the Dyadox editor: type check, lint, build and tests on every push and pull request.
+#
+# Release: if the version in app/package.json has no release yet, the pipeline also builds the desktop package, already in
+# the pull request that raises the number. Once that is on main and everything is green, the last job sets the tag and
+# publishes the GitHub release with the section of CHANGELOG.md (app/scripts/release.mjs). npm is not part of it.
 name: CI
 on:
   push:
@@ -7,7 +11,11 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A release on main is never cut off by the next push
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -25,7 +33,7 @@ jobs:
         run: |
           git init -q --object-format=sha256 .
           git remote add origin "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git"
-          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
           git checkout -q FETCH_HEAD
       - uses: actions/setup-node@v4
         with:
@@ -38,5 +46,118 @@ jobs:
       # The tests use the built frontend (dist/) and the Chrome that ubuntu-latest ships.
       - run: npm run build
       - run: npm run test:all
-      - name: Package contents
-        run: npm pack --dry-run
+      - name: npm package
+        run: npm pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm
+          path: app/dyadox-*.tgz
+          if-no-files-found: error
+
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      number: ${{ steps.version.outputs.number }}
+      new: ${{ steps.version.outputs.new }}
+    steps:
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(node app/scripts/release.mjs version)
+          # All tags of releases; an error of the request must not look like "no release yet"
+          released=$(gh api --paginate "repos/${{ github.repository }}/releases" --jq '.[].tag_name')
+          if grep -qxF "v$number" <<< "$released"; then new=false; else new=true; fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+          echo "Version $number, not released yet: $new" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The .deb, built and tested in the container of app/desktop/docker (Ubuntu 22.04, so it runs on every newer system).
+  # No AppImage: it brings a WebKitGTK of its own, which gets no security updates from the system.
+  desktop:
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout
+        working-directory: .
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: desktop/docker/run.sh npm run build:desktop -- --bundles deb
+      - run: desktop/docker/run.sh npm run test:desktop
+      - name: Installs on a clean system
+        run: |
+          docker run --rm -v "$PWD/desktop/bundle:/deb:ro" ubuntu:22.04 sh -ec '
+            apt-get update -q
+            apt-get install -yq --no-install-recommends /deb/*.deb
+            ! ldd /usr/bin/dyadox-desktop | grep "not found"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-linux
+          path: app/desktop/bundle/*.deb
+          if-no-files-found: error
+
+  # The only job that may write to the repository: it installs no packages, it only publishes what the others built
+  release:
+    needs: [test, version, desktop]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.version.outputs.number }}
+        run: |
+          node app/scripts/release.mjs notes > notes.md
+          # A tag is left over if an earlier run stopped here. It is fine on this commit and an error on any other.
+          tagged=$(git ls-remote origin "refs/tags/$TAG^{}" | cut -f1)
+          if [ -z "$tagged" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "Dyadox ${TAG#v}"
+            git push -q origin "refs/tags/$TAG"
+          elif [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::error::Tag $TAG already stands on $tagged, not on $GITHUB_SHA"
+            exit 1
+          fi
+          ls -l files
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Dyadox ${TAG#v}" --notes-file notes.md files/*

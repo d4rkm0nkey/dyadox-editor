@@ -21,7 +21,7 @@ desktop/docker/run.sh sh -c 'cd desktop/src-tauri && cargo clippy --all-targets 
 
 The container is Ubuntu 22.04, so the packages run from Ubuntu 22.04 and Debian 12 on. `BASE=ubuntu:26.04 desktop/docker/run.sh …` builds one with a newer WebKitGTK to test a finished binary there (`DYADOX_DESKTOP_BINARY=…`). `run.sh` also gives the tests a disk of 1 MB to fill up; elsewhere those tests are skipped.
 
-Install the package with `sudo apt install ./Dyadox_0.1.0_amd64.deb`, or make the AppImage executable and start it. Then:
+Install the package with `sudo apt install ./Dyadox_*_amd64.deb`, or make the AppImage executable and start it. Then:
 
 ```sh
 dyadox-desktop                       # start window, or the windows open at the end of the last time
@@ -119,6 +119,16 @@ In the configuration folder of the app (Linux `~/.config/dev.dyadox.desktop`, ma
 | Linux | nothing for a direct download; a GPG key for an own apt repository | – |
 
 The keys belong in the secrets of the repository, never in a file.
+
+## Releases
+
+The pipeline (`.github/workflows/ci.yml`) publishes a release when a new version number reaches `main`:
+
+1. `node scripts/release.mjs bump 0.2.0` in `app/` writes the number into all files. Describe the version in `CHANGELOG.md` under `## 0.2.0`; without that section the tests fail.
+2. In the pull request the pipeline already builds and tests the `.deb`; it lies in the run as the artifact `desktop-linux`.
+3. After the merge, once everything is green, it sets the tag `v0.2.0` and publishes the release with the text from the changelog, the `.deb` and the npm package. `npm publish` stays a step by hand, with the `.tgz` from the release.
+
+The `.deb` carries the license texts of everything built into it in `/usr/share/doc/dyadox/`. The AppImage is not part of a release: it would bring WebKitGTK and further libraries along, with their license duties and without updates.
 
 ## Updates
 
