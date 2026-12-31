@@ -28,8 +28,13 @@ const h = await startHarness(dist, path.resolve('fixtures/handbuch'));
 try {
   const page = await h.open('#/Darstellungen/Diagramme.md');
   const there = page.locator('.sd-edge[data-from="Prüfung"][data-to="Klärung"]').first();
-  for (let i = 0; i < 40 && !(await there.count()); i++) {
-    await page.locator('main .cm-scroller').evaluate((el) => el.scrollBy(0, 500));
+  // The editor draws only what is in view, and the page still grows while other diagrams get their size. So the diagram
+  // can leave the view again: bring it to the middle and go on only once it has stayed there.
+  for (let i = 0, stayed = 0; i < 60 && stayed < 3; i++) {
+    const found = await there.count() > 0;
+    stayed = found ? stayed + 1 : 0;
+    if (found) await there.evaluate((g) => g.scrollIntoView({ block: 'center' }), undefined, { timeout: 1000 }).catch(() => { stayed = 0; });
+    else await page.locator('main .cm-scroller').evaluate((el) => el.scrollBy(0, 500));
     await page.waitForTimeout(300);
   }
   const shared = await there.evaluate((g) => {

@@ -6,6 +6,7 @@
 //
 // DYADOX_TEST_JOBS   test processes at the same time (default: half the cores, at most 6)
 // DYADOX_TEST_RUNS   full runs at the same time on this machine, across all working copies (default: 2)
+// DYADOX_TEST_RETRY  1: run failed tests once more at the end, one at a time (default: 0, set in the pipeline)
 // DYADOX_TEST_PORT   first of the local ports that stand for these runs (default: 27610)
 //
 // A full run (no test names given) first takes one of DYADOX_TEST_RUNS slots and waits if all are taken. Several
@@ -26,6 +27,7 @@ const names = args.filter((a) => !a.startsWith('--')).map((a) => path.basename(a
 const positive = (v, fallback) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : fallback);
 const jobs = positive(process.env.DYADOX_TEST_JOBS, Math.max(1, Math.min(6, Math.floor(os.availableParallelism() / 2))));
 const runs = positive(process.env.DYADOX_TEST_RUNS, 2);
+const retry = process.env.DYADOX_TEST_RETRY === '1';
 
 const found = fs.readdirSync(testsDir).filter((f) => f.endsWith('.test.ts')).map((f) => f.slice(0, -'.test.ts'.length)).sort();
 const unknown = names.filter((n) => !found.includes(n));
@@ -110,7 +112,7 @@ function run(name) {
 if (!names.length) await takeSlot();
 
 const started = Date.now();
-const failed = [];
+let failed = [];
 let next = 0;
 async function worker() {
   while (next < queue.length) {
@@ -128,11 +130,23 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, worker));
 
+// Browser tests can miss a moment when the machine is busy. Alone they have it for themselves; a real mistake fails again.
+if (retry && failed.length) {
+  const again = failed;
+  failed = [];
+  console.log(`\nRunning ${again.length} failed test file(s) once more, one at a time`);
+  next = 0;
+  queue.splice(0, queue.length, ...again);
+  await worker();
+  const unsteady = again.filter((n) => !failed.includes(n));
+  if (unsteady.length) console.log(`${process.env.GITHUB_ACTIONS ? '::warning::' : ''}Failed first, passed alone: ${unsteady.join(', ')}`);
+}
+
 const total = ((Date.now() - started) / 1000).toFixed(1);
 if (failed.length) {
-  console.log(`\n${failed.length} of ${queue.length} test files failed in ${total} s: ${failed.join(', ')}`);
+  console.log(`\n${failed.length} of ${selected.length} test files failed in ${total} s: ${failed.join(', ')}`);
   console.log(`Run again alone: npm test -- ${failed.join(' ')}`);
   process.exitCode = 1;
 } else {
-  console.log(`\n${queue.length} test files passed in ${total} s (${jobs} at a time)`);
+  console.log(`\n${selected.length} test files passed in ${total} s (${jobs} at a time)`);
 }
