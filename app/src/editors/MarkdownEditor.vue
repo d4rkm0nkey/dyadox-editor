@@ -102,21 +102,26 @@ const picker = ref(false);
 const headMenu = ref(false);
 // Page column (text plus --sd-gutter on each side, livePreview.ts) and, for readable, how far tables and diagrams may stick out
 const WIDTHS: Record<PageWidth, { page: string; wide?: string }> = { readable: { page: '740px', wide: '1160px' }, wide: { page: '1120px' }, full: { page: '100%' } };
-// With an outline, wide renderings stick out only up to it (2 × its 195 px in the margins, see .outline)
+// On a page with an outline, wide renderings stick out only up to it (2 × its 195 px in the margins, see .outline). Also when
+// editing, where the outline does not show: a table or diagram keeps its size when the mode changes
 const OUTLINE_WIDE = 'min(1160px, calc(100cqw - 390px))';
 const WIDTH_LABEL: Record<PageWidth, string> = { readable: t('editor.widthReadable'), wide: t('editor.widthWide'), full: t('editor.widthFull') };
 const pageText = shallowRef('');
 // `width:` in the front matter of this page wins over the setting; reading always gets the readable width unless the page says otherwise
 const ownWidth = computed(() => pageWidth(readFrontmatter(pageText.value).data));
 const width = computed<PageWidth>(() => ownWidth.value ?? (viewMode.value === 'read' ? 'readable' : getSetting('editor.pageWidth')));
-// Outline at the right margin when reading a readable page with a few sections: its H2 and H3. Outside the front matter,
-// whose closing line headingsOf would take for a Setext underline.
-const outline = computed(() => {
-  if (viewMode.value !== 'read' || width.value !== 'readable') return [];
+// The H2 and H3 of a readable page with a few sections. Outside the front matter, whose closing line headingsOf would take
+// for a Setext underline.
+const sections = computed(() => {
+  if (width.value !== 'readable') return [];
   const text = pageText.value, body = frontmatterRange(text)?.to ?? 0;
   const hs = headingsOf(text).filter((h) => h.from >= body && (h.level === 2 || h.level === 3));
   return hs.length >= 3 ? hs : [];
 });
+// A boolean, so typing does not draw the component anew with every new list of headings
+const hasSections = computed(() => sections.value.length > 0);
+// Outline at the right margin when reading
+const outline = computed(() => (viewMode.value === 'read' ? sections.value : []));
 const currentSection = ref(-1);
 /** The section at the top of the view: the last heading above a line a bit below the top edge. */
 function markSection() {
@@ -459,7 +464,7 @@ async function onPick(v: { def: PluginDef | null; template: string; mode: PickMo
       <CmdButton cmd="md.insertFile" class="tb" keep-focus><Icon name="paperclip" /></CmdButton>
     </div>
     <div class="page">
-      <div ref="host" class="host" :style="{ '--sd-page-width': WIDTHS[width].page, '--sd-wide-width': outline.length ? OUTLINE_WIDE : WIDTHS[width].wide }" />
+      <div ref="host" class="host" :style="{ '--sd-page-width': WIDTHS[width].page, '--sd-wide-width': hasSections ? OUTLINE_WIDE : WIDTHS[width].wide }" />
       <nav v-if="outline.length" v-glide-bar="{ active: 'button[aria-current]', axis: 'y' }" class="outline" :aria-label="t('editor.outline')">
         <div class="ol-title" aria-hidden="true">{{ t('editor.outline') }}</div>
         <button v-for="(h, i) in outline" :key="h.from" :class="`h${h.level}`" :aria-current="i === currentSection ? 'location' : undefined" @click="gotoLine(h.line)">{{ h.text }}</button>
