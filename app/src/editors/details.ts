@@ -1,4 +1,4 @@
-// Collapsible sections (<details>) in the live preview (FORMAT.md, "Einklappbare Abschnitte").
+// Collapsible sections (<details>) in the live preview (FORMAT.md, "Collapsible sections").
 //
 // The head (<details> + <summary>…</summary>) appears as a line with arrow and summary, the line with
 // </details> as a narrow end. The content in between stays normal Markdown text with all widgets
