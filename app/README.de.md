@@ -27,7 +27,7 @@ Die Mahnung läuft asynchron, siehe [Mahnwesen](Ausleihe/Mahnwesen.md).
 
 Im Editor, im Terminal und im Diff bleibt das lesbar. In Dyadox wird daraus ein gezeichnetes, bearbeitbares Diagramm. Andere Werkzeuge zeichnen es nicht: GitHub zieht die Zeilen in der gerenderten Ansicht zu einem Absatz zusammen. Für Leser im Browser baut `dyadox build` eine Webseite.
 
-Dyadox ist jung (erste Version am 31. Dezember 2026). Das Dateiformat ist fest, Befehle und Oberfläche können sich vor 1.0 noch ändern, und die automatischen Tests laufen nur unter Linux. Mehr zum [Stand](https://github.com/d4rkm0nkey/dyadox-editor/blob/main/README.de.md#stand).
+Dyadox ist jung (erste Version am 31. Dezember 2026). Das Dateiformat ist fest, Befehle und Oberfläche können sich vor 1.0 noch ändern, und die automatischen Tests laufen nur unter Linux. Den größten Teil des Codes schreibt Claude. Mehr zum [Stand](https://github.com/d4rkm0nkey/dyadox-editor/blob/main/README.de.md#stand) und dazu, [wie Dyadox entsteht und geprüft wird](https://github.com/d4rkm0nkey/dyadox-editor/blob/main/README.de.md#wie-dyadox-entsteht).
 
 ## In 5 Minuten
 

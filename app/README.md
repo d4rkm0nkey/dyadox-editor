@@ -27,7 +27,7 @@ Reminders are sent asynchronously, see [Reminders](Loans/Reminders.md).
 
 In an editor, in the terminal and in a diff this stays readable. In Dyadox it becomes a drawn diagram that you can edit. Other tools do not draw it: on the rendered page, GitHub runs the lines together into one paragraph. For readers in the browser, `dyadox build` makes a site.
 
-Dyadox is young (first release on 31 December 2026). The file format is fixed, commands and the interface can still change before 1.0, and the automated tests run only on Linux. More about the [status](https://github.com/d4rkm0nkey/dyadox-editor#status).
+Dyadox is young (first release on 31 December 2026). The file format is fixed, commands and the interface can still change before 1.0, and the automated tests run only on Linux. Most of the code is written by Claude. More about the [status](https://github.com/d4rkm0nkey/dyadox-editor#status) and [how it is built and checked](https://github.com/d4rkm0nkey/dyadox-editor#how-this-is-built).
 
 ## In 5 minutes
 

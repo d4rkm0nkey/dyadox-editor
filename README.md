@@ -39,6 +39,18 @@ Dyadox is young: the first release was on 31 December 2026, and one person maint
 - **Tested on Linux:** the automated tests run only there. The command `dyadox` is written for macOS and Windows as well, but is not tested there automatically. The desktop app exists only for Linux so far.
 - **Not released yet:** Dyadox Hub, the server for the docs of several repos. Only `dyadox publish` needs it.
 
+## How this is built
+
+Dyadox is built with AI. Claude writes most of the code, and the commits say so (`Co-Authored-By`). I decide what gets built and how it should behave, and I answer for what is released.
+
+This is how it is checked:
+
+- **By hand:** I try out the result and test the important functions myself.
+- **By scenario:** in addition, I have Claude play through specific situations.
+- **Automatically:** type check, lint and more than 130 test files, many of them in a real browser. They run for every pull request and on `main`, and a release is published only if all of them pass. You can see every run under [Actions](https://github.com/d4rkm0nkey/dyadox-editor/actions), or run them yourself with `npm run test:all` in `app/`.
+
+If something is wrong anyway, please [open an issue](https://github.com/d4rkm0nkey/dyadox-editor/issues/new/choose).
+
 ## On GitHub and in other tools
 
 The docs are text, so you can read them in every editor, in the terminal and in a diff. **Only Dyadox draws the diagrams.** On the rendered page, GitHub runs the lines of a diagram together into one paragraph, and an embedded `.viz` file appears as a broken image with a link to the file.

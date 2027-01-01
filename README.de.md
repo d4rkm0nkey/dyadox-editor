@@ -39,6 +39,18 @@ Dyadox ist jung: Die erste Version erschien am 31. Dezember 2026, und eine Perso
 - **Getestet unter Linux:** Nur dort laufen die automatischen Tests. Der Befehl `dyadox` ist auch für macOS und Windows geschrieben, wird dort aber nicht automatisch getestet. Die Desktop-App gibt es bisher nur für Linux.
 - **Noch nicht erschienen:** Dyadox Hub, der Server für die Doku mehrerer Repos. Nur `dyadox publish` braucht ihn.
 
+## Wie Dyadox entsteht
+
+Dyadox wird mit KI gebaut. Claude schreibt den größten Teil des Codes, und das steht auch in den Commits (`Co-Authored-By`). Ich entscheide, was gebaut wird und wie es sich verhalten soll, und stehe für das ein, was erscheint.
+
+So wird geprüft:
+
+- **Von Hand:** Ich probiere das Ergebnis aus und teste die wichtigen Funktionen selbst.
+- **Mit Szenarien:** Zusätzlich lasse ich Claude bestimmte Situationen durchspielen.
+- **Automatisch:** Typprüfung, Lint und mehr als 130 Testdateien, viele davon in einem echten Browser. Sie laufen bei jedem Pull Request und auf `main`, und eine Version erscheint nur, wenn alle bestehen. Jeden Lauf siehst du unter [Actions](https://github.com/d4rkm0nkey/dyadox-editor/actions), selbst startest du sie mit `npm run test:all` in `app/`.
+
+Stimmt trotzdem etwas nicht, [schreib bitte ein Issue](https://github.com/d4rkm0nkey/dyadox-editor/issues/new/choose).
+
 ## Auf GitHub und in anderen Werkzeugen
 
 Die Doku ist Text, du kannst sie also in jedem Editor, im Terminal und im Diff lesen. **Die Diagramme zeichnet nur Dyadox.** In der gerenderten Ansicht zieht GitHub die Zeilen eines Diagramms zu einem Absatz zusammen, und eine eingebundene `.viz`-Datei erscheint als kaputtes Bild mit einem Link auf die Datei.
