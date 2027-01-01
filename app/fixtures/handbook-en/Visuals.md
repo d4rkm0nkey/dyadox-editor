@@ -86,7 +86,7 @@ Small visuals sit right in the text. Large ones, or those with a lot of custom H
 ![Overview](Visuals/Blocks/overview.viz)
 ```
 
-That way the page stays readable in GitLab or in the terminal too: there a link to the file appears. You will find an example on [Blocks](Visuals/Blocks.md).
+That way the text of the page stays short. Other tools do not draw the file: on GitHub you see its title as a link to the file. You will find an example on [Blocks](Visuals/Blocks.md).
 
 ## Viewing and exporting
 

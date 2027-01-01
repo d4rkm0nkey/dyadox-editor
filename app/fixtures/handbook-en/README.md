@@ -28,7 +28,7 @@ This diagram is five lines of text. Move the mouse over it and click **✎ Edit*
 Dyadox is a Markdown editor whose pages can embed diagrams, key figures and your own HTML. The page holds only the **content**. How something **looks** is defined by reusable diagram types and a shared theme.
 
 <card title="The most important rule" tone="info">
-Everything lives as **plain text files** in a folder. You can version the docs with Git and read them in VS Code, Obsidian or GitLab. Dyadox is just a more convenient view on them.
+Everything lives as **plain text files** in a folder. You can version the docs with Git and open them in any editor. The diagrams stand there as text, Dyadox draws them.
 </card>
 
 ## The way through the handbook

@@ -28,7 +28,7 @@ Dieses Diagramm sind fünf Zeilen Text. Fahr mit der Maus darüber und klick auf
 Dyadox ist ein Markdown-Editor, in dessen Seiten sich Diagramme, Kennzahlen und eigenes HTML einbetten lassen. In der Seite steht nur der **Inhalt**. Wie etwas **aussieht**, legen wiederverwendbare Diagrammtypen und ein gemeinsames Theme fest.
 
 <card title="Die wichtigste Regel" tone="info">
-Alles liegt als **normale Textdatei** in einem Ordner. Du kannst die Doku mit Git versionieren und in VS Code, Obsidian oder GitLab lesen. Dyadox ist nur eine bequemere Ansicht darauf.
+Alles liegt als **normale Textdatei** in einem Ordner. Du kannst die Doku mit Git versionieren und in jedem Editor öffnen. Die Diagramme stehen dort als Text, Dyadox zeichnet sie.
 </card>
 
 ## Der Weg durchs Handbuch

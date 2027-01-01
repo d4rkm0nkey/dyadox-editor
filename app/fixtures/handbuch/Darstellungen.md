@@ -86,7 +86,7 @@ Kleine Darstellungen stehen direkt im Text. Große, oder solche mit viel eigenem
 ![Lagebild](Darstellungen/Bausteine/lagebild.viz)
 ```
 
-So bleibt die Seite auch in GitLab oder im Terminal lesbar: Dort erscheint ein Link auf die Datei. Ein Beispiel dafür findest du auf [Bausteine](Darstellungen/Bausteine.md).
+So bleibt der Text der Seite kurz. Andere Werkzeuge zeichnen die Datei nicht: Auf GitHub siehst du ihren Titel als Link auf die Datei. Ein Beispiel dafür findest du auf [Bausteine](Darstellungen/Bausteine.md).
 
 ## Ansehen und exportieren
 

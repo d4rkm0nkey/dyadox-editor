@@ -11,6 +11,11 @@ When a new version number reaches `main`, the pipeline publishes a release with 
 
 The plugin comes straight from this repo, so the change does not wait for the next release. Update it with `/plugin marketplace update dyadox`.
 
+### Documentation
+
+- The description of the file format, [FORMAT.md](https://github.com/d4rkm0nkey/dyadox-editor/blob/main/app/FORMAT.md), is now in English. The German one is `FORMAT.de.md`.
+- The READMEs now say what was wrong or missing before: GitHub does not draw the diagrams, the editor has a panel for an AI assistant that talks to the service you enter, and what is fixed, untested or not released yet.
+
 ## 0.1.1
 
 ### Desktop app for Linux

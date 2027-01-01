@@ -2,9 +2,14 @@
 
 *[Deutsche Fassung](README.de.md)*
 
-**Docs that your AI agent writes, checks and keeps current.**
+**Technical docs in the Git repo that are correct and look consistent, whether you write them yourself or your AI agent does.**
 
-Technical docs as Markdown, with diagrams that are short text in the same document. The text says *what* is true. *How* it looks is up to diagram types and a shared theme. Everything is a plain file in the repo, next to the code. Agents write the docs in the same merge request as the code, and Dyadox tells them whether the docs are correct: mistakes with line and suggestion, diagrams as images with layout findings, pages whose code has changed. People read and correct in the editor.
+Technical docs as Markdown, with diagrams that are short text in the same document. The text says *what* is true. *How* it looks is up to diagram types and a shared theme. Everything is a plain file in the repo, next to the code, and changes in the same merge request. You write and draw in the editor, as text or with the mouse, or you leave the writing to an agent. Either way Dyadox tells whether the docs are correct: mistakes with line and suggestion, diagrams with layout findings, pages whose code has changed.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/d4rkm0nkey/dyadox-editor/main/brand/screenshots/returns-en-dark.png">
+  <img src="https://raw.githubusercontent.com/d4rkm0nkey/dyadox-editor/main/brand/screenshots/returns-en.png" alt="The Dyadox editor with a page about returns: text on the left, next to it the process as a drawn flow chart">
+</picture>
 
 ```markdown
 ## Loan context
@@ -20,7 +25,9 @@ Technical docs as Markdown, with diagrams that are short text in the same docume
 Reminders are sent asynchronously, see [Reminders](Loans/Reminders.md).
 ```
 
-In GitLab or in the terminal this stays readable. In Dyadox it becomes a drawn diagram that you can edit.
+In an editor, in the terminal and in a diff this stays readable. In Dyadox it becomes a drawn diagram that you can edit. Other tools do not draw it: on the rendered page, GitHub runs the lines together into one paragraph. For readers in the browser, `dyadox build` makes a site.
+
+Dyadox is young (first release on 31 December 2026). The file format is fixed, commands and the interface can still change before 1.0, and the automated tests run only on Linux. More about the [status](https://github.com/d4rkm0nkey/dyadox-editor#status).
 
 ## In 5 minutes
 
@@ -68,7 +75,7 @@ dyadox mcp [folder] [--read-only]  # MCP server for AI clients (stdio)
 dyadox mcp --tools                 # the reading tools as JSON (the hub embeds them)
 dyadox convert [folder|file] [--write]  # convert Mermaid blocks to Dyadox diagrams (flowchart → flow, sequenceDiagram → sequence, pie and xychart → bars)
 dyadox convert [folder|file] --to mermaid  # the other way: graph and sequence diagrams as Mermaid, what is left out goes to stderr
-dyadox publish [folder] --hub <url> --token <t>  # check, pack and send to a Dyadox Hub as a repo space (in the pipeline)
+dyadox publish [folder] --hub <url> --token <t>  # check, pack and send to a Dyadox Hub as a repo space (in the pipeline; the hub is not released yet)
 ```
 
 `dyadox --help` shows all options. The commands and the interface are available in English and German.
@@ -204,4 +211,4 @@ The first call of `dyadox` starts a background process on `127.0.0.1:5180` (`DYA
 
 Something is broken, unclear or missing? [Open an issue](https://github.com/d4rkm0nkey/dyadox-editor/issues/new/choose), in English or German. Dyadox does not accept pull requests from outside.
 
-The file format is fixed, so that docs look the same with every future version: [FORMAT.md](FORMAT.md) (German). Building, testing and structure of the code: [CONTRIBUTING.md](CONTRIBUTING.md) (German). License: Apache License 2.0, see `LICENSE` and `NOTICE`. License texts of the included third-party software: `THIRD-PARTY-LICENSES.txt` in every `dist*` folder.
+The file format is fixed, so that docs look the same with every future version: [FORMAT.md](FORMAT.md). Building, testing and structure of the code: [CONTRIBUTING.md](CONTRIBUTING.md) (German). License: Apache License 2.0, see `LICENSE` and `NOTICE`. License texts of the included third-party software: `THIRD-PARTY-LICENSES.txt` in every `dist*` folder.

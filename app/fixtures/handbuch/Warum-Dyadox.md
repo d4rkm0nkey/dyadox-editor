@@ -98,7 +98,7 @@ Für Doku gibt es viele gute Werkzeuge, und die meisten Teams nutzen mehrere dav
 | Generatoren für Doku-Webseiten | schöne, schnelle Seiten aus Markdown | Dyadox ist zuerst ein Editor: schreiben, zeichnen und prüfen an einer Stelle. |
 
 <card title="Gemeinsam statt gegeneinander" tone="erfolg">
-Weil alles normale Dateien sind, funktioniert die Doku auch in deinen anderen Werkzeugen. Du liest sie in VS Code, Obsidian oder GitLab, und Dyadox ist nur die bequemere Ansicht darauf.
+Weil alles normale Dateien sind, kannst du die Doku auch in deinen anderen Werkzeugen lesen und ändern, etwa in VS Code oder Obsidian. Die Diagramme stehen dort als Text, gezeichnet werden sie nur in Dyadox.
 </card>
 
 ## Passt Dyadox zu dir?

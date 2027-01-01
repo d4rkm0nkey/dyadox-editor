@@ -6,20 +6,44 @@
 
 **Technical docs in the Git repo that are correct and look consistent, whether you write them yourself or your AI agent does.**
 
-Dyadox is a format and a tool for technical docs next to the code: Markdown with diagrams as short text, given one look by a shared theme. The docs are plain files, change in the same merge request as the code, and stay readable as raw text in GitLab, GitHub or the terminal.
+Dyadox is a format and a tool for technical docs next to the code: Markdown with diagrams as short text, given one look by a shared theme. The docs are plain files and change in the same merge request as the code.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/screenshots/returns-en-dark.png">
+  <img src="brand/screenshots/returns-en.png" alt="The Dyadox editor with a page about returns: text on the left, next to it the process as a drawn flow chart">
+</picture>
+
+The diagram in the picture is these lines in the Markdown file:
+
+```html
+<flow direction="tb">
+  Registered [start] -> Label created
+  Label created -> Received: parcel in warehouse
+  Received [decision] -> Credit note: goods OK
+  Received -> Clarification: damaged
+  Clarification --> Credit note: goodwill
+  Credit note -> Done [end]
+</flow>
+```
+
+You change these lines or work in the drawing: adding, renaming and connecting elements changes the same lines. Only where you drag a box is stored next to the page, in `layout.json`. Larger diagrams get a file of their own and are embedded like an image: `![System context](Architecture/system-context.viz)`. The folder `Architecture/` belongs to the page `Architecture.md`, and in the app both appear as **one** entry that is page and folder at the same time.
 
 Dyadox does not need AI. Everything an agent can do, you can do yourself, in the editor or on the command line. If you work with agents, they get the same tools in a form they understand.
 
-```markdown
-<!-- Loans.md -->
-## Loan context
+## Status
 
-![Loan context](Loans/context.viz)
+Dyadox is young: the first release was on 31 December 2026, and one person maintains it.
 
-Reminders are sent asynchronously, see [Reminders](Loans/Reminders.md).
-```
+- **Fixed:** the file format. [FORMAT.md](app/FORMAT.md) says what later versions must not change, and a test checks it with every change to the code.
+- **Can still change before 1.0:** commands, options, the interface and the API for embedding the editor.
+- **Tested on Linux:** the automated tests run only there. The command `dyadox` is written for macOS and Windows as well, but is not tested there automatically. The desktop app exists only for Linux so far.
+- **Not released yet:** Dyadox Hub, the server for the docs of several repos. Only `dyadox publish` needs it.
 
-The file `Loans/context.viz` holds, for example, a C4 diagram in shorthand and, if you like, free-form HTML next to it. The folder `Loans/` belongs to the page `Loans.md`. In the app both appear as **one** entry that is page and folder at the same time.
+## On GitHub and in other tools
+
+The docs are text, so you can read them in every editor, in the terminal and in a diff. **Only Dyadox draws the diagrams.** On the rendered page, GitHub runs the lines of a diagram together into one paragraph, and an embedded `.viz` file appears as a broken image with a link to the file.
+
+If people read your docs in the browser, build them as a site with `dyadox build`; templates for GitHub and GitLab Pages are in [app/ci](app/ci). For the review, `dyadox diff` creates images of the changed diagrams.
 
 ## What Dyadox checks for you
 
@@ -32,14 +56,14 @@ These commands are the same for people, pipelines and agents:
 | `dyadox diff` | shows diagrams before and after, as a list and as images for the merge request; new, changed and removed parts are marked in color |
 | `dyadox drift` | reports pages whose code has changed without the page being adjusted; with `--all` also what was overlooked in earlier merge requests |
 | `dyadox build` | builds a static site with navigation |
-| `dyadox publish` | checks the docs and sends them to a Dyadox Hub, which shows them as a repo space |
+| `dyadox publish` | checks the docs and sends them to a Dyadox Hub, which shows them as a repo space (the hub is not released yet) |
 
 ## Without AI
 
 - **Editor:** edit pages and diagrams as text or with the mouse. The interface writes only minimal changes to the text, so the diff in the merge request stays small.
 - **Keyboard:** every action is a command in the palette, and the whole app works without a mouse, with a Vim mode if you want it.
 - **Pipeline:** `dyadox check` runs in GitLab CI or GitHub Actions and reports as Code Quality, SARIF or JUnit.
-- **No data leaves your computer:** the local version has no built-in AI and sends nothing to other services.
+- **Dyadox sends nothing on its own:** no account, no telemetry, no update check. Dyadox brings no AI of its own. The editor has a panel for an AI assistant, which stays idle until you enter the address of a service, local or with a provider. Then your questions and the pages the assistant reads go there. If a page embeds images or websites from other servers, they are loaded from there.
 
 ## With AI
 
@@ -67,9 +91,9 @@ Something is broken, unclear or missing? [Open an issue](https://github.com/d4rk
 2. **Content, not presentation.** The docs say *what* is true. *How* it looks is up to components and theme.
 3. **Open at the top.** If you want more, you can always write your own HTML, CSS and JavaScript.
 4. **Consistent through reuse.** A new diagram type is built once as a component and then looks the same everywhere.
-5. **Plain files.** The folder also works in Obsidian, VS Code and GitLab without detours.
+5. **Plain files.** You can open, search and change the folder with any other tool, such as VS Code or Obsidian.
 6. **Text is the source.** The interface is only a second view and writes minimal changes to the text.
-7. **Readable without a tool.** The docs make sense even as raw text in GitLab or the terminal.
+7. **Readable as raw text.** The docs make sense in an editor, in the terminal and in a diff, without Dyadox.
 8. **Feedback instead of guessing.** Whoever writes, person or agent, learns at once whether it is correct and how it looks.
 9. **AI is an option, not a requirement.** Every feature works without AI.
 
