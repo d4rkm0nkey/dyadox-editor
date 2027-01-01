@@ -93,7 +93,7 @@ Den ganzen Editor in eine eigene Seite einbauen: `dist-lib/dyadox-editor.js` (au
 ## Mit KI-Agenten
 
 - `dyadox init` legt eine `AGENTS.md` an: Regeln und alle Diagrammtypen mit Attributen und Beispiel. Codex, Cursor, Copilot und Claude lesen sie.
-- Für Claude Code gibt es ein Plugin mit Anleitung, Prüfung nach jeder Änderung und Befehlen wie `/dyadox:aktualisieren` (Doku an Code-Änderungen anpassen). Installation siehe `plugin/README.md` im Repo.
+- Für Claude Code gibt es ein Plugin mit Anleitung, Prüfung nach jeder Änderung und Befehlen wie `/dyadox:update` (Doku an Code-Änderungen anpassen). Installation siehe `plugin/README.md` im Repo (englisch).
 - Entscheidungen (ADRs): Vorlagen in `templates/`, `dyadox new` zum Anlegen, `<page-list>` als Übersicht, Status und „abgelöst durch“ oben auf der Seite. Das Handbuch zeigt es auf der Seite „Entscheidungen und Vorlagen“.
 - Agenten prüfen ihre Arbeit selbst: `check --json` für Fehler, `render` für das Bild, `diff` für die Zusammenfassung, `drift` für Seiten, die zum geänderten Code gehören.
 

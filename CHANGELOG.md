@@ -2,6 +2,15 @@
 
 When a new version number reaches `main`, the pipeline publishes a release with the text of its section here.
 
+## Unreleased
+
+### Claude Code plugin 0.2.0
+
+- The plugin is now in English: instructions, commands and the messages of the check. Claude still writes in the language of your docs.
+- The commands have new names: `/dyadox:aktualisieren` is now `/dyadox:update`, `/dyadox:doku-aus-code` is `/dyadox:docs-from-code`, `/dyadox:entscheidung` is `/dyadox:decision` and `/dyadox:neue-komponente` is `/dyadox:new-component`. `/dyadox:init` stays.
+
+The plugin comes straight from this repo, so the change does not wait for the next release. Update it with `/plugin marketplace update dyadox`.
+
 ## 0.1.1
 
 ### Desktop app for Linux

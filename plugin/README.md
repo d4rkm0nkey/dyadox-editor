@@ -1,26 +1,26 @@
-# Dyadox-Plugin für Claude Code
+# Dyadox plugin for Claude Code
 
-Damit schreibt Claude Dyadox-Doku ohne Hilfe richtig: Es kennt Format und Komponenten, jede Änderung wird sofort geprüft, und Fehler gehen direkt an Claude zurück.
+With it, Claude writes Dyadox docs correctly without help: it knows the format and the components, every change is checked at once, and mistakes go straight back to Claude. Claude writes in the language of your docs.
 
-## Installieren
+## Install
 
 ```text
 /plugin marketplace add d4rkm0nkey/dyadox-editor
 /plugin install dyadox@dyadox
 ```
 
-Voraussetzung ist der Befehl `dyadox` (Node.js ab 20): `npm install -g dyadox` oder das Paket `dyadox-x.y.z.tgz`.
+It needs the command `dyadox` (Node.js 20 or later): `npm install -g dyadox` or the package `dyadox-x.y.z.tgz`.
 
-## Inhalt
+## Contents
 
-| Teil | Zweck |
+| Part | Purpose |
 |---|---|
-| Skill `dyadox` | Format, Arbeitsweise und Regeln. Lädt, sobald Claude in einer Dyadox-Doku arbeitet. |
-| Hook nach jeder Änderung | `dyadox check <datei> --json --if-doc` nach `Write`/`Edit` von `.md`, `.viz`, `.plugin.yaml`. Fehler und Warnungen gehen an Claude zurück; Dateien außerhalb einer Dyadox-Doku bleiben unberührt. |
-| `/dyadox:init` | Dyadox im Repo einrichten (`dyadox init`). |
-| `/dyadox:neue-komponente` | Neuen Diagrammtyp nach den Regeln anlegen und prüfen. |
-| `/dyadox:doku-aus-code` | Architektur- und Betriebsseiten mit Diagrammen aus dem Code schreiben. |
-| `/dyadox:aktualisieren` | Doku an Code-Änderungen seit dem Ziel-Branch anpassen. |
-| `/dyadox:entscheidung` | Architekturentscheidung (ADR) aus der Vorlage anlegen und mit Kontext aus Gespräch und Code füllen. |
+| Skill `dyadox` | Format, way of working and rules. Loads as soon as Claude works in Dyadox docs. |
+| Hook after every change | `dyadox check <file> --json --if-doc` after `Write`/`Edit` of `.md`, `.viz`, `.plugin.yaml`. Errors and warnings go back to Claude; files outside Dyadox docs are left alone. |
+| `/dyadox:init` | Set up Dyadox in the repo (`dyadox init`). |
+| `/dyadox:docs-from-code` | Write architecture and operations pages with diagrams from the code. |
+| `/dyadox:update` | Bring the docs in line with code changes since the target branch. |
+| `/dyadox:decision` | Create an architecture decision record (ADR) from the template and fill it with context from the conversation and the code. |
+| `/dyadox:new-component` | Create a new diagram type by the rules and check it. |
 
-Die Logik steckt im Befehl `dyadox`, das Plugin enthält nur Anleitung, Hook und Befehle. Andere Agenten (Codex, Cursor, Copilot) nutzen dieselbe `AGENTS.md` und dieselben Befehle.
+The logic is in the command `dyadox`, the plugin contains only instructions, the hook and the commands. Other agents (Codex, Cursor, Copilot) use the same `AGENTS.md` and the same commands.
