@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// PostToolUse-Hook: nach jeder Änderung an .md, .viz oder components/*.plugin.yaml `dyadox check <datei>` ausführen.
-// Befunde gehen über stderr und Rückgabewert 2 direkt an Claude zurück, saubere Dateien bleiben still.
-// Dateien außerhalb einer Dyadox-Doku (README.md im Code …) ignoriert `--if-doc`.
+// PostToolUse hook: runs `dyadox check <file>` after every change to .md, .viz or components/*.plugin.yaml.
+// Findings go straight back to Claude through stderr and exit code 2, clean files stay silent.
+// `--if-doc` ignores files outside Dyadox docs (README.md in the code …).
 import { spawnSync } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -20,23 +20,23 @@ const run = (args) => spawnSync('dyadox', args, { encoding: 'utf8', cwd: path.di
 const res = run(['check', file, '--json', '--if-doc']);
 
 if (res.error?.code === 'ENOENT') {
-  // Nur einmal je Sitzung darauf hinweisen
+  // Say so only once per session
   const mark = path.join(os.tmpdir(), `dyadox-hook-${data.session_id ?? 'x'}`);
   if (existsSync(mark)) process.exit(0);
   writeFileSync(mark, '');
-  process.stderr.write('Der Befehl `dyadox` ist nicht installiert, Doku-Änderungen werden deshalb nicht geprüft. Installieren: npm install -g dyadox (oder das Paket dyadox-x.y.z.tgz). Prüfe Komponenten und Kurzschreibweise bis dahin besonders sorgfältig anhand von AGENTS.md.\n');
+  process.stderr.write('The command `dyadox` is not installed, so changes to the docs are not checked. To install it: npm install -g dyadox (or the package dyadox-x.y.z.tgz). Until then, check components and shorthand with extra care against AGENTS.md.\n');
   process.exit(2);
 }
 
 let issues;
 try { issues = JSON.parse(res.stdout || '[]'); } catch {
-  if (res.stderr) { process.stderr.write(`dyadox check ist fehlgeschlagen: ${res.stderr}`); process.exit(2); }
+  if (res.stderr) { process.stderr.write(`dyadox check failed: ${res.stderr}`); process.exit(2); }
   process.exit(0);
 }
 
-const lines = issues.map((i) => `${i.file}:${i.line}:${i.column}  ${i.severity === 'error' ? 'Fehler' : 'Warnung'}  ${i.message}${i.suggestion ? ` – meintest du ${i.suggestion}?` : ''}`);
+const lines = issues.map((i) => `${i.file}:${i.line}:${i.column}  ${i.severity === 'error' ? 'Error' : 'Warning'}  ${i.message}${i.suggestion ? ` – did you mean ${i.suggestion}?` : ''}`);
 
 if (!lines.length) process.exit(0);
 const errors = issues.filter((i) => i.severity === 'error').length;
-process.stderr.write(`dyadox check hat ${errors ? `${errors} Fehler` : 'Hinweise'} in ${path.basename(file)} gefunden. Bitte beheben, die Datei wird danach erneut geprüft:\n${lines.join('\n')}\n`);
+process.stderr.write(`dyadox check found ${errors ? `${errors} error${errors === 1 ? '' : 's'}` : 'warnings'} in ${path.basename(file)}. Please fix this, the file is then checked again:\n${lines.join('\n')}\n`);
 process.exit(2);

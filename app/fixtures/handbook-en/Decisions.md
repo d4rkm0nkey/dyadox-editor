@@ -145,7 +145,7 @@ The same list is available in the command palette under “Linked from …”, w
 
 ## AI agents
 
-`dyadox docs` writes a section “Templates” into `AGENTS.md`. It describes how an agent creates new pages with `dyadox new`. For templates with a status it also contains the rules for decisions: read existing ones, do not rewrite accepted ones but supersede them, create new ones with the status “proposed”. In the Claude Code plugin, `/dyadox:entscheidung <topic>` creates a decision with context from the conversation and the code.
+`dyadox docs` writes a section “Templates” into `AGENTS.md`. It describes how an agent creates new pages with `dyadox new`. For templates with a status it also contains the rules for decisions: read existing ones, do not rewrite accepted ones but supersede them, create new ones with the status “proposed”. In the Claude Code plugin, `/dyadox:decision <topic>` creates a decision with context from the conversation and the code.
 
 ## Importing ADRs from adr-tools
 

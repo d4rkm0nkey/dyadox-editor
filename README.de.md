@@ -46,14 +46,14 @@ Diese Befehle sind für Menschen, Pipelines und Agenten gleich:
 | Weg | Für wen |
 |---|---|
 | `AGENTS.md` aus `dyadox init` | jeden Agenten mit Dateizugriff (Codex, Cursor, Copilot, Claude) |
-| Claude-Code-Plugin | Claude Code: Anleitung, Prüfung nach jeder Änderung, Befehle wie `/dyadox:aktualisieren` |
+| Claude-Code-Plugin | Claude Code: Anleitung, Prüfung nach jeder Änderung, Befehle wie `/dyadox:update` |
 | MCP-Server `dyadox mcp` | jeden MCP-Client, auch ohne Dateizugriff (Claude Desktop): suchen, lesen, ändern mit Prüfung, Diagramme als Bild |
 
 Der Agent schreibt die Doku im selben MR wie den Code und bekommt nach jeder Änderung die Befunde von `check` zurück. Menschen lesen, prüfen und korrigieren im Editor oder im MR-Review.
 
 ## Loslegen
 
-Installieren, einrichten und alle Befehle: [app/README.de.md](app/README.de.md). Claude-Code-Plugin: [plugin/README.md](plugin/README.md). Selbst bauen: [app/CONTRIBUTING.md](app/CONTRIBUTING.md).
+Installieren, einrichten und alle Befehle: [app/README.de.md](app/README.de.md). Claude-Code-Plugin: [plugin/README.md](plugin/README.md) (englisch). Selbst bauen: [app/CONTRIBUTING.md](app/CONTRIBUTING.md).
 
 Beispiel-Dokus zum Ausprobieren liegen auf Deutsch in [examples/de](examples/de) und auf Englisch in [examples/en](examples/en). `dyadox handbuch` legt außerdem ein Handbuch an, das jede Darstellungsart mit Beispiel zeigt.
 

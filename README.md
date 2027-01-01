@@ -46,14 +46,14 @@ These commands are the same for people, pipelines and agents:
 | Way | For whom |
 |---|---|
 | `AGENTS.md` from `dyadox init` | every agent with access to files (Codex, Cursor, Copilot, Claude) |
-| Claude Code plugin | Claude Code: instructions, a check after every change, commands such as `/dyadox:aktualisieren` (update the docs after code changes) |
+| Claude Code plugin | Claude Code: instructions, a check after every change, commands such as `/dyadox:update` (update the docs after code changes) |
 | MCP server `dyadox mcp` | every MCP client, even without access to files (Claude Desktop): search, read, change with a check, diagrams as images |
 
 The agent writes the docs in the same merge request as the code and gets the findings of `check` back after every change. People read, check and correct in the editor or in the review.
 
 ## Get started
 
-Installation, setup and all commands: [app/README.md](app/README.md). Claude Code plugin: [plugin/README.md](plugin/README.md) (German). Building it yourself: [app/CONTRIBUTING.md](app/CONTRIBUTING.md) (German).
+Installation, setup and all commands: [app/README.md](app/README.md). Claude Code plugin: [plugin/README.md](plugin/README.md). Building it yourself: [app/CONTRIBUTING.md](app/CONTRIBUTING.md) (German).
 
 There are example docs to try out in English in [examples/en](examples/en) and in German in [examples/de](examples/de). `dyadox handbook` also creates a handbook that shows every kind of diagram with an example.
 

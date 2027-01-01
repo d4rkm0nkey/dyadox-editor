@@ -91,7 +91,7 @@ Templates are in the package under `ci/` (`npm root -g` shows where):
 ## With AI agents
 
 - `dyadox init` creates an `AGENTS.md`: rules and all diagram types with attributes and example. Codex, Cursor, Copilot and Claude read it.
-- For Claude Code there is a plugin with instructions, a check after every change and commands such as `/dyadox:aktualisieren` (update the docs after code changes). How to install it: [plugin/README.md](https://github.com/d4rkm0nkey/dyadox-editor/blob/main/plugin/README.md) (German).
+- For Claude Code there is a plugin with instructions, a check after every change and commands such as `/dyadox:update` (update the docs after code changes). How to install it: [plugin/README.md](https://github.com/d4rkm0nkey/dyadox-editor/blob/main/plugin/README.md).
 - Decisions (ADRs): templates in `templates/`, `dyadox new` to create one, `<page-list>` as an overview, status and “superseded by” at the top of the page. The handbook shows this on the page “Decisions and templates”.
 - Agents check their own work: `check --json` for mistakes, `render` for the image, `diff` for the summary, `drift` for pages that belong to the changed code.
 

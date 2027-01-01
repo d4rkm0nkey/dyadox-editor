@@ -145,7 +145,7 @@ Dieselbe Liste gibt es in der Befehlspalette unter „Verlinkt von …“, mit S
 
 ## KI-Agenten
 
-`dyadox docs` schreibt einen Abschnitt „Vorlagen“ in `AGENTS.md`. Darin steht, wie ein Agent neue Seiten mit `dyadox new` anlegt. Bei Vorlagen mit Status stehen dort auch die Regeln für Entscheidungen: bestehende lesen, angenommene nicht umschreiben, sondern ablösen, neue mit Status „vorgeschlagen“ anlegen. Im Claude-Code-Plugin legt `/dyadox:entscheidung <Thema>` eine Entscheidung mit Kontext aus Gespräch und Code an.
+`dyadox docs` schreibt einen Abschnitt „Vorlagen“ in `AGENTS.md`. Darin steht, wie ein Agent neue Seiten mit `dyadox new` anlegt. Bei Vorlagen mit Status stehen dort auch die Regeln für Entscheidungen: bestehende lesen, angenommene nicht umschreiben, sondern ablösen, neue mit Status „vorgeschlagen“ anlegen. Im Claude-Code-Plugin legt `/dyadox:decision <Thema>` eine Entscheidung mit Kontext aus Gespräch und Code an.
 
 ## ADRs aus adr-tools übernehmen
 

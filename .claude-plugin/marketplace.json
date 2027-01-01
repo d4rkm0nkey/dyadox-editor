@@ -4,13 +4,13 @@
     "name": "Dyadox"
   },
   "metadata": {
-    "description": "Claude-Code-Plugin für Dyadox: Doku mit Diagrammen nah am Code, von KI geschrieben und automatisch geprüft"
+    "description": "Claude Code plugin for Dyadox: docs with diagrams next to the code, written by AI and checked automatically"
   },
   "plugins": [
     {
       "name": "dyadox",
       "source": "./plugin",
-      "description": "Dyadox-Doku richtig schreiben: Anleitung, Prüfung nach jeder Änderung und Befehle für Einrichten, neue Diagrammtypen und Doku aus Code"
+      "description": "Write Dyadox docs correctly: instructions, a check after every change, and commands to set up docs, write them from the code, keep them current and create diagram types"
     }
   ]
 }
