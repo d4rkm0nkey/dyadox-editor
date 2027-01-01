@@ -52,6 +52,7 @@ export const en = {
       --width <px>    page width (default 900)
       --scale <n>     pixel density (default 1, 2 for sharp images)
       --out <file>    store the image elsewhere
+      --allow-scripts run the scripts in the docs (see below)
       --json          result as JSON (path, size, findings, errors)
   dyadox diff [folder] [options]
                       What changed in the diagrams since the target branch: new,
@@ -62,6 +63,7 @@ export const en = {
       --out <folder>  location for report and images (default: .dyadox/diff/)
       --no-images     without images, so without a browser
       --theme dark    images in dark mode
+      --allow-scripts run the scripts in the docs (see below)
       --json          result as JSON
   dyadox drift [folder] [options]
                       Which pages refer to code that changed since the target branch
@@ -87,6 +89,7 @@ export const en = {
                       a foreign, non-empty folder is left untouched
       --theme dark    in dark mode
       --no-html       only llms.txt, llms-full.txt and Markdown, without a browser
+      --allow-scripts run the scripts in the docs (see below)
       --json          result as JSON
   dyadox init [folder]
                       Sets up docs (default: docs/ in the Git root): start page,
@@ -146,6 +149,12 @@ Options
       --no-open       Only print the address, do not open a window
   -h, --help          This help
   -v, --version       Version
+
+Scripts in the docs
+  render, diff and build run JavaScript from the docs only if you have allowed it
+  for the folder in the app, or with --allow-scripts. Such a script can read every
+  text file in the Git repo and send it anywhere. So use the option only for docs
+  you trust, and not in a pipeline that runs for merge requests from strangers.
 
 Environment
   DYADOX_PORT       Port of the background process (default {port})
@@ -537,6 +546,7 @@ This folder is Dyadox documentation: Markdown with embedded diagrams that follow
   renderPending: 'not finished drawing: {block}',
   renderBroken: 'image does not load: {src}',
   renderNoFindings: 'no findings',
+  scriptsBlocked: 'Scripts did not run in {files}, so parts they draw are missing. If you trust these docs, use --allow-scripts or allow scripts for the folder in the app.',
   browserExited: 'The browser quit unexpectedly.',
   browserNoStart: 'The browser could not be started ({exe}): {error}',
   browserNoAnswer: 'The browser does not answer over the DevTools pipe ({exe}). {error}',
@@ -550,6 +560,7 @@ This folder is Dyadox documentation: Markdown with embedded diagrams that follow
   serverUnknownCall: 'Unknown request',
   serverUnknownHost: 'Unknown host',
   serverForeignOrigin: 'Foreign origin',
+  serverForm: 'Changes only come from the app, not from a form in the docs.',
   serverNotLoggedIn: 'Not logged in',
   serverOpenFromConsole: 'Not logged in. Please open Dyadox from the console (dyadox).',
   serverUnknownProject: 'Unknown project: {id}',
@@ -623,6 +634,7 @@ export const de: Translation<typeof en> = {
       --width <px>    Seitenbreite (Standard 900)
       --scale <n>     Pixeldichte (Standard 1, für scharfe Bilder 2)
       --out <datei>   Bild woanders ablegen
+      --allow-scripts Skripte in der Doku ausführen (siehe unten)
       --json          Ergebnis als JSON (Pfad, Größe, Befunde, Fehler)
   dyadox diff [ordner] [optionen]
                       Was sich an den Diagrammen seit dem Ziel-Branch geändert hat: neue,
@@ -633,6 +645,7 @@ export const de: Translation<typeof en> = {
       --out <ordner>  Ablage für Bericht und Bilder (Standard: .dyadox/diff/)
       --no-images     ohne Bilder, also ohne Browser
       --theme dark    Bilder im Dunkelmodus
+      --allow-scripts Skripte in der Doku ausführen (siehe unten)
       --json          Ergebnis als JSON
   dyadox drift [ordner] [optionen]
                       Welche Seiten verweisen auf Code, der sich seit dem Ziel-Branch geändert
@@ -658,6 +671,7 @@ export const de: Translation<typeof en> = {
                       ein fremder, nicht leerer Ordner nicht angefasst
       --theme dark    im Dunkelmodus
       --no-html       nur llms.txt, llms-full.txt und Markdown, ohne Browser
+      --allow-scripts Skripte in der Doku ausführen (siehe unten)
       --json          Ergebnis als JSON
   dyadox init [ordner]
                       Richtet eine Doku ein (Standard: docs/ im Git-Root): Startseite,
@@ -717,6 +731,12 @@ Optionen
       --no-open       Nur die Adresse ausgeben, kein Fenster öffnen
   -h, --help          Diese Hilfe
   -v, --version       Version
+
+Skripte in der Doku
+  render, diff und build führen JavaScript aus der Doku nur aus, wenn du es für den
+  Ordner in der App erlaubt hast, oder mit --allow-scripts. So ein Skript kann jede
+  Textdatei im Git-Repo lesen und irgendwohin schicken. Nutze die Option deshalb nur
+  für Doku, der du vertraust, und nicht in einer Pipeline für MRs von Fremden.
 
 Umgebung
   DYADOX_PORT       Port des Hintergrundprozesses (Standard {port})
@@ -1069,6 +1089,7 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
   renderPending: 'nicht fertig gezeichnet: {block}',
   renderBroken: 'Bild lädt nicht: {src}',
   renderNoFindings: 'keine Befunde',
+  scriptsBlocked: 'Skripte liefen nicht in {files}, deshalb fehlen Teile, die sie zeichnen. Wenn du dieser Doku vertraust, nutze --allow-scripts oder erlaube Skripte für den Ordner in der App.',
   browserExited: 'Der Browser wurde unerwartet beendet.',
   browserNoStart: 'Browser ließ sich nicht starten ({exe}): {error}',
   browserNoAnswer: 'Browser antwortet nicht über die DevTools-Pipe ({exe}). {error}',
@@ -1082,6 +1103,7 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
   serverUnknownCall: 'Unbekannter Aufruf',
   serverUnknownHost: 'Unbekannter Host',
   serverForeignOrigin: 'Fremde Herkunft',
+  serverForm: 'Änderungen kommen nur aus der App, nicht aus einem Formular in der Doku.',
   serverNotLoggedIn: 'Nicht angemeldet',
   serverOpenFromConsole: 'Nicht angemeldet. Dyadox bitte über die Konsole öffnen (dyadox).',
   serverUnknownProject: 'Unbekanntes Projekt: {id}',

@@ -50,9 +50,11 @@ export interface RenderOutcome {
   errors: string[];
   pending: string[];
   broken: string[];
+  /** Scripts that did not run because they are not allowed */
+  blockedScripts: number;
 }
 
-declare global { interface Window { __sdRender?: Promise<RenderOutcome> } }
+declare global { interface Window { __sdRender?: Promise<RenderOutcome>; /** Set by server/render.ts before the page loads */ __sdAllowScripts?: boolean } }
 
 const params = new URLSearchParams(location.search);
 const file = params.get('render') ?? '';
@@ -362,8 +364,9 @@ function exportPage(sr: ShadowRoot, page: string): Exported {
 }
 
 async function run(): Promise<RenderOutcome> {
-  // Read-only server, own short-lived browser: scripts may run (core/trust.ts)
-  forceTrust(true);
+  // Only the process that started this browser can allow scripts (server/render.ts). Never take that from the address:
+  // the app has the same address, and a link in the docs could open it with ?render=
+  forceTrust(window.__sdAllowScripts === true);
   setupElements();
   await loadFiles();
   await loadAllTexts();
@@ -462,6 +465,7 @@ async function run(): Promise<RenderOutcome> {
     ok: report.ok && !errors.length,
     rect: { x: Math.max(0, r.x + scrollX), y: Math.max(0, r.y + scrollY), width: Math.ceil(r.width), height: Math.ceil(r.height) },
     blocks: blocks.length, findings, errors, pending: report.pending, broken: report.broken,
+    blockedScripts: [...deep(sr)].reduce((n, e) => n + (e.matches('.sd-trust') ? Number((e as HTMLElement).dataset.scripts) || 0 : 0), 0),
   };
 }
 

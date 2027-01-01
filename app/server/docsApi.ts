@@ -21,6 +21,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { configDir } from './prefs';
 import { StorageError, normalizePath, type Storage, type StorageErrorCode } from './storage/storage';
 import { t } from '../src/core/i18n/index';
+import { fromForm, RUNS_SCRIPTS } from './requests';
 
 const MIME: Record<string, string> = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
@@ -47,7 +48,8 @@ type Next = () => void;
 export type FsEvent = { event: string; path: string; own: boolean };
 
 /** Handler without Vite: for the dev server (docsApi) and the standalone server (daemon.ts). */
-export function docsHandler(storage: Storage) {
+/** `scripts`: may the docs run scripts (folderTrusted in prefs.ts)? Without it they may not. */
+export function docsHandler(storage: Storage, scripts: () => boolean | Promise<boolean> = () => false) {
   async function readBody(req: IncomingMessage): Promise<string> {
     const chunks: Buffer[] = [];
     for await (const c of req) chunks.push(c as Buffer);
@@ -116,6 +118,7 @@ export function docsHandler(storage: Storage) {
   async function handle(req: IncomingMessage, res: ServerResponse, next: Next) {
     const url = new URL(req.url ?? '/', 'http://x');
     try {
+      if (fromForm(req)) return send(res, 403, { error: t('cli.serverForm') });
       if (url.pathname === '/api/events') {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
         res.write(': ok\n\n');
@@ -192,6 +195,8 @@ export function docsHandler(storage: Storage) {
       if (url.pathname.startsWith('/files/')) {
         const rel = decodeURIComponent(url.pathname.slice('/files/'.length));
         const type = MIME[path.extname(rel).toLowerCase()] ?? 'application/octet-stream';
+        // Opened on its own, such a file would run its scripts with the access of the app
+        if (RUNS_SCRIPTS.test(rel) && !await scripts()) res.setHeader('Content-Security-Policy', 'sandbox');
         return send(res, 200, await storage.readBytes(rel), type);
       }
     } catch (e) {
@@ -222,11 +227,11 @@ export function docsHandler(storage: Storage) {
   };
 }
 
-export function docsApi(storage: Storage): Plugin {
+export function docsApi(storage: Storage, scripts?: () => boolean | Promise<boolean>): Plugin {
   return {
     name: 'dyadox-docs-api',
     configureServer(server) {
-      const h = docsHandler(storage);
+      const h = docsHandler(storage, scripts);
       // Over the HMR WebSocket that is open anyway: does not count against the 6 HTTP connections per host
       // a browser keeps open in parallel. Otherwise ~6 open tabs block every further one.
       h.onChange((e) => server.ws.send('dyadox:fs', e));

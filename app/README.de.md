@@ -130,6 +130,8 @@ Ohne Ordner nimmt der Server die Doku über dem Startordner. Clients starten Ser
 
 Eine Doku darf eigenes HTML, CSS und JavaScript enthalten. JavaScript läuft aber erst, wenn du dem Ordner vertraust: Ein Skript in der App könnte Dateien lesen und ändern, und ein fremdes, frisch geklontes Repo soll das nicht unbemerkt tun. Ohne Freigabe zeigt Dyadox die Darstellung ohne Skript und einen Knopf **Skripte in diesem Ordner erlauben**. Die Freigabe steht in deinen Einstellungen, nicht in der Doku. Entziehen über die Befehlspalette (<kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>P</kbd>, „Ordner nicht mehr vertrauen“).
 
+`dyadox render`, `diff` und `build` richten sich nach derselben Entscheidung und nennen die Seiten, deren Skripte nicht liefen. In einer Pipeline, in der es keine App gibt, erlaubt sie die Option `--allow-scripts`. Ein Skript kann dann jede Textdatei im Git-Repo lesen und irgendwohin schicken. Lass die Option deshalb weg, wo MRs von Fremden laufen.
+
 ## Bedienung in 2 Minuten
 
 | Ich will … | So geht's |

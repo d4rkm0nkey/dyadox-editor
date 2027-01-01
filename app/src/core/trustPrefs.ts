@@ -1,9 +1,7 @@
 // Reads and stores the trust of a documentation folder (meaning see trust.ts). Stored in the project settings
 // in the user folder (server/prefs.ts, projectFile), never in the documentation.
 import { getPref, setPref, flushPrefs } from './prefs';
-import { setTrustState } from './trust';
-
-const KEY = 'trusted';
+import { TRUST_KEY as KEY, setTrustState } from './trust';
 
 /** Call once after loadPrefs() (main.ts). */
 export function initTrust() {

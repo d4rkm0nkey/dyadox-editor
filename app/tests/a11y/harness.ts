@@ -9,6 +9,7 @@ import path from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { docsHandler } from '../../server/docsApi';
 import { prefsHandler } from '../../server/prefsApi';
+import { folderTrusted } from '../../server/prefs';
 import { fsStorage } from '../../server/storage/fsStorage';
 import { findRenderBrowser } from '../../server/browser';
 import { getLocale, setLocale, t } from '../../src/core/i18n/index';
@@ -56,7 +57,7 @@ export async function startHarness(distDir: string, fixture: string): Promise<Ha
   // The question about writing (core/writing.ts) counts as answered; tests/writing.test.ts asks it on purpose
   fs.mkdirSync(path.join(home, 'state', 'dyadox'), { recursive: true });
   fs.writeFileSync(path.join(home, 'state', 'dyadox', 'state.json'), JSON.stringify({ 'writing.asked': true }));
-  const docs = docsHandler(fsStorage(root));
+  const docs = docsHandler(fsStorage(root), () => folderTrusted(root));
   const prefs = prefsHandler(root);
   const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');

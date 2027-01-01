@@ -8,6 +8,7 @@ import type { Plugin } from 'vite';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { PREF_KINDS, PrefsError, patchPrefs, prefsFile, readPrefs, type PrefKind, type Prefs } from './prefs';
 import { t } from '../src/core/i18n/index';
+import { fromForm } from './requests';
 
 type Next = () => void;
 
@@ -29,6 +30,8 @@ export function prefsHandler(projectRoot: string) {
     const url = new URL(req.url ?? '/', 'http://x');
     if (url.pathname !== '/api/prefs') return next();
     try {
+      // Otherwise a form in the docs could allow the scripts of its own folder
+      if (fromForm(req)) return send(res, 403, { error: t('cli.serverForm') });
       if (req.method === 'GET') {
         const out: Record<string, unknown> = { paths: {}, errors: {} };
         for (const kind of PREF_KINDS) {

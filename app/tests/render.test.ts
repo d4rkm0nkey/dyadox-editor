@@ -16,7 +16,7 @@ assert.equal(defaultPng('/d', { file: 'A/b.viz' }), path.join('/d', '.dyadox', '
 assert.equal(defaultPng('/d', { file: 'A.md', block: 2, theme: 'dark' }), path.join('/d', '.dyadox', 'render', 'A.md-block2-dark.png'));
 
 // Text output
-const base: RenderResult = { file: 'A.md', png: '/d/.dyadox/render/A.md.png', width: 948, height: 400, blocks: 1, findings: [], errors: [], pending: [], broken: [] };
+const base: RenderResult = { file: 'A.md', png: '/d/.dyadox/render/A.md.png', width: 948, height: 400, blocks: 1, findings: [], errors: [], pending: [], broken: [], blockedScripts: 0 };
 assert.match(formatRender(base, '/d'), /^\.dyadox\/render\/A\.md\.png {2}\(948 × 400 px, 1 Darstellung\)\n {2}keine Befunde\n$/);
 const bad = formatRender({ ...base, blocks: 2, errors: ['Unbekannt'], findings: [{ kind: 'overlap', block: 1, message: '„A“ und „B“ überlappen sich um 20 px' }] }, '/d');
 assert.match(bad, /2 Darstellungen/);

@@ -12,6 +12,7 @@ import os from 'node:os';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { envLocale, resolveLocale, setLocale, t } from '../src/core/i18n/index';
+import { TRUST_KEY } from '../src/core/trust';
 
 export type PrefKind = 'settings' | 'state' | 'project';
 export const PREF_KINDS: PrefKind[] = ['settings', 'state', 'project'];
@@ -59,6 +60,11 @@ export async function readPrefs(file: string): Promise<Prefs> {
   }
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw new PrefsError(t('cli.prefsNotObject', { file }));
   return v as Prefs;
+}
+
+/** Has the user allowed scripts in this docs folder (src/core/trust.ts)? A missing or broken file means no. */
+export async function folderTrusted(projectRoot: string): Promise<boolean> {
+  try { return (await readPrefs(projectFile(projectRoot)))[TRUST_KEY] === true; } catch { return false; }
 }
 
 // Writes per file one after another, otherwise changes get lost with quick patches

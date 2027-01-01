@@ -46,9 +46,9 @@ try {
 
   // HTTP
   const handler = prefsHandler(path.join(home, 'meine-doku'));
-  async function call(method: string, url: string, body?: unknown) {
+  async function call(method: string, url: string, body?: unknown, headers: Record<string, string> = {}) {
     const req = Readable.from(body === undefined ? [] : [Buffer.from(JSON.stringify(body))]) as unknown as IncomingMessage;
-    Object.assign(req, { method, url });
+    Object.assign(req, { method, url, headers });
     let status = 0; let out = '';
     const res = { statusCode: 0, setHeader() {}, end(b: string) { status = this.statusCode; out = b; } } as unknown as ServerResponse;
     let passed = false;
@@ -59,6 +59,9 @@ try {
   assert.equal((await call('POST', '/api/prefs?kind=project', { 'tree.expanded': ['A'] })).status, 200);
   assert.equal((await call('POST', '/api/prefs?kind=nope', {})).status, 400);
   assert.equal((await call('POST', '/api/prefs?kind=state', [1])).status, 400);
+  // A form in the docs cannot allow the scripts of its folder; the app itself (fetch, sendBeacon) can
+  assert.equal((await call('POST', '/api/prefs?kind=project', { trusted: true }, { 'sec-fetch-mode': 'navigate' })).status, 403);
+  for (const mode of ['cors', 'no-cors']) assert.equal((await call('POST', '/api/prefs?kind=project', {}, { 'sec-fetch-mode': mode })).status, 200);
   const got = await call('GET', '/api/prefs');
   assert.deepEqual(got.json.project, { 'tree.expanded': ['A'] });
   assert.deepEqual(got.json.settings, {});

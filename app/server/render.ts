@@ -19,6 +19,8 @@ export interface Finding { kind: 'overlap' | 'clipped' | 'too-wide' | 'contrast'
 interface Outcome {
   ok: boolean; rect: { x: number; y: number; width: number; height: number }; blocks: number;
   findings: Finding[]; errors: string[]; pending: string[]; broken: string[]; exported?: Exported;
+  /** Scripts of the page that did not run because they are not allowed (RenderOptions.scripts) */
+  blockedScripts: number;
 }
 export interface Mark { added?: string[]; changed?: string[]; removed?: string[]; edgesAdded?: string[][]; edgesChanged?: string[][]; edgesRemoved?: string[][] }
 export interface RenderOptions {
@@ -31,6 +33,11 @@ export interface RenderOptions {
   export?: boolean;
   /** Document language of the page (dyadox build); passed to the render mode as `lang` */
   lang?: string;
+  /**
+   * Run the scripts in the docs. They can read every text file up to the Git root and send it anywhere, so only if the
+   * user has allowed it: with --allow-scripts or for this folder in the app (folderTrusted in prefs.ts).
+   */
+  scripts?: boolean;
 }
 export interface Exported { html: string; sheets: string[]; pageCss: string; title: string }
 export interface RenderResult extends Omit<Outcome, 'rect' | 'ok'> { file: string; png: string; width: number; height: number; exported?: Exported }
@@ -46,9 +53,9 @@ export function defaultPng(root: string, o: RenderOptions): string {
   return path.join(root, '.dyadox', 'render', `${o.file}${o.block ? `-block${o.block}` : ''}${o.theme === 'dark' ? '-dark' : ''}.png`);
 }
 
-async function startServer(root: string, distDir: string) {
+async function startServer(root: string, distDir: string, scripts: boolean) {
   const token = randomBytes(12).toString('hex');
-  const docs = docsHandler(fsStorage(root));
+  const docs = docsHandler(fsStorage(root), () => scripts);
   const prefs = prefsHandler(root);
   const send = (res: ServerResponse, code: number, body: string) => { res.statusCode = code; res.end(body); };
   const server = http.createServer((req: IncomingMessage, res: ServerResponse) => {
@@ -92,11 +99,12 @@ export async function openRenderer(distDir: string): Promise<Renderer> {
   const servers = new Map<string, ReturnType<typeof startServer>>();
   return {
     async render(root, o) {
-      let server = servers.get(root);
+      const key = `${o.scripts ? 'scripts' : ''}:${root}`;
+      let server = servers.get(key);
       if (!server) {
-        server = startServer(root, distDir);
-        servers.set(root, server);
-        server.catch(() => servers.delete(root));
+        server = startServer(root, distDir, !!o.scripts);
+        servers.set(key, server);
+        server.catch(() => servers.delete(key));
       }
       return renderWith(cdp, (await server).base, root, o);
     },
@@ -142,6 +150,7 @@ async function renderWith(cdp: Cdp, base: string, root: string, o: RenderOptions
       ...(o.export ? { export: '1' } : {}),
       ...(o.lang ? { lang: o.lang } : {}),
     });
+    if (o.scripts) await s('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__sdAllowScripts = true;' });
     await s('Page.navigate', { url: `${base}?${q}` });
     const ev = await s('Runtime.evaluate', {
       expression: `new Promise((resolve, reject) => {
@@ -158,7 +167,7 @@ async function renderWith(cdp: Cdp, base: string, root: string, o: RenderOptions
       throw new Error(`${msg}${consoleErrors.length ? `\n${consoleErrors.slice(0, 3).join('\n')}` : ''}`);
     }
     const out = ev.result.value as Outcome;
-    const base0 = { file: o.file, blocks: out.blocks, findings: out.findings, errors: [...out.errors, ...consoleErrors], pending: out.pending, broken: out.broken };
+    const base0 = { file: o.file, blocks: out.blocks, findings: out.findings, errors: [...out.errors, ...consoleErrors], pending: out.pending, broken: out.broken, blockedScripts: out.blockedScripts };
     if (o.export) return { ...base0, png: '', width: 0, height: 0, exported: out.exported };
     // Wide diagrams: make the window wide enough for the image to show everything (the page itself keeps its width)
     if (out.rect.x + out.rect.width > width + 2 * PAD) {
@@ -170,7 +179,7 @@ async function renderWith(cdp: Cdp, base: string, root: string, o: RenderOptions
     writeFileSync(png, Buffer.from(shot.data, 'base64'));
     return {
       file: o.file, png, width: Math.round(out.rect.width * scale), height: Math.round(out.rect.height * scale),
-      blocks: out.blocks, findings: out.findings, errors: [...out.errors, ...consoleErrors], pending: out.pending, broken: out.broken,
+      blocks: out.blocks, findings: out.findings, errors: [...out.errors, ...consoleErrors], pending: out.pending, broken: out.broken, blockedScripts: out.blockedScripts,
     };
   } finally {
     off();
@@ -190,5 +199,6 @@ export function formatRender(r: RenderResult, cwd: string): string {
   for (const b of r.broken) lines.push(`  ${error} ${t('cli.renderBroken', { src: b })}`);
   for (const f of r.findings) lines.push(`  ${t(KIND[f.kind]).padEnd(13)} ${f.block ? `${t('cli.renderBlock', { n: f.block })}: ` : ''}${f.message}`);
   if (lines.length === 1) lines.push(`  ${t('cli.renderNoFindings')}`);
+  if (r.blockedScripts) lines.push('', t('cli.scriptsBlocked', { files: r.file }));
   return lines.join('\n') + '\n';
 }

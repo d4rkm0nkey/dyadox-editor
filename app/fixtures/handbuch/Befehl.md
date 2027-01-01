@@ -31,6 +31,8 @@ Für ein bestehendes Repo richtet `dyadox init` alles ein: Startseite, Diagrammt
 
 `dyadox build --out public` baut aus der Doku eine statische Website mit Navigation. Neben jeder Seite liegt ihr Markdown unter derselben Adresse mit `.md`; oben auf der Seite verlinken „Markdown“ und „Als Markdown kopieren“ darauf, damit Leser eine Seite an einen Assistenten geben können. `llms.txt` listet alle Seiten für KI-Werkzeuge, `llms-full.txt` enthält sie in einer Datei. Mit `--no-html` entstehen nur Markdown und llms-Dateien, ohne Browser.
 
+Enthält deine Doku [eigene Skripte](Darstellungen/Eigenes-HTML.md), führen `dyadox build`, `render` und `diff` sie nur aus, wenn du Skripte für den Ordner in der App erlaubt hast. In einer Pipeline macht das die Option `--allow-scripts`. Nutze sie nur für Doku, der du vertraust: Ein Skript kann jede Textdatei im Git-Repo lesen und irgendwohin schicken.
+
 ## An einen Dyadox Hub schicken
 
 `dyadox publish docs` prüft die Doku wie `dyadox check`, packt sie und schickt sie an einen Dyadox Hub. Der Hub zeigt sie als Repo-Space: lesen, suchen und kommentieren im Hub, bearbeiten bleibt im Repo. Welcher Space es ist, steht in `dyadox.yml` im Doku-Ordner (`space: mein-dienst`); dort können auch Name, übergeordneter Space, Sichtbarkeit und Gruppen mit Rollen stehen, die der Hub als Vorschlag übernimmt. Die Adresse des Hubs kommt aus `--hub` oder `DYADOX_HUB`, das Veröffentlichungs-Token des Space aus `--token` oder `DYADOX_TOKEN`.
