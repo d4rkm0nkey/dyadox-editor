@@ -1,4 +1,4 @@
-// `dyadox init [folder]`: sets up docs (docs/17-ki-werkzeuge.md, section 4, /dyadox:init).
+// `dyadox init [folder]`: sets up docs (in Claude Code: /dyadox:init).
 // Only creates what is missing and never overwrites anything: start page, diagram types (those of the handbook), page templates
 // (default: the decision template), theme.css, .gitignore for generated files, dyadox.yaml with the document language,
 // AGENTS.md and CLAUDE.md for AI agents. Generated content is written in the document language (`--lang`, default English).
@@ -18,7 +18,7 @@ import { writeAgents } from './agentDocs';
 
 /**
  * Writes `origin:` into every copied description that is a catalog version, so that later updates know what the
- * team started from (docs/28-diagrammtypen-aktualisieren.md).
+ * team started from.
  */
 export function markOrigins(dir: string) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

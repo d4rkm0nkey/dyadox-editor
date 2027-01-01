@@ -1,4 +1,4 @@
-// Print and PDF (docs/20-wiki-luecken.md, section 4): pure functions without DOM and store, so that they
+// Print and PDF: pure functions without DOM and store, so that they
 // can be tested one by one. Assembling and printing is in ui/print.ts.
 //
 // A document made of several pages needs unique anchors: every page gets an anchor from its

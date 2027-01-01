@@ -2,7 +2,6 @@
 // Update of a diagram type from the catalog, in the workshop: a band with the state and, on request, the
 // comparison. Unchanged copies are replaced, changed ones merged with the new version (three-way, conflicts
 // chosen per region). Before writing, every usage is checked against the result.
-// Concept: docs/28-diagrammtypen-aktualisieren.md.
 import { computed, ref, watch } from 'vue';
 import Icon from '../ui/Icon.vue';
 import { getCached, state } from '../core/store';

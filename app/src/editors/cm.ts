@@ -115,7 +115,7 @@ export interface CodeEditorOptions {
   extensions?: Extension[];
 }
 
-// Vim mode (docs/19-vim-modus.md): toggleable in all open editors
+// Vim mode: toggleable in all open editors
 const vimMode = new Compartment();
 const openViews = new Set<EditorView>();
 watch([() => vimSettings.on, vimLoaded], () => {

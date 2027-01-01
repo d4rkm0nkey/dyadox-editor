@@ -46,7 +46,7 @@ const typeDir = computed(() => {
 });
 const picked = ref<string[]>([]);
 
-// --- Updates of types from the catalog (docs/28-diagrammtypen-aktualisieren.md) ---
+// --- Updates of types from the catalog ---
 const statuses = computed(() => typeStatuses());
 const updates = computed(() => statuses.value.filter(isUpdate));
 const unchanged = computed(() => updates.value.filter((s) => s.state === 'outdated'));

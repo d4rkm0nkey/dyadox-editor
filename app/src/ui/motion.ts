@@ -1,4 +1,4 @@
-// Motion of the interface (docs/34-gestaltung.md, "Bewegung"): the gliding marker bar, inert leaving elements and
+// Motion of the interface: the gliding marker bar, inert leaving elements and
 // hints that only show after a delay. Durations and curves live in theme/app.css (--ui-dur-*, --ui-ease-*).
 //
 // The rule behind all of it: what was asked for is there at once, in the same frame. Motion only runs along with it,

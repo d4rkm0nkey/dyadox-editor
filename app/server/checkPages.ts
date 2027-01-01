@@ -1,4 +1,4 @@
-// Checks around front matter, page templates and <page-list> for `dyadox check` (docs/23-entscheidungen.md, section 6).
+// Checks around front matter, page templates and <page-list> for `dyadox check`.
 //
 //   supersedes-status     page is superseded, its status does not say so (warning, `--fix` sets it)
 //   number-duplicate      two pages with the same number in a folder with a numbered template (error)

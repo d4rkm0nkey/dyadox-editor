@@ -1,336 +1,338 @@
 # Format 1
 
-Diese Seite legt fest, wie eine Dyadox-Doku auf der Platte aussieht. Was hier steht, liest jede künftige Version von Dyadox unverändert und mit derselben Bedeutung. Die Musterdoku `fixtures/format-1/` enthält jede Regel mindestens einmal. Der Test `tests/format.test.ts` prüft bei jeder Änderung am Code, dass sie fehlerfrei und gleich gelesen wird.
+*[Deutsche Fassung](FORMAT.de.md)*
 
-Nicht zum Format gehören Einstellungen und App-Zustand (`~/.config/dyadox`, `~/.local/state/dyadox`) sowie der Ordner `.dyadox/` mit Erzeugtem wie Bildern von `diff` oder dem Ergebnis von `build`.
+This page defines what Dyadox docs look like on disk. Every future version of Dyadox reads what is written here unchanged and with the same meaning. The sample docs `fixtures/format-1/` contain every rule at least once. With every change to the code, the test `tests/format.test.ts` checks that they are read without errors and in the same way.
 
-## Versprechen
+Not part of the format are settings and the state of the app (`~/.config/dyadox`, `~/.local/state/dyadox`) and the folder `.dyadox/` with generated files such as images from `diff` or the result of `build`.
 
-**Erlaubt ohne neue Formatversion.** Diese Änderungen lassen alte Dateien unverändert gültig und gleichbedeutend:
+## Promises
 
-- neue Diagrammtypen, neue Attribute und neue Werte
-- neue Felder in Beschreibungsdateien und neue Schlüssel im Seitenkopf
-- neue Platzhalter-Filter und neue Theme-Variablen
+**Allowed without a new format version.** These changes leave old files valid, unchanged and with the same meaning:
 
-**Formatbruch.** Diese Änderungen brauchen eine neue Formatversion:
+- new diagram types, new attributes and new values
+- new fields in description files and new keys in the front matter
+- new placeholder filters and new theme variables
 
-- etwas entfernen oder umbenennen
-- die Bedeutung einer vorhandenen Schreibweise ändern
-- etwas zur Pflicht machen, das bisher freiwillig war
+**Breaking the format.** These changes need a new format version:
 
-Kommt es dazu, kennzeichnen sich neue Dateien mit `format: 2`. Dyadox liest Format 1 dann weiter oder bringt eine Umstellung mit.
+- removing or renaming something
+- changing the meaning of an existing notation
+- making something required that was optional before
 
-**Formatversion.** Alles ohne Angabe ist Format 1. Die Angabe steht im Seitenkopf einer Seite oder oben in einer Beschreibungsdatei: `format: 1`. Verlangt eine Datei eine neuere Version, als die installierte kennt, meldet `dyadox check` den Fehler `format-newer`, statt die Datei still falsch zu lesen.
+If that happens, new files mark themselves with `format: 2`. Dyadox then keeps reading format 1 or brings a conversion.
 
-**Mitgelieferte Typen.** Die Diagrammtypen, die `dyadox init` nach `components/` kopiert, sind Dateien der Doku, kein fester Teil des Programms. Eine Doku behält ihre Kopie, auch wenn spätere Versionen andere Vorlagen mitbringen. Neuere Fassungen kommen nur auf Wunsch in die Doku (`dyadox types update` oder in der App), nie automatisch. Fest eingebaut sind nur `<code-file>`, `<web-panel>` und die Verhalten, auf die `extends:` verweist (siehe unten).
+**Format version.** Everything without a version is format 1. The version stands in the front matter of a page or at the top of a description file: `format: 1`. If a file asks for a newer version than the installed Dyadox knows, `dyadox check` reports the error `format-newer` instead of silently misreading the file.
 
-## Ordner
+**Shipped types.** The diagram types that `dyadox init` copies to `components/` are files of the docs, not a fixed part of the program. Docs keep their copy, even if later versions bring other templates. Newer versions get into the docs only on request (`dyadox types update` or in the app), never automatically. Only `<code-file>`, `<web-panel>` and the behaviors that `extends:` refers to (see below) are built in.
 
-| Pfad | Bedeutung |
+## Folders
+
+| Path | Meaning |
 |---|---|
-| `README.md` | Startseite |
-| `README/` | Unterseiten und Dateien der Startseite |
-| `X.md` und `X/` | Seite `X` und ihr Ordner: Unterseiten, Darstellungen, Bilder, Anhänge. In der App ein Eintrag. Ein Ordner ohne `X.md` ist ein reiner Ordner. |
-| `*.viz` | Darstellung zum Einbetten, keine eigene Seite |
-| `X/layout.json` | gespeicherte Positionen der Diagramme in `X.viz` oder `X.md` |
-| `components/**/*.plugin.yaml` | Diagrammtypen. Unterordner sind frei wählbar, Namen gelten über alle Ordner hinweg. |
-| `templates/*.md` | Seitenvorlagen: Seiten mit dem Schlüssel `template:` im Seitenkopf, siehe unten. Sie erscheinen nicht in Navigation und statischem Build. |
-| `theme.css` | eigenes Aussehen über Theme-Variablen |
-| `dyadox.yaml` | Einstellungen der Doku. Bisher nur `lang:`, die Doku-Sprache, siehe [Sprache](#sprache-und-schlüsselwörter). |
-| `AGENTS.md` | von `dyadox docs` erzeugt, Abschnitt zwischen `<!-- dyadox:begin -->` und `<!-- dyadox:end -->` |
+| `README.md` | start page |
+| `README/` | subpages and files of the start page |
+| `X.md` and `X/` | page `X` and its folder: subpages, visuals, images, attachments. One entry in the app. A folder without `X.md` is just a folder. |
+| `*.viz` | visual to embed, not a page of its own |
+| `X/layout.json` | stored positions of the diagrams in `X.viz` or `X.md` |
+| `components/**/*.plugin.yaml` | diagram types. Subfolders can be chosen freely, names apply across all folders. |
+| `templates/*.md` | page templates: pages with the key `template:` in the front matter, see below. They do not appear in the navigation and the static build. |
+| `theme.css` | your own look through theme variables |
+| `dyadox.yaml` | settings of the docs. So far only `lang:`, the document language, see [Language](#language-and-keywords). |
+| `AGENTS.md` | generated by `dyadox docs`, the section between `<!-- dyadox:begin -->` and `<!-- dyadox:end -->` |
 
-Übergangen werden `.git`, `node_modules`, `.obsidian`, `.trash`, `.dyadox`, `AGENTS.md` und `CLAUDE.md`.
+Ignored are `.git`, `node_modules`, `.obsidian`, `.trash`, `.dyadox`, `AGENTS.md` and `CLAUDE.md`.
 
-**Reihenfolge.** Die Reihenfolge der Einträge steht im Seitenkopf der Seite, der sie gehören: `order: [Retoure, Betrieb, "Name, mit Komma"]`. Bei Einträgen im Doku-Ordner selbst ist das `README.md`. Einträge ohne Angabe folgen danach: Seiten und Ordner, dann Darstellungen, dann Dateien, jeweils alphabetisch.
+**Order.** The order of the entries stands in the front matter of the page they belong to: `order: [Returns, Operations, "Name, with comma"]`. For entries in the docs folder itself that is `README.md`. Entries that are not listed follow after that: pages and folders, then visuals, then files, each in alphabetical order.
 
-## Seiten
+## Pages
 
-Eine Seite ist CommonMark mit Tabellen und HTML. Ein Absatz steht in einer Zeile. `dyadox check` warnt bei Zeilenumbrüchen mitten im Satz.
+A page is CommonMark with tables and HTML. A paragraph stands on one line. `dyadox check` warns about line breaks in the middle of a sentence.
 
-**Seitenkopf.** Der Seitenkopf ist YAML zwischen zwei Zeilen `---` ganz am Anfang. Bekannt sind:
+**Front matter.** The front matter is YAML between two lines `---` at the very beginning. Known keys:
 
-| Schlüssel | Bedeutung |
+| Key | Meaning |
 |---|---|
-| `format` | Formatversion, siehe oben |
-| `title` | Titel der Seite in Baum, Brotkrumen, Suche und Navigation, wenn er von der Überschrift abweichen soll. Ohne `title` gilt die Überschrift `#` am Anfang der Seite, ohne beide der Dateiname. |
-| `lang` | Sprache der Seite, z. B. `de` oder `en`, wenn sie von der Doku abweicht, siehe [Sprache](#sprache-und-schlüsselwörter) |
-| `order` | Reihenfolge der Unterseiten |
-| `covers` | Code, den die Seite beschreibt: ein Muster oder eine Liste, relativ zum Git-Root, z. B. `src/Retoure/**`. Gilt für `dyadox drift`. |
-| `status` | freies Wort, z. B. `proposed`, `accepted`, `superseded` (deutsch `vorgeschlagen`, `angenommen`, `abgelöst`). Abgelöste, veraltete und abgelehnte Seiten meldet `dyadox drift` nicht mehr. |
-| `supersedes` | Seite oder Liste von Seiten, die diese ablöst, relativ zur Seite: `supersedes: [0002-kafka.md]` |
-| `properties` | `false` blendet die Eigenschaften-Leiste über der Seite aus |
-| `width` | Breite der Seite, wenn sie von der Einstellung abweicht: `readable`, `wide` oder `full` (deutsch `lesbar`, `breit`, `voll`). Gilt im Editor und in der mit `dyadox build` gebauten Seite, nicht im Druck. Andere Werte meldet `dyadox check` (`page-width`). |
-| `template` | nur in `templates/`: macht die Seite zur Vorlage, siehe unten |
+| `format` | format version, see above |
+| `title` | title of the page in tree, breadcrumbs, search and navigation, if it should differ from the heading. Without `title` the heading `#` at the beginning of the page applies, without both the file name. |
+| `lang` | language of the page, e.g. `de` or `en`, if it differs from the docs, see [Language](#language-and-keywords) |
+| `order` | order of the subpages |
+| `covers` | code that the page describes: a pattern or a list, relative to the Git root, e.g. `src/Returns/**`. Used by `dyadox drift`. |
+| `status` | free word, e.g. `proposed`, `accepted`, `superseded` (German `vorgeschlagen`, `angenommen`, `abgelöst`). `dyadox drift` no longer reports superseded, deprecated and rejected pages. |
+| `supersedes` | page or list of pages that this one supersedes, relative to the page: `supersedes: [0002-kafka.md]` |
+| `properties` | `false` hides the properties bar above the page |
+| `width` | width of the page, if it differs from the setting: `readable`, `wide` or `full` (German `lesbar`, `breit`, `voll`). Applies in the editor and in the site built with `dyadox build`, not in print. `dyadox check` reports other values (`page-width`). |
+| `template` | only in `templates/`: turns the page into a template, see below |
 
-Andere Schlüssel sind erlaubt. Sie erscheinen in der Eigenschaften-Leiste über der Seite und als Spalten in `<page-list>`.
+Other keys are allowed. They appear in the properties bar above the page and as columns in `<page-list>`.
 
-**Pfade im Seitenkopf.** Ein Wert, der auf `.md` endet (allein oder in einer Liste), ist ein Link auf eine Seite, relativ zur Seite und ohne Prozent-Kodierung. `dyadox check` meldet ihn, wenn die Seite fehlt (`frontmatter-link`), und beim Umbenennen passt Dyadox ihn an. Ausgenommen sind `covers` und `order`.
+**Paths in the front matter.** A value that ends in `.md` (alone or in a list) is a link to a page, relative to the page and without percent encoding. `dyadox check` reports it if the page is missing (`frontmatter-link`), and Dyadox adjusts it when the page is renamed. `covers` and `order` are exempt from this.
 
-**Seitenvorlagen.** Eine Seite in `templates/` mit dem Schlüssel `template:` ist eine Vorlage. Der Dateiname ohne `.md` ist ihr Name für `dyadox new <name>`.
+**Page templates.** A page in `templates/` with the key `template:` is a template. The file name without `.md` is its name for `dyadox new <name>`.
 
 ```yaml
 template:
-  title: Entscheidung (ADR)        # Name im Dialog
-  description: …                   # Beschreibung im Dialog und in AGENTS.md
-  folder: Entscheidungen           # vorgeschlagener Zielordner
-  name: "{{number}}-{{title|slug}}" # Muster für den Dateinamen ohne .md
-  digits: 4                        # Stellen der Nummer
+  title: Decision (ADR)            # name in the dialog
+  description: …                   # description in the dialog and in AGENTS.md
+  folder: Decisions                # suggested target folder
+  name: "{{number}}-{{title|slug}}" # pattern for the file name without .md
+  digits: 4                        # digits of the number
 ```
 
-Alle Felder sind freiwillig. Beim Anlegen fällt `template:` weg, der Rest der Seite wird übernommen. Platzhalter in Seitenkopf und Text: `{{title}}`, `{{number}}` (höchste Zahl am Anfang der Dateinamen im Zielordner plus 1), `{{date}}` (`JJJJ-MM-TT`), `{{author}}` (Name aus der Git-Konfiguration). Filter: `|slug` (für Dateinamen), `|number` (ohne führende Nullen), `|lower`, `|upper`. Die deutschen Formen `{{titel}}`, `{{nummer}}`, `{{datum}}`, `{{autor}}`, `|zahl`, `|klein`, `|gross` gelten weiter. Groß- und Kleinschreibung spielt keine Rolle. Ein Platzhalter, der außerhalb von `templates/` stehen bleibt, ist ein Fehler (`template-placeholder`).
+All fields are optional. When a page is created, `template:` is dropped and the rest of the page is taken over. Placeholders in front matter and text: `{{title}}`, `{{number}}` (highest number at the start of the file names in the target folder plus 1), `{{date}}` (`YYYY-MM-DD`), `{{author}}` (name from the Git configuration). Filters: `|slug` (for file names), `|number` (without leading zeros), `|lower`, `|upper`. The German forms `{{titel}}`, `{{nummer}}`, `{{datum}}`, `{{autor}}`, `|zahl`, `|klein`, `|gross` stay valid. Upper and lower case make no difference. A placeholder left over outside of `templates/` is an error (`template-placeholder`).
 
-**Links** sind relativ zur Seite: `[Gutschrift](Retoure/Gutschrift.md)`. Ein Anker zeigt auf eine Überschrift, gebildet wie bei GitLab: klein, Satzzeichen weg, Leerraum wird `-`, Umlaute bleiben (`## Größe & Gewicht` → `#größe-gewicht`). Gibt es dieselbe Überschrift mehrmals, bekommt sie `-1`, `-2` … angehängt. Ein Link aus dem Doku-Ordner hinaus zeigt auf Code im Repo, die Zeilen stehen wie bei GitHub und GitLab im Anker: `[Gutschrift](../src/Retoure/Gutschrift.cs#L40-L72)`. Dyadox prüft Datei und Zeilen wie bei `<code-file>` und zeigt die Datei mit markierten Zeilen.
+**Links** are relative to the page: `[Credit note](Returns/Credit-note.md)`. An anchor points to a heading and is formed as in GitLab: lower case, punctuation dropped, white space becomes `-`, umlauts stay (`## Größe & Gewicht` → `#größe-gewicht`). If the same heading appears several times, `-1`, `-2` … is appended. A link out of the docs folder points to code in the repo, with the lines in the anchor as in GitHub and GitLab: `[Credit note](../src/Returns/Credit.cs#L40-L72)`. Dyadox checks file and lines as for `<code-file>` and shows the file with the lines marked.
 
-**Bilder und Anhänge** liegen im Ordner der Seite. Ein Bild in einer eigenen Zeile darf eine Breite im Titel haben: `![Etikett](Retoure/etikett.png "=200 Etikett zum Ausdrucken")`. Erlaubt sind `=200`, `=200px` und `=50%`, Text danach ist der Titel. Ein Link auf eine Datei, die keine Seite ist, allein in einer Zeile, wird als Anhang gezeigt.
+**Images and attachments** are in the folder of the page. An image on a line of its own may have a width in its title: `![Label](Returns/label.png "=200 Label to print")`. Allowed are `=200`, `=200px` and `=50%`, text after that is the title. A link to a file that is not a page, alone on a line, is shown as an attachment.
 
-**Videos und Audio** aus dem Seitenordner bettet man wie Bilder ein: `![Einrichtung](Retoure/einrichtung.mp4 "=600")`. Daraus wird ein Player, auch in GitLab. Abspielbar sind `.mp4`, `.m4v`, `.webm`, `.mov` und `.ogv` sowie `.mp3`, `.m4a`, `.wav`, `.ogg`, `.oga`, `.opus` und `.flac`. Als Link (`[Einrichtung](Retoure/einrichtung.mp4)`) bleibt es eine Anhang-Karte, mitten im Satz ein Link zum Abspielen. Beim Drucken erscheint statt des Players eine Karte mit dem Pfad.
+**Video and audio** from the folder of the page are embedded like images: `![Setup](Returns/setup.mp4 "=600")`. This becomes a player, in GitLab too. Playable are `.mp4`, `.m4v`, `.webm`, `.mov` and `.ogv` as well as `.mp3`, `.m4a`, `.wav`, `.ogg`, `.oga`, `.opus` and `.flac`. As a link (`[Setup](Returns/setup.mp4)`) it stays an attachment card, and in the middle of a sentence a link that plays it. In print a card with the path appears instead of the player.
 
-**Videos bei YouTube und Vimeo** stehen als Link allein in einer Zeile: die Adresse selbst, `<https://youtu.be/…>` oder `[Titel](https://www.youtube.com/watch?v=…)`. Daraus wird eine Karte mit Abspielknopf, Breite wie bei Bildern über den Titel (`"=400"`). Bis zum Klick lädt die Seite nichts von YouTube oder Vimeo. Erst dann kommt der Player, von `youtube-nocookie.com` bzw. von Vimeo mit `dnt=1`. Eine Startzeit (`?t=90`, `&t=1m30s`) gilt mit. Ohne JavaScript (statischer Build), im Druck und in GitLab ist es ein Link auf das Video.
+**Videos on YouTube and Vimeo** are a link alone on a line: the address itself, `<https://youtu.be/…>` or `[Title](https://www.youtube.com/watch?v=…)`. This becomes a card with a play button, with the width in the title as for images (`"=400"`). Until the click, the page loads nothing from YouTube or Vimeo. Only then the player comes, from `youtube-nocookie.com` or from Vimeo with `dnt=1`. A start time (`?t=90`, `&t=1m30s`) is respected. Without JavaScript (static build), in print and in GitLab it is a link to the video.
 
-**Code-Blöcke** haben nach der Sprache optionale Angaben: ` ```cs title="Program.cs" {2,4-6} lines collapse=false`.
+**Code blocks** have optional details after the language: ` ```cs title="Program.cs" {2,4-6} lines collapse=false`.
 
-- `title` (auch `file`, `filename`): Kopfzeile
-- `{…}`: markierte Zeilen
-- `lines`: Zeilennummern
-- `collapse`: eingeklappt
-- ` ```diff ts` färbt `+` und `-` am Zeilenanfang, mit Hervorhebung für TypeScript
+- `title` (also `file`, `filename`): header line
+- `{…}`: highlighted lines
+- `lines`: line numbers
+- `collapse`: collapsed
+- ` ```diff ts` colors `+` and `-` at the start of a line, with highlighting for TypeScript
 
-Ab 16 Zeilen sind Blöcke ohne Angabe eingeklappt und nummeriert. Unbekannte Angaben werden übergangen.
+From 16 lines on, blocks without details are collapsed and numbered. Unknown details are ignored.
 
-**Einklappbare Abschnitte** sind HTML-`<details>` mit `<summary>` als Zeile, die Leser sehen. Der Inhalt ist Markdown und darf Komponenten, Codeblöcke und weitere Abschnitte enthalten:
+**Collapsible sections** are HTML `<details>` with `<summary>` as the line that readers see. The content is Markdown and may contain components, code blocks and further sections:
 
 ```markdown
 <details>
-<summary>Vollständige Fehlerliste</summary>
+<summary>Complete list of errors</summary>
 
-| Code | Bedeutung |
+| Code | Meaning |
 |---|---|
-| 404 | Nicht gefunden |
+| 404 | Not found |
 
 </details>
 ```
 
-- Der Abschnitt ist eingeklappt. Mit `<details open>` ist er anfangs aufgeklappt.
-- `</details>` steht allein in einer Zeile. Nach der Kopfzeile kommt eine Leerzeile, sonst zeigen GitLab und GitHub den Inhalt als Rohtext. `dyadox check` meldet beides, ebenso einen Abschnitt ohne `<summary>`.
-- `<summary>` ist reiner Text, kein Markdown.
-- Steht alles in einer Zeile (`<details><summary>A</summary>kurz</details>`), ist es ein gewöhnlicher HTML-Block.
-- Beim Drucken und als PDF sind alle Abschnitte aufgeklappt. Die Suche findet auch eingeklappten Text und klappt den Abschnitt beim Sprung auf.
+- The section is collapsed. With `<details open>` it is open at first.
+- `</details>` stands alone on a line. After the header line comes a blank line, otherwise GitLab and GitHub show the content as raw text. `dyadox check` reports both, and also a section without `<summary>`.
+- `<summary>` is plain text, no Markdown.
+- If everything stands on one line (`<details><summary>A</summary>short</details>`), it is an ordinary HTML block.
+- In print and as PDF all sections are open. The search also finds collapsed text and opens the section when it jumps there.
 
-Für Zusatzmaterial gedacht (lange Listen, Logs, Herleitungen), nicht für Aussagen, die jeder lesen muss: Eingeklappter Text wird selten gelesen.
+Meant for additional material (long lists, logs, derivations), not for statements everyone has to read: collapsed text is rarely read.
 
-## Komponenten
+## Components
 
-Eine Komponente ist ein HTML-Tag, dessen Name ein Diagrammtyp ist: `<flow>`, `<c4-context>`, `<kpi>`. Das schließende Tag ist Pflicht, außer bei `<code-file>`. Der Inhalt wird nicht als Markdown gelesen, sondern unverändert an den Typ übergeben, ohne die gemeinsame Einrückung. Komponenten dürfen in Seiten und in `.viz`-Dateien stehen, in HTML und in anderen Komponenten, die HTML als Inhalt haben (`<columns>`, `<card>`, `<board>`, Bausteine mit `{{content}}`).
+A component is an HTML tag whose name is a diagram type: `<flow>`, `<c4-context>`, `<kpi>`. The closing tag is required, except for `<code-file>`. The content is not read as Markdown but passed to the type unchanged, without the common indentation. Components may stand in pages and in `.viz` files, in HTML and in other components that have HTML as their content (`<columns>`, `<card>`, `<board>`, blocks with `{{content}}`).
 
-**Attribute** stehen in der Beschreibung des Typs. Zusätzlich sind diese HTML-Attribute immer erlaubt:
+**Attributes** are in the description of the type. In addition, these HTML attributes are always allowed:
 
 - `id`, `class`, `style`, `title`, `hidden`, `lang`, `dir`, `slot`, `tabindex`, `role`
-- `data-*` und `aria-*`
+- `data-*` and `aria-*`
 
-**`id`** benennt eine Komponente. Positionen in `layout.json` hängen an ihr. Verschiebt man in der App ein Element, legt Dyadox die `id` selbst an (`flow-1`, …).
+**`id`** names a component. Positions in `layout.json` are tied to it. If you move an element in the app, Dyadox creates the `id` itself (`flow-1`, …).
 
-**Wo eine Komponente steht, ist eine Komponente.** Ausnahme: Code-Blöcke, Inline-Code und der Seitenkopf. Soll ein Tag als Text erscheinen, gehört es in Backticks.
+**Where a component stands, it is a component.** Exceptions: code blocks, inline code and the front matter. If a tag should appear as text, it belongs in backticks.
 
-**Mermaid** ist kein Teil des Formats. Ein Codeblock mit der Sprache `mermaid` bleibt in der Datei ein Codeblock. Die App zeigt ihn als Dyadox-Diagramm an, wenn er sich übersetzen lässt (bisher `flowchart` → `flow`, `sequenceDiagram` → `sequence`, `pie` und `xychart` → `bars`), und `dyadox check` warnt. `dyadox convert --write` ersetzt ihn durch die Komponente.
+**Mermaid** is not part of the format. A code block with the language `mermaid` stays a code block in the file. The app shows it as a Dyadox diagram if it can be translated (so far `flowchart` → `flow`, `sequenceDiagram` → `sequence`, `pie` and `xychart` → `bars`), and `dyadox check` warns. `dyadox convert --write` replaces it with the component.
 
-### Kurzschreibweise der Graph-Diagramme
+### Shorthand of the graph diagrams
 
-Alle Graph-Typen (Kästen, Pfeile, Gruppen) teilen sich eine Schreibweise. Eine Zeile ist eins davon:
+All graph types (boxes, arrows, groups) share one notation. A line is one of these:
 
 ```text
-# Kommentar
-Name                                  Element
-Name [tag, tag]: Beschreibung         Element mit Tags und Beschreibung
-A -> B                                Verbindung; welche Pfeile es gibt, legt der Typ fest
-A -> B: Beschriftung [tag]            Verbindung mit Beschriftung und Tags
-A [extern] -> B                       Tags am Namen gelten für das Element
-A "1" -- "*" B                        Texte an den Enden der Verbindung (Multiplizitäten), in Anführungszeichen neben dem Pfeil
-Gruppe:                               Gruppe, wenn darunter eingerückte Zeilen folgen
+# Comment
+Name                                  element
+Name [tag, tag]: Description          element with tags and description
+A -> B                                connection; the type defines which arrows exist
+A -> B: Label [tag]                   connection with label and tags
+A [external] -> B                     tags at the name apply to the element
+A "1" -- "*" B                        texts at the ends of the connection (multiplicities), in quotes next to the arrow
+Group:                                group, if indented lines follow below
   A -> B
-Klasse:                               bei Typen mit Mitgliedern: eingerückte Zeilen mit + - ~
+Class:                                for types with members: indented lines with + - ~
   +total(): decimal
-kennung = Name [tags]: Beschreibung   Element mit Kennung, verbunden über $kennung
-[Name](Seite.md) [tags]: Text        Element oder Gruppe mit Link zu einer Seite oder Darstellung
-Name [tag, @Team]: Text               zuständiges Team; an einer Gruppe für alles darin
-[@Team](Seite.md)                     Seite des Teams, einmal im Diagramm; zeichnet kein Element
+id = Name [tags]: Description         element with an id, connected through $id
+[Name](Page.md) [tags]: Text          element or group with a link to a page or visual
+Name [tag, @Team]: Text               responsible team; at a group for everything inside
+[@Team](Page.md)                      page of the team, once in the diagram; draws no element
 ```
 
-**Verlinkte Elemente:** Steht der Name einer Deklaration als Markdown-Link da (`[Bestell-API](Bestell-API.md)`, auch `kennung = [Name](…)` und Gruppen `[Lumora](Lumora.md):`), heißt das Element weiter `Bestell-API` und Verbindungen nennen es ohne Link. Der Name im Kasten wird zum Link auf das Ziel, relativ zur Datei, in der das Diagramm steht. Beim Bearbeiten in der Vorschau ist er nur markiert. Das Ziel darf wie jeder Link eine Überschrift (`Seite.md#abschnitt`) oder Code mit Zeilen (`../src/X.cs#L42`) sein. Beim Überfahren zeigt der Name den Titel der Zielseite und des Abschnitts. Das Ziel prüft und verschiebt Dyadox wie jeden anderen Link.
+**Linked elements:** If the name of a declaration is a Markdown link (`[Order API](Order-API.md)`, also `id = [Name](…)` and groups `[Lumora](Lumora.md):`), the element is still called `Order API` and connections name it without the link. The name in the box becomes the link to the target, relative to the file that contains the diagram. While editing in the preview it is only marked. Like any link, the target may be a heading (`Page.md#section`) or code with lines (`../src/X.cs#L42`). On hover the name shows the title of the target page and of the section. Dyadox checks and moves the target like any other link.
 
-Gleicher Name heißt gleiches Element. Soll derselbe Name mehrmals als eigenes Element vorkommen, bekommt jedes eine Kennung. Kennungen bleiben beim Umbenennen stabil, Positionen und `<part>` hängen an ihnen. Ein Pfeil enthält `--`, `..` oder `->` und kein Leerzeichen (`->`, `-->`, `o--`, `..>`). Verbindungen mit demselben Pfeil, deren offenes Dreieck (`triangle-open`) auf denselben Kasten zeigt, laufen dort als ein Stamm zusammen (Vererbung zu einer Oberklasse).
+The same name means the same element. If the same name should appear several times as separate elements, each one gets an id. Ids stay stable when elements are renamed; positions and `<part>` are tied to them. An arrow contains `--`, `..` or `->` and no space (`->`, `-->`, `o--`, `..>`). Connections with the same arrow whose open triangle (`triangle-open`) points to the same box join there in one trunk (inheritance from a base class).
 
-**Teams:** Ein Tag, der mit `@` beginnt, nennt das zuständige Team (`[db, @Shop]`, mehrere mit Komma). Es steht als letzte Zeile im Kasten, bei einer Gruppe neben dem Titel. Das Team einer Gruppe gilt für alle Elemente darin, auch in inneren Gruppen; nennt ein Element oder eine innere Gruppe selbst ein Team, gilt nur dieses. Eine Zeile `[@Shop](Teams/Shop.md)` legt für das ganze Diagramm die Seite des Teams fest, die erste zählt. Sie zeichnet kein Element, und jede Nennung des Teams wird zum Link. Ohne Link ist `@Shop` am Zeilenanfang ein gewöhnliches Element. Start- und Endpunkte ohne Text zeigen kein Team. Der Filter nach Tags zeigt Teams als Chips, einschließlich der von der Gruppe übernommenen.
+**Teams:** A tag that begins with `@` names the responsible team (`[db, @Shop]`, several separated by commas). It stands as the last line in the box, for a group next to the title. The team of a group applies to all elements inside, also in inner groups; if an element or an inner group names a team itself, only that one applies. A line `[@Shop](Teams/Shop.md)` sets the page of the team for the whole diagram, the first one counts. It draws no element, and every mention of the team becomes the link. Without a link, `@Shop` at the start of a line is an ordinary element. Start and end points without text show no team. The filter by tags shows teams as chips, including those taken over from the group.
 
-**Gemeinsame Elemente:** Gleicher Name heißt gleiches Element auch über Diagramme und Seiten hinweg; Elemente mit Kennung zählen nur in ihrem Diagramm. Das erste Vorkommen (nach Pfad, dann Zeile) legt die Schreibweise fest, je Diagrammtyp auch die Art und, als erstes mit Beschreibung, die Beschreibung. Andere Vorkommen nennen das Element nur beim Namen, gern mit Art. `dyadox check` warnt bei einer abweichenden Schreibweise, die sich nur in Groß- und Kleinschreibung, Leer- oder Satzzeichen unterscheidet (`element-name`), bei anderer Art im selben Diagrammtyp (`element-kind`) und bei anderer Beschreibung im selben Diagrammtyp (`element-description`) und bei einem anderen Team, egal in welchem Diagrammtyp (`element-team`). Fehlt das Team an einer Stelle, ist das kein Befund. Verschiedene Diagrammtypen dürfen ein Element verschieden beschreiben, etwa der Kontext den Zweck und das Deployment die Instanzen.
+**Shared elements:** The same name means the same element across diagrams and pages too; elements with an id count only in their own diagram. The first occurrence (by path, then line) sets the spelling, per diagram type also the kind and, as the first one with a description, the description. Other occurrences only name the element, if you like with its kind. `dyadox check` warns about a different spelling that differs only in case, spaces or punctuation (`element-name`), about another kind in the same diagram type (`element-kind`), about another description in the same diagram type (`element-description`) and about another team, in whichever diagram type (`element-team`). A team that is missing in one place is no finding. Different diagram types may describe an element differently, for example the context its purpose and the deployment its instances.
 
-**Eigenes HTML in einem Element:** `<part for="Name">…</part>` im Inhalt ersetzt das Innere eines Kastens, `<part for="$kennung">` das eines Elements mit Kennung. `<part name="…">` ist für benannte Bereiche eines Typs reserviert.
+**Your own HTML in an element:** `<part for="Name">…</part>` in the content replaces the inside of a box, `<part for="$id">` that of an element with an id. `<part name="…">` is reserved for named areas of a type.
 
-**Legende:** Nutzt ein Graph zwei oder mehr Pfeilarten oder drei oder mehr Arten von Elementen, steht darunter eine Legende mit dem `label` aus der Beschreibung des Typs, in der Doku-Sprache. Es zählen nur Pfeile und Arten, die im Diagramm vorkommen. Arten mit `kind` oder `badge` zählen nicht, ihr Name steht schon im Kasten. Die Mindmap hat keine Legende. `legend="no"` (`nein`) schaltet sie ab.
+**Legend:** If a graph uses two or more kinds of arrows or three or more kinds of elements, a legend stands below it with the `label` from the description of the type, in the document language. Only arrows and kinds that appear in the diagram count. Kinds with `kind` or `badge` do not count, their name already stands in the box. The mind map has no legend. `legend="no"` (`nein`) turns it off.
 
-**Filter nach Tags:** Tragen Elemente freie Tags, also Tags, die keine Art des Typs sind (etwa `[personenbezogen]`), stehen über dem Graph Chips mit diesen Tags, beim Lesen und in der gebauten Seite. Ein Klick hebt die Elemente mit dem Tag und die Verbindungen zwischen ihnen hervor und dämpft den Rest, ein zweiter Klick zeigt wieder alles.
+**Filter by tags:** If elements carry free tags, that is tags that are not a kind of the type (such as `[personal-data]`), chips with these tags stand above the graph, when reading and in the built site. A click highlights the elements with the tag and the connections between them and dims the rest, a second click shows everything again.
 
-**Varianten:** Eine Zeile `variant: Soll` (`Variante:`), so weit eingerückt wie die am wenigsten eingerückte Zeile, beginnt eine Variante des Graphen, etwa Ist und Soll oder Normal- und Fehlerfall. Alles vor der ersten solchen Zeile ist die Basis; jede Variante erbt sie und nennt nur die Unterschiede: neue Zeilen kommen hinzu, eine Zeile `- Name` nimmt ein Element der Basis mit seinen Verbindungen weg, `- A -> B` eine Verbindung (gleich mit welchem Pfeil und Text). Eine Variantenzeile vor allem anderen gibt nur der Basis einen Namen, sonst heißt sie „Basis“. Über dem Graphen wechseln Knöpfe zwischen Basis und Varianten, beim Lesen, im Vollbild und in der gebauten Seite; die Vorschau bearbeitet nur die Basis, neue Zeilen kommen in die Basis. Ein Element, das selbst `variant` oder `Variante` heißt und eine Beschreibung hat, braucht deshalb eine Kennung (`v = Variante: …`).
+**Variants:** A line `variant: To-be` (`Variante:`), indented as far as the least indented line, begins a variant of the graph, for example as-is and to-be or the normal case and the error case. Everything before the first such line is the base; every variant inherits it and names only the differences: new lines are added, a line `- Name` removes an element of the base with its connections, `- A -> B` removes a connection (whatever its arrow and text). A variant line before everything else only gives the base a name, otherwise it is called “Base”. Buttons above the graph switch between base and variants, when reading, in full screen and in the built site; the preview edits only the base, new lines go into the base. An element that is itself called `variant` or `Variante` and has a description therefore needs an id (`v = Variant: …`).
 
-**Schritt für Schritt:** Hat ein Typ mit `numbered:` zwei oder mehr Schritte, steht unter dem Diagramm „Schritt für Schritt“, ebenso unter jedem Sequenzdiagramm (jede Nachricht ist ein Schritt) und unter Ablauf und Eventstorming (jeder Pfeil ist ein Schritt, in der Reihenfolge des Textes). Beim Abspielen ist nur der aktuelle Schritt mit seinen Elementen hervorgehoben, der Rest gedämpft. Ein Pfeil ohne eigene Nummer gehört zum Schritt des letzten Pfeils, der dort ankommt, wo er beginnt. Weiter und zurück mit den Knöpfen, den Pfeiltasten oder einem Klick auf einen Schritt. Das geht beim Lesen, im Vollbild und in der mit `dyadox build` gebauten Seite, nicht im Druck und nicht im exportierten Bild.
+**Step by step:** If a type with `numbered:` has two or more steps, “Step by step” stands below the diagram, and also below every sequence diagram (every message is a step) and below flow and event storming (every arrow is a step, in the order of the text). While playing, only the current step with its elements is highlighted, the rest is dimmed. An arrow without a number of its own belongs to the step of the last arrow that arrives where it begins. Go forward and back with the buttons, the arrow keys or a click on a step. This works when reading, in full screen and in the site built with `dyadox build`, not in print and not in the exported image.
 
-**Aussehen:** `look` wählt eins von drei festen Aussehen für den ganzen Graphen: `clear` (`klar`, Standard), `mono` (`einfarbig`: Flächen neutral, Linien und Schrift in der Textfarbe, für den Druck) und `sketch` (`skizze`: zittrige Linien und Ränder, für einen Entwurf, zu dem Rückmeldung erwünscht ist). Ein Aussehen je Element gibt es nicht.
+**Look:** `look` chooses one of three fixed looks for the whole graph: `clear` (`klar`, default), `mono` (`einfarbig`: neutral areas, lines and text in the text color, for print) and `sketch` (`skizze`: shaky lines and borders, for a draft that wants feedback). There is no look per element.
 
-### Code aus dem Repo
+### Code from the repo
 
 ```html
-<code-file src="../src/Retoure/Gutschrift.cs" lines="40-72" title="Gutschrift"></code-file>
+<code-file src="../src/Returns/Credit.cs" lines="40-72" title="Credit note"></code-file>
 ```
 
-`src` ist relativ zur Seite und darf aus dem Doku-Ordner hinaus bis zum Git-Root zeigen. `lines` ist optional (`40-72`, `40-`, `40`). Fehlt die Datei oder der Bereich, ist das ein kaputter Verweis. Wird die Datei im MR umbenannt oder verschoben, meldet `dyadox drift` den neuen Pfad und `dyadox drift --fix` trägt ihn ein, ebenso bei Markdown-Links auf Code.
+`src` is relative to the page and may point out of the docs folder up to the Git root. `lines` is optional (`40-72`, `40-`, `40`). If the file or the range is missing, this is a broken reference. If the file is renamed or moved in the merge request, `dyadox drift` reports the new path and `dyadox drift --fix` enters it, and the same goes for Markdown links to code.
 
-### Webseite im Rahmen
+### A web page in a frame
 
 ```html
-<web-panel src="https://grafana.example.com/d/abc?kiosk" title="Bestellungen" height="420"></web-panel>
+<web-panel src="https://grafana.example.com/d/abc?kiosk" title="Orders" height="420"></web-panel>
 ```
 
-Zeigt eine Webseite in einem Rahmen in der Seite, z. B. ein Grafana-Dashboard oder ein Ticket-Board. `src` muss eine `https`-Adresse sein, `http` nur für `localhost`. `title` steht über dem Rahmen (ohne Angabe der Host), `height` ist die Höhe in px (120 bis 2000, Standard 420). Der Rahmen ist abgeschirmt (`sandbox`) und sendet keinen Referrer. Ob die Seite erscheint, entscheidet auch die Seite selbst: Verbietet sie das Einbetten, bleibt der Rahmen leer, der Link „In neuem Tab öffnen“ geht immer. Ein Server, der den Editor einbettet, kann die erlaubten Quellen beschränken; andere Adressen zeigen dann einen Hinweis statt des Rahmens. Im Druck steht nur der Kopf mit dem Link.
+Shows a web page in a frame within the page, e.g. a Grafana dashboard or a ticket board. `src` must be an `https` address, `http` only for `localhost`. `title` stands above the frame (the host if it is missing), `height` is the height in px (120 to 2000, default 420). The frame is isolated (`sandbox`) and sends no referrer. Whether the page appears also depends on the page itself: if it forbids embedding, the frame stays empty; the link “Open in a new tab” always works. A server that embeds the editor can restrict the allowed sources; other addresses then show a note instead of the frame. In print only the header with the link appears.
 
-## Darstellungen (.viz)
+## Visuals (.viz)
 
-Eine `.viz`-Datei hat dieselbe Schreibweise wie eine Seite, ist aber zum Einbetten gedacht. Sie liegt im Ordner der Seite und wird wie ein Bild eingebunden. Die Höhe ist optional:
+A `.viz` file has the same notation as a page but is meant for embedding. It is in the folder of the page and is embedded like an image. The height is optional:
 
 ```markdown
-![Retouren-Kontext](Retoure/kontext.viz "height=320")
+![Returns context](Returns/context.viz "height=320")
 ```
 
-**Positionen** stehen in `layout.json` in einem Ordner mit dem Namen der Darstellung (`Retoure/kontext.viz` → `Retoure/kontext/layout.json`). Für Diagramme direkt in einer Seite gilt dieselbe Regel: `Retoure.md` → `Retoure/layout.json`. Schlüssel ist die `id` des Diagramms. Ist kein Eintrag mehr übrig, entfernt die App die Datei.
+**Positions** are in `layout.json` in a folder with the name of the visual (`Returns/context.viz` → `Returns/context/layout.json`). The same rule applies to diagrams directly in a page: `Returns.md` → `Returns/layout.json`. The key is the `id` of the diagram. If no entry is left, the app removes the file.
 
 ```json
 {
-  "kontext": {
-    "Retourenportal": { "x": 0, "y": 0 },
-    "Datenbank": { "x": 260, "y": 160, "w": 180, "h": 80 }
+  "context": {
+    "Returns portal": { "x": 0, "y": 0 },
+    "Database": { "x": 260, "y": 160, "w": 180, "h": 80 }
   }
 }
 ```
 
-- Erste Ebene: die `id` der Komponente.
-- Zweite Ebene: das Element. Das ist der Name, `$kennung` oder bei `<board>` die `id` des Kinds.
-- Werte: Pixel, `w` und `h` sind optional.
-- Elemente ohne Eintrag ordnet Dyadox selbst an.
-- Schlüssel der Form `typ#n` (die n-te Komponente dieses Typs in der Datei, ab 0) stammen aus der Zeit vor den automatischen `id`s. Sie werden weiter gelesen, aber nicht mehr geschrieben.
+- First level: the `id` of the component.
+- Second level: the element. That is the name, `$id` or, for `<board>`, the `id` of the child.
+- Values: pixels, `w` and `h` are optional.
+- Dyadox arranges elements without an entry itself.
+- Keys of the form `type#n` (the n-th component of this type in the file, from 0) come from the time before the automatic `id`s. They are still read but no longer written.
 
-## Eigenes HTML, CSS und JavaScript
+## Your own HTML, CSS and JavaScript
 
-HTML ist überall erlaubt. Text zwischen HTML-Blöcken ist wieder Markdown (Regeln von CommonMark für HTML-Blöcke). Ausnahme ist `<details>`, dessen Inhalt immer Markdown ist (siehe „Einklappbare Abschnitte“).
+HTML is allowed everywhere. Text between HTML blocks is Markdown again (the rules of CommonMark for HTML blocks). The exception is `<details>`, whose content is always Markdown (see “Collapsible sections”).
 
-**CSS.** `<style>` auf oberster Ebene gilt für die ganze Seite und für das Innere ihrer Komponenten, nicht für andere Seiten.
+**CSS.** `<style>` at the top level applies to the whole page and to the inside of its components, not to other pages.
 
-**JavaScript.** `<script>` läuft erst, wenn der Nutzer dem Ordner vertraut. Im Skript zeigt `root` auf den gerenderten Inhalt der Seite oder Darstellung. `document.querySelector`, `querySelectorAll` und `getElementById` suchen nur darin.
+**JavaScript.** `<script>` runs only once the user trusts the folder. In the script, `root` points to the rendered content of the page or visual. `document.querySelector`, `querySelectorAll` and `getElementById` search only in there.
 
-`<script type="text/x-sd">` ist für Dyadox selbst reserviert.
+`<script type="text/x-sd">` is reserved for Dyadox itself.
 
-## Diagrammtypen (components/*.plugin.yaml)
+## Diagram types (components/*.plugin.yaml)
 
-Es gibt drei Arten. Gemeinsam sind:
+There are three kinds. They have in common:
 
-- `name` (das Tag: Kleinbuchstaben, Ziffern, `-`)
-- `title`, `icon`, `description`, `useWhen`. Texte dürfen ein einfacher Text oder ein Text je Sprache sein: `title: { en: Org chart, de: Organigramm }`. Ein einfacher Text gilt für alle Sprachen.
-- `template` (Beispiel für „Neu einfügen“, ebenfalls je Sprache möglich; eingefügt wird das Beispiel in der Doku-Sprache)
-- `syntax` (Spickzettel: Liste aus `code` und `text`)
+- `name` (the tag: lower case letters, digits, `-`)
+- `title`, `icon`, `description`, `useWhen`. Texts may be a plain text or one text per language: `title: { en: Org chart, de: Organigramm }`. A plain text applies to all languages.
+- `template` (example for inserting a new one, also possible per language; the example in the document language is inserted)
+- `syntax` (cheat sheet: list of `code` and `text`)
 - `css`
 - `format`
-- `origin` (setzt Dyadox beim Kopieren eines mitgelieferten Typs, z. B. `origin: erd@3` oder `origin: card@2/de`: die Fassung, von der die Kopie ausgeht. Grundlage für Updates, beim Zeichnen ohne Bedeutung)
-- `requires` (kleinste Dyadox-Version, die die Beschreibung versteht, z. B. `requires: 0.9.0`. Eine ältere Version meldet das, statt an einem unbekannten Feld zu scheitern)
+- `origin` (Dyadox sets it when it copies a shipped type, e.g. `origin: erd@3` or `origin: card@2/de`: the version the copy started from. The basis for updates, without meaning for drawing)
+- `requires` (the lowest Dyadox version that understands the description, e.g. `requires: 0.9.0`. An older version says so instead of failing on an unknown field)
 
-Unbekannte Felder werden bei Graph-Typen und Bausteinen übergangen. Bei `extends` sind sie ein Fehler.
+Unknown fields are ignored for graph types and blocks. For `extends` they are an error.
 
-**Graph-Typ** (ohne `kind`, ohne `extends`):
+**Graph type** (without `kind`, without `extends`):
 
-- `direction`: `tb` oder `lr`
-- `layout`: `layered`, `tree`, `radial` oder `list` (eingerückte Liste mit Linien wie ein Dateibaum)
-- `outline`: `true` macht die Einrückung zum Baum: Jede Zeile ist ein Element und hängt unter der nächsten weniger eingerückten Zeile darüber (bei `tree` und `file-tree`). Gruppen gibt es dann nicht. Ein Element mit Kindern hat die Klasse `sd-parent` (Ordner im Dateibaum).
-- `lanes`: Gruppen als Bahnen
-- `transitions`: `true` liest Beschriftungen der Verbindungen als Übergang `Ereignis [Bedingung] / Aktion` und setzt die Teile unterschiedlich: Ereignis in mittlerer Stärke, Bedingung gedämpft in Monospace, Aktion kursiv (bei `states`)
-- `members`: `true` oder `uml`. Bei `true` ist jede eingerückte Zeile eine Spalte `name: typ PK FK`: Name und Typ stehen in zwei Spalten, `PK` und `FK` am Ende als Marken. Eine Verbindung setzt an der Zeile des Fremdschlüssels an, der nach der anderen Tabelle heißt (`kunde_id` → `Kunde`), und dort am Primärschlüssel.
-- `node`: Aussehen ohne Tag
-- `tags`: Aussehen je Tag. `aliases` nennt weitere Schreibweisen je Sprache: `external: { aliases: { de: extern } }` macht `[extern]` gleichbedeutend mit `[external]`. Eine einfache Liste `aliases: [extern]` gilt für alle Sprachen. `rank: first` stellt Elemente der Art an den Anfang des Ablaufs, `rank: last` ans Ende (bei `start` und `end` in `flow`, `states` und `swimlane`), `rank: side` im Baum (`layout: tree`) neben die Linie unter ihrem Vorgänger (bei `staff` in `org-chart`). Führt ein Pfeil in ein solches erstes Element hinein oder aus einem letzten heraus, gilt die Vorgabe für dieses Element nicht.
-- `arrows`: Pfeile mit `label`, `dashed`, `start`, `end`
+- `direction`: `tb` or `lr`
+- `layout`: `layered`, `tree`, `radial` or `list` (indented list with lines like a file tree)
+- `outline`: `true` turns the indentation into the tree: every line is an element and hangs below the next less indented line above it (for `tree` and `file-tree`). There are no groups then. An element with children has the class `sd-parent` (folder in the file tree).
+- `lanes`: groups as lanes
+- `transitions`: `true` reads the labels of connections as a transition `event [condition] / action` and sets the parts differently: event in medium weight, condition dimmed in monospace, action in italics (for `states`)
+- `members`: `true` or `uml`. With `true` every indented line is a column `name: type PK FK`: name and type stand in two columns, `PK` and `FK` at the end as marks. A connection starts at the row of the foreign key that is named after the other table (`customer_id` → `Customer`), and there at the primary key.
+- `node`: look without a tag
+- `tags`: look per tag. `aliases` names further spellings per language: `external: { aliases: { de: extern } }` makes `[extern]` mean the same as `[external]`. A plain list `aliases: [extern]` applies to all languages. `rank: first` puts elements of the kind at the start of the flow, `rank: last` at the end (for `start` and `end` in `flow`, `states` and `swimlane`), `rank: side` in the tree (`layout: tree`) beside the line below their predecessor (for `staff` in `org-chart`). If an arrow leads into such a first element or out of a last one, the rule does not apply to this element.
+- `arrows`: arrows with `label`, `dashed`, `start`, `end`
 
-Das Aussehen hat die Felder:
+The look has these fields:
 
-- `label`, `kind`, `badge`, `style`. Trägt eine Gruppe den Tag (`Produktion [umgebung]:`), steht ihr `kind` als Marke neben dem Titel; das übrige Aussehen gilt nur für Elemente.
-- `color`: Theme-Farbe `primary`, `system`, `person`, `external`, `success`, `warning`, `danger`, `surface`, `plain`, oder eine CSS-Farbe
-- `shape`: `box` (Ecken `--doc-node-radius`), `pill` (ganz rund, nur für Start, Ende und Topics), `circle`, `hexagon` (Entscheidung), `cylinder` (Datenbank, Speicher), `queue` (Warteschlange), `person` oder `document`. `rounded` zeichnet wie `box`. Die Formen ab `hexagon` sind als SVG hinter den Text gezeichnet; Fläche und Linie kommen aus `color`, nicht aus `background` oder `border` in `style`.
-- `html`: Vorlage mit `{{name}}`, `{{desc}}`, `{{kind}}`, `{{badge}}` und `{{tags}}`
+- `label`, `kind`, `badge`, `style`. If a group carries the tag (`Production [environment]:`), its `kind` stands as a mark next to the title; the rest of the look applies only to elements.
+- `color`: theme color `primary`, `system`, `person`, `external`, `success`, `warning`, `danger`, `surface`, `plain`, or a CSS color
+- `shape`: `box` (corners `--doc-node-radius`), `pill` (fully round, only for start, end and topics), `circle`, `hexagon` (decision), `cylinder` (database, storage), `queue`, `person` or `document`. `rounded` draws like `box`. The shapes from `hexagon` on are drawn as SVG behind the text; area and line come from `color`, not from `background` or `border` in `style`.
+- `html`: template with `{{name}}`, `{{desc}}`, `{{kind}}`, `{{badge}}` and `{{tags}}`
 
-Spitzen der Pfeile: `arrow`, `triangle-open`, `diamond`, `diamond-open`, `crowfoot`, `one` (Querstrich, die „eins“-Seite im ER-Diagramm), `none`. `arrow` ist ein kleines gefülltes Dreieck, an einem gestrichelten Pfeil ein offener Winkel (asynchron, optional), wie im Sequenzdiagramm.
+Arrowheads: `arrow`, `triangle-open`, `diamond`, `diamond-open`, `crowfoot`, `one` (crossbar, the “one” side in the ER diagram), `none`. `arrow` is a small filled triangle, on a dashed arrow an open angle (asynchronous, optional), as in the sequence diagram.
 
-**Baustein** (`kind: block`, deutsch `kind: baustein`): HTML-Vorlage mit Attributen.
+**Block** (`kind: block`, German `kind: baustein`): HTML template with attributes.
 
-- `attributes`: je Attribut `label`, `type`, `values`, `default`, `help`. `type` ist `text`, `number`, `enum`, `color` oder `textarea`.
-- `html` (Pflicht): die Vorlage.
+- `attributes`: per attribute `label`, `type`, `values`, `default`, `help`. `type` is `text`, `number`, `enum`, `color` or `textarea`.
+- `html` (required): the template.
 
-In der Vorlage gilt:
+In the template:
 
-- `{{attribut}}` setzt den Wert als Text ein.
-- `{{#attribut}}…{{/attribut}}` erscheint nur, wenn der Wert gesetzt ist, `{{^attribut}}…{{/attribut}}` nur, wenn er leer ist.
-- `{{content}}` (deutsch `{{inhalt}}`) ist der Inhalt zwischen den Tags, als Markdown und HTML.
-- Filter: `{{wert|direction}}` (up, down, same), `|arrow` (▲ ▼ ▶), `|lower`, `|upper`, `|number`, `|sparkline` (Punkte für `<polyline>` in `viewBox="0 0 100 24"` aus Zahlen wie `12, 15, 14`). Die deutschen Filter `|richtung` (steigt, fällt, gleich), `|pfeil`, `|klein`, `|gross`, `|zahl`, `|verlauf` gelten weiter. Der Name des Filters bestimmt die Sprache der Ausgabe.
+- `{{attribute}}` inserts the value as text.
+- `{{#attribute}}…{{/attribute}}` appears only if the value is set, `{{^attribute}}…{{/attribute}}` only if it is empty.
+- `{{content}}` (German `{{inhalt}}`) is the content between the tags, as Markdown and HTML.
+- Filters: `{{value|direction}}` (up, down, same), `|arrow` (▲ ▼ ▶), `|lower`, `|upper`, `|number`, `|sparkline` (points for `<polyline>` in `viewBox="0 0 100 24"` from numbers such as `12, 15, 14`). The German filters `|richtung` (steigt, fällt, gleich), `|pfeil`, `|klein`, `|gross`, `|zahl`, `|verlauf` stay valid. The name of the filter decides the language of the output.
 
-**Eingebautes Verhalten** (`extends:`): Ein fester Typ mit Code bekommt eigene Texte, ein eigenes Beispiel und eigenes CSS, auf Wunsch unter eigenem `name`. Erlaubt sind nur die gemeinsamen Felder. Verhalten gibt es für:
+**Built-in behavior** (`extends:`): A fixed type with code gets its own texts, its own example and its own CSS, if you like under its own `name`. Only the common fields are allowed. There is behavior for:
 
-- `board`, `columns`: In `<columns>` ist jedes Element eine Spalte. Steht darin mindestens ein `<column>`, ist stattdessen jedes `<column>` eine Spalte, sein Inhalt ist Markdown und HTML. Text außerhalb von `<column>` wird dann nicht angezeigt. Attribute `widths`, `gap`, `align`.
-- `sequence`, `pipeline`, `bars`, `timeline` (Abhängigkeit zwischen Balken als eigene Zeile `A -> B` ohne Doppelpunkt, rot und von `dyadox check` als Warnung gemeldet, wenn B vor dem Ende von A beginnt; `scale="month|quarter|year"` für die Einteilung der Achse)
-- `story-map`, `kanban` (eine Karte je Zeile, die Art in `[ ]` ist die Spalte, `@name` die zuständige Person, `columns="…"` legt Reihenfolge und Namen der Spalten fest), `journey`, `matrix`, `risk-matrix` (die Kurzschreibweise der Matrix als Raster 5 × 5), `decisions`
-- `page-list`: Übersicht über die Seiten eines Ordners mit Werten aus ihrem Seitenkopf (Attribute `from`, `columns`, `sort`, `where`, `group`, `view` mit `table`, `list`, `cards` oder `board` als Kanban mit einer Spalte je Gruppe, `depth`, `empty`). Der Typ `<page-list>` wird mitgeliefert.
+- `board`, `columns`: In `<columns>` every element is a column. If it contains at least one `<column>`, every `<column>` is a column instead and its content is Markdown and HTML. Text outside of `<column>` is then not shown. Attributes `widths`, `gap`, `align`.
+- `sequence`, `pipeline`, `bars`, `timeline` (dependency between bars as a line of its own `A -> B` without a colon, red and reported by `dyadox check` as a warning if B starts before A ends; `scale="month|quarter|year"` for the division of the axis)
+- `story-map`, `kanban` (one card per line, the kind in `[ ]` is the column, `@name` the person in charge, `columns="…"` sets order and names of the columns), `journey`, `matrix`, `risk-matrix` (the shorthand of the matrix as a 5 × 5 grid), `decisions`
+- `page-list`: overview of the pages of a folder with values from their front matter (attributes `from`, `columns`, `sort`, `where`, `group`, `view` with `table`, `list`, `cards` or `board` as a Kanban board with one column per group, `depth`, `empty`). The type `<page-list>` is shipped.
 
-**Was ein einzelner Typ kann**, also Attribute, Werte und Beispiel, steht in seiner Beschreibungsdatei. `dyadox docs` erzeugt daraus die Übersicht in `AGENTS.md`.
+**What a single type can do**, that is attributes, values and example, is in its description file. `dyadox docs` generates the overview in `AGENTS.md` from it.
 
-## Sprache und Schlüsselwörter
+## Language and keywords
 
-**Doku-Sprache.** Jede Seite hat eine Sprache. Sie gilt für Rechtschreibprüfung, Silbentrennung, Zahlen und Daten in Diagrammen, Sortierung, Suche, den statischen Build und erzeugte Dateien wie `AGENTS.md`. Es gilt die erste Angabe aus dieser Liste:
+**Document language.** Every page has a language. It applies to spell checking, hyphenation, numbers and dates in diagrams, sorting, search, the static build and generated files such as `AGENTS.md`. The first one from this list applies:
 
-1. `lang:` im Seitenkopf der Seite
+1. `lang:` in the front matter of the page
 2. `lang:` in `dyadox.yaml`
-3. erkannt aus dem Text
-4. Englisch
+3. detected from the text
+4. English
 
-Die Sprache der Oberfläche ist davon unabhängig und eine Einstellung der Person, die Dyadox nutzt.
+The language of the interface is independent of this and a setting of the person who uses Dyadox.
 
-**Schlüsselwörter.** Wörter mit fester Bedeutung in Diagrammen und Vorlagen haben eine englische Hauptform und deutsche Gleichwerte. Beide Formen gelten immer, egal welche Sprache eingestellt ist, und Groß- und Kleinschreibung spielt keine Rolle. Beim Bearbeiten schreibt Dyadox die Form, die der Block schon benutzt, in einem neuen Block die Form der Doku-Sprache. Die englischen Formen sind neue Werte im Sinne der [Versprechen](#versprechen): Jede deutsche Doku bleibt unverändert gültig.
+**Keywords.** Words with a fixed meaning in diagrams and templates have an English main form and German equivalents. Both forms are always valid, whatever language is set, and upper and lower case make no difference. When editing, Dyadox writes the form that the block already uses, in a new block the form of the document language. The English forms are new values in the sense of the [promises](#promises): all German docs stay valid unchanged.
 
-| Wo | Englisch | Deutsch |
+| Where | English | German |
 |---|---|---|
-| Zeitachse: Monate | `Jan` … `Dec`, `January` … | `Mär`/`Mrz`, `Mai`, `Okt`, `Dez`, `Januar`, `März` … |
-| Zeitachse: Zeitraum, Tag | `Jan to Mar`, `15 Jun`, `Jun 15` | `Jan bis Mär`, `15. Jun` |
-| Zeitachse: Einteilung (`scale`) | `month`, `quarter`, `year` | `monat`, `quartal`, `jahr` |
-| Zeitachse: Status | `planned`, `in-progress`, `done`, `risk`, `critical`, `blocked`, `idea`, `open` | `geplant`, `läuft`/`in-arbeit`, `fertig`/`erledigt`, `risiko`, `kritisch`, `blockiert`, `idee`, `offen` |
-| Story Map: Status | `done`, `in-progress`, `risk` | `fertig`, `in-arbeit`, `risiko` |
-| Journey: Zeilen | `Pain`, `Problem`, `Opportunity`, `Idea` (auch als Teil des Namens) | `Schmerz`, `Problem`, `Chance`, `Idee` |
-| Entscheidungstabelle | `any`, `not`, `or`, `to` | `egal`, `nicht`, `oder`, `bis` |
-| Sequenz | `note A: …`, `[external]`, `alt`, `opt`, `loop`, `par`, `else`, `end` | `notiz A: …`, `[extern]`, `alternative`, `optional`, `schleife`, `parallel`, `sonst`, `ende` |
+| Timeline: months | `Jan` … `Dec`, `January` … | `Mär`/`Mrz`, `Mai`, `Okt`, `Dez`, `Januar`, `März` … |
+| Timeline: period, day | `Jan to Mar`, `15 Jun`, `Jun 15` | `Jan bis Mär`, `15. Jun` |
+| Timeline: division (`scale`) | `month`, `quarter`, `year` | `monat`, `quartal`, `jahr` |
+| Timeline: status | `planned`, `in-progress`, `done`, `risk`, `critical`, `blocked`, `idea`, `open` | `geplant`, `läuft`/`in-arbeit`, `fertig`/`erledigt`, `risiko`, `kritisch`, `blockiert`, `idee`, `offen` |
+| Story map: status | `done`, `in-progress`, `risk` | `fertig`, `in-arbeit`, `risiko` |
+| Journey: rows | `Pain`, `Problem`, `Opportunity`, `Idea` (also as part of the name) | `Schmerz`, `Problem`, `Chance`, `Idee` |
+| Decision table | `any`, `not`, `or`, `to` | `egal`, `nicht`, `oder`, `bis` |
+| Sequence | `note A: …`, `[external]`, `alt`, `opt`, `loop`, `par`, `else`, `end` | `notiz A: …`, `[extern]`, `alternative`, `optional`, `schleife`, `parallel`, `sonst`, `ende` |
 | Pipeline | `[external]`, `[ai]`, `[check]`, `[new]`, `[legacy]` | `[extern]`, `[ki]`, `[prüfung]`, `[neu]`, `[alt]` |
-| Balken | `form="bars"`/`"columns"`/`"line"`/`"area"`, `scale="absolute"`/`"share"` | `balken`/`säulen`/`linie`/`fläche`, `absolut`/`anteil` |
-| Seitenliste: Spalten | `number`, `title`, `path`, `links` | `nummer`, `titel`, `pfad` |
-| Schalter in Attributen | `yes`/`on`/`true`, `no`/`off`/`false` | `ja`, `nein`/`aus` |
-| Graph: Aussehen (`look`) | `clear`, `mono`, `sketch` | `klar`, `einfarbig`, `skizze` |
-| Spalten: Ausrichtung (`align`) | `top`, `center`, `bottom` | `oben`, `mittig`/`mitte`, `unten` |
-| Status im Seitenkopf | `proposed`, `draft`, `open`, `idea`, `accepted`, `active`, `rejected`, `deprecated`, `superseded`, `obsolete`, `closed` | `vorgeschlagen`, `entwurf`, `offen`, `idee`, `angenommen`/`akzeptiert`, `aktiv`/`gilt`, `abgelehnt`, `veraltet`, `abgelöst`, –, `abgeschlossen` |
-| Seitenkopf: Schlüssel | `date`, `participants`, `author` | `datum`, `teilnehmende`, `autor` |
-| Werte in `kpi`, `card`, `board` | `good`, `warning`, `bad`, `danger`, `success` | `gut`, `warnung`, `schlecht`, `gefahr`, `erfolg` |
-| Bausteine, Vorlagen | siehe oben (`kind: block`, `{{content}}`, Filter, Platzhalter) | |
+| Bars | `form="bars"`/`"columns"`/`"line"`/`"area"`, `scale="absolute"`/`"share"` | `balken`/`säulen`/`linie`/`fläche`, `absolut`/`anteil` |
+| Page list: columns | `number`, `title`, `path`, `links` | `nummer`, `titel`, `pfad` |
+| Switches in attributes | `yes`/`on`/`true`, `no`/`off`/`false` | `ja`, `nein`/`aus` |
+| Graph: look (`look`) | `clear`, `mono`, `sketch` | `klar`, `einfarbig`, `skizze` |
+| Columns: alignment (`align`) | `top`, `center`, `bottom` | `oben`, `mittig`/`mitte`, `unten` |
+| Status in the front matter | `proposed`, `draft`, `open`, `idea`, `accepted`, `active`, `rejected`, `deprecated`, `superseded`, `obsolete`, `closed` | `vorgeschlagen`, `entwurf`, `offen`, `idee`, `angenommen`/`akzeptiert`, `aktiv`/`gilt`, `abgelehnt`, `veraltet`, `abgelöst`, –, `abgeschlossen` |
+| Front matter: keys | `date`, `participants`, `author` | `datum`, `teilnehmende`, `autor` |
+| Values in `kpi`, `card`, `board` | `good`, `warning`, `bad`, `danger`, `success` | `gut`, `warnung`, `schlecht`, `gefahr`, `erfolg` |
+| Blocks, templates | see above (`kind: block`, `{{content}}`, filters, placeholders) | |
 
-In den mitgelieferten Diagrammtypen haben Arten englische Namen mit deutschem Alias, z. B. `[external]`/`[extern]`, `[ai]`/`[ki]`, `[end]`/`[ende]`, `[decision]`/`[frage]`, `[goal]`/`[ziel]`. Wo ein Schlüsselwort eine CSS-Klasse erzeugt, setzt Dyadox beide Klassen (`.t-fertig` und `.t-done`), damit eigenes CSS weiter greift.
+In the shipped diagram types, kinds have English names with a German alias, e.g. `[external]`/`[extern]`, `[ai]`/`[ki]`, `[end]`/`[ende]`, `[decision]`/`[frage]`, `[goal]`/`[ziel]`. Where a keyword creates a CSS class, Dyadox sets both classes (`.t-fertig` and `.t-done`), so that your own CSS keeps working.
 
 ## Theme (theme.css)
 
-`theme.css` setzt Theme-Variablen auf `:root`. Diese Namen gehören zum Format:
+`theme.css` sets theme variables on `:root`. These names belong to the format:
 
-| Gruppe | Variablen |
+| Group | Variables |
 |---|---|
-| Eingaben | `--doc-hue` (Grundton der Grautöne, OKLCH-Farbton), `--doc-primary` (Akzent), `--doc-contrast` (0 normal, 1 hoch) |
-| Flächen und Text | `--doc-bg`, `--doc-surface`, `--doc-surface-2`, `--doc-border`, `--doc-border-strong` (Linien in Diagrammen, die man sehen muss, etwa Lebenslinien und Ränder schlichter Knoten; mindestens 3 : 1), `--doc-text`, `--doc-muted` (die Grautöne im Standard aus `--doc-bg` und `--doc-text` gemischt) |
-| Farben | `--doc-primary`, `--doc-on-primary`, `--doc-system`, `--doc-person`, `--doc-external`, `--doc-success`, `--doc-warning`, `--doc-warning-bg`, `--doc-danger` |
-| Flächen mit Schrift | je Rolle ein Paar `--doc-<rolle>-fill` (Fläche) und `--doc-<rolle>-ink` (Schrift darauf, mindestens 4,5 : 1) für `primary`, `person`, `system`, `external`, `success`, `warning`, `danger`, `dark` |
-| Datenreihen | `--doc-series-1` bis `--doc-series-4`, `--doc-series-ink` (Schrift der Werte in Balken) |
-| Schrift und Linien | `--doc-font`, `--doc-font-mono`, `--doc-font-size`, `--doc-line-width` (Kanten in Diagrammen), `--doc-node-line-width` (Rand der Knoten), `--doc-node-tint` (Anteil der Farbe einer Art an der Fläche ihres Knotens; Standard 6 %, im dunklen Design 14 %) |
-| Abstände und Ecken | `--doc-space-s`, `--doc-space-m`, `--doc-space-l`, `--doc-radius` (Blöcke und Gruppen in Diagrammen), `--doc-radius-s` (kleine Teile wie Inline-Code und Tasten), `--doc-node-radius` (Knoten in Diagrammen) |
+| Inputs | `--doc-hue` (base tone of the grays, OKLCH hue), `--doc-primary` (accent), `--doc-contrast` (0 normal, 1 high) |
+| Areas and text | `--doc-bg`, `--doc-surface`, `--doc-surface-2`, `--doc-border`, `--doc-border-strong` (lines in diagrams that have to be seen, such as lifelines and the borders of plain nodes; at least 3 : 1), `--doc-text`, `--doc-muted` (by default the grays are mixed from `--doc-bg` and `--doc-text`) |
+| Colors | `--doc-primary`, `--doc-on-primary`, `--doc-system`, `--doc-person`, `--doc-external`, `--doc-success`, `--doc-warning`, `--doc-warning-bg`, `--doc-danger` |
+| Areas with text | per role a pair `--doc-<role>-fill` (area) and `--doc-<role>-ink` (text on it, at least 4.5 : 1) for `primary`, `person`, `system`, `external`, `success`, `warning`, `danger`, `dark` |
+| Data series | `--doc-series-1` to `--doc-series-4`, `--doc-series-ink` (text of the values in bars) |
+| Font and lines | `--doc-font`, `--doc-font-mono`, `--doc-font-size`, `--doc-line-width` (edges in diagrams), `--doc-node-line-width` (border of the nodes), `--doc-node-tint` (share of the color of a kind in the area of its node; default 6 %, in the dark design 14 %) |
+| Spacing and corners | `--doc-space-s`, `--doc-space-m`, `--doc-space-l`, `--doc-radius` (blocks and groups in diagrams), `--doc-radius-s` (small parts such as inline code and keys), `--doc-node-radius` (nodes in diagrams) |
 
-Eigenes CSS in Seiten und Diagrammtypen soll diese Variablen nutzen statt fester Farben. `dyadox check` warnt bei festen Farben in Beschreibungsdateien.
+Your own CSS in pages and diagram types should use these variables instead of fixed colors. `dyadox check` warns about fixed colors in description files.

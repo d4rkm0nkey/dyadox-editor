@@ -668,6 +668,16 @@ Attribute: `year`, `from`, `to`, `today`, `scale` (monat | quartal | jahr)
 </timeline>
 ```
 
+### web-panel – Web-Panel
+
+Zeigt eine Webseite (Grafana, ein Ticket-Board, eine Statusseite) in einem Rahmen in der Seite. Eine Live-Ansicht neben dem Text halten, der sie erklärt, statt eines Bildschirmfotos, das veraltet.
+
+Attribute: `src`, `title`, `height`
+
+```html
+<web-panel src="https://grafana.example.com/d/abc?kiosk" title="Bestellungen" height="420"></web-panel>
+```
+
 <!-- dyadox:end -->
 
 ## Eigene Hinweise des Teams

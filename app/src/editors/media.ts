@@ -1,4 +1,4 @@
-// Images and attachments in the page editor (section 3 in docs/20-wiki-luecken.md):
+// Images and attachments in the page editor:
 //   - Rendering in the live preview: image line → image (click: full screen), PDF embedded, other file as a card,
 //     image in the middle of a sentence small. With the cursor on the line the raw text appears, the image stays visible below.
 //   - Inserting: Ctrl+V (screenshot), drag & drop of files, command "Insert file …". Stored in the page folder,

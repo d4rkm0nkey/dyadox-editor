@@ -1,4 +1,4 @@
-// Page header and backlinks in the live preview (docs/23-entscheidungen.md, sections 3 and 4):
+// Page header and backlinks in the live preview:
 //   - The YAML header appears as a properties bar (core/properties.ts), collapsed by default so it does not
 //     compete with the heading; the status stays visible and a superseded or rejected page gets a band above it.
 //     Expanded, a click on it shows the YAML text, a click on the status opens a menu and a click on another value an

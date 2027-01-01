@@ -1,6 +1,6 @@
 // Code blocks: evaluate the info string after ``` and find fenced code in the text. Purely functional
 // (no dependency on editor or DOM), so that Live Preview, reading mode, rendering and tests
-// use the same code (docs/20-wiki-luecken.md, section 5).
+// use the same code.
 //
 //   ```ts title="Program.cs" {3-5,9} lines collapse
 //   ```diff ts            → colors + and −, additionally highlights TypeScript

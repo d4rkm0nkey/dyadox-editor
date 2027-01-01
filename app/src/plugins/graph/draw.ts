@@ -63,7 +63,6 @@ const PAD = 16;
 
 const seqs = new WeakMap<object, number>();
 
-/** Direct children with a class (`:scope >` does not work in shadow roots). */
 /** Nearest scrollable ancestor, also across shadow boundaries. */
 function scrollParent(el: Element): HTMLElement | null {
   let n: Node | null = el.parentNode;
@@ -98,7 +97,7 @@ function measureIn(font: string): Measure | undefined {
   } : undefined;
 }
 
-
+/** Direct children with a class (`:scope >` does not work in shadow roots). */
 function childrenWith(container: ParentNode, cls: string): Element[] {
   return Array.from(container.children).filter((c) => c.classList.contains(cls));
 }

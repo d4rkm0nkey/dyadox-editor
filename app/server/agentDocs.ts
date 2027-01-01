@@ -2,7 +2,6 @@
 // maintained by hand, so it does not go stale). Lands between markers in AGENTS.md; text outside belongs to the team.
 // Written in the document language of the project (dyadox.yaml, otherwise detected from the pages, otherwise English),
 // because AGENTS.md lives next to the docs and is read by the team as well.
-// Concept: docs/17-ki-werkzeuge.md, section 3.
 import fs from 'node:fs';
 import path from 'node:path';
 import type { TypeInfo, TypeTable } from './checkComponents';

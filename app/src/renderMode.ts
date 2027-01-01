@@ -1,4 +1,4 @@
-// Render mode for `dyadox render` (docs/17-ki-werkzeuge.md, section 2): shows exactly one page or
+// Render mode for `dyadox render`: shows exactly one page or
 // .viz file without editor, with the same mount() as the app, waits until everything is drawn (whenRendered)
 // and measures layout findings that an agent easily overlooks in an image.
 //

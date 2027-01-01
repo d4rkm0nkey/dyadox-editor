@@ -21,7 +21,7 @@ import { reactive } from 'vue';
 import { diffChanges } from './textDiff';
 
 /** A person with the file open, with the selection; `color` is an index 0–7, the colours come from the theme. */
-/** `mode`: how the person writes (visual or Markdown, docs/30-editor-ohne-markdown.md), if their editor says so. */
+/** `mode`: how the person writes (visual or Markdown), if their editor says so. */
 export interface LivePerson { client: string; user: string; name: string; color: number; ranges: { anchor: number; head: number }[]; mode?: WritingMode }
 
 export type WritingMode = 'visual' | 'markdown';

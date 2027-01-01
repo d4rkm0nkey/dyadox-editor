@@ -98,7 +98,7 @@ There are many good tools for documentation, and most teams use several of them.
 | Documentation site generators | beautiful, fast sites from Markdown | Dyadox is an editor first: write, draw and check in one place. |
 
 <card title="Together, not against each other" tone="success">
-Because everything is plain files, the docs also work in your other tools. You read them in VS Code, Obsidian or GitLab, and Dyadox is just the more convenient view.
+Because everything is plain files, you can also read and change the docs in your other tools, such as VS Code or Obsidian. The diagrams stand there as text, only Dyadox draws them.
 </card>
 
 ## Is Dyadox right for you?

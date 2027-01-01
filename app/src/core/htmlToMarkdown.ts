@@ -1,5 +1,5 @@
 // HTML to Markdown, for pasting from Word, Google Docs, Confluence and the browser into the visual mode
-// (editors/pasteHtml.ts) and for the Confluence import (docs/29-confluence-abloesung.md). It works on a minimal
+// (editors/pasteHtml.ts) and for the Confluence import. It works on a minimal
 // node interface: in the browser a tree from DOMParser, in Node one from core/htmlTree.ts.
 // Kept: headings, paragraphs, line breaks, bold, italic, strikethrough, code, links, images with an address,
 // lists (also Word's paragraph lists), task lists, quotes, code blocks, tables and rules. Dropped: colours, fonts,

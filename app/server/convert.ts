@@ -1,6 +1,5 @@
 // `dyadox convert [folder|file] [--write] [--json]`: Mermaid blocks → Dyadox diagrams (src/core/mermaid.ts).
 // Without --write only shows what would change. `--to mermaid`: graph and sequence diagrams → Mermaid.
-// Concept: docs/27-mermaid.md.
 import fs from 'node:fs';
 import path from 'node:path';
 import { convertMermaidInText, graphToMermaid, sequenceToMermaid, type Dropped } from '../src/core/mermaid';

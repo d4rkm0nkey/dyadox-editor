@@ -1,4 +1,4 @@
-// Mermaid → Dyadox (concept: docs/27-mermaid.md), and back for graph and sequence diagrams (end of file).
+// Mermaid → Dyadox, and back for graph and sequence diagrams (end of file).
 //
 // Dyadox does not ship Mermaid. Mermaid blocks are read with our own parser and turned into the shorthand
 // of a Dyadox diagram type, so that they follow the theme and the checks. The same conversion serves

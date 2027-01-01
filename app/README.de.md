@@ -2,9 +2,14 @@
 
 *[English version](README.md)*
 
-**Doku, die dein KI-Agent schreibt, prüft und aktuell hält.**
+**Technische Doku im Git-Repo, die stimmt und einheitlich aussieht, egal ob du sie selbst schreibst oder dein KI-Agent.**
 
-Technische Doku als Markdown, mit Diagrammen, die als kurzer Text im selben Dokument stehen. Im Text steht, *was* gilt. *Wie* es aussieht, legen Diagrammtypen und ein gemeinsames Theme fest. Alles sind normale Dateien im Repo, neben dem Code. Agenten schreiben die Doku im selben MR wie den Code, und Dyadox sagt ihnen, ob sie stimmt: Fehler mit Zeile und Vorschlag, Diagramme als Bild mit Layout-Befunden, Seiten, deren Code sich geändert hat. Menschen lesen und korrigieren im Editor.
+Technische Doku als Markdown, mit Diagrammen, die als kurzer Text im selben Dokument stehen. Im Text steht, *was* gilt. *Wie* es aussieht, legen Diagrammtypen und ein gemeinsames Theme fest. Alles sind normale Dateien im Repo, neben dem Code, und werden im selben MR geändert. Du schreibst und zeichnest im Editor, als Text oder mit der Maus, oder überlässt das Schreiben einem Agenten. In beiden Fällen sagt Dyadox, ob die Doku stimmt: Fehler mit Zeile und Vorschlag, Diagramme mit Layout-Befunden, Seiten, deren Code sich geändert hat.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/d4rkm0nkey/dyadox-editor/main/brand/screenshots/returns-de-dark.png">
+  <img src="https://raw.githubusercontent.com/d4rkm0nkey/dyadox-editor/main/brand/screenshots/returns-de.png" alt="Der Dyadox-Editor mit einer Seite über Retouren: links der Text, daneben der Ablauf als gezeichnetes Diagramm">
+</picture>
 
 ```markdown
 ## Ausleih-Kontext
@@ -20,7 +25,9 @@ Technische Doku als Markdown, mit Diagrammen, die als kurzer Text im selben Doku
 Die Mahnung läuft asynchron, siehe [Mahnwesen](Ausleihe/Mahnwesen.md).
 ```
 
-In GitLab oder im Terminal bleibt das lesbar. In Dyadox wird daraus ein gezeichnetes, bearbeitbares Diagramm.
+Im Editor, im Terminal und im Diff bleibt das lesbar. In Dyadox wird daraus ein gezeichnetes, bearbeitbares Diagramm. Andere Werkzeuge zeichnen es nicht: GitHub zieht die Zeilen in der gerenderten Ansicht zu einem Absatz zusammen. Für Leser im Browser baut `dyadox build` eine Webseite.
+
+Dyadox ist jung (erste Version am 31. Dezember 2026). Das Dateiformat ist fest, Befehle und Oberfläche können sich vor 1.0 noch ändern, und die automatischen Tests laufen nur unter Linux. Den größten Teil des Codes schreibt Claude. Mehr zum [Stand](https://github.com/d4rkm0nkey/dyadox-editor/blob/main/README.de.md#stand) und dazu, [wie Dyadox entsteht und geprüft wird](https://github.com/d4rkm0nkey/dyadox-editor/blob/main/README.de.md#wie-dyadox-entsteht).
 
 ## In 5 Minuten
 
@@ -68,7 +75,7 @@ dyadox mcp [ordner] [--read-only] # MCP-Server für KI-Clients (stdio)
 dyadox mcp --tools                # die Werkzeuge zum Lesen als JSON (der Hub bettet sie ein)
 dyadox convert [ordner|datei] [--write]  # Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow, sequenceDiagram → sequence, pie und xychart → bars)
 dyadox convert [ordner|datei] --to mermaid  # umgekehrt: Graph- und Sequenzdiagramme als Mermaid, was wegfällt, steht auf stderr
-dyadox publish [ordner] --hub <url> --token <t>  # prüfen, packen und als Repo-Space an einen Dyadox Hub schicken (in der Pipeline)
+dyadox publish [ordner] --hub <url> --token <t>  # prüfen, packen und als Repo-Space an einen Dyadox Hub schicken (in der Pipeline; der Hub ist noch nicht erschienen)
 ```
 
 `dyadox --help` zeigt alle Optionen. `npm run pack:cli` packt nur die Kommandozeile als `dist-cli/dyadox-cli.tgz` (ohne App und Abhängigkeiten, etwa 0,7 MB); ein Dyadox Hub liefert diese Datei unter `/ci/dyadox-cli.tgz` aus, damit Pipelines ohne Zugang zu npmjs.com `check` und `publish` ausführen können. Befehle, die die App, das Handbuch oder den Katalog der Diagrammtypen brauchen (Öffnen, `init`, `types`, `render`, `build`), gehen damit nicht. `render`, die Bilder von `diff` und das HTML von `build` brauchen einen Chromium-Browser. Findet Dyadox keinen, hilft `DYADOX_RENDER_BROWSER=/pfad/zum/browser` oder `npx playwright install chromium-headless-shell`.
@@ -165,4 +172,4 @@ Der erste Aufruf von `dyadox` startet einen Hintergrundprozess auf `127.0.0.1:51
 
 Etwas ist kaputt, unklar oder fehlt? [Schreib ein Issue](https://github.com/d4rkm0nkey/dyadox-editor/issues/new/choose). Pull Requests von außen nimmt Dyadox nicht an.
 
-Das Dateiformat ist festgeschrieben, damit eine Doku mit jeder künftigen Version gleich aussieht: [FORMAT.md](FORMAT.md). Bauen, Testen und Aufbau des Codes: [CONTRIBUTING.md](CONTRIBUTING.md). Lizenz: Apache License 2.0, siehe `LICENSE` und `NOTICE`. Lizenztexte der mitgelieferten Software von Dritten: `THIRD-PARTY-LICENSES.txt` in jedem `dist*`-Ordner.
+Das Dateiformat ist festgeschrieben, damit eine Doku mit jeder künftigen Version gleich aussieht: [FORMAT.de.md](FORMAT.de.md). Bauen, Testen und Aufbau des Codes: [CONTRIBUTING.md](CONTRIBUTING.md). Lizenz: Apache License 2.0, siehe `LICENSE` und `NOTICE`. Lizenztexte der mitgelieferten Software von Dritten: `THIRD-PARTY-LICENSES.txt` in jedem `dist*`-Ordner.

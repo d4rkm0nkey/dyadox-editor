@@ -1,4 +1,4 @@
-// `dyadox types`: state and updates of the diagram types that came from the catalog (docs/28-diagrammtypen-aktualisieren.md).
+// `dyadox types`: state and updates of the diagram types that came from the catalog.
 //
 //   dyadox types [status] [folder] [--json]           state of every catalog type in the docs
 //   dyadox types update [name…] [--merge|--theirs]     update unchanged copies; changed ones only with --merge/--theirs

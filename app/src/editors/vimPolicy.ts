@@ -1,4 +1,4 @@
-// Vim mode: who owns a Ctrl key, and what does `p` paste? Pure functions, see docs/19-vim-modus.md.
+// Vim mode: who owns a Ctrl key, and what does `p` paste? Pure functions.
 
 export type VimMode = 'normal' | 'visual' | 'insert';
 

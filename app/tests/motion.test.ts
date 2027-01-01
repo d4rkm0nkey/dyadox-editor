@@ -1,4 +1,4 @@
-// Motion of the interface (docs/34-gestaltung.md, "Bewegung", ui/motion.ts): opening a page is never slowed (the new
+// Motion of the interface (ui/motion.ts): opening a page is never slowed (the new
 // content and the sheet color of the active tree row are there in the first frame, nothing fades or slides them in),
 // the marker bar of the tree glides to the new row but jumps when the next move follows within 150 ms, and with
 // `prefers-reduced-motion: reduce` nothing in the chrome travels (bar, palette, dialog, toast): only fades are left.

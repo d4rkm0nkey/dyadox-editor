@@ -104,8 +104,8 @@ export interface MountOptions {
    */
   external?: 'load' | 'ask';
   /**
-   * How a person writes who has not chosen yet (since EDITOR_API 5): visual mode or Markdown
-   * (docs/30-editor-ohne-markdown.md). Without it Markdown, as in the local editor.
+   * How a person writes who has not chosen yet (since EDITOR_API 5): visual mode or Markdown.
+   * Without it Markdown, as in the local editor.
    */
   writingDefault?: 'visual' | 'markdown';
   /**

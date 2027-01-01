@@ -1,4 +1,4 @@
-// PDF / Print (docs/20-wiki-luecken.md, section 4).
+// PDF / Print.
 //
 // Flow:
 // 1. The pages (one or a subtree) are rendered as in reading mode, into an invisible area

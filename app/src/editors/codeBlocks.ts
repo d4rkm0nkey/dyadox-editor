@@ -1,4 +1,4 @@
-// Code blocks in the live preview and in read mode (docs/20-wiki-luecken.md, section 5):
+// Code blocks in the live preview and in read mode:
 // - Header line as a widget (language or title="…", line count, copy, collapse) as long as the
 //   cursor is not inside the block; then the fences appear as raw text.
 // - Collapsing from 16 lines on (or via `collapse` / `collapse=false`), line numbers (`lines`),

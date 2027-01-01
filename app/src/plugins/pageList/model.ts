@@ -1,5 +1,5 @@
-// <page-list>: pages of a folder as a table, list, cards or board (Kanban), columns from the front matter
-// (docs/23-entscheidungen.md, section 2). Pure functions without DOM and store: the view
+// <page-list>: pages of a folder as a table, list, cards or board (Kanban), columns from the front matter.
+// Pure functions without DOM and store: the view
 // (pageList.ts) and `dyadox check` pass the pages in.
 // Fixed column names are keywords (`number`, German alias `nummer` …, see core/i18n/keywords.ts);
 // headings, dates and the empty text follow the document language.

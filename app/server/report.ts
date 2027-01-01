@@ -1,4 +1,4 @@
-// Output formats of `dyadox check` for pipelines (docs/22-ki-entwickler.md, section on what a pipeline can use):
+// Output formats of `dyadox check` for pipelines:
 //   gitlab  Code Quality report: findings appear in the MR diff at the line
 //   sarif   SARIF 2.1.0: GitHub code scanning and many other tools
 //   junit   JUnit XML: test overview in GitLab, Jenkins, Azure DevOps

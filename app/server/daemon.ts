@@ -1,4 +1,4 @@
-// Standalone server for all projects (started by cli.ts, see docs/06-roadmap.md, section on starting from the console).
+// Standalone server for all projects (started by cli.ts).
 //
 //   GET  /_dyadox/ping                 → { app: 'dyadox', version, pid }       (without login)
 //   POST /_dyadox/open  { dir }        → { id, url, windows }                     (token from the CLI)

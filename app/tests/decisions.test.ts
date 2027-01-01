@@ -1,4 +1,4 @@
-// Decisions and templates (docs/23-entscheidungen.md): front matter, links in it, templates, <page-list>,
+// Decisions and templates: front matter, links in it, templates, <page-list>,
 // properties bar, backlinks, check rules, dyadox new / adr import / check --fix, drift with status.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

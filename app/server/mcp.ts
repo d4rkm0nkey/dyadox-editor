@@ -1,5 +1,4 @@
 // `dyadox mcp [folder]`: MCP server over stdio (JSON-RPC, one message per line).
-// Concept: docs/26-ki-chancen.md and docs/17-ki-werkzeuge.md.
 //
 // Gives any MCP client (Claude Desktop, Claude Code, Cursor, …) the same tools as the assistant in the app
 // (src/ai/toolSpecs.ts), plus the feedback tools of the CLI: check, render (as an image) and the component

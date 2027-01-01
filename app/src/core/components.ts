@@ -248,7 +248,7 @@ export async function addExamples(names: string[]): Promise<string[]> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Catalog: updates of the shipped types (core/catalog.ts, docs/28-diagrammtypen-aktualisieren.md)
+// Catalog: updates of the shipped types (core/catalog.ts)
 
 export const CATALOG = catalogJson as Catalog;
 

@@ -1,4 +1,4 @@
-// Vim mode for all CodeMirror editors, Neovim-like (docs/19-vim-modus.md):
+// Vim mode for all CodeMirror editors, Neovim-like:
 // clipboard like `clipboard=unnamedplus`, Ctrl+C/V/X as in the browser, a fixed rule for the other Ctrl keys.
 // Loaded only when Vim is on (editors/vim.ts), so the package is not part of the start.
 import { EditorView } from '@codemirror/view';

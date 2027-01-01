@@ -64,7 +64,7 @@ export function setPreset(p: Preset) {
 onSetting('keyboard.preset', (p) => { if (p === 'vim') setSetting('vim.enabled', true); });
 
 /**
- * Vim mode in the text editors (docs/19-vim-modus.md): off by default, independent of the preset.
+ * Vim mode in the text editors: off by default, independent of the preset.
  * Anyone who had only chosen the "Vim" preset before keeps it.
  */
 export const vimSettings = reactive({

@@ -40,6 +40,8 @@ npm install -g ./dyadox-x.y.z.tgz  # beim Empfänger (Node.js ab 20)
 
 Die Testdateien laufen parallel, jede in einem eigenen Prozess (`scripts/test.mjs`); jede Datei `tests/*.test.ts` läuft automatisch mit. `DYADOX_TEST_JOBS` legt fest, wie viele gleichzeitig laufen (Vorgabe: die Hälfte der Kerne, höchstens 6). Ein vollständiger Lauf wartet, solange auf dem Rechner schon zwei vollständige Läufe unterwegs sind, etwa aus anderen Arbeitskopien; `DYADOX_TEST_RUNS` ändert diese Zahl. Die Browser-Tests prüfen das gebaute Frontend: Nach Änderungen am Code erst `npm run build`, sonst testen sie den alten Stand.
 
+Eine Testdatei, die ohne Browser oder Build nicht laufen konnte, zählt als übersprungen, nicht als bestanden; am Ende steht, wie viele es waren. Mit `DYADOX_TEST_NO_SKIP=1` ist das ein Fehler, so läuft es in der Pipeline.
+
 ## Aufbau
 
 ```
@@ -100,7 +102,7 @@ Bewegung nur über die Variablen `--ui-dur-*` und `--ui-ease-*` in `src/theme/ap
 
 ## Dateiformat
 
-Das Format ist in [FORMAT.md](FORMAT.md) festgeschrieben. `tests/format.test.ts` liest die Musterdoku `fixtures/format-1/` und vergleicht das Ergebnis mit `tests/format-1.lesart.json`. Schlägt der Test fehl, liest der Code vorhandene Dateien anders als vorher. Das ist ein Formatbruch und braucht eine neue Formatversion. Neue Regeln gehören in FORMAT.md und als Beispiel in die Musterdoku, danach den Soll-Stand mit `UPDATE=1 npx tsx tests/format.test.ts` neu schreiben. Vorhandene Teile der Musterdoku nie ändern.
+Das Format ist in [FORMAT.de.md](FORMAT.de.md) festgeschrieben, auf Englisch in [FORMAT.md](FORMAT.md). `tests/format.test.ts` liest die Musterdoku `fixtures/format-1/` und vergleicht das Ergebnis mit `tests/format-1.lesart.json`. Schlägt der Test fehl, liest der Code vorhandene Dateien anders als vorher. Das ist ein Formatbruch und braucht eine neue Formatversion. Neue Regeln gehören in beide Fassungen und als Beispiel in die Musterdoku, danach den Soll-Stand mit `UPDATE=1 npx tsx tests/format.test.ts` neu schreiben. Vorhandene Teile der Musterdoku nie ändern.
 
 ## Doku schreiben
 

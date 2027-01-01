@@ -1,4 +1,4 @@
-// The question "How do you want to write?" (visual mode or Markdown, docs/30-editor-ohne-markdown.md): asked once,
+// The question "How do you want to write?" (visual mode or Markdown): asked once,
 // before the first editing. The local app asks at its first start with Markdown preselected (boot.ts); a page that
 // embeds the editor can ask in its own way. The answer is the setting editor.writing; that it was asked is
 // remembered in the state (state.json), because choosing the default writes nothing into the settings.

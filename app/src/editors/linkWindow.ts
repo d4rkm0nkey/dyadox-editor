@@ -1,4 +1,4 @@
-// The link window of the visual mode (docs/30-editor-ohne-markdown.md): a link shows only its text. A click on it opens a
+// The link window of the visual mode: a link shows only its text. A click on it opens a
 // small window with the target as a path in the space, "Open", "Change" and "Remove". "Change", and a new link, give a
 // linkWindowField with a page search; a URL can be typed there too. The link text is edited in the page itself.
 import { EditorView, keymap, showTooltip, ViewPlugin, type Tooltip, type ViewUpdate } from '@codemirror/view';
