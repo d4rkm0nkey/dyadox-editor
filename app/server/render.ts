@@ -1,5 +1,5 @@
 // `dyadox render <file>`: draws a page, a .viz file or a block of it as PNG and reports
-// layout findings (docs/17-ki-werkzeuge.md, section 2). For the duration of the command a small
+// layout findings. For the duration of the command a small
 // read-only server runs (127.0.0.1, random path), and an installed Chromium browser opens the
 // built frontend in render mode (src/renderMode.ts). So it is drawn exactly as in the app.
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';

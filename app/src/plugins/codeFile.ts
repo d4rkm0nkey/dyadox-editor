@@ -1,5 +1,5 @@
 // <code-file src="../src/Returns/Credit.cs" lines="40-72">: embeds code from the repo
-// (docs/20-wiki-luecken.md, section 5). The file is read on every render, so it is always up to date.
+// The file is read on every render, so it is always up to date.
 // Paths are relative to the page and may point out of the docs folder up to the Git root
 // (server: GET /api/code-file, read only). A missing file or line range counts as a
 // broken link (store.ts, brokenLinks).

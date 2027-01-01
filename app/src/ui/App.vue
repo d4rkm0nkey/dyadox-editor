@@ -444,7 +444,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* Frame and sheet (docs/34-gestaltung.md): rail, sidebar, header bar and side panels lie on the frame; the page is the
+/* Frame and sheet: rail, sidebar, header bar and side panels lie on the frame; the page is the
    sheet, rounded, 10 px from the right and bottom window edge, without lines between them */
 .app { display: grid; grid-template-columns: var(--tree-w) 1fr; height: 100%; background: var(--ui-frame); }
 /* The page column never gets narrower than 420px; below that the window scrolls instead of squeezing it */
@@ -560,7 +560,7 @@ onBeforeUnmount(() => {
 .toast .act:hover { background: rgba(255,255,255,.15); }
 .toast .x { width: 24px; height: 24px; color: inherit; opacity: .7; }
 .toast .x:hover { background: rgba(255,255,255,.15); color: inherit; opacity: 1; }
-/* Toasts rise 8 px from below, flowing, and leave by fading (docs/34-gestaltung.md) */
+/* Toasts rise 8 px from below, flowing, and leave by fading */
 .toast-enter-active { animation: sd-rise var(--ui-dur-flow) var(--ui-ease-flow); }
 .toast-leave-active { animation: sd-fade-out calc(var(--ui-dur-flow) * 2 / 3) var(--ui-ease-exit) forwards; pointer-events: none; }
 .which { position: fixed; bottom: 40px; right: 20px; z-index: 950; background: var(--ui-raised); border-radius: var(--ui-r-l);

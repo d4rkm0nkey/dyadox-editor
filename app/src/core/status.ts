@@ -1,5 +1,5 @@
 // Status of pages (`status:` in the front matter): free words, some with a built-in look.
-// Shared by the properties bar, <page-list>, `dyadox check` and `dyadox drift` (docs/23-entscheidungen.md).
+// Shared by the properties bar, <page-list>, `dyadox check` and `dyadox drift`.
 // The status words are keywords of the format: English canonical form, German aliases (i18n/keywords.ts, group `status`).
 // Every form is recognized in every language.
 import { canonicalKeyword, keywordLang, spellKeyword } from './i18n/keywords';

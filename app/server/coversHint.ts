@@ -1,6 +1,6 @@
 // Hint `covers-missing` of `dyadox check`: a page names code files of the repo, but only as text
-// (`Modules/Indexing/HealthQuery.cs`). `dyadox drift` cannot compare such a page (docs/22-ki-entwickler.md,
-// section 6). One hint per page, with the finished `covers:` line as the suggestion.
+// (`Modules/Indexing/HealthQuery.cs`). `dyadox drift` cannot compare such a page.
+// One hint per page, with the finished `covers:` line as the suggestion.
 //
 // Quiet when the page refers to code already, and when it has a `covers:` key at all: an empty `covers: []`
 // says that the page only mentions the code. No --fix for the same reason: whoever keeps the page decides.

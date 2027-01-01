@@ -1,4 +1,4 @@
-// Vim mode: Ctrl rule and clipboard (docs/19-vim-modus.md)
+// Vim mode: Ctrl rule and clipboard
 import assert from 'node:assert/strict';
 import { ctrlOwner, pickPaste, writesClipboard, blockAction, verticalKey, BLOCK_KEYS, VIM_CTRL_KEYS, type VimMode } from '../src/editors/vimPolicy';
 import { COMMANDS } from '../src/core/commandDefs';

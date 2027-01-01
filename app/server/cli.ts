@@ -332,7 +332,7 @@ function check(argv: string[]) {
 
 /**
  * `dyadox types [status] [folder] [--json]`, `dyadox types update [name…] [--merge | --theirs] [--force] [--dir folder]`,
- * `dyadox types keep <name…> [--dir folder]`, `dyadox types add <name…> [--dir folder]` (docs/28-diagrammtypen-aktualisieren.md)
+ * `dyadox types keep <name…> [--dir folder]`, `dyadox types add <name…> [--dir folder]`
  */
 async function types(argv: string[]) {
   const sub = ['status', 'update', 'keep', 'add'].includes(argv[0]) ? argv[0] : 'status';

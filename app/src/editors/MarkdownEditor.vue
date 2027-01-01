@@ -257,7 +257,7 @@ watch([viewMode, () => getSetting('editor.writing')], () => {
   sendCursor(ed.view.state);
 });
 function toggleRaw() { setMode(raw.value ? 'edit' : 'raw'); }
-/** Writing visually or in Markdown, also from the page's menu (docs/30-editor-ohne-markdown.md) */
+/** Writing visually or in Markdown, also from the page's menu */
 const WRITINGS = ['visual', 'markdown'] as const;
 function setWriting(w: (typeof WRITINGS)[number]) {
   moreMenu.value = false;

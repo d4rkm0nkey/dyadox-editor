@@ -1,4 +1,4 @@
-// The visual mode (docs/30-editor-ohne-markdown.md): the live preview without any visible Markdown, for people who
+// The visual mode: the live preview without any visible Markdown, for people who
 // write as in Word. It is the same CodeMirror on the same file; what is saved is the same Markdown, and two people in
 // different modes edit one page together, because both make the same text changes.
 //

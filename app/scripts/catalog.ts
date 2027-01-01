@@ -5,7 +5,7 @@
 //   npm run catalog -- --check only report what would change (exit code 1), used by tests/catalog.test.ts
 //
 // A type whose source file is gone is marked as removed; add `replacedBy` to its entry by hand if it has a
-// successor. `requires:` belongs into the description itself. Concept: docs/28-diagrammtypen-aktualisieren.md.
+// successor. `requires:` belongs into the description itself.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

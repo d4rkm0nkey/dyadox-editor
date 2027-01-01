@@ -6,7 +6,6 @@
 //   setFrontmatterValue  sets one line `key: value`, everything else stays (comments, order)
 //   frontmatterLinks   values that are paths to pages (`supersedes: [0001-x.md]`), with position in the text
 //
-// Concept: docs/23-entscheidungen.md.
 import { parse as parseYaml } from 'yaml';
 import { t } from './i18n';
 

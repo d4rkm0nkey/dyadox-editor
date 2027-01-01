@@ -67,7 +67,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --doc-primary: #8192ee;
-    /* The same as the sheet of the app (docs/34-gestaltung.md), so content sits seamlessly in the page */
+    /* The same as the sheet of the app, so content sits seamlessly in the page */
     --doc-bg: oklch(.2248 .0116 calc(var(--doc-hue) + 15));
     --doc-text: oklch(calc(.93 + .07 * var(--doc-contrast)) .006 var(--doc-hue));
     --doc-system: #4fd1c5;

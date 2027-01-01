@@ -1,7 +1,6 @@
 // `dyadox check`, components part: read spec files in components/ and check every component tag in
 // .md and .viz (known type, attributes, values, shorthand). Uses the same parsers as the app:
 // spec.ts / block.ts for the specs, the plugins' `validate` for the shorthand.
-// Concept: docs/17-ki-werkzeuge.md, section 1.
 import '../src/plugins/behaviors';
 import { allPlugins, type PluginDef } from '../src/core/registry';
 import { parseSpec, graphDialect, graphAttributes, graphSyntax, graphTemplate, SpecError, type GraphSpec } from '../src/plugins/graph/spec';
@@ -107,7 +106,7 @@ export function loadTypes(specFiles: Map<string, string>): TypeTable {
   return { types, issues, broken };
 }
 
-/** Rule 4 (docs/03-komponenten.md): colors only via --doc-* variables, so the theme applies. */
+/** Colors only via --doc-* variables, so the theme applies. */
 function fixedColors(file: string, text: string, css: string | undefined, issues: CheckIssue[]) {
   if (!css) return;
   const lines = text.split('\n');
@@ -240,7 +239,7 @@ export function checkComponents(file: string, text: string, table: TypeTable): C
 }
 
 // ---------------------------------------------------------------------------------------------
-// Diagrams of a file (also for dyadox diff) and elements shared by several diagrams (docs/32-gemeinsame-elemente.md)
+// Diagrams of a file (also for dyadox diff) and elements shared by several diagrams
 
 /** A diagram in a file: component tag with shorthand. */
 export interface Diagram { type: string; key: string; at: number; line: number; raw: string; attrs: Record<string, string> }

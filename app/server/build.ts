@@ -1,5 +1,4 @@
-// `dyadox build [folder]`: static site of the docs (docs/05-architektur.md, "Statischer Build") and
-// llms.txt / llms-full.txt for AI tools (docs/22-ki-entwickler.md, section 5).
+// `dyadox build [folder]`: static site of the docs and llms.txt / llms-full.txt for AI tools.
 //
 // Every page is drawn in the render mode of the frontend (like dyadox render) and taken over as HTML:
 // diagrams stay web components with shadow DOM, just declarative (<template shadowrootmode>), so that

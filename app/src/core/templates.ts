@@ -1,4 +1,4 @@
-// Page templates: templates/<name>.md (docs/23-entscheidungen.md, section 1).
+// Page templates: templates/<name>.md.
 // A template is a page with the key `template:` in the front matter. It describes the template and is dropped
 // when a page is created; the rest becomes the new page with the placeholders filled in.
 //

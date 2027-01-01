@@ -1,4 +1,4 @@
-// `dyadox new <template> "Title"`: new page from templates/<template>.md (docs/23-entscheidungen.md, section 1).
+// `dyadox new <template> "Title"`: new page from templates/<template>.md.
 // `dyadox adr import <folder>`: take over ADRs in the style of adr-tools (section 8).
 // `dyadox check --fix`: set the status of superseded pages (section 6).
 import fs from 'node:fs';

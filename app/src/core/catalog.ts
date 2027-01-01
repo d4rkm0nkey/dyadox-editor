@@ -12,7 +12,7 @@
 //                  separates "new in this update" from "deleted by the team"
 //
 // The app never writes into the docs by itself. No DOM, no file system: the app and the command line pass in
-// the texts. Concept: docs/28-diagrammtypen-aktualisieren.md.
+// the texts.
 import { merge3, mergeText, type MergeResult } from './merge';
 
 /** Variants of the catalog: `en` = examples (texts per language), `de` = German starter types of the handbook. */

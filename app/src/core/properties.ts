@@ -1,4 +1,4 @@
-// Properties bar: the front matter as a narrow line above the content (docs/23-entscheidungen.md, section 3).
+// Properties bar: the front matter as a narrow line above the content.
 // Status as a badge, date readable, paths to pages as links, "superseded by" from the backlinks.
 // Purely functional: the app (editors/properties.ts), render/build (renderMode.ts) and print (ui/print.ts) use it.
 // Labels follow the UI language, dates the document language.

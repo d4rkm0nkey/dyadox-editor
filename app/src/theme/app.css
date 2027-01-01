@@ -1,4 +1,4 @@
-/* App interface (not part of the documentation theme), after docs/34-gestaltung.md.
+/* App interface (not part of the documentation theme).
    One accent color (indigo) for selection, focus and the main action; otherwise grays.
    Surfaces before lines: areas are separated by background and spacing. 4 px grid.
    Frame and sheet: rail, sidebar and header bar share one surface (--ui-frame); the page lies in it as the sheet
@@ -56,7 +56,7 @@
   --ui-r-join: 3px;
   --ui-sheet-gap: 10px;
 
-  /* Motion (docs/34-gestaltung.md, "Bewegung"): quick for hover, press and color; base for menus, popovers, the palette
+  /* Motion: quick for hover, press and color; base for menus, popovers, the palette
      and the chevron; flow for bars, dialogs, the drawer, toasts and presence. Snap is the efficient curve (angular things),
      flow a damped spring without overshoot (round things and bars), exit for leaving. Leaving takes about 2/3 of the time. */
   --ui-dur-quick: 90ms;
@@ -217,7 +217,7 @@ kbd { font: 400 11px/1.6 var(--ui-font-mono); color: var(--ui-muted); background
 .sd-popover { background: var(--ui-raised); border-radius: var(--ui-r-l); box-shadow: var(--ui-shadow-2); padding: 4px; }
 
 /* ------------------------------------------------------------------------------------------- motion
-   (docs/34-gestaltung.md, "Bewegung"). Appearing: popovers 4 px from their trigger (sd-pop from above, sd-pop-up from
+   Appearing: popovers 4 px from their trigger (sd-pop from above, sd-pop-up from
    below) and from .98 in --ui-dur-base; dialogs grow from .98 (sd-grow), toasts rise 8 px (sd-rise), both flowing.
    Leaving is a fade only, in about 2/3 of the time: <Transition name="sd-out"> (popovers) or "sd-out-flow" (dialogs),
    with @before-leave="leaveInert" (ui/motion.ts) so the fading element takes no input. */

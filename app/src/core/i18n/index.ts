@@ -1,6 +1,6 @@
 // UI language: t() looks up user-facing texts in the message catalogs (./messages/*.ts).
 //
-// Three languages are kept apart (see docs/24-internationalisierung.md):
+// Three languages are kept apart:
 //   - UI language (this module): menus, dialogs, messages, CLI output. Chosen per person.
 //   - Document language (./docLang.ts): spell check, number format, search, sorting. Chosen per project/page.
 //   - Format keywords (./keywords.ts): language neutral, English canonical form plus aliases.

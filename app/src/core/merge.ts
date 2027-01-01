@@ -1,7 +1,6 @@
 // Line-based three-way merge (diff3) for type descriptions: the team's changes and the changes of a new
 // catalog version are combined on top of the version the team started from. Comments and order stay as
 // written, which a merge of parsed YAML keys would lose. No DOM, also for the command line.
-// Concept: docs/28-diagrammtypen-aktualisieren.md.
 
 export type MergeHunk =
   | { kind: 'same'; lines: string[] }

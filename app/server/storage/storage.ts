@@ -1,5 +1,5 @@
 // Storage interface: everything the docs API needs to know about where a space is stored.
-// Implementations: file system (phase 1), later Git and cloud (see docs/13-produktrichtung.md).
+// Implementation: the file system (fsStorage.ts).
 // All paths are relative to the space and use "/" as separator.
 import { t } from '../../src/core/i18n/index';
 

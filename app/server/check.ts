@@ -2,7 +2,6 @@
 // (src/core/linkCheck.ts) –, hard line breaks in the middle of a sentence (src/core/hardWraps.ts, warning only),
 // collapsible sections (src/core/detailsCheck.ts), front matter, templates and <page-list> (checkPages.ts) as well as
 // components, attributes, shorthand, spec files and elements shared by several diagrams (checkComponents.ts).
-// Concept: docs/17-ki-werkzeuge.md.
 import { isPage } from '../src/core/paths';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -91,9 +90,9 @@ export function runCheck(root: string, select?: string[] | ((texts: Map<string, 
     const text = texts.get(file);
     if (text !== undefined) issues.push(...checkComponents(file, text, table));
   }
-  // The same element in several diagrams: spelling, kind and description must match (docs/32-gemeinsame-elemente.md)
+  // The same element in several diagrams: spelling, kind and description must match
   issues.push(...checkSharedElements(texts, table, only));
-  // Types from the catalog: updates and types Dyadox no longer maintains (docs/28-diagrammtypen-aktualisieren.md)
+  // Types from the catalog: updates and types Dyadox no longer maintains
   for (const st of classify(CATALOG, [...specs].map(([file, text]) => ({ file, text })), { lang: docLang() })) {
     if (!st.file || (only && !only.includes(st.file))) continue;
     const command = `dyadox types update ${st.name}`;
@@ -106,7 +105,7 @@ export function runCheck(root: string, select?: string[] | ((texts: Map<string, 
         message: st.replacedBy ? t('cli.checkTypeRetiredBy', { name: st.name, successor: st.replacedBy }) : t('cli.checkTypeRetired', { name: st.name }) });
     }
   }
-  // Mermaid blocks: Dyadox has its own type for them (docs/27-mermaid.md). Agents write Mermaid out of habit;
+  // Mermaid blocks: Dyadox has its own type for them. Agents write Mermaid out of habit;
   // the warning in the hook or MCP result makes them switch. Mermaid types without a counterpart (gitGraph,
   // journey …) are named as info: they stay code blocks, and the reader should know why.
   for (const file of (only ?? [...texts.keys()]).filter((p) => /\.(md|viz)$/.test(p))) {
@@ -126,7 +125,7 @@ export function runCheck(root: string, select?: string[] | ((texts: Map<string, 
       issues.push({ file, line: b.line, column: 1, severity: 'warning', code: 'mermaid', message });
     }
   }
-  // Front matter, page templates and <page-list> (docs/23-entscheidungen.md)
+  // Front matter, page templates and <page-list>
   issues.push(...checkPages(paths, texts, only));
   // Pages that name code files only as text: `dyadox drift` cannot compare them
   issues.push(...checkCovers(root, texts, only));

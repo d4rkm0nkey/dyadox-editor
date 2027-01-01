@@ -1,5 +1,5 @@
-// `dyadox diff`: what changed in the diagrams since the target branch (docs/22-ki-entwickler.md,
-// section 4). For large diagrams a text diff of the shorthand is not enough: the report lists new,
+// `dyadox diff`: what changed in the diagrams since the target branch.
+// For large diagrams a text diff of the shorthand is not enough: the report lists new,
 // removed and changed elements and connections and shows every diagram before and after as an image,
 // with colored marks. The comparison itself needs no browser, only the images do.
 // Output: report.md and images <nn>-<page>-<block>-before/after.png. Old German names (bericht.md, -vorher/-nachher) are still cleaned up.

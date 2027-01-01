@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Dialog "New page from template" (docs/23-entscheidungen.md, section 1). Opened via
+// Dialog "New page from template". Opened via
 // nav.dialog = { kind: 'fromTemplate', node?, template? } from the tree, command palette or page.
 import { computed, ref, watch, nextTick } from 'vue';
 import { nav, openFile } from './nav';

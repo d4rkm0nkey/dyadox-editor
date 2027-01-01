@@ -1,5 +1,5 @@
 // `dyadox drift`: which doc pages refer to code that changed in the MR without the page being
-// adjusted? (docs/22-ki-entwickler.md, section 2). Basis for "the AI changes the docs in the same MR":
+// adjusted? Basis for "the AI changes the docs in the same MR":
 // an agent gets the list and works through it.
 //
 // Mapping code → page:

@@ -75,7 +75,7 @@ const theme = EditorView.baseTheme({
   ...colors,
   '.sd-peer-sel': { backgroundColor: 'color-mix(in srgb, var(--sd-peer) 22%, transparent)' },
   '.sd-peer-caret': { position: 'relative', display: 'inline-block', width: '0', height: '1.2em', verticalAlign: 'text-bottom', borderLeft: '2px solid var(--sd-peer)', marginLeft: '-1px', marginRight: '-1px', pointerEvents: 'none' },
-  // A pill: people are the one thing drawn round (docs/34-gestaltung.md)
+  // A pill: people are the one thing drawn round
   '.sd-peer-name': { position: 'absolute', left: '-2px', bottom: '100%', padding: '0 6px', borderRadius: '999px', background: 'var(--sd-peer)', color: 'var(--ui-peer-ink)', font: '600 11px/16px var(--ui-font)', whiteSpace: 'nowrap', userSelect: 'none' },
 });
 

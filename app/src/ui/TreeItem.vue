@@ -47,7 +47,7 @@ const usageCount = computed(() => {
 const usageTitle = computed(() => usageCount.value === 0 ? t('ui.treeUsageNone')
   : t('ui.treeUsages', { n: usageCount.value ?? 0 }));
 
-/** Folder of the diagram types: updates and new types from the catalog (docs/28-diagrammtypen-aktualisieren.md) */
+/** Folder of the diagram types: updates and new types from the catalog */
 const catalogCounts = computed(() => {
   if (props.node.special !== 'types' || props.node.dir !== COMPONENTS_DIR) return null;
   const all = typeStatuses();

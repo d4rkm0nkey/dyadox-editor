@@ -1,5 +1,5 @@
-// Tool layer for the AI (see docs/14-cloud.md, section on giving the AI tools instead of simply all notes).
-// The AI accesses the documentation only through these tools. Later an MCP server and the cloud use the same tools.
+// Tool layer for the AI: it gets tools to look things up instead of all pages at once.
+// The AI accesses the documentation only through these tools. The MCP server (server/mcp.ts) offers the same ones.
 // Reading is selective (outline, section, line range), and so is changing (one place, one section).
 // Changes go into the change set (changes.ts), never directly into the file.
 // Tool descriptions and tool results are for the model only: fixed English, not translated.

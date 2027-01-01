@@ -1,6 +1,6 @@
 // Shipped diagram types and page templates for docs opened without `dyadox init`: the app offers to add them
 // (it never writes into the docs by itself). Only what is missing as a whole: once components/ or templates/
-// exists, it belongs to the team, and what the team deleted stays deleted (docs/28-diagrammtypen-aktualisieren.md).
+// exists, it belongs to the team, and what the team deleted stays deleted.
 import { state, hasFile, createFile, transact } from './store';
 import { COMPONENTS_DIR } from './typePaths';
 import { TEMPLATES_DIR } from './templates';

@@ -1,5 +1,5 @@
 // Backlinks ("Linked from"): which pages point to a page, with the heading under which the link
-// stands. Purely functional (app: core/backlinks.ts, static build: renderMode.ts). Concept: docs/23-entscheidungen.md.
+// stands. Purely functional (app: core/backlinks.ts, static build: renderMode.ts).
 import { linksIn, headingAt } from './linkCheck';
 import { ext } from './paths';
 import { pageTitle } from './printDoc';

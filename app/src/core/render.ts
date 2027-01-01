@@ -295,7 +295,7 @@ function markUnknownTypes(root: ParentNode) {
     hint.className = 'sd-unknown';
     const name = tagName.replace(/^sd-/, '');
     if (typeRestore.can(name)) {
-      // A type from the catalog that the docs deleted: one click brings it back (docs/28-diagrammtypen-aktualisieren.md)
+      // A type from the catalog that the docs deleted: one click brings it back
       hint.textContent = t('content.renderMissingCatalogType', { tag: tagName }) + ' ';
       const btn = document.createElement('button');
       btn.type = 'button';
