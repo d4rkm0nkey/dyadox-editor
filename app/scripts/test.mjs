@@ -7,6 +7,7 @@
 // DYADOX_TEST_JOBS   test processes at the same time (default: half the cores, at most 6)
 // DYADOX_TEST_RUNS   full runs at the same time on this machine, across all working copies (default: 2)
 // DYADOX_TEST_RETRY  1: run failed tests once more at the end, one at a time (default: 0, set in the pipeline)
+// DYADOX_TEST_NO_SKIP 1: a test that could not run (no browser, no build) is a failure (default: 0, set in the pipeline)
 // DYADOX_TEST_PORT   first of the local ports that stand for these runs (default: 27610)
 //
 // A full run (no test names given) first takes one of DYADOX_TEST_RUNS slots and waits if all are taken. Several
@@ -28,6 +29,7 @@ const positive = (v, fallback) => (Number.isInteger(Number(v)) && Number(v) > 0 
 const jobs = positive(process.env.DYADOX_TEST_JOBS, Math.max(1, Math.min(6, Math.floor(os.availableParallelism() / 2))));
 const runs = positive(process.env.DYADOX_TEST_RUNS, 2);
 const retry = process.env.DYADOX_TEST_RETRY === '1';
+const noSkip = process.env.DYADOX_TEST_NO_SKIP === '1';
 
 const found = fs.readdirSync(testsDir).filter((f) => f.endsWith('.test.ts')).map((f) => f.slice(0, -'.test.ts'.length)).sort();
 const unknown = names.filter((n) => !found.includes(n));
@@ -111,7 +113,13 @@ function run(name) {
 
 if (!names.length) await takeSlot();
 
+// A test that could not run prints "<name>: skipped (<reason>)" and ends with 0. It checked nothing, so it does not count
+// as passed. Any other line with "skipped" means that only a part of the test was left out.
+const skipReason = (r) => r.output.split('\n').map((l) => l.startsWith(`${r.name}: skipped`) && (/\((.*)\)/.exec(l)?.[1] ?? 'no reason given')).find(Boolean);
+
 const started = Date.now();
+const skipped = new Map(); // name → reason
+const partly = new Set();
 let failed = [];
 let next = 0;
 async function worker() {
@@ -119,8 +127,15 @@ async function worker() {
     const r = await run(queue[next++]);
     const time = `${r.seconds.toFixed(1)} s`.padStart(7);
     if (r.code === 0) {
-      // A passing test only shows what is not its own "passed" line, e.g. why it was skipped.
+      const reason = skipReason(r);
+      if (reason) {
+        skipped.set(r.name, reason);
+        console.log(`skip ${time}  ${r.name}  (${reason})`);
+        continue;
+      }
+      // A passing test only shows what is not its own "passed" line, e.g. which part was skipped.
       const notes = r.output.split('\n').filter((l) => /skip/i.test(l));
+      if (notes.length) partly.add(r.name);
       console.log(`ok   ${time}  ${r.name}${notes.length ? `  (${notes.join('; ').trim()})` : ''}`);
     } else {
       failed.push(r.name);
@@ -148,5 +163,15 @@ if (failed.length) {
   console.log(`Run again alone: npm test -- ${failed.join(' ')}`);
   process.exitCode = 1;
 } else {
-  console.log(`\n${selected.length} test files passed in ${total} s (${jobs} at a time)`);
+  console.log(`\n${selected.length - skipped.size} test files passed${skipped.size ? `, ${skipped.size} skipped` : ''} in ${total} s (${jobs} at a time)`);
+}
+if (skipped.size || partly.size) {
+  const reasons = [...new Set(skipped.values())].map((why) => `${why}: ${[...skipped.values()].filter((w) => w === why).length}`);
+  if (skipped.size) console.log(`Not tested at all: ${skipped.size} (${reasons.join('; ')})`);
+  if (partly.size) console.log(`Tested only in part: ${[...partly].join(', ')}`);
+  console.log('For a complete run: npm run build, and a browser (npx playwright install chromium-headless-shell, or DYADOX_RENDER_BROWSER=/path/to/browser)');
+  if (noSkip) {
+    console.log('DYADOX_TEST_NO_SKIP is set, so this counts as a failure');
+    process.exitCode = 1;
+  }
 }
