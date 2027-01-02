@@ -76,9 +76,20 @@ export const shots = path.join(import.meta.dirname, '../bundle/screenshots');
 
 export const xdo = (...args: string[]) => execFileSync('xdotool', args, { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C.UTF-8' } }).trim();
 
-/** Ids of the visible windows whose title contains `title`. */
+/**
+ * Ids of the visible windows whose title contains `title`. xdotool looks at one window after the other and gives up with an
+ * X error if one of them closes meanwhile. That does not mean that there is none, so it looks again.
+ */
 export function windowsTitled(title: string): string[] {
-  try { return xdo('search', '--onlyvisible', '--name', title).split('\n').filter(Boolean); } catch { return []; }
+  for (let tries = 1; ; tries++) {
+    try {
+      return execFileSync('xdotool', ['search', '--onlyvisible', '--name', title], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C.UTF-8' }, stdio: 'pipe' }).split('\n').filter(Boolean);
+    } catch (e) {
+      // Without a match it ends with an error as well, but says nothing
+      if (!(e as { stderr: string }).stderr.includes('X Error')) return [];
+      if (tries === 50) throw e;
+    }
+  }
 }
 
 export class App {
