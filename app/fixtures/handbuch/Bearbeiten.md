@@ -21,6 +21,22 @@ Im Editor steht der Cursor zuerst im Quelltext unter der Fläche, du kannst also
 
 <kbd>Esc</kbd> oder die Brotkrumen oben führen eine Ebene zurück, aus dem Quelltext genauso wie von der Fläche.
 
+## Fehler werden beim Schreiben markiert
+
+Dyadox liest mit: Ein Tippfehler im Diagramm, eine unbekannte Komponente oder ein falscher Wert bekommt eine Wellenlinie, rot bei Fehlern und gelb bei Warnungen, und die Zeilennummer nimmt dieselbe Farbe an. Es wartet, bis du eine Pause machst, damit nicht mitten im Wort etwas rot wird.
+
+```html
+<flow>
+  Bestellung => Prüfen [farge]
+</flow>
+```
+
+Hier ist `=>` markiert, weil es diesen Pfeil nicht gibt, und `[farge]`, weil es fast `[frage]` ist. Zeigst du mit der Maus auf eine markierte Stelle, sagt ein kleines Fenster, was nicht stimmt. Ist klar, was du gemeint hast, setzt ein Knopf es ein, hier **Ersetzen durch ->**.
+
+In der Ansicht **Text** und im Quelltext eines Diagramms zeigt die Leiste am unteren Rand den Fehler am Cursor, sonst den nächsten, und wie viele es sind. Bearbeitest du die Seite mit gezeichneten Darstellungen, erscheint die Leiste, sobald der Cursor auf einer markierten Zeile steht. <kbd>F8</kbd> springt zum nächsten Fehler, <kbd>Umschalt</kbd>+<kbd>F8</kbd> zum vorigen, <kbd>Strg</kbd>+<kbd>.</kbd> behebt den am Cursor. In der Ansicht **Lesen** ist nichts markiert.
+
+Die Regeln sind die von [`dyadox check`](Befehl.md). Was alle Seiten braucht, etwa ein Element, das auf einer anderen Seite anders geschrieben ist, meldet nur der Befehl.
+
 ## Was geht mit der Maus?
 
 | Ich will … | So geht's |

@@ -92,7 +92,7 @@ Prozesse, Statusmodelle und Entscheidungswege.
   Versand -> Fertig [ende]
 </flow>
 
-Arten: `[start]`, `[ende]`, `[frage]`, `[fehler]`.
+Arten: `[start]`, `[ende]`, `[frage]`, `[db]`, `[dokument]`, `[person]`, `[fehler]`.
 
 ## C4-Komponente
 

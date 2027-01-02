@@ -92,7 +92,7 @@ Processes, status models and decision paths.
   Shipping -> Done [end]
 </flow>
 
-Kinds: `[start]`, `[end]`, `[decision]`, `[error]`.
+Kinds: `[start]`, `[end]`, `[decision]`, `[db]`, `[document]`, `[person]`, `[error]`.
 
 ## C4 component
 

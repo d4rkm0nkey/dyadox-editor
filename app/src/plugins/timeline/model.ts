@@ -23,6 +23,7 @@
 import { KEYWORDS, canonicalKeyword, keywordLang, spellKeyword, allKeywordForms, type KeywordGroupName } from '../../core/i18n/keywords';
 import { docLang } from '../../core/i18n/docLang';
 import { t, translate } from '../../core/i18n';
+import { lineNumber } from '../../core/scan';
 
 export interface TlItem {
   kind: 'bar' | 'milestone';
@@ -341,7 +342,7 @@ export function defaultBaseYear(attrs: Record<string, string>, now = new Date())
 export function parseTimeline(raw: string, baseYear: number): TlModel {
   const lines = raw.split('\n');
   const model: TlModel = { lanes: [], items: [], deps: [], errors: [], warnings: [], baseYear };
-  const error = (line: number, text: string) => model.errors.push({ line, text, message: t('views.atLine', { line: line + 1, text }) });
+  const error = (line: number, text: string) => model.errors.push({ line, text, message: t('views.atLine', { line: lineNumber(raw, line), text }) });
   const langs = new Map<string, number>();
   const vote = (lang: string | undefined) => { if (lang) langs.set(lang, (langs.get(lang) ?? 0) + 1); };
   let cur: TlItem | null = null;

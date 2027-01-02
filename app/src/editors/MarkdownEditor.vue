@@ -16,6 +16,7 @@ import { linkSource } from './linkComplete';
 import { assistantShown } from '../ai/host';
 import { single } from '../core/single';
 import { linkTools } from './brokenLinks';
+import { pageChecks, problemMarks } from './problems';
 import { copyHeadingLink, hasHeadingAt, headingLinkPaste } from './headingLink';
 import { openLinkFrom } from '../ui/linkFix';
 import { copyCodeBlock, codeBlockAt } from './codeBlocks';
@@ -142,6 +143,7 @@ function setWidth(w: PageWidth | undefined) {
 }
 const widthCmd = (w: PageWidth | undefined) => ({ run: () => setWidth(w), enabled: () => viewMode.value !== 'read' });
 const mode = new Compartment();
+const marks = new Compartment();
 const readonly = new Compartment();
 const readExt = () => viewMode.value === 'read' ? [EditorView.editable.of(false), EditorView.editorAttributes.of({ class: 'sd-read' }), readRole()] : [];
 // Document language of this page (core/store.ts): set before the editor and its renderings are created.
@@ -200,6 +202,8 @@ const trackFormat = EditorView.updateListener.of((u) => {
   here.block = blockFormat(u.state);
   here.inline = activeFormats(u.state);
 });
+// What is wrong in the page is marked while writing, not while reading
+const marksExt = () => (viewMode.value === 'read' ? [] : problemMarks(pageChecks, { calm: !raw.value }));
 // Line numbers as the setting says, none in read mode; in text mode always, as in code
 const numbersKind = () => (viewMode.value === 'read' ? 'none' : raw.value ? 'code' : 'page');
 
@@ -211,7 +215,7 @@ onMounted(() => {
     lineNumbers: 'page',
     placeholder: t('editor.placeholder'),
     onChange: (doc, changes) => { setText(file, doc, ORIGIN, changes); pageText.value = doc; },
-    extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), headingLinkPaste(file), landedHighlight(), attachments(file), langAttr.of(langExt()), remoteCursors(), ownCursor, trackFormat, askAfterTyping],
+    extensions: [commandKeys('editor.md'), mode.of(lp()), readonly.of(readExt()), markdownCommands(), searchMarks(), diagramCompletion(undefined, { extra: [slashSource, codeLangSource, linkSource(file)] }), linkTools(file), marks.of(marksExt()), headingLinkPaste(file), landedHighlight(), attachments(file), langAttr.of(langExt()), remoteCursors(), ownCursor, trackFormat, askAfterTyping],
   });
   setLineNumbers(ed.view, numbersKind());
   if (live.people[file]) ed.view.dispatch({ effects: setPeers.of(live.people[file]) });
@@ -253,7 +257,7 @@ function setMode(m: ViewMode) {
 // Reconfigure on every change, also when it comes from the settings dialog
 watch([viewMode, () => getSetting('editor.writing')], () => {
   if (!ed) return;
-  ed.view.dispatch({ effects: [mode.reconfigure(lp()), readonly.reconfigure(readExt())] });
+  ed.view.dispatch({ effects: [mode.reconfigure(lp()), marks.reconfigure(marksExt()), readonly.reconfigure(readExt())] });
   setLineNumbers(ed.view, numbersKind());
   sendCursor(ed.view.state);
 });

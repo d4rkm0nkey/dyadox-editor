@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { pathToRead } from './storage/inside';
 import { walk } from './check';
 import { openRenderer, type Renderer } from './render';
 import { readOrder } from '../src/core/order';
@@ -261,7 +262,8 @@ export async function runBuild(root: string, distDir: string, o: BuildOptions): 
   const files = all.filter((p) => fs.statSync(path.join(root, p)).isFile());
   const cache = new Map<string, string | null>();
   const readOpt = (p: string): string | null => {
-    if (!cache.has(p)) cache.set(p, fs.existsSync(path.join(root, p)) ? fs.readFileSync(path.join(root, p), 'utf8') : null);
+    // A page can name any path, also a link out of the repo: its target must not end up in the site
+    if (!cache.has(p)) { try { cache.set(p, fs.readFileSync(pathToRead(root, p), 'utf8')); } catch { cache.set(p, null); } }
     return cache.get(p)!;
   };
   const read = (p: string) => readOpt(p) ?? '';

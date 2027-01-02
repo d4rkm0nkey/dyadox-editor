@@ -37,6 +37,12 @@ try {
   assert.equal((await (await fetch(`${base}/_dyadox/ping`)).json()).app, 'dyadox');
   assert.equal((await open(docsA, 'falsch'.padEnd(64, '0'))).status, 401);
   assert.equal((await open(path.join(home, 'fehlt'))).status, 500);
+  // A repo brings its docs folder as a link that leads out of it
+  await fs.mkdir(path.join(home, 'repo-link', '.git'), { recursive: true });
+  await fs.symlink(docsB, path.join(home, 'repo-link', 'docs'));
+  const linked = await open(path.join(home, 'repo-link', 'docs'));
+  assert.equal(linked.status, 500);
+  assert.ok((await linked.text()).includes(path.basename(docsB)), 'the message names the target');
 
   const a = await (await open(docsA)).json() as { id: string; url: string; windows: number };
   assert.equal(a.windows, 0);

@@ -19,12 +19,21 @@ const RAW_TEXT = new Set(['script', 'style', 'textarea', 'pre']);
 /** Components without content whose closing tag may be missing (<code-file src="…">). */
 const OPTIONAL_CLOSE = new Set(['code-file', 'sd-code-file']);
 
+const ATTR_RE = /([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
+
 export function parseAttrs(s: string): Attr[] {
-  const out: Attr[] = [];
-  const re = /([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(s))) out.push({ name: m[1], value: unescapeAttr(m[2] ?? m[3] ?? m[4] ?? '') });
-  return out;
+  return [...s.matchAll(ATTR_RE)].map((m) => ({ name: m[1], value: unescapeAttr(m[2] ?? m[3] ?? m[4] ?? '') }));
+}
+
+/** Attributes of the opening tag at `el` with their places in the text: all of `name="value"`, and the value alone. */
+export function attrSpans(text: string, el: Pick<TagMatch, 'name' | 'outerStart' | 'innerStart'>): { name: string; from: number; to: number; valueFrom: number; valueTo: number }[] {
+  const base = el.outerStart + 1 + el.name.length;
+  return [...text.slice(base, el.innerStart - 1).matchAll(ATTR_RE)].map((m) => {
+    const from = base + m.index, to = from + m[0].length;
+    const quoted = m[2] !== undefined || m[3] !== undefined;
+    const valueTo = quoted ? to - 1 : to;
+    return { name: m[1], from, to, valueFrom: valueTo - (m[2] ?? m[3] ?? m[4] ?? '').length, valueTo };
+  });
 }
 
 export function unescapeAttr(v: string): string {
@@ -339,3 +348,9 @@ export function dedent(s: string): string {
   const ind = Math.min(...lines.filter((l) => l.trim()).map((l) => /^ */.exec(l)![0].length));
   return Number.isFinite(ind) ? lines.map((l) => l.slice(ind)).join('\n') : s;
 }
+
+/**
+ * Number of a line of a component's content as a person counts it, and as the source below a diagram shows it
+ * (editors/sourceIndent.ts): the rest of the opening tag's line is no line of its own when nothing stands there.
+ */
+export const lineNumber = (raw: string, line: number): number => (/^[ \t]*\r?\n/.test(raw) ? Math.max(1, line) : line + 1);

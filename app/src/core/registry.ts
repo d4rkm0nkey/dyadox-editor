@@ -10,6 +10,19 @@ export interface AttrSpec {
   help?: string;
 }
 
+/** Something wrong in the shorthand of a component. */
+export interface LineProblem {
+  /** Counts from 0 in the raw content (line 0 = rest of the line with the opening tag) */
+  line: number;
+  message: string;
+  /** Without it an error */
+  severity?: 'warning';
+  /** The characters of the line it is about (columns from 0, end not included); without it the whole line */
+  span?: [from: number, to: number];
+  /** What was probably meant: text that replaces the span */
+  fix?: string;
+}
+
 export interface PluginCtx {
   el: HTMLElement;
   root: ShadowRoot;
@@ -66,10 +79,10 @@ export interface PluginDef {
   useWhen?: string;
   render(ctx: PluginCtx): void | Promise<void>;
   /**
-   * Checks the shorthand without drawing (also in Node, for `dyadox check`).
-   * `line` counts from 0 in `raw` (line 0 = rest of the line with the opening tag).
+   * Checks the shorthand without drawing: for `dyadox check` (in Node) and for the marks while writing
+   * (editors/problems.ts).
    */
-  validate?(raw: string, attrs: Record<string, string>): { line: number; message: string; severity?: 'warning' }[];
+  validate?(raw: string, attrs: Record<string, string>): LineProblem[];
 }
 
 /** Converts error texts "Line 3: …" (counting from 1, in any UI language) into { line, message }. */

@@ -9,6 +9,7 @@
 // right after its base commit, a merge right before the merge commit, so the two never lie on top of each other.
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang } from '../../core/i18n/docLang';
+import { lineNumber } from '../../core/scan';
 import { wrapLabel, type P } from '../graph/route';
 import { textWidth } from '../charts';
 import { addStepPlayer } from '../spotlight';
@@ -204,7 +205,7 @@ export function renderGitGraph(root: ShadowRoot, raw: string, attrs: Record<stri
   // other children stay: the buttons of the page are there before this part has loaded
   root.querySelector('.gg')?.remove();
   root.prepend(wrap);
-  const errors = g.errors.map((e) => `<div class="sd-err">${esc(t('views.atLine', { line: e.line + 1, text: e.message }))}</div>`).join('');
+  const errors = g.errors.map((e) => `<div class="sd-err">${esc(t('views.atLine', { line: lineNumber(raw, e.line), text: e.message }))}</div>`).join('');
   if (!g.commits.length) { wrap.innerHTML = errors || `<div class="sd-err">${esc(t('views.gitEmpty'))}</div>`; return; }
   const family = getComputedStyle(wrap).fontFamily;
   const measure = (s: string, size: number, weight: number) => textWidth(s, size, weight, family);

@@ -106,7 +106,14 @@ function render() {
     const def = pluginFor(it.tag);
     const bar = document.createElement('div');
     bar.className = 'bi-bar';
-    bar.innerHTML = `<span class="bi-grip">⠿</span><span class="bi-name">${def ? def.title : `&lt;${it.tag}&gt;`}${it.id ? ` · ${it.id}` : ''}</span>`;
+    const grip = document.createElement('span');
+    grip.className = 'bi-grip';
+    grip.textContent = '⠿';
+    // As text: title and ID come from the docs and could contain HTML
+    const name = document.createElement('span');
+    name.className = 'bi-name';
+    name.textContent = `${def ? def.title : `<${it.tag}>`}${it.id ? ` · ${it.id}` : ''}`;
+    bar.append(grip, name);
     const edit = document.createElement('button');
     edit.append(iconEl('pencil', 14));
     edit.title = t('diagramEditor.boardEditTitle');
@@ -414,7 +421,7 @@ const EDIT_CSS = `
       <div ref="canvas" class="canvas" tabindex="-1" data-focus-default />
       <JumpHint :canvas="canvas" selector=".board-item.sel" cmd="board.toSource" />
     </div>
-    <SourcePane ref="source" to-source="board.toSource" :value="p.raw.value" lang="html" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
+    <SourcePane ref="source" to-source="board.toSource" :value="p.raw.value" :checks="p.checks.value" lang="html" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
   </div>
 </template>
 

@@ -87,7 +87,7 @@ export function defineMermaid(host: MermaidHost): void {
         if (run !== this.run) return;
         const p = mermaidProblem(e);
         // The editor shows the message itself and keeps the last good picture
-        if (this.dispatchEvent(new CustomEvent('sd-mermaid-drawn', { detail: p, cancelable: true }))) this.showProblem(p, code);
+        if (this.dispatchEvent(new CustomEvent('sd-mermaid-drawn', { detail: e, cancelable: true }))) this.showProblem(p, code);
         else root.querySelector('.sd-mm')?.classList.add('stale');
       } finally {
         endRender(this);

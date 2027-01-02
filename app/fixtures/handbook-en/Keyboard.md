@@ -27,6 +27,8 @@ This handbook writes the shortcuts for Windows and Linux. On the Mac: <kbd>Ctrl<
 | <kbd>G</kbd> <kbd>E</kbd> | to the editor |
 | <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> | back / forward in the history |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | open what is under the cursor: link, visual, diagram |
+| <kbd>F8</kbd> / <kbd>Shift</kbd>+<kbd>F8</kbd> | next / previous [marked mistake](Editing.md#mistakes-are-marked-while-you-write) |
+| <kbd>Ctrl</kbd>+<kbd>.</kbd> | put the mistake or the broken link at the cursor right |
 | <kbd>Esc</kbd> | back one level |
 | <kbd>↓</kbd> <kbd>↑</kbd> / <kbd>J</kbd> <kbd>K</kbd> | in the **Read** view: scroll the page. <kbd>Esc</kbd> there goes to the page in the file tree. |
 

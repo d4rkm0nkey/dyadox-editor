@@ -47,8 +47,9 @@ export function bodyStart(text: string): number {
 
 export interface Frontmatter {
   data: Record<string, unknown>;
-  /** YAML not readable (message of the parser) */
+  /** YAML not readable (message of the parser), and where in the text if the parser says so */
   error?: string;
+  at?: number;
   range: FrontmatterRange | null;
 }
 
@@ -63,7 +64,8 @@ export function readFrontmatter(text: string | undefined): Frontmatter {
     if (typeof v !== 'object' || Array.isArray(v)) return { data: {}, range, error: t('core.frontmatterNotMap') };
     return { data: v as Record<string, unknown>, range };
   } catch (e) {
-    return { data: {}, range, error: (e as Error).message.split('\n')[0] };
+    const { message, pos } = e as Error & { pos?: [number, number] };
+    return { data: {}, range, error: message.split('\n')[0], ...(pos ? { at: Math.min(range.bodyFrom + pos[0], range.bodyTo) } : {}) };
   }
 }
 

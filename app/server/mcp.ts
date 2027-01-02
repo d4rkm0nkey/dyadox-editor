@@ -21,6 +21,8 @@ import { openRenderer, type Renderer } from './render';
 import { folderTrusted } from './prefs';
 import { setDocLang } from '../src/core/i18n/docLang';
 import { IGNORED } from './storage/fsStorage';
+import { StorageError } from './storage/storage';
+import { pathToRead, pathToWrite } from './storage/inside';
 import { runConvert } from './convert';
 
 /** Protocol versions this server understands, newest first. */
@@ -134,6 +136,16 @@ export class DocsTools {
     return walk(this.root).filter((p) => fs.statSync(path.join(this.root, p)).isFile());
   }
 
+  /** Symbolic links must not lead out (storage/inside.ts); the message is for the model, so it is English. */
+  private at(find: (root: string, rel: string) => string, rel: string): string {
+    try {
+      return find(this.root, rel);
+    } catch (e) {
+      if (e instanceof StorageError) throw new Error(`Path not allowed, a symbolic link leads out of the docs here: ${rel}`, { cause: e });
+      throw e;
+    }
+  }
+
   private read(rel: string): string {
     const abs = path.join(this.root, rel);
     if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
@@ -141,12 +153,12 @@ export class DocsTools {
       const similar = this.files().filter((f) => path.posix.basename(f).toLowerCase() === name);
       throw new Error(`Page not found: ${rel}.${similar.length ? ` Did you mean ${similar.join(', ')}?` : ' list_pages shows all pages.'}`);
     }
-    return fs.readFileSync(abs, 'utf8');
+    return fs.readFileSync(this.at(pathToRead, rel), 'utf8');
   }
 
   private write(rel: string, content: string) {
     if (!WRITABLE.test(rel)) throw new Error(`Only .md, .viz, .yaml and .css files can be written: ${rel}`);
-    const abs = path.join(this.root, rel);
+    const abs = this.at(pathToWrite, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, content);
   }
@@ -251,6 +263,7 @@ export class DocsTools {
           const p = this.rel(a.path);
           this.read(p);
           if (!/\.(md|viz)$/.test(p)) throw new Error('convert_mermaid needs a .md or .viz file.');
+          this.at(pathToWrite, p);
           const r = runConvert(this.root, { files: [p], write: true });
           if (!r.items.length) return text(`No Mermaid blocks in ${p}.`);
           const lines = r.items.map((i) => {

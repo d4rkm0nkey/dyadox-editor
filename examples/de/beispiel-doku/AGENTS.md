@@ -369,6 +369,9 @@ Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `lo
 - `Name [start]` Start
 - `Name [ende]` Ende
 - `Name [frage]` Entscheidung
+- `Name [db]` Datenbank
+- `Name [dokument]` Dokument
+- `Name [person]` Person
 - `Name [fehler]` Fehler
 - `A --> B` optional / später
 

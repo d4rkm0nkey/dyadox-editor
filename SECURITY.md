@@ -18,9 +18,9 @@ These are the borders that matter most. If you find a way across one of them, th
 
 - **Docs from others run no code.** JavaScript in docs runs only after you have allowed it for this folder, in the app as well as with `dyadox render`, `diff` and `build`. Until then HTML is shown without scripts. This also covers HTML and SVG files in the folder and pages shown in a `<web-panel>`: they never get the access of the app.
 - **The local server is only for you.** It listens on `127.0.0.1` and gives out files only to a window that the command `dyadox` has opened, not to other websites in your browser.
-- **In your repo, the app writes only inside the docs folder.** Code from the repo can be shown on a page (`<code-file>`), but only up to the Git root and only for reading.
+- **In your repo, the app writes only inside the docs folder.** Code from the repo can be shown on a page (`<code-file>`), but only up to the Git root and only for reading. Symbolic links do not change that, and the files in `.git` are off limits.
 - **`dyadox mcp --read-only` does not change the docs.**
-- **The key for your AI service stays on your computer.** It is in `~/.config/dyadox/ai.json`, readable only by you, and goes only to the address you entered with it.
+- **The key for your AI service stays on your computer.** It is in `~/.config/dyadox/ai.json`, readable only by you, and goes only to the server you entered it for, also if the address in the settings changes later.
 
 ## What you should know
 

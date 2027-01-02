@@ -2,7 +2,8 @@
 // `dyadox check` (core/detailsCheck.ts) and line breaks in the content (core/hardWraps.ts).
 import assert from 'node:assert/strict';
 import { segment, readDetails } from '../src/core/scan';
-import { detailsIssues } from '../src/core/detailsCheck';
+import { detailsProblems } from '../src/core/detailsCheck';
+import { lineCol } from '../src/core/linkCheck';
 import { hardWraps } from '../src/core/hardWraps';
 
 const segs = (t: string) => segment(t, (n) => n === 'flow').map((s) => [s.kind, s.kind === 'html' ? s.details?.role ?? '' : '', t.slice(s.start, s.end)]);
@@ -31,7 +32,7 @@ assert.equal(readDetails('<details>\n\nx\n', 0)!.closeStart, -1);
 assert.equal(readDetails('<detailsx>\n', 0), null);
 
 // check
-const codes = (t: string) => detailsIssues(t).map((i) => `${i.line}:${i.code}`);
+const codes = (t: string) => detailsProblems(t).map((p) => `${lineCol(t, p.from).line}:${p.code}`);
 assert.deepEqual(codes('<details>\n<summary>A</summary>\n\nText\n\n</details>\n'), []);
 assert.deepEqual(codes('# T\n\n<details>\n<summary>A</summary>\nText\n</details>\n'), ['5:details-blank-line']);
 assert.deepEqual(codes('<details>\n\nText\n\n</details>\n'), ['1:details-summary']);

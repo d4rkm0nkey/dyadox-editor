@@ -27,6 +27,8 @@ export const conn = reactive({
   baseUrl: '',
   model: '',
   hasKey: false,
+  /** Server the stored key was entered for, '' without a key. Only this server gets it. */
+  keyFor: '',
   /** Location of the settings file (for information) */
   path: '',
   generating: false,
@@ -49,14 +51,16 @@ async function json<T>(r: Response): Promise<T> {
   return j as T;
 }
 
+type Config = Pick<typeof conn, 'baseUrl' | 'model' | 'hasKey' | 'keyFor' | 'path'>;
+
 export async function loadConfig() {
-  const j = await json<{ baseUrl: string; model: string; hasKey: boolean; path: string }>(await fetch(aiUrl('/api/ai/config')));
+  const j = await json<Config>(await fetch(aiUrl('/api/ai/config')));
   Object.assign(conn, j, { loaded: true });
 }
 
 /** apiKey: undefined = leave unchanged, '' = delete */
 export async function saveConfig(c: { baseUrl: string; model: string; apiKey?: string }) {
-  const j = await json<{ baseUrl: string; model: string; hasKey: boolean; path: string }>(
+  const j = await json<Config>(
     await fetch(aiUrl('/api/ai/config'), { method: 'PUT', body: JSON.stringify(c) }));
   Object.assign(conn, j, { loaded: true });
 }

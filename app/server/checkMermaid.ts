@@ -2,6 +2,8 @@
 // the app. A warning, no error: GitHub and GitLab run versions of their own, which may read a block this one does not.
 import { runCheck, sortIssues, type CheckIssue, type CheckResult } from './check';
 import { mermaidType } from '../src/core/mermaidBlocks';
+import { mermaidProblem } from '../src/core/problems';
+import { lineCol } from '../src/core/linkCheck';
 import { t } from '../src/core/i18n/index';
 
 export interface MermaidSource { file: string; line: number; indent: number; code: string }
@@ -18,14 +20,13 @@ async function mermaidIssues(blocks: MermaidSource[]): Promise<CheckIssue[]> {
   const out: CheckIssue[] = [];
   for (const b of blocks) {
     const issue = (line: number, column: number, message: string) => out.push({ file: b.file, line: b.line + line, column, severity: 'warning', code: 'mermaid', message });
-    const type = mermaidType(b.code);
-    if (!type) { issue(0, 1, t('cli.checkMermaidEmpty')); continue; }
+    if (!mermaidType(b.code)) { issue(0, 1, t('content.mermaidEmpty')); continue; }
     try {
       await parse(b.code);
     } catch (e) {
-      const { code, line, column, shortMessage, message } = e as { code?: string; line?: number; column?: number; shortMessage?: string; message: string };
-      if (code === 'UNSUPPORTED_DIAGRAM') issue(0, 1, t('cli.checkMermaidUnknown', { type }));
-      else issue(line ?? 0, b.indent + (column ?? 1), t('cli.checkMermaidSyntax', { message: (shortMessage || message).split('\n')[0] }));
+      const p = mermaidProblem(e, b.code);
+      const { line, column } = lineCol(b.code, p.at ?? p.from);
+      issue(line, b.indent + column, p.message);
     }
   }
   return out;

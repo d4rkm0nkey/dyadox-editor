@@ -9,11 +9,11 @@
 // the convert command can say what to rebuild by hand.
 //
 // Purely functional (no DOM, no store): runs in the app, in the CLI and in tests.
-import type { GraphModel, GNode, GGroup } from '../plugins/graph/model';
+import type { Dialect, GraphModel, GNode, GGroup } from '../plugins/graph/model';
 import type { ArrowSpec } from '../plugins/graph/spec';
 import type { parseSequence } from '../plugins/charts';
-import { canonicalKeyword } from './i18n/keywords';
-import { mermaidType } from './mermaidBlocks';
+import { canonicalKeyword, keywordForms, type KEYWORDS } from './i18n/keywords';
+import { findMermaidBlocks, mermaidType, type MermaidBlock } from './mermaidBlocks';
 
 /** Mermaid diagram type (first word) → matching Dyadox type. */
 export const MERMAID_TYPES: Record<string, string> = {
@@ -44,7 +44,7 @@ export type Dropped =
   | 'title'          // title inside the picture: the heading of the page says it
   | 'time'           // times of day: a Gantt chart has whole days
   | 'unparsed'       // a line the converter did not understand
-  | 'kind'           // export: kinds (tags) other than "decision" and "person"
+  | 'kind'           // export: kinds (tags) other than "decision", "db" and, in a sequence, "person"
   | 'description'    // export: descriptions, members, texts at the ends of a connection
   | 'link';          // export: links to pages
 
@@ -69,13 +69,27 @@ export interface NotConverted {
 export type MermaidResult = Converted | NotConverted;
 
 
-/** Converts the content of a Mermaid block. */
-export function convertMermaid(code: string): MermaidResult {
+/** Kinds of flow that a shape of Mermaid stands for. */
+type FlowKind = keyof (typeof KEYWORDS)['flowKind'];
+/** How the docs write a kind of flow; undefined if their flow does not have it. */
+export type KindForm = (kind: FlowKind) => string | undefined;
+
+/**
+ * The kinds as the flow of the docs knows them: German docs may say `frage` for `decision`, and docs with an older
+ * version of the type do not have all of them.
+ */
+export const kindForm = (flow: Dialect): KindForm => (kind) => {
+  const key = keywordForms('flowKind', kind).map((form) => flow.tagAliases?.[form]).find((k) => k !== undefined);
+  return key === undefined ? undefined : flow.spellTag?.(key) ?? key;
+};
+
+/** Converts the content of a Mermaid block. `form`: how the kinds of flow are written (default: in English). */
+export function convertMermaid(code: string, form: KindForm = (kind) => kind): MermaidResult {
   const stmts = statements(code);
   if (!stmts.length) return { ok: false, type: '', reason: 'empty' };
   const type = mermaidType(code);
   const target = MERMAID_TYPES[type.toLowerCase()];
-  if (target === 'flow') return convertFlowchart(stmts);
+  if (target === 'flow') return convertFlowchart(stmts, form);
   if (target === 'sequence') return convertSequence(stmts);
   if (type.toLowerCase() === 'pie') return convertPie(stmts);
   if (target === 'bars') return convertXyChart(stmts);
@@ -115,7 +129,7 @@ function statements(code: string): Stmt[] {
 // ---------------------------------------------------------------------------------------------
 // Flowchart
 
-interface FNode { id: string; label?: string; decision: boolean; group?: string; order: number }
+interface FNode { id: string; label?: string; kind?: FlowKind; group?: string; order: number }
 interface FGroup { id: string; title: string; parent?: string }
 interface FEdge { from: string; to: string; dashed: boolean; label: string }
 
@@ -127,6 +141,21 @@ const SHAPES: [string, string, string][] = [
 ];
 /** Shapes that look like a plain box in flow: no loss worth reporting. */
 const PLAIN = new Set(['box', 'round', 'stadium']);
+/**
+ * Names of shapes, `A@{ shape: … }` (Mermaid 11.3), by what they mean in flow. `terminal` is a start or an end, which
+ * the connections tell. All other names have no counterpart: the text stays, in a box.
+ */
+const SHAPE_NAMES: Record<FlowKind | 'plain' | 'terminal', string[]> = {
+  plain: ['rect', 'rectangle', 'proc', 'process', 'rounded', 'event', 'stadium', 'pill'],
+  terminal: ['terminal'],
+  start: ['start', 'sm-circ', 'small-circle'],
+  end: ['stop', 'fr-circ', 'framed-circle'],
+  decision: ['decision', 'diamond', 'diam', 'question'],
+  db: ['database', 'db', 'cylinder', 'cyl', 'datastore', 'data-store'],
+  document: ['document', 'doc', 'documents', 'docs', 'st-doc', 'stacked-document', 'lin-doc', 'lined-document', 'tag-doc', 'tagged-document'],
+  person: ['person'],
+};
+const MEANING = new Map(Object.entries(SHAPE_NAMES).flatMap(([kind, names]) => names.map((n) => [n, kind as keyof typeof SHAPE_NAMES] as const)));
 
 const ID_RE = /[\p{L}\p{N}_]+(?:[.\-][\p{L}\p{N}_]+)*/uy;
 /** Connection with text in the middle: "-- text -->", "== text ==>", "-. text .->" */
@@ -134,7 +163,7 @@ const TEXT_EDGE_RE = /(<)?(--|==|-\.)\s+(.+?)\s*(--+>|---+|--[ox](?![\w])|==+>|=
 /** Plain connection, optionally with |text| */
 const EDGE_RE = /(<)?(-\.+->|-\.+-|==+>|==+[ox](?![\w])|===+|--+>|--+[ox](?![\w])|---+)\s*(?:\|([^|]*)\|)?/y;
 
-function convertFlowchart(stmts: Stmt[]): MermaidResult {
+function convertFlowchart(stmts: Stmt[], form: KindForm): MermaidResult {
   const head = /^(?:flowchart|graph)(?:\s+(TD|TB|BT|LR|RL))?\s*$/i.exec(stmts[0].text);
   const dir = (head?.[1] ?? 'TB').toUpperCase();
   const dropped: Converted['dropped'] = [];
@@ -145,10 +174,14 @@ function convertFlowchart(stmts: Stmt[]): MermaidResult {
   const groups = new Map<string, FGroup>();
   const edges: FEdge[] = [];
   const stack: string[] = [];
+  /** Elements that are a start or an end, with their line */
+  const terminals = new Map<FNode, number>();
+  /** Gives an element a kind, or reports its shape if the flow of the docs has no such kind. */
+  const setKind = (n: FNode, kind: FlowKind, line: number) => { if (form(kind)) n.kind = kind; else drop('shape', line); };
 
   const node = (id: string): FNode => {
     let n = nodes.get(id);
-    if (!n) { n = { id, decision: false, group: stack[stack.length - 1], order: nodes.size }; nodes.set(id, n); }
+    if (!n) { n = { id, group: stack[stack.length - 1], order: nodes.size }; nodes.set(id, n); }
     // As in Mermaid: naming an element inside a subgraph moves it there, if it is in no subgraph yet
     else if (!n.group && stack.length) n.group = stack[stack.length - 1];
     return n;
@@ -203,8 +236,10 @@ function convertFlowchart(stmts: Stmt[]): MermaidResult {
         const label = /label\s*:\s*"([^"]*)"/.exec(body)?.[1];
         const shape = /shape\s*:\s*([\w-]+)/.exec(body)?.[1];
         if (label !== undefined && n.label === undefined) n.label = cleanText(label);
-        if (shape === 'diamond' || shape === 'decision' || shape === 'diam') n.decision = true;
-        else if (shape && !['rect', 'rounded', 'stadium', 'process'].includes(shape)) drop('shape', line);
+        const meaning = shape && MEANING.get(shape);
+        if (meaning === 'terminal') terminals.set(n, line);
+        else if (meaning && meaning !== 'plain') setKind(n, meaning, line);
+        else if (shape && !meaning) drop('shape', line);
         pos = end + 1;
       } else {
         for (const [open, close, kind] of SHAPES) {
@@ -225,7 +260,8 @@ function convertFlowchart(stmts: Stmt[]): MermaidResult {
           }
           pos = p + close.length;
           if (n.label === undefined) n.label = cleanText(text);
-          if (kind === 'decision') n.decision = true;
+          if (kind === 'decision') setKind(n, 'decision', line);
+          else if (kind === 'database') setKind(n, 'db', line);
           else if (!PLAIN.has(kind)) drop('shape', line);
           break;
         }
@@ -272,13 +308,18 @@ function convertFlowchart(stmts: Stmt[]): MermaidResult {
     drop('subgraph-edge', stmts.find((s) => s.text.includes(e.from) && s.text.includes(e.to))?.line ?? 1);
     return false;
   });
+  // "terminal": nothing leads to it or nothing leaves it. In between it is a step like any other
+  for (const [n, line] of terminals) {
+    const into = kept.some((e) => e.to === n.id), out = kept.some((e) => e.from === n.id);
+    if (into !== out) setKind(n, into ? 'end' : 'start', line);
+  }
   for (const g of groups.keys()) {
     const n = nodes.get(g);
     // A subgraph id used in a connection created a node: it is the group, not an element
     if (n && n.label === undefined) nodes.delete(g);
   }
 
-  return { ok: true, tag: 'flow', attrs: { direction: dir === 'LR' || dir === 'RL' ? 'lr' : 'tb' }, body: writeFlow(nodes, groups, kept), dropped: dropped.sort((a, b) => a.line - b.line) };
+  return { ok: true, tag: 'flow', attrs: { direction: dir === 'LR' || dir === 'RL' ? 'lr' : 'tb' }, body: writeFlow(nodes, groups, kept, form), dropped: dropped.sort((a, b) => a.line - b.line) };
 }
 
 /** Text of a label: without quotes, Markdown backticks and line breaks. */
@@ -303,7 +344,7 @@ function safeName(s: string): string {
     .trim();
 }
 
-function writeFlow(nodes: Map<string, FNode>, groups: Map<string, FGroup>, edges: FEdge[]): string {
+function writeFlow(nodes: Map<string, FNode>, groups: Map<string, FGroup>, edges: FEdge[], form: KindForm): string {
   const name = new Map<string, string>();
   for (const n of nodes.values()) name.set(n.id, safeName(n.label ?? n.id) || n.id);
   const titles = new Map<string, string>();
@@ -327,7 +368,7 @@ function writeFlow(nodes: Map<string, FNode>, groups: Map<string, FGroup>, edges
   }
 
   const ref = (id: string) => (keys.has(id) ? `$${keys.get(id)}` : name.get(id)!);
-  const decl = (n: FNode) => `${keys.has(n.id) ? `${keys.get(n.id)} = ` : ''}${name.get(n.id)}${n.decision ? ' [decision]' : ''}`;
+  const decl = (n: FNode) => `${keys.has(n.id) ? `${keys.get(n.id)} = ` : ''}${name.get(n.id)}${n.kind ? ` [${form(n.kind)}]` : ''}`;
   const inEdge = new Set(edges.flatMap((e) => [e.from, e.to]));
   const out: string[] = [];
 
@@ -345,7 +386,7 @@ function writeFlow(nodes: Map<string, FNode>, groups: Map<string, FGroup>, edges
   // Elements outside groups that need a line of their own: key, tag or no connection
   for (const n of nodes.values()) {
     if (n.group && groups.has(n.group)) continue;
-    if (keys.has(n.id) || n.decision || !inEdge.has(n.id)) out.push(decl(n));
+    if (keys.has(n.id) || n.kind || !inEdge.has(n.id)) out.push(decl(n));
   }
   if (out.length && edges.length) out.push('');
   for (const e of edges) out.push(`${ref(e.from)} ${e.dashed ? '-->' : '->'} ${ref(e.to)}${e.label ? `: ${e.label}` : ''}`);
@@ -831,46 +872,7 @@ function convertGitGraph(stmts: Stmt[], code: string): MermaidResult {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Mermaid blocks in a page
-
-export interface MermaidBlock {
-  /** Offsets of the whole block in the text, fence lines included; end after the closing line break */
-  start: number;
-  end: number;
-  /** Line of the opening fence (1-based) */
-  line: number;
-  /** Indentation of the fence (blocks in lists) */
-  indent: string;
-  code: string;
-}
-
-/** Fenced blocks with the language "mermaid", not inside other fences. */
-export function findMermaidBlocks(text: string): MermaidBlock[] {
-  const out: MermaidBlock[] = [];
-  const lines = text.split('\n');
-  let pos = 0;
-  let open: { ch: string; len: number; indent: string; mermaid: boolean; start: number; line: number; body: string[] } | null = null;
-  lines.forEach((l, i) => {
-    const lineStart = pos;
-    pos += l.length + 1;
-    const f = /^(\s*)(`{3,}|~{3,})\s*([^`\s]*)?.*$/.exec(l.replace(/\r$/, ''));
-    if (!open) {
-      if (f && f[1].length <= 12) open = { ch: f[2][0], len: f[2].length, indent: f[1], mermaid: (f[3] ?? '').toLowerCase() === 'mermaid', start: lineStart, line: i + 1, body: [] };
-      return;
-    }
-    const close = /^(\s*)(`{3,}|~{3,})\s*$/.exec(l.replace(/\r$/, ''));
-    if (close && close[2][0] === open.ch && close[2].length >= open.len) {
-      if (open.mermaid) {
-        const ind = open.indent;
-        out.push({ start: open.start, end: Math.min(pos, text.length), line: open.line, indent: ind, code: open.body.map((b) => (b.startsWith(ind) ? b.slice(ind.length) : b.trimStart())).join('\n') });
-      }
-      open = null;
-      return;
-    }
-    open.body.push(l.replace(/\r$/, ''));
-  });
-  return out;
-}
+// Converting in a page
 
 /** The converted diagram as a component tag, indented like the block. */
 export function componentFor(c: Converted, indent = ''): string {
@@ -887,11 +889,11 @@ export interface TextConversion {
 
 /**
  * Replaces convertible Mermaid blocks. `available` says whether the docs have the target type
- * (a converted block without its type would only be an unknown tag).
+ * (a converted block without its type would only be an unknown tag), `form` how their flow writes its kinds.
  */
-export function convertMermaidInText(text: string, available: (tag: string) => boolean): TextConversion {
+export function convertMermaidInText(text: string, available: (tag: string) => boolean, form?: KindForm): TextConversion {
   const blocks = findMermaidBlocks(text).map((b) => {
-    const result = convertMermaid(b.code);
+    const result = convertMermaid(b.code, form);
     return { ...b, result, replaced: result.ok && available(result.tag) };
   });
   let out = text;
@@ -908,12 +910,15 @@ export function convertMermaidInText(text: string, available: (tag: string) => b
 
 export interface Exported { code: string; dropped: Converted['dropped'] }
 
+/** Kinds with a shape in every version of Mermaid: what stands around the text. */
+const EXPORT_SHAPES: Record<string, [string, string] | undefined> = { decision: ['{', '}'], db: ['[(', ')]'] };
+
 /** Text in quotes: only the quote needs escaping. */
 const quoted = (s: string) => `"${s.replace(/"/g, '#quot;')}"`;
 
 /**
  * Graph diagram → flowchart: elements, groups (subgraph), connections with label and dashed line, direction and
- * the kind "decision" (rhombus). The front matter fixes layout and look, so that the drawing does not change
+ * the kinds "decision" (rhombus) and "db" (cylinder). The front matter fixes layout and look, so that the drawing does not change
  * with the defaults of a Mermaid version (Mermaid 12 changed them). Lines in `dropped` are those of the shorthand.
  */
 export function graphToMermaid(g: GraphModel, arrows: Record<string, ArrowSpec>, direction: string): Exported {
@@ -929,10 +934,10 @@ export function graphToMermaid(g: GraphModel, arrows: Record<string, ArrowSpec>,
   };
   const node = (n: GNode, indent: string) => {
     const line = n.declLine ?? g.edges.find((e) => e.from === n.id || e.to === n.id)?.line ?? 0;
-    lost(n, line, ['decision']);
+    const shape = n.tags.map((k) => EXPORT_SHAPES[canonicalKeyword('flowKind', k) ?? '']).find(Boolean) ?? ['[', ']'];
+    lost(n, line, n.tags.filter((k) => EXPORT_SHAPES[canonicalKeyword('flowKind', k) ?? ''] === shape));
     if (n.members.length) drop('description', line);
-    const decision = n.tags.includes('decision');
-    out.push(`${indent}${ids.get(n.id)}${decision ? '{' : '['}${quoted(n.label)}${decision ? '}' : ']'}`);
+    out.push(`${indent}${ids.get(n.id)}${shape[0]}${quoted(n.label)}${shape[1]}`);
   };
   const group = (id: string, gr: GGroup, indent: string) => {
     lost(gr, gr.line);

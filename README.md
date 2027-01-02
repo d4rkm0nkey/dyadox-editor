@@ -72,6 +72,8 @@ These commands are the same for people, pipelines and agents:
 | `dyadox build` | builds a static site with navigation |
 | `dyadox publish` | checks the docs and sends them to a Dyadox Hub, which shows them as a repo space (the hub is not released yet) |
 
+The editor marks the same mistakes while you write, with a button that puts in what was probably meant.
+
 ## Without AI
 
 - **Editor:** edit pages and diagrams as text or with the mouse. The interface writes only minimal changes to the text, so the diff in the merge request stays small.

@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import YAML from 'yaml';
 import { runCheck, readTypes, walk } from '../server/check';
-import { maskCode } from '../server/checkComponents';
+import { maskCode } from '../src/core/problems';
 import { findElements, findParts } from '../src/core/scan';
 import { findFences, parseInfo } from '../src/core/codeInfo';
 import { parseMediaLine, parseMediaTitle } from '../src/core/media';
