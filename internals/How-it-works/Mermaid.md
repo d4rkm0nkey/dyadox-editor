@@ -57,7 +57,7 @@ The color of a box is “`--mermaid-mainBkg`, or `#f0f1fe` if nobody has set it�
 4. The SVG is cleaned like HTML from the docs ([trust](Login.md#docs-from-strangers)), so a script in a block never runs, not even in a trusted folder. Mermaid itself is set to `strict`, which already leaves out scripts and callbacks.
 5. The empty margin is cut to the size that other diagrams have, and the drawing appears.
 
-The position from step 1 is for the button *Edit*. It opens [MermaidEditor.vue](../../app/src/editors/MermaidEditor.vue): the drawing above, the text below. You change only the text, and the drawing follows. If a line is wrong, the last good drawing stays, in pale, and a message names the line.
+The position from step 1 is for the button *Edit*. It opens [MermaidEditor.vue](../../app/src/editors/MermaidEditor.vue): the drawing above, the text below. You change only the text, and the drawing follows. If a line is wrong, the last good drawing stays, in pale, and the place is marked in the text.
 
 ## A mistake is a warning for one command and an error for the other
 
@@ -69,7 +69,7 @@ Bad.md:8:1  Warning  Mermaid has no diagram type "flowchrt" – the first word o
                      names the type, for example flowchart or sequenceDiagram
 ```
 
-`check` asks the parser of Mermaid. It reports only a warning, because GitHub and GitLab have versions of their own, which may read a block that this one does not. For `dyadox render` the same mistake is an error with exit code 1, because its picture is broken for certain.
+`check` asks the parser of Mermaid. It reports only a warning, because GitHub and GitLab have versions of their own, which may read a block that this one does not. For the same reason the editor marks the place in yellow and not in red. For `dyadox render` the same mistake is an error with exit code 1, because its picture is broken for certain.
 
 The parser is a file of its own next to the command line, `mermaid.mjs` with 2.6 MB. Only docs with a Mermaid block load it, so `check` stays fast for all others.
 
@@ -102,7 +102,9 @@ You can change your mind later. *Convert to …* in the editor and `dyadox conve
 | Calling the library | [mermaidDraw.ts](../../app/src/core/mermaidDraw.ts) |
 | Names and placeholders for colors | [mermaidTheme.ts](../../app/src/core/mermaidTheme.ts) |
 | Recognizing a block in the page and in the editor | [mermaidBlocks.ts](../../app/src/core/mermaidBlocks.ts) |
-| Finding all blocks of a file for `check`, `diff` and `convert`, and converting them | `findMermaidBlocks`, `convertMermaid` in [mermaid.ts](../../app/src/core/mermaid.ts) |
+| Finding all blocks of a file | `findMermaidBlocks` in the same file |
+| Converting a block | `convertMermaid` in [mermaid.ts](../../app/src/core/mermaid.ts) |
+| From an error of Mermaid to a place in the text | `mermaidProblem` in [problems.ts](../../app/src/core/problems.ts) |
 | The warning of `check` | [checkMermaid.ts](../../app/server/checkMermaid.ts) |
 | Tests | [mermaidDraw.test.ts](../../app/tests/mermaidDraw.test.ts) for drawing and editing, [mermaid.test.ts](../../app/tests/mermaid.test.ts) for converting and checking |
 

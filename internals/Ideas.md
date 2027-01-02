@@ -58,9 +58,9 @@ An open diagram editor knows that its text goes from character 31 to 117. When a
 
 ## 4. Checking and showing use the same parsers
 
-`dyadox check` reads a diagram with the function that reads it in the editor. With two programs, a pipeline would sooner or later call a page correct that the editor shows with an error.
+`dyadox check` reads a diagram with the function that reads it in the editor, and the editor marks what `check` would report. With two programs, a pipeline would sooner or later call a page correct that the editor shows with an error.
 
-*Exception:* the parsers are shared, but not every rule. A diagram can have a second version in a `variant:` block. An error in it is shown in the editor, and [the check misses it](How-it-works/Checking.md#limits).
+*Exception:* rules about more than one page exist only in `check`, for example that one name is spelled in two ways. [The editor does not mark that](How-it-works/Checking.md#limits).
 
 [How a pipeline finds a broken diagram](How-it-works/Checking.md)
 

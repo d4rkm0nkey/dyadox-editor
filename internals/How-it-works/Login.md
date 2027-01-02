@@ -4,6 +4,8 @@ covers:
   - app/server/daemon.ts
   - app/src/core/trust.ts
   - app/server/requests.ts
+  - app/server/aiApi.ts
+  - app/server/storage/inside.ts
 ---
 # Why a server on your own computer asks who you are
 
@@ -60,9 +62,19 @@ The cleaning works on parsed elements in a `<template>`, which loads and runs no
 
 **The command line.** `dyadox render`, `diff`, `build` and the render tool of `dyadox mcp` draw pages in a browser of their own. They read your answer for the folder. Without it they leave the scripts out and say so. For `render`, `diff` and `build`, the option `--allow-scripts` runs them anyway. `dyadox mcp` has no such option, so an AI agent cannot allow scripts through it.
 
+**Links to other places.** Git can store symbolic links, so a repo can contain a page `notes.md` that is really a link to a private file on your computer. If Dyadox followed it, an AI agent could read that file, and saving the page would overwrite it. So [inside.ts](../../app/server/storage/inside.ts) looks at where a path really ends before a file is touched:
+
+| | Allowed up to |
+|---|---|
+| Reading | the root of the Git repo, because pages show code from there |
+| Writing, renaming, deleting | the docs folder |
+| `.git` | never, because its hooks and settings can start programs |
+
+The same rules hold for the commands and for `dyadox mcp`. Even the docs folder can be such a link. If it is in a repo and leads out of it, Dyadox does not open it and names the real folder. You can open that one by its own path, because then you have chosen it and not the repo.
+
 ## The key of your AI service stays in the daemon
 
-If you connect an AI service, its key is in `~/.config/dyadox/ai.json`, readable only by you. When you enter the key, the editor sends it to the daemon once and never gets it back. It sends its questions to the daemon, and the daemon adds the key and passes them on ([aiApi.ts](../../app/server/aiApi.ts)). The settings window only learns whether there is a key. The file is in your user folder and not in the docs, because there it would end up in Git.
+If you connect an AI service, its key is in `~/.config/dyadox/ai.json`, readable only by you. When you enter the key, the editor sends it to the daemon once and never gets it back. It sends its questions to the daemon, and the daemon adds the key and passes them on ([aiApi.ts](../../app/server/aiApi.ts)). The settings window only learns whether there is a key and for which server. The daemon stores the key together with this server and sends it to no other one. If you change the address, the key stays in the file but is not used, until you go back or enter a new one. The file is in your user folder and not in the docs, because there it would end up in Git.
 
 ## Restarts, two ports and code outside the docs
 
@@ -87,17 +99,18 @@ If you connect an AI service, its key is in `~/.config/dyadox/ai.json`, readable
 |---|---|
 | All checks in order | `handle` in [daemon.ts](../../app/server/daemon.ts) |
 | Secret, tickets, projects | `ensureToken`, `openProject`, `findProject` |
-| Paths | `normalizePath` in [storage.ts](../../app/server/storage/storage.ts), `readRepoFile` in [fsStorage.ts](../../app/server/storage/fsStorage.ts) |
+| Paths | `normalizePath` in [storage.ts](../../app/server/storage/storage.ts), `pathToRead`, `pathToWrite` and `pathOfEntry` in [inside.ts](../../app/server/storage/inside.ts), for the desktop app [workspace.rs](../../app/desktop/src-tauri/src/workspace.rs) |
+| The key of the AI service | `keyOf` in [aiApi.ts](../../app/server/aiApi.ts) |
 | Cleaning HTML | `sanitizeTree`, `setHtml` in [trust.ts](../../app/src/core/trust.ts) |
 | What the daemon refuses because of the docs | [requests.ts](../../app/server/requests.ts) |
 | The answer for a folder, on the command line | `folderTrusted` in [prefs.ts](../../app/server/prefs.ts) |
-| Tests | [daemon.test.ts](../../app/tests/daemon.test.ts), [trust.test.ts](../../app/tests/trust.test.ts), [docScripts.test.ts](../../app/tests/docScripts.test.ts) |
+| Tests | [daemon.test.ts](../../app/tests/daemon.test.ts), [trust.test.ts](../../app/tests/trust.test.ts), [docScripts.test.ts](../../app/tests/docScripts.test.ts), [docLinks.test.ts](../../app/tests/docLinks.test.ts), [aiConfig.test.ts](../../app/tests/aiConfig.test.ts) |
 
 What must always hold when you change this code:
 
 - A new address that reads or writes something belongs under `api/` or `files/`. The cookie is checked only there.
-- Every path to the docs goes through the storage, never directly into a file function.
-- HTML from the docs must go into the page through `setHtml`, never directly through `innerHTML`. Plain text must be escaped if it becomes part of HTML. No test checks that.
+- Every path to the docs goes through the storage, never directly into a file function. A command that has no storage uses `pathToRead` or `pathToWrite` itself.
+- HTML from the docs must go into the page through `setHtml`, never directly through `innerHTML`. Plain text must be escaped if it becomes part of HTML. This has gone wrong before: up to version 0.4.0, the `unit` of a `<bars>` chart could run code. [docsAsText.test.ts](../../app/tests/docsAsText.test.ts) checks only the places where it was forgotten, so a new one is not noticed.
 
 The decision behind the trust: [Scripts in docs run only in a trusted folder](../Decisions/0007-scripts-in-docs-run-only-in-a-trusted-folder.md).
 

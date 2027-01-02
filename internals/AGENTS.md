@@ -467,6 +467,9 @@ Attributes: `direction` (tb | lr), `layout` (layered | tree | radial | list), `l
 - `Name [start]` Start
 - `Name [end]` End
 - `Name [decision]` Decision
+- `Name [db]` Database
+- `Name [document]` Document
+- `Name [person]` Person
 - `Name [error]` Error
 - `A --> B` optional / later
 

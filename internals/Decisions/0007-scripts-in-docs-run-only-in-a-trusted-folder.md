@@ -30,7 +30,7 @@ Chosen: trust per folder. Until you trust the folder, the scripts in its pages a
 - Good, because scripts in the pages of foreign docs do not run by default, and in your own docs the scripts in `.viz` files work once you trust the folder.
 - Bad, because it is one layer of protection and can be mistaken for a proof that a folder is harmless. Docs from people you do not know still need the same care as their code.
 - Bad, because trust is all or nothing. A later `git pull` can bring a new script into a folder you trusted long ago.
-- Bad, because every piece of code that writes HTML from the docs into the page must go through `setHtml`. A lint rule stops `v-html` in Vue files, but nothing stops a direct `innerHTML`.
+- Bad, because every piece of code that writes HTML from the docs into the page must go through `setHtml`. A lint rule stops `v-html` in Vue files, but nothing stops a direct `innerHTML`. Up to version 0.4.0, one place in the `<bars>` chart was forgotten.
 - Since version 0.1.2 the answer also counts for `dyadox render`, `diff`, `build` and the render tool of `dyadox mcp`. Before, they ran every script. In a pipeline nobody can answer, so `render`, `diff` and `build` have the option `--allow-scripts`.
 
 ## More information

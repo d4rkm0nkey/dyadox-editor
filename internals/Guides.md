@@ -13,7 +13,7 @@ Each guide leads through one change that comes up again and again. The steps of 
 | draw something that does not exist yet | [Add a diagram type](Guides/New-diagram-type.md) | one YAML file, no code |
 | draw a box in a shape that does not exist yet | [Add a shape for a box](Guides/New-shape.md) | two files to draw it, five with texts |
 | draw something that is not made of boxes and arrows | [Add a diagram type with its own drawing](Guides/New-behavior.md) | one new file with code, and about ten that have to know it |
-| let the pipeline report a new mistake | [Add a rule to `dyadox check`](Guides/New-check.md) | a loop, a message and a test |
+| let the pipeline report a new mistake | [Add a rule to `dyadox check`](Guides/New-check.md) | a function, a message and a test |
 | use the editor in another web app | [Put the editor into your own web app](Guides/Embed-the-editor.md) | nothing in Dyadox, about 30 lines of yours |
 
 ## Smaller changes, in one paragraph each
@@ -24,7 +24,7 @@ Each guide leads through one change that comes up again and again. The steps of 
 
 **Hide another piece of Markdown.** Return it from `hiddenSyntax()` in [hiddenSyntax.ts](../app/src/editors/hiddenSyntax.ts). Drawing and cursor follow. See [How the page editor hides Markdown](How-it-works/Page-editor.md).
 
-**Add a route to the local server.** If it touches files: a method in `Storage` and in [fsStorage.ts](../app/server/storage/fsStorage.ts). Send every path through `abs()` there. It refuses a path with `..`, and nothing does this for you. Then the route in [docsApi.ts](../app/server/docsApi.ts) and the call in [localBackend.ts](../app/src/core/localBackend.ts). Every write to a file must be marked with `markOwn`, or the window believes that another program has changed the file.
+**Add a route to the local server.** If it touches files: a method in `Storage` and in [fsStorage.ts](../app/server/storage/fsStorage.ts). Send every path through `toRead`, `toWrite` or, for deleting and renaming, `entryOf` there. They refuse a path or a symbolic link that leads out of the docs ([why](How-it-works/Login.md#docs-from-strangers)), and nothing does this for you. Then the route in [docsApi.ts](../app/server/docsApi.ts) and the call in [localBackend.ts](../app/src/core/localBackend.ts). Every write to a file must be marked with `markOwn`, or the window believes that another program has changed the file.
 
 **Give AI agents another tool.** If the assistant in the editor should have it too, describe it in `TOOLS` in [toolSpecs.ts](../app/src/ai/toolSpecs.ts); `dyadox mcp` takes over this list. A tool for `dyadox mcp` only belongs in `EXTRA` in [mcp.ts](../app/server/mcp.ts). Then write what it does: for the assistant in `runTool` in [tools.ts](../app/src/ai/tools.ts), for `dyadox mcp` in `call` in `mcp.ts`. If it writes, add its name to `WRITE_TOOLS` or `EXTRA_WRITE`, or it is offered in docs that are read only.
 

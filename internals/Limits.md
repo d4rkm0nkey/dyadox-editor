@@ -8,7 +8,7 @@ covers:
 ---
 # Known limits
 
-This page collects what Dyadox cannot do, and where it can surprise you. It describes version 0.3.0 as of 2 January 2027, four weeks after the first commit in this repo. *Price* in the last column means: this follows from a decision and will stay. *Gap* means: nobody has closed it yet. Whether somebody is working on a gap is not written here. Look into the [issues](https://github.com/d4rkm0nkey/dyadox-editor/issues).
+This page collects what Dyadox cannot do, and where it can surprise you. It describes version 0.4.1 as of 2 January 2027, four weeks after the first commit in this repo. *Price* in the last column means: this follows from a decision and will stay. *Gap* means: nobody has closed it yet. Whether somebody is working on a gap is not written here. Look into the [issues](https://github.com/d4rkm0nkey/dyadox-editor/issues).
 
 ## You can lose text
 
@@ -60,7 +60,8 @@ Most of these were seen in a run, the others follow from the code. The first two
 | What happens | Why | Will it stay? |
 |---|---|---|
 | You have allowed scripts, and a script directly in a Markdown page runs in `render`, but not while you read or edit the page | The page editor leaves script blocks out. Put it into a `.viz` file | Gap |
-| `check` says nothing about a mistake in a `variant:` block | It reads only the base | Gap |
+| The editor marks nothing, and `check` still reports something | Rules about several pages, two spellings of one name and line breaks in a sentence are only in `check`. [Checking](How-it-works/Checking.md#limits) | Gap |
+| `dyadox diff docs` reports no changes if `docs` is a symbolic link to another folder in the repo | Git does not follow the link. Use the path of the real folder | Gap |
 | `check` says nothing about a dead link in a Mermaid block, and renaming the page does not correct it | The search for links skips code blocks. `dyadox build` does report the dead link. [Mermaid](How-it-works/Mermaid.md#limits) | Gap |
 | `drift --fix` makes right line numbers wrong | You have added the embed in the same branch that also moves the code. [Drift](How-it-works/Drift.md#limits) | Gap |
 | `drift` misses a moved range if the page embeds two ranges of one file | It takes the second one for a correction. [Drift](How-it-works/Drift.md#limits) | Gap |

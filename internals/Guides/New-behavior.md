@@ -46,7 +46,7 @@ This guide adds `<stars>`, which shows ratings:
    });
    ```
 
-   `render` draws. `validate` finds mistakes and also runs on the command line, so it must not touch the page. `editor: 'properties'` gives you an editor with a field for each attribute, and `textContent` adds the text to it.
+   `render` draws. `validate` finds mistakes, for `dyadox check` and for the marks in the editor. It also runs on the command line, so it must not touch the page. If you know which characters are wrong, add them as `span`, and the editor marks only those instead of the whole line. `editor: 'properties'` gives you an editor with a field for each attribute, and `textContent` adds the text to it.
 2. Write the three texts in [messages/views.ts](../../app/src/core/i18n/messages/views.ts), in English and German. They are read with a getter, because the language can change. No test reports an English text that is fixed in the code.
 3. Import the file in [behaviors.ts](../../app/src/plugins/behaviors.ts). The app and `dyadox check` both load it, so both know the type.
 4. Describe it in `app/src/plugins/examples/numbers/stars.plugin.yaml`. Without such a file no docs can use the type, because types come from `components/`:
@@ -78,7 +78,7 @@ node dist-cli/dyadox.mjs render <docs>/Good.md
 `check` has to find the mistake with its line:
 
 ```text
-Bad.md:5:1  Error  <stars>: Expected "Name: 0 to 5"
+Bad.md:5:3  Error  <stars>: Expected "Name: 0 to 5"
 ```
 
 ## Three rules from other pages
