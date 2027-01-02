@@ -1,0 +1,45 @@
+<div class="ol">
+  <section>
+    <h4>What you do</h4>
+    <ol>
+      <li><b>Drag</b> from <em>Shipping</em> to <em>Cart</em></li>
+      <li><b>Rename</b> <em>Payment</em> to <em>Checkout</em></li>
+      <li><b>Make</b> <em>Payment</em> a decision</li>
+    </ol>
+  </section>
+  <section>
+    <h4>1. One new line</h4>
+    <pre>
+  # the happy path
+  Cart -&gt; Payment: order
+  Payment -&gt; Shipping: paid
+<ins>  Shipping --&gt; Cart: returned</ins>
+</pre>
+  </section>
+  <section>
+    <h4>2. Two changed lines</h4>
+    <pre>
+  # the happy path
+  Cart -&gt; <ins>Checkout</ins>: order
+  <ins>Checkout</ins> -&gt; Shipping: paid
+</pre>
+  </section>
+  <section>
+    <h4>3. One new line</h4>
+    <pre>
+  # the happy path
+<ins>  Payment [decision]</ins>
+  Cart -&gt; Payment: order
+  Payment -&gt; Shipping: paid
+</pre>
+  </section>
+</div>
+
+<style>
+.ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--doc-space-m); }
+.ol section { padding: var(--doc-space-m); background: var(--doc-surface); border: 1px solid var(--doc-border); border-radius: var(--doc-radius); }
+.ol h4 { margin: 0 0 8px; font-size: .9em; }
+.ol ol { margin: 0; padding-left: 1.3em; line-height: 1.9; }
+.ol pre { margin: 0; padding: 10px 12px; background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: var(--doc-radius-s); font: 13px/1.7 var(--doc-font-mono); font-variant-ligatures: none; white-space: pre; overflow-x: auto; }
+.ol ins { text-decoration: none; background: color-mix(in srgb, var(--doc-success) 24%, transparent); border-radius: 3px; }
+</style>

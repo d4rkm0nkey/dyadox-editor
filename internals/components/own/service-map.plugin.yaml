@@ -1,0 +1,12 @@
+name: service-map
+title: Service map
+direction: lr
+tags:
+  store: { label: Store, color: success, shape: cylinder }
+  entry: { label: Entry point, color: primary, rank: first }
+arrows:
+  "->": { label: calls }
+  "..>": { label: eventually, dashed: true, end: triangle-open }
+template: |
+  Gateway [entry] -> Orders
+  Orders ..> Stock [store]: reserve

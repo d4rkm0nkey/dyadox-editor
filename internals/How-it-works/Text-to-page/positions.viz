@@ -1,0 +1,40 @@
+<div class="pos" role="img" aria-label="The page text with the positions 31, 37, 110 and 117 marked, and the element in the page that carries the numbers 31 and 37">
+  <figure>
+    <figcaption>The file</figcaption>
+    <pre># Shop
+
+How an order travels:
+
+<b>31▸</b><mark class="t">&lt;flow&gt;</mark><b>37▸</b><mark>
+  # the happy path
+  Cart -&gt; Payment: order
+  Payment -&gt; Shipping: paid
+</mark><b>◂110</b><mark class="t">&lt;/flow&gt;</mark><b>◂117</b>
+
+Done.</pre>
+  </figure>
+  <figure>
+    <figcaption>The element in the page</figcaption>
+    <pre>&lt;sd-flow
+  data-sd-file="Shop.md"
+  data-sd-start="<b>31</b>"
+  data-sd-inner="<b>37</b>"&gt;
+
+  #shadow-root
+    the drawing
+&lt;/sd-flow&gt;</pre>
+    <p>A click on the drawing knows the file and the place. From there the tag is read again, so the end does not have to be stored.</p>
+  </figure>
+</div>
+
+<style>
+.pos { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--doc-space-m); }
+.pos figure { margin: 0; padding: var(--doc-space-m); background: var(--doc-surface); border: 1px solid var(--doc-border); border-radius: var(--doc-radius); }
+.pos figcaption { margin-bottom: 8px; font-weight: 600; font-size: .9em; }
+.pos pre { margin: 0; padding: 10px 12px; background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: var(--doc-radius-s); font: 13px/1.7 var(--doc-font-mono); font-variant-ligatures: none; white-space: pre; overflow-x: auto; }
+.pos b { color: var(--doc-primary); font-size: 11px; font-weight: 700; }
+.pos figure:last-child b { font-size: inherit; }
+.pos mark { background: color-mix(in srgb, var(--doc-primary) 12%, transparent); color: inherit; }
+.pos mark.t { background: color-mix(in srgb, var(--doc-primary) 30%, transparent); }
+.pos p { margin: 10px 0 0; font-size: .85em; color: var(--doc-muted); }
+</style>

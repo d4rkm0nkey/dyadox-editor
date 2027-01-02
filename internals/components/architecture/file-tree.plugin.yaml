@@ -1,0 +1,73 @@
+origin: file-tree@1
+name: file-tree
+title: { en: File tree, de: Dateibaum }
+icon: file-tree
+description:
+  en: Folders and files as an indented tree with lines and symbols
+  de: Ordner und Dateien als eingerückter Baum mit Linien und Symbolen
+useWhen:
+  en: Show the structure of a project or folder, e.g. where code, configuration and documentation live. Instead of a code block with drawn lines.
+  de: Den Aufbau eines Projekts oder Ordners zeigen, z. B. wo Code, Konfiguration und Doku liegen. Statt eines Codeblocks mit gezeichneten Strichen.
+layout: list
+outline: true
+
+# Every line is a file; an indented line lies in the folder above it. A line with indented lines below is a folder,
+# an empty folder gets [folder]. "Name: Text" writes a note behind the name.
+
+node:
+  style: "border: 0; background: none; box-shadow: none; padding: 2px 6px 2px 4px; flex-direction: row; align-items: baseline; gap: 6px; text-align: left; white-space: nowrap; font-size: 13px"
+
+tags:
+  folder:
+    aliases: { de: ordner }
+    label:
+      en: Folder
+      de: Ordner
+
+arrows:
+  "--":
+    label:
+      en: contains
+      de: enthält
+    end: none
+
+css: |
+  .sd-node::before { content: ""; flex: none; align-self: center; width: 14px; height: 14px; background: var(--doc-muted); -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
+    --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z'/><path d='M14 2v5a1 1 0 0 0 1 1h5'/></svg>"); }
+  .sd-node:is(.sd-parent, .t-folder)::before { background: var(--doc-primary);
+    --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'/></svg>"); }
+  .sd-node .sd-title { font-weight: 400; }
+  .sd-node:is(.sd-parent, .t-folder) .sd-title { font-weight: 600; }
+  .sd-node .sd-desc { margin: 0; }
+
+template:
+  en: |
+    storefront/
+      src/
+        api/
+          orders.ts
+          returns.ts
+        main.ts
+      docs/: the documentation
+        README.md
+      tests/ [folder]
+      package.json
+  de: |
+    storefront/
+      src/
+        api/
+          orders.ts
+          returns.ts
+        main.ts
+      docs/: die Doku
+        README.md
+      tests/ [ordner]
+      package.json
+
+syntax:
+  - code:
+      en: "Folder/\n  File.md: Note"
+      de: "Ordner/\n  Datei.md: Notiz"
+    text:
+      en: indented lines lie in the folder above; a note behind the colon
+      de: eingerückte Zeilen liegen im Ordner darüber; eine Notiz hinter dem Doppelpunkt

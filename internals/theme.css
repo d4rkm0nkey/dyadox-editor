@@ -1,0 +1,21 @@
+/* Company look of these docs. Overrides the defaults of Dyadox.
+   All diagrams only use these variables, so a change takes effect everywhere. */
+:root {
+  /* --doc-hue: 270;              tint of the grays (OKLCH hue); the grays are computed from it */
+  /* --doc-primary: #485dcd;      main color: links, highlights, own system */
+  /* --doc-contrast: 0;           1 = high contrast */
+  /* --doc-system: #0e7c86;       systems in architecture diagrams */
+  /* --doc-person: #485dcd;       people (default: like --doc-primary) */
+  /* --doc-font: "Barlow", system-ui, sans-serif; */
+  /* --doc-radius: 12px; */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* --doc-primary: #8192ee; */
+  }
+}
+
+/* These docs show a lot of shorthand: -> must look like the two characters you type. The default font draws it as one
+   arrow, so these docs use a font without ligatures. */
+:root { --doc-font-mono: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace; }

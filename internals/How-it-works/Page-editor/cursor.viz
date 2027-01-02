@@ -1,0 +1,23 @@
+<div class="car" role="img" aria-label="Where the cursor can stop in the text A, two stars, bold, two stars, word. Coming from the left it stops before the closing stars, coming from the right behind them.">
+  <div class="lab">You press →</div><div class="track r"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on key"></i><i class=""></i><i class=""></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  <div class="lab">In the file</div><div class="cells"><span class="">A</span><span class="">&nbsp;</span><span class="h">*</span><span class="h">*</span><span class="b">b</span><span class="b">o</span><span class="b">l</span><span class="b">d</span><span class="h">*</span><span class="h">*</span><span class="">&nbsp;</span><span class="">w</span><span class="">o</span><span class="">r</span><span class="">d</span></div>
+  <div class="lab">You press ←</div><div class="track l"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class="on key"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+</div>
+<ul class="legend"><li><i></i>the cursor stops here</li><li><i class="key"></i>the end of the word: typing here is bold when you come from the left, and normal when you come from the right</li><li><span>**</span><div>hidden: on the screen it says “A <b>bold</b> word”</div></li></ul>
+
+<style>
+.car { --w: 34px; display: grid; grid-template-columns: max-content max-content; gap: 10px 14px; align-items: center; overflow-x: auto; padding: 4px 0; }
+.lab { font-size: .85em; color: var(--doc-muted); }
+.cells { display: flex; padding-left: 8px; }
+.cells span { box-sizing: border-box; width: var(--w); height: 38px; display: grid; place-items: center; font: 17px var(--doc-font-mono); font-variant-ligatures: none; background: var(--doc-bg); border: 1px solid var(--doc-border); margin-left: -1px; }
+.cells .h { background: var(--doc-surface); color: var(--doc-muted); border-style: dashed; }
+.cells .b { font-weight: 700; }
+.track { display: flex; height: 16px; }
+.track i { flex: none; width: calc(var(--w) - 1px); display: grid; justify-items: start; }
+.track i.on::before, .legend i::before { content: ""; width: 12px; height: 12px; margin-left: 1px; border-radius: 50%; background: var(--doc-muted); }
+.track i.key::before, .legend i.key::before { background: var(--doc-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--doc-primary) 30%, transparent); }
+.legend { list-style: none; margin: 14px 0 0; padding: 0; font-size: .85em; color: var(--doc-muted); display: grid; gap: 6px; }
+.legend li { margin: 0; display: flex; gap: 10px; align-items: baseline; }
+.legend i { flex: none; display: inline-grid; }
+.legend span { font: 13px var(--doc-font-mono); padding: 0 4px; border: 1px dashed var(--doc-border); }
+</style>

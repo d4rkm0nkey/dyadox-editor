@@ -1,0 +1,17 @@
+<div class="layers">
+  <div class="row"><b>Entry points</b><span>the local app, the library <code>mountEditor</code>, <code>dyadox</code> on the command line, the page for pictures</span></div>
+  <div class="row"><b>ui/, editors/, ai/</b><span>windows, tree, page editor, diagram editor, assistant</span><em>the app and the library; <code>dyadox mcp</code> uses the tools from ai/</em></div>
+  <div class="line"><span>Nothing below this line may import ui/ or editors/. ESLint checks it.</span></div>
+  <div class="row base"><b>plugins/</b><span>how each kind of component is read, drawn and edited as text</span><em>reading everywhere, drawing in a browser</em></div>
+  <div class="row base"><b>core/</b><span>scanner, store, links, tree, themes, languages</span><em>reading everywhere, drawing in a browser</em></div>
+</div>
+<style>
+.layers { display: grid; gap: 8px; }
+.row { display: grid; grid-template-columns: 11em 1fr auto; gap: 4px 16px; align-items: baseline; padding: 12px 16px; border: 1px solid var(--doc-border); border-radius: 8px; background: var(--doc-surface); }
+.row span { color: var(--doc-text); }
+.row em { font-style: normal; font-size: .85em; color: var(--doc-muted); }
+.row.base { border-color: var(--doc-primary); }
+.line { display: flex; align-items: center; gap: 12px; color: var(--doc-primary); font-size: .9em; font-weight: 600; }
+.line::before, .line::after { content: ""; flex: 1; border-top: 2px dashed var(--doc-primary); min-width: 12px; }
+@media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+</style>

@@ -1,0 +1,19 @@
+# Bar chart: values as bars, columns or lines, also stacked, with tooltip and table view.
+# The behavior is built in; texts, example and look can be changed here.
+# Colors of the series: --doc-series-1 … --doc-series-4 in the theme.
+origin: bars@2
+extends: bars
+title:
+  en: Bar chart
+  de: Balkendiagramm
+icon: chart
+description:
+  en: Values as bars, columns or lines, also stacked
+  de: Werte als Balken, Säulen oder Linie, auch gestapelt
+useWhen:
+  en: Compare quantities (bars) or show a development over time (columns, line or area for many points in time).
+  de: Mengen vergleichen (Balken) oder eine Entwicklung über die Zeit zeigen (Säulen, Linie oder Fläche bei vielen Zeitpunkten).
+
+# Appended after the built-in CSS. Classes: .hb (bars), .vb (columns), .lc (line, area), .seg (segment), .s0 … .s3 (series)
+css: |
+  /* e.g. .hb .track { height: 20px; } */

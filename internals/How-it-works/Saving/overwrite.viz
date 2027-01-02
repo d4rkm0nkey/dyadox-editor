@@ -1,0 +1,44 @@
+<ol class="race" aria-label="The same file in your window and on the disk at three moments">
+  <li>
+    <h4>0 ms · You type</h4>
+    <small>Your window</small>
+    <pre>Port 5180.
+<mark>Local only.</mark></pre>
+    <small>Disk</small>
+    <pre>Port 5180.</pre>
+    <p>A timer starts. In 350 ms the window will send its text.</p>
+  </li>
+  <li>
+    <h4>100 ms · An agent saves</h4>
+    <small>Your window</small>
+    <pre>Port 5180.
+<mark>Local only.</mark></pre>
+    <small>Disk</small>
+    <pre><ins>Port 5181.</ins></pre>
+    <p>The window hears about it, but a timer is running: its own text counts as the newer one.</p>
+  </li>
+  <li class="bad">
+    <h4>350 ms · The window saves</h4>
+    <small>Your window</small>
+    <pre>Port 5180.
+<mark>Local only.</mark></pre>
+    <small>Disk</small>
+    <pre><del>Port 5181.</del>
+Port 5180.
+<mark>Local only.</mark></pre>
+    <p>The port is wrong again. Nobody is told.</p>
+  </li>
+</ol>
+
+<style>
+.race { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--doc-space-m); }
+.race li { margin: 0; padding: var(--doc-space-m); background: var(--doc-surface); border: 1px solid var(--doc-border); border-radius: var(--doc-radius); }
+.race li.bad { border-color: var(--doc-danger); }
+.race h4 { margin: 0 0 10px; font-size: .9em; }
+.race small { display: block; margin: 8px 0 3px; color: var(--doc-muted); font-size: 12px; }
+.race pre { margin: 0; padding: 8px 10px; min-height: 3.2em; background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: var(--doc-radius-s); font: 13px/1.6 var(--doc-font-mono); font-variant-ligatures: none; white-space: pre; overflow-x: auto; }
+.race p { margin: 10px 0 0; font-size: .85em; color: var(--doc-muted); }
+.race mark { background: color-mix(in srgb, var(--doc-primary) 20%, transparent); color: inherit; border-radius: 3px; }
+.race ins { text-decoration: none; background: color-mix(in srgb, var(--doc-success) 22%, transparent); border-radius: 3px; }
+.race del { background: color-mix(in srgb, var(--doc-danger) 20%, transparent); border-radius: 3px; }
+</style>

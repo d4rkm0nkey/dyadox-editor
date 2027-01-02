@@ -1,0 +1,142 @@
+origin: system-design@1
+name: system-design
+title:
+  en: System design
+  de: System Design
+icon: system-design
+description:
+  en: The big picture of a system – clients, CDN, load balancer, gateway, services, caches, databases and queues
+  de: Das große Bild eines Systems – Clients, CDN, Load Balancer, Gateway, Dienste, Caches, Datenbanken und Queues
+useWhen:
+  en: Sketch how a request flows through the system and where it scales, caches and stores data, e.g. for a design review. Less formal than C4, without levels.
+  de: Skizzieren, wie eine Anfrage durch das System läuft und wo es skaliert, zwischenspeichert und Daten ablegt, z. B. für ein Design-Review. Weniger formal als C4, ohne Ebenen.
+direction: tb
+
+# Groups are regions or availability zones: "eu-central [region]:".
+# Instances and technology go into the description, e.g. "3× · Go".
+
+node:
+  kind: { en: Service, de: Dienst }
+  color: system
+  style: "min-width: 130px"
+
+tags:
+  client:
+    label: Client
+    kind: Client
+    color: person
+    shape: person
+  cdn:
+    label: CDN
+    kind: CDN
+    color: surface
+  lb:
+    label: Load Balancer
+    kind: Load Balancer
+    color: surface
+  gateway:
+    label: { en: API gateway, de: API-Gateway }
+    kind: { en: API gateway, de: API-Gateway }
+    color: surface
+  cache:
+    label: Cache
+    kind: Cache
+    color: warning
+    shape: cylinder
+  db:
+    label: { en: Database, de: Datenbank }
+    kind: { en: Database, de: Datenbank }
+    color: system
+    shape: cylinder
+  search:
+    aliases: { de: suche }
+    label: { en: Search index, de: Suchindex }
+    kind: { en: Search index, de: Suchindex }
+    color: system
+    shape: cylinder
+  storage:
+    aliases: { de: speicher }
+    label: { en: Storage, de: Speicher }
+    kind: { en: Object storage, de: Objektspeicher }
+    color: surface
+    shape: cylinder
+  queue:
+    label: Queue
+    kind: Queue
+    color: surface
+    shape: queue
+  worker:
+    label: Worker
+    kind: Worker
+    color: surface
+  external:
+    aliases: { de: extern }
+    label: { en: External, de: Extern }
+    kind: { en: External system, de: Externes System }
+    color: external
+  # kinds of groups: shown as a mark next to the title, e.g. "eu-central [region]:"
+  region:
+    kind: Region
+  zone:
+    kind: Zone
+
+arrows:
+  "->":
+    label: { en: request, de: Anfrage }
+  "-->":
+    label: { en: asynchronous, de: asynchron }
+    dashed: true
+
+template:
+  en: |
+    User [client]: browser · app
+    CDN [cdn]: images · JS
+    eu-central [region]:
+      Load balancer [lb]
+      Gateway [gateway]: auth · rate limit
+      Order service: 3× · Go
+      Redis [cache]: carts
+      Order DB [db]: PostgreSQL · replica
+      orders [queue]: Kafka
+      Shipping worker [worker]
+      Load balancer -> Gateway
+      Gateway -> Order service
+      Order service -> Redis
+      Order service -> Order DB
+      Order service --> orders: OrderPlaced
+      orders --> Shipping worker
+    User -> CDN
+    User -> Load balancer: HTTPS
+  de: |
+    Kundin [client]: Browser · App
+    CDN [cdn]: Bilder · JS
+    eu-central [region]:
+      Load Balancer [lb]
+      Gateway [gateway]: Auth · Rate Limit
+      Bestell-Dienst: 3× · Go
+      Redis [cache]: Warenkörbe
+      Bestell-DB [db]: PostgreSQL · Replik
+      orders [queue]: Kafka
+      Versand-Worker [worker]
+      Load Balancer -> Gateway
+      Gateway -> Bestell-Dienst
+      Bestell-Dienst -> Redis
+      Bestell-Dienst -> Bestell-DB
+      Bestell-Dienst --> orders: OrderPlaced
+      orders --> Versand-Worker
+    Kundin -> CDN
+    Kundin -> Load Balancer: HTTPS
+
+syntax:
+  - code:
+      en: "User [client] -> Load balancer [lb]: HTTPS"
+      de: "Kundin [client] -> Load Balancer [lb]: HTTPS"
+    text:
+      en: "Kinds in brackets: client, cdn, lb, gateway, cache, db, search, storage, queue, worker, external"
+      de: "Arten in Klammern: client, cdn, lb, gateway, cache, db, suche, speicher, queue, worker, extern"
+  - code:
+      en: "eu-central [region]:\n  Service: 3× · Go"
+      de: "eu-central [region]:\n  Dienst: 3× · Go"
+    text:
+      en: Regions and zones as groups, instances and technology in the description
+      de: Regionen und Zonen als Gruppen, Instanzen und Technik in der Beschreibung
