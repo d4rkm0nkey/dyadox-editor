@@ -13,6 +13,7 @@ import { dedentSource } from './sourceIndent';
 import type { Converted } from '../core/mermaid';
 import { MERMAID_TAG } from '../core/mermaidElement';
 import { pluginFor } from '../core/registry';
+import { graphPlugins } from '../plugins';
 import { replaceTopWithPlugin, type Entry } from '../ui/nav';
 import { useCommands } from '../core/commands';
 import { t } from '../core/i18n';
@@ -72,9 +73,10 @@ onMounted(() => {
 
 const converted = shallowRef<{ result: Converted; title: string } | null>(null);
 watch(code, async (c) => {
-  const { convertMermaid } = await import('../core/mermaid');
+  const { convertMermaid, kindForm } = await import('../core/mermaid');
   if (c !== code.value) return;
-  const result = convertMermaid(c);
+  const flow = pluginFor('flow');
+  const result = convertMermaid(c, flow && graphPlugins.has(flow.name) ? kindForm(graphPlugins.get(flow.name)!.dialect) : undefined);
   const def = result.ok ? pluginFor(result.tag) : undefined;
   converted.value = result.ok && def ? { result, title: def.title } : null;
 }, { immediate: true });

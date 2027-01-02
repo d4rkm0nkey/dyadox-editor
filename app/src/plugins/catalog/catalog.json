@@ -325,7 +325,7 @@
     },
     "flow": {
       "since": 1,
-      "version": 5,
+      "version": 6,
       "files": {
         "en": "processes/flow.plugin.yaml",
         "de": "prozesse/flow.plugin.yaml"
@@ -350,6 +350,10 @@
         "5": {
           "en": "178e1fe276f4e5",
           "de": "0056ba137691c6"
+        },
+        "6": {
+          "en": "1bf1bafc8cf4cc",
+          "de": "1f4b3773d25297"
         }
       }
     },

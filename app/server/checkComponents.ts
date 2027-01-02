@@ -4,7 +4,7 @@
 import '../src/plugins/behaviors';
 import { allPlugins, type PluginDef } from '../src/core/registry';
 import { parseSpec, graphDialect, graphAttributes, graphSyntax, graphTemplate, SpecError, type GraphSpec } from '../src/plugins/graph/spec';
-import { parseGraph, isRef, isTeam, teamsOf, type GraphModel } from '../src/plugins/graph/model';
+import { parseGraph, isRef, isTeam, teamsOf, type Dialect, type GraphModel } from '../src/plugins/graph/model';
 import { parseBlockSpec, parseExtendSpec, buildBlockPlugin, extendPlugin, specKind } from '../src/plugins/block/block';
 import { findElements, findClose } from '../src/core/scan';
 import { webPanelProblems } from '../src/core/frameSources';
@@ -25,8 +25,8 @@ export type TypeInfo = Pick<PluginDef, 'alias' | 'attributes' | 'validate' | 'ht
   & Partial<Pick<PluginDef, 'title' | 'description' | 'useWhen' | 'syntax' | 'template'>>
   & {
     file?: string;
-    /** Graph types only: shorthand → elements and connections (for dyadox diff), and how each arrow looks (for the export) */
-    graph?: (raw: string) => GraphModel; arrows?: GraphSpec['arrows'];
+    /** Graph types only: shorthand → elements and connections (for dyadox diff), how each arrow looks and how kinds are written (for dyadox convert) */
+    graph?: (raw: string) => GraphModel; arrows?: GraphSpec['arrows']; dialect?: Dialect;
   };
 
 export interface TypeTable {
@@ -84,7 +84,7 @@ export function loadTypes(specFiles: Map<string, string>): TypeTable {
           alias: spec.name, title: spec.title, description: spec.description, useWhen: spec.useWhen,
           attributes: graphAttributes(spec), syntax: graphSyntax(spec), template: graphTemplate(spec, lang),
           validate: (raw) => parseGraph(raw, dialect).errors,
-          graph: (raw) => parseGraph(raw, dialect), arrows: spec.arrows,
+          graph: (raw) => parseGraph(raw, dialect), arrows: spec.arrows, dialect,
         };
         fixedColors(file, text, spec.css, issues);
       }
