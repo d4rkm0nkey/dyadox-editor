@@ -1,0 +1,96 @@
+origin: c4-component@3
+name: c4-component
+title:
+  en: C4 component
+  de: C4-Komponente
+icon: c4-component
+description:
+  en: Building blocks inside a container – controllers, services, repositories – and their dependencies
+  de: Bausteine innerhalb eines Containers – Controller, Dienste, Repositories – und ihre Abhängigkeiten
+useWhen:
+  en: How is a single service built inside? The third level after context and container.
+  de: Wie ist ein einzelner Dienst innen aufgebaut? Die dritte Ebene nach Kontext und Container.
+direction: tb
+
+# Groups ("Order API:" + indented lines) are container boundaries.
+# The technology comes first in the description, e.g. "ASP.NET controller · accepts orders".
+
+node:
+  kind: { en: Component, de: Komponente }
+  color: system
+  # 35 %: stronger than the other boxes, text stays readable in light and dark mode; kind in text color
+  style: "min-width: 150px; background: color-mix(in srgb, var(--doc-system) 35%, var(--doc-bg)); --n-accent: var(--doc-text)"
+
+tags:
+  api:
+    label: { en: Interface, de: Schnittstelle }
+    kind: { en: Interface, de: Schnittstelle }
+    color: system
+  repo:
+    label: Repository
+    kind: Repository
+    color: surface
+  db:
+    label: { en: Database, de: Datenbank }
+    kind: { en: Database, de: Datenbank }
+    color: system
+    shape: cylinder
+  topic:
+    label: Topic
+    kind: Topic
+    color: surface
+    shape: pill
+    style: "border-style: dashed"
+  container:
+    label: { en: Other container, de: Anderer Container }
+    kind: Container
+    color: system
+  external:
+    aliases: { de: extern }
+    label: { en: External, de: Extern }
+    kind: { en: External system, de: Externes System }
+    color: external
+
+arrows:
+  "->":
+    label:
+      en: calls
+      de: ruft auf
+  "-->": { label: { en: asynchronous, de: asynchron }, dashed: true }
+
+css: |
+  .t-topic .sd-title { font-family: var(--doc-font-mono); }
+
+template:
+  en: |
+    Web shop [container]
+    Order API:
+      Order controller [api]: ASP.NET · REST endpoints
+      Order service: rules and prices
+      Order repository [repo]: EF Core
+      Order controller -> Order service
+      Order service -> Order repository
+    Order DB [db]: PostgreSQL
+    Web shop -> Order controller: REST
+    Order repository -> Order DB: SQL
+    Order service --> order.created [topic]: publishes
+  de: |
+    Web-Shop [container]
+    Bestell-API:
+      Bestell-Controller [api]: ASP.NET · REST-Endpunkte
+      Bestell-Dienst: Regeln und Preise
+      Bestell-Repository [repo]: EF Core
+      Bestell-Controller -> Bestell-Dienst
+      Bestell-Dienst -> Bestell-Repository
+    Bestell-DB [db]: PostgreSQL
+    Web-Shop -> Bestell-Controller: REST
+    Bestell-Repository -> Bestell-DB: SQL
+    Bestell-Dienst --> order.created [topic]: veröffentlicht
+
+syntax:
+  - code:
+      en: "Container:\n  Component: technology · task"
+      de: "Container:\n  Komponente: Technik · Aufgabe"
+    text:
+      en: Container boundary with components; technology first in the description
+      de: Containergrenze mit Komponenten; Technik vorn in der Beschreibung

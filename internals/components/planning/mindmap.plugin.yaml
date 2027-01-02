@@ -1,0 +1,71 @@
+origin: mindmap@2
+name: mindmap
+title: Mindmap
+icon: mindmap
+description:
+  en: One topic in the center, thoughts as branches around it
+  de: Ein Thema in der Mitte, Gedanken als Äste darum herum
+useWhen:
+  en: Collect and order ideas, fan out a topic or get an overview before writing.
+  de: Ideen sammeln und ordnen, ein Thema auffächern oder einen Überblick vor dem Schreiben gewinnen.
+layout: radial
+
+# The center is the first element without an incoming connection.
+# "A -- B" attaches B as a branch to A.
+
+node:
+  color: surface
+  style: "font-size: 12.5px"
+
+tags:
+  center:
+    aliases: { de: mitte }
+    label: { en: Center, de: Mitte }
+    color: primary
+    style: "font-size: 15px; padding: 12px 22px"
+  branch:
+    aliases: { de: ast }
+    label: { en: Main branch, de: Hauptast }
+    color: system
+  open:
+    aliases: { de: offen }
+    label: { en: open question, de: offene Frage }
+    style: "border-style: dashed"
+
+arrows:
+  "--":  { label: { en: Branch, de: Ast }, end: none }
+  "..":  { label: { en: loosely connected, de: lose verbunden }, dashed: true, end: none }
+
+template:
+  en: |
+    Customer portal [center]
+    Customer portal -- Orders [branch]
+    Customer portal -- Returns [branch]
+    Customer portal -- Account [branch]
+    Orders -- Track status
+    Orders -- Download invoice
+    Returns -- Print label
+    Returns -- Upload photo
+    Returns -- Pickup? [open]
+    Account -- Addresses
+    Account -- Newsletter
+  de: |
+    Kundenportal [mitte]
+    Kundenportal -- Bestellungen [ast]
+    Kundenportal -- Retouren [ast]
+    Kundenportal -- Konto [ast]
+    Bestellungen -- Status verfolgen
+    Bestellungen -- Rechnung laden
+    Retouren -- Label drucken
+    Retouren -- Foto hochladen
+    Retouren -- Abholung? [offen]
+    Konto -- Adressen
+    Konto -- Newsletter
+
+syntax:
+  - code:
+      en: "Topic [center]\nTopic -- Branch [branch]\nBranch -- Thought"
+      de: "Thema [mitte]\nThema -- Ast [ast]\nAst -- Gedanke"
+    text:
+      en: center, main branches and thoughts; ".." for loose connections across
+      de: Mitte, Hauptäste und Gedanken; „..“ für lose Verbindungen quer

@@ -1,0 +1,17 @@
+# Kanban: tasks as cards in columns by status; the status tag is the column, @name the assignee.
+# The behavior is built in; texts, example and look can be changed here.
+origin: kanban@1
+extends: kanban
+title: Kanban
+icon: kanban
+description:
+  en: Tasks as cards in columns by status, with assignees
+  de: Aufgaben als Karten in Spalten nach Status, mit Zuständigen
+useWhen:
+  en: See at a glance what is open, in progress and done, and who is working on what.
+  de: Auf einen Blick sehen, was offen, in Arbeit und fertig ist, und wer woran arbeitet.
+
+# Appended after the built-in CSS. Classes: .col (column), h4 (column title), .st (card), .who (assignee),
+# .chip (other tags), .t-done / .t-risk / .t-in-progress (status)
+css: |
+  /* e.g. .col { background: #f4f4f4; } */

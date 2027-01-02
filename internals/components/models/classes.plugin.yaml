@@ -1,0 +1,63 @@
+origin: classes@2
+name: classes
+title: { en: Class diagram, de: Klassendiagramm }
+icon: classes
+description:
+  en: Classes with attributes/methods and relationships
+  de: Klassen mit Attributen/Methoden und Beziehungen
+useWhen:
+  en: Show domain terms, data models or code structures and their relationships.
+  de: Fachliche Begriffe, Datenmodelle oder Code-Strukturen und ihre Beziehungen zeigen.
+direction: tb
+members: uml          # indented lines = attributes/methods, methods (with "(") shown separately
+
+node:
+  color: plain
+
+tags:
+  interface: { label: «interface», badge: «interface» }
+  abstract: { label: «abstract», badge: «abstract» }
+  enum: { label: «enum», badge: «enum» }
+
+arrows:
+  "->":   { label: { en: Directed association, de: Gerichtete Assoziation } }
+  "--":   { label: { en: Association, de: Assoziation }, end: none }
+  "..>":
+    label:
+      en: Dependency
+      de: Abhängigkeit
+    dashed: true
+  "<|--": { label: { en: Inheritance, de: Vererbung }, start: triangle-open }
+  "..|>": { label: { en: Realization, de: Realisierung }, dashed: true, end: triangle-open }
+  "*--":  { label: { en: Composition, de: Komposition }, start: diamond }
+  "o--":  { label: Aggregation, start: diamond-open }
+
+template:
+  en: |
+    Order:
+      +number: string
+      +total(): Money
+    LineItem:
+      +quantity: int
+    Order "1" *-- "1..*" LineItem
+  de: |
+    Bestellung:
+      +nummer: string
+      +summe(): Geld
+    Position:
+      +menge: int
+    Bestellung "1" *-- "1..*" Position
+
+syntax:
+  - code:
+      en: "Order:\n  +number: string\n  +total(): Money"
+      de: "Bestellung:\n  +nummer: string\n  +summe(): Geld"
+    text:
+      en: Class with attributes and methods (indented)
+      de: Klasse mit Attributen und Methoden (eingerückt)
+  - code:
+      en: 'Order "1" *-- "1..*" LineItem'
+      de: 'Bestellung "1" *-- "1..*" Position'
+    text:
+      en: Multiplicities in quotes at the ends
+      de: Multiplizitäten in Anführungszeichen an den Enden
