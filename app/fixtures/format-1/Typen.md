@@ -357,3 +357,11 @@ Jeder Typ mit seiner Vorlage aus Format 1. Diese Seite muss mit jeder späteren 
   develop:
   develop -> main: Release: Frühjahr [v1.1, stabil]
 </git-graph>
+
+## Mermaid
+
+```mermaid
+flowchart LR
+  A[Bestellt] --> B{Auf Lager?}
+  B -->|ja| C[Versendet]
+```

@@ -11,6 +11,8 @@ Enthaltene Software von Dritten (im gebauten Frontend, unverändert):
   https://github.com/jpt/barlow
 - JetBrains Mono, SIL Open Font License 1.1 (über @fontsource-variable/jetbrains-mono)
   https://github.com/JetBrains/JetBrainsMono
+- Mermaid, MIT License, mit Hinweisen auf Software, die Mermaid enthält
+  https://github.com/mermaid-js/mermaid
 
 Alle weiteren Abhängigkeiten stehen unter MIT-, ISC-, BSD- oder Apache-2.0-Lizenzen. Copyright-Hinweise und
 Lizenztexte der gesamten mitgelieferten Software liegen als THIRD-PARTY-LICENSES.txt in jedem gebauten Ordner

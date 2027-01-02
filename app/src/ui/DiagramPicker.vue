@@ -5,7 +5,8 @@ import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { allPlugins, type PluginDef } from '../core/registry';
 import { mount, docSheet } from '../core/render';
 import { fileOf } from '../core/components';
-import { OTHER, groupOf, groupLabel, comparePlugins } from './pluginGroups';
+import { OTHER, MERMAID, groupOf, groupLabel, comparePlugins } from './pluginGroups';
+import { mermaidKinds } from '../core/mermaidKinds';
 import { openFile, nav } from './nav';
 import { t, translate } from '../core/i18n';
 import { docLang } from '../core/i18n/docLang';
@@ -22,7 +23,7 @@ const emit = defineEmits<{
 /** Starting content of a custom HTML view; it is written into the documentation, so it follows the document language. */
 const htmlTemplate = () => translate(docLang(), 'ui.pickerHtmlTemplate');
 
-interface Item { key: string; def: PluginDef | null; icon: string; title: string; description: string; useWhen?: string; template: string; syntax: { code: string; text: string }[]; group: string }
+interface Item { key: string; def: PluginDef | null; icon: string; title: string; description: string; useWhen?: string; template: string; syntax: { code: string; text: string }[]; group: string; /** Page of the Mermaid docs: a code block, no diagram type */ docs?: string }
 
 const items = computed<Item[]>(() => [
   ...[...allPlugins()].sort(comparePlugins)
@@ -33,6 +34,8 @@ const items = computed<Item[]>(() => [
     { code: '<style>…</style>', text: t('ui.pickerHtmlSyntaxStyle') },
     { code: '<script>…<\/script>', text: t('ui.pickerHtmlSyntaxScript') },
   ] }]),
+  // Mermaid belongs into the page: in a file of its own GitHub and GitLab would not draw it
+  ...(props.modes.includes('inline') ? mermaidKinds().map((k) => ({ key: `mermaid-${k.key}`, def: null, group: MERMAID, icon: k.icon, title: k.title, description: 'Mermaid', useWhen: t('mermaid.useWhen'), template: k.template, syntax: [], docs: k.docs })) : []),
 ]);
 
 const filter = ref('');
@@ -77,7 +80,8 @@ watch(current, async () => {
 
 function choose(mode: PickMode) {
   if (!current.value) return;
-  if (mode === 'file' && !name.value.trim()) return;
+  if (mode === 'file' && (!name.value.trim() || current.value.docs)) return;
+  if (mode === 'inline' && current.value.key === 'html') return;
   emit('choose', { def: current.value.def, template: current.value.template, mode, name: name.value.trim() });
 }
 
@@ -136,7 +140,8 @@ onMounted(() => {
           <div class="panel-title">{{ t('ui.pickerPreview') }}</div>
           <div ref="preview" class="pv" />
           <div class="panel-title">{{ t('ui.pickerSyntax') }}</div>
-          <table class="syntax">
+          <p v-if="current.docs"><a class="docs" :href="current.docs" target="_blank" rel="noopener">{{ t('mermaid.syntaxLink') }}</a></p>
+          <table v-else class="syntax">
             <tr v-for="s in current.syntax" :key="s.code"><td><code>{{ s.code }}</code></td><td>{{ s.text }}</td></tr>
           </table>
           <p class="hint" v-if="current.def">{{ t('ui.pickerAutocompleteBefore') }}<kbd>{{ t('ui.keyCtrl') }}+{{ t('ui.keySpace') }}</kbd>{{ t('ui.pickerAutocompleteAfter') }}</p>
@@ -144,12 +149,12 @@ onMounted(() => {
       </div>
       <div class="foot">
         <button v-if="!single" class="btn small" :title="t('ui.pickerNewTypeTitle')" @click="newType"><Icon name="blocks" :size="14" />{{ t('ui.pickerNewType') }}</button>
-        <span v-if="hint" class="hint">{{ hint }}</span>
-        <label v-if="modes.includes('file')" class="nm">{{ t('ui.pickerFileName') }} <input v-model="name" @keydown.enter.prevent="choose('file')" /><span class="hint">.viz</span></label>
+        <span v-if="current?.docs || hint" class="hint">{{ current?.docs ? t('mermaid.onlyInPage') : hint }}</span>
+        <label v-if="modes.includes('file') && !current?.docs" class="nm">{{ t('ui.pickerFileName') }} <input v-model="name" @keydown.enter.prevent="choose('file')" /><span class="hint">.viz</span></label>
         <span class="spacer" />
         <button class="btn" @click="emit('close')">{{ t('common.cancel') }}</button>
-        <button v-if="modes.includes('file')" class="btn" :class="{ primary: modes[0] === 'file' }" :disabled="!name.trim()" @click="choose('file')"><Icon name="file-plus" :size="15" />{{ t('ui.pickerAsFile') }}</button>
-        <button v-if="modes.includes('inline')" class="btn" :class="{ primary: modes[0] === 'inline' }" :disabled="current?.def === null" :title="current?.def === null ? t('ui.pickerHtmlNeedsFile') : ''" @click="choose('inline')">{{ t('ui.pickerInsert') }}</button>
+        <button v-if="modes.includes('file') && !current?.docs" class="btn" :class="{ primary: modes[0] === 'file' }" :disabled="!name.trim()" @click="choose('file')"><Icon name="file-plus" :size="15" />{{ t('ui.pickerAsFile') }}</button>
+        <button v-if="modes.includes('inline')" class="btn" :class="{ primary: modes[0] === 'inline' }" :disabled="current?.key === 'html'" :title="current?.key === 'html' ? t('ui.pickerHtmlNeedsFile') : ''" @click="choose('inline')">{{ t('ui.pickerInsert') }}</button>
       </div>
     </div>
   </div>
@@ -165,6 +170,7 @@ onMounted(() => {
 .list li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: var(--ui-r-m); cursor: pointer; font-size: 14px; position: relative; }
 .list li b { font-weight: 600; }
 .list li:hover { background: var(--ui-hover); }
+.docs { color: var(--ui-accent); font-size: 14px; }
 /* Chosen entry: a well and a bar before it, as in every list */
 .list li.on { background: var(--ui-well); }
 .list li.on::before { content: ''; position: absolute; left: 2px; top: 50%; width: 4px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--ui-accent); }

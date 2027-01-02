@@ -53,7 +53,9 @@ If something is wrong anyway, please [open an issue](https://github.com/d4rkm0nk
 
 ## On GitHub and in other tools
 
-The docs are text, so you can read them in every editor, in the terminal and in a diff. **Only Dyadox draws the diagrams.** On the rendered page, GitHub runs the lines of a diagram together into one paragraph, and an embedded `.viz` file appears as a broken image with a link to the file.
+The docs are text, so you can read them in every editor, in the terminal and in a diff. **Only Dyadox draws its own diagram types.** On the rendered page, GitHub runs the lines of such a diagram together into one paragraph, and an embedded `.viz` file appears as a broken image with a link to the file.
+
+For pages that people read there, use Mermaid: a ` ```mermaid ` block is drawn by GitHub, GitLab and Dyadox alike, in Dyadox in the colors of your theme. Both kinds can stand on the same page.
 
 If people read your docs in the browser, build them as a site with `dyadox build`; templates for GitHub and GitLab Pages are in [app/ci](app/ci). For the review, `dyadox diff` creates images of the changed diagrams.
 

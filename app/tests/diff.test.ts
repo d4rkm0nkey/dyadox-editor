@@ -91,27 +91,31 @@ assert.deepEqual(lineDiff('a\nb\nb', 'b\nc\nb'), { added: ['c'], removed: ['a'] 
   g('init', '-q', '-b', 'main');
   put('docs/components/flow.plugin.yaml', flowSpec);
   put('docs/A.md', '# A\n\n<flow>\n  Start -> Ende\n</flow>\n');
+  put('docs/M.md', '# M\n\n```mermaid\nflowchart LR\n  A --> B\n```\n');
   put('src/x.cs', '// Code ändert sich auch\n');
   g('add', '-A');
   g('-c', 'user.email=t@x', '-c', 'user.name=t', 'commit', '-qm', 'base');
   const commit = g('rev-parse', 'HEAD').trim();
   put('docs/A.md', '# A\n\n<flow>\n  Start -> Prüfen\n  Prüfen -> Ende\n</flow>\n');
   put('docs/Neu.md', '# Neu\n\n<flow>\n  X -> Y\n</flow>\n');
+  put('docs/M.md', '# M\n\n```mermaid\nflowchart LR\n  A --> B\n  B --> C\n```\n');
   put('src/x.cs', '// anders\n');
   const out = path.join(repo, 'docs', '.dyadox', 'diff');
   const exe = findRenderBrowser();
   const images = !!exe && fs.existsSync('dist/index.html');
   const r = await runDiff(path.join(repo, 'docs'), { commit, base: 'main', out, images, renderer: () => openRenderer(path.resolve('dist')) });
-  assert.deepEqual(r.changes.map((c) => `${c.file} ${c.status}`), ['A.md changed', 'Neu.md added']);
+  assert.deepEqual(r.changes.map((c) => `${c.file} ${c.status}`), ['A.md changed', 'M.md changed', 'Neu.md added']);
   assert.deepEqual(r.changes[0].nodes.added, ['Prüfen']);
   const report = fs.readFileSync(path.join(out, 'report.md'), 'utf8');
   assert.match(report, /## A\.md: flow \(geändert\)/);
   assert.match(report, /Neue Elemente: „Prüfen“/);
+  assert.match(report, /## M\.md: mermaid \(geändert\)[\s\S]*„B --> C“/);
   if (images) {
     assert.deepEqual(r.skipped, []);
     assert.ok(r.changes[0].png?.before && fs.statSync(r.changes[0].png.before).size > 500, 'image before');
     assert.ok(r.changes[0].png?.after && fs.existsSync(r.changes[0].png.after), 'image after');
-    assert.equal(r.changes[1].png?.before, undefined);   // new page: no before
+    assert.ok(r.changes[1].png?.before && r.changes[1].png.after, 'images of a Mermaid block');
+    assert.equal(r.changes[2].png?.before, undefined);   // new page: no before
     assert.match(report, /\| !\[\]\(01-A-flow_0-before\.png\) \| !\[\]\(01-A-flow_0-after\.png\) \|/);
   } else console.log('diff: images skipped (no Chromium or frontend not built)');
   fs.rmSync(repo, { recursive: true, force: true });

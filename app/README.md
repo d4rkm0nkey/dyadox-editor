@@ -25,7 +25,7 @@ Technical docs as Markdown, with diagrams that are short text in the same docume
 Reminders are sent asynchronously, see [Reminders](Loans/Reminders.md).
 ```
 
-In an editor, in the terminal and in a diff this stays readable. In Dyadox it becomes a drawn diagram that you can edit. Other tools do not draw it: on the rendered page, GitHub runs the lines together into one paragraph. For readers in the browser, `dyadox build` makes a site.
+In an editor, in the terminal and in a diff this stays readable. In Dyadox it becomes a drawn diagram that you can edit. Other tools do not draw it: on the rendered page, GitHub runs the lines together into one paragraph. For pages that people read there, write a ` ```mermaid ` block instead, which GitHub, GitLab and Dyadox all draw. For readers in the browser, `dyadox build` makes a site.
 
 Dyadox is young (first release on 31 December 2026). The file format is fixed, commands and the interface can still change before 1.0, and the automated tests run only on Linux. Most of the code is written by Claude. More about the [status](https://github.com/d4rkm0nkey/dyadox-editor#status) and [how it is built and checked](https://github.com/d4rkm0nkey/dyadox-editor#how-this-is-built).
 
@@ -47,7 +47,7 @@ dyadox               # opens docs/ in a window of its own
 
 **Check:** `dyadox check` finds broken links, unknown components, wrong attributes and mistakes in the shorthand, with line and suggestion.
 
-**Mermaid:** Dyadox shows existing ` ```mermaid ` blocks in its own style, `dyadox check` reports them, and `dyadox convert --write` or the button below the diagram converts them. So far this works for `flowchart`, `sequenceDiagram`, `pie`, `xychart`, `gantt` and `gitGraph`; other types stay code blocks. Dyadox does not include Mermaid. It reads the syntax of Mermaid 11 itself and draws with its own layout and theme. The layout and look defaults of a Mermaid version (such as the new ones in Mermaid 12) therefore change nothing, and front matter and `%%{init}%%` are ignored.
+**Mermaid:** Dyadox draws ` ```mermaid ` blocks with Mermaid itself, all of its diagram types, in the colors of your theme. Take them for pages that people also read on GitHub or GitLab, which draw Mermaid too. In the editor you change them as text with a live preview. `dyadox check` reports blocks that Mermaid cannot read, and `dyadox convert --write` or the button in the editor turns a block into a Dyadox diagram (`flowchart`, `sequenceDiagram`, `pie`, `xychart`, `gantt` and `gitGraph`), which you can also edit with the mouse.
 
 ## Commands
 

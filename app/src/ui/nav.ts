@@ -4,6 +4,7 @@ import { state, trackRange, untrackRange, getText, getCached, hasFile, type Rang
 import { readElement, readOpenTag, segment } from '../core/scan';
 import { pluginFor, isPluginTag } from '../core/registry';
 import { ext, stem } from '../core/paths';
+import { mermaidAt } from '../core/mermaidBlocks';
 import { isStart, START_TITLE } from '../core/start';
 import { pageName } from '../core/properties';
 import { isTemplateFile } from '../core/templates';
@@ -15,6 +16,7 @@ export type Entry =
   | { id: number; kind: 'viz'; file: string; through?: boolean }
   | { id: number; kind: 'file'; file: string }
   | { id: number; kind: 'plugin'; ref: RangeRef; tag: string }
+  | { id: number; kind: 'mermaid'; ref: RangeRef }
   | { id: number; kind: 'fragment'; ref: RangeRef; label: string };
 
 let nextId = 1;
@@ -31,7 +33,7 @@ export function top(): Entry | undefined {
 }
 
 function release(e: Entry) {
-  if (e.kind === 'plugin' || e.kind === 'fragment') untrackRange(e.ref);
+  if ('ref' in e) untrackRange(e.ref);
 }
 
 /** Address of a file in the location bar. */
@@ -100,6 +102,12 @@ export async function pushPlugin(file: string, start: number) {
   if (e) nav.stack.push(e);
 }
 
+/** Opens the Mermaid block that starts at `start`. */
+export async function pushMermaid(file: string, start: number) {
+  const f = mermaidAt(await getText(file), start);
+  if (f) nav.stack.push({ id: nextId++, kind: 'mermaid', ref: trackRange(file, f.from, f.to) });
+}
+
 export function pushFragment(file: string, start: number, end: number, label: string) {
   nav.stack.push({ id: nextId++, kind: 'fragment', ref: trackRange(file, start, end), label });
 }
@@ -130,7 +138,8 @@ export function validateStack() {
     const text = getCached(file);
     let ok = hasFile(file) && text !== undefined;
     if (ok && e.kind === 'plugin') ok = !!readElement(text!, e.ref.start) && pluginFor(readElement(text!, e.ref.start)!.name) !== undefined;
-    if (ok && (e.kind === 'plugin' || e.kind === 'fragment')) ok = e.ref.valid && e.ref.end <= text!.length;
+    if (ok && e.kind === 'mermaid') ok = !!mermaidAt(text!, e.ref.start);
+    if (ok && 'ref' in e) ok = e.ref.valid && e.ref.end <= text!.length;
     if (!ok) { popTo(i - 1); return; }
   }
 }
@@ -150,6 +159,7 @@ export function entryLabel(e: Entry): string {
       const id = readOpenTag(text, e.ref.start)?.attrs.find((a) => a.name === 'id')?.value;
       return `${def?.title ?? e.tag}${id ? ` (${id})` : ''}`;
     }
+    case 'mermaid': return 'Mermaid';
     case 'fragment': return e.label;
   }
 }

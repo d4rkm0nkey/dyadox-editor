@@ -8,7 +8,7 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
 
 - Jede Seite `X.md` darf einen Ordner `X/` haben. Größere Diagramme liegen dort als `.viz` und werden mit `![Titel](X/name.viz)` eingebettet. Eine `.viz`-Datei hat dieselbe Syntax wie eine Seite.
 - Komponenten sind HTML-Tags, ihr Inhalt ist eine Kurzschreibweise (siehe unten). Markdown, Komponenten und eigenes HTML lassen sich mischen.
-- Kein Mermaid, PlantUML oder andere Diagramm-Sprachen: die Diagrammtypen unten verwenden. Sie folgen dem Theme und werden geprüft. Vorhandene Mermaid-Blöcke: `dyadox convert <datei> --write`.
+- Diagramme: die Diagrammtypen unten verwenden. Nur auf Seiten, die man auch auf GitHub, GitLab oder in einem anderen Markdown-Programm liest (zum Beispiel ein README), stattdessen einen ```mermaid-Block schreiben: Diese zeichnen Mermaid selbst und zeigen von den Typen unten nur den Text. Kein PlantUML und keine anderen Diagramm-Sprachen.
 - Inhalt statt Darstellung: keine Farben, keine Inline-Styles. Das Aussehen kommt aus Theme und Komponenten. In eigenem CSS nur Theme-Variablen wie `var(--doc-primary)` verwenden.
 - Absätze und Listenpunkte stehen in genau einer Zeile, ohne harte Umbrüche. Der Editor bricht am Rand um.
 - Gleicher Name im Diagramm = gleiches Element. Soll ein Name mehrfach als eigenes Element vorkommen: `kennung = Name [tags]: Beschreibung` und mit `$kennung` verbinden.

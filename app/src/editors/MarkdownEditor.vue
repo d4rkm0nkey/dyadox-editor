@@ -25,7 +25,7 @@ import { getCached, setText, subscribe, state, updateDocLang, live, liveCursor }
 import { remoteCursors, setPeers } from './remoteCursors';
 import { activeFormats, blockFormat, setBlockFormat, toggleFormat, type BlockFormat, type InlineFormat } from './visualFormat';
 import { editLink } from './linkWindow';
-import { pushViz, pushPlugin, type Entry } from '../ui/nav';
+import { pushViz, pushPlugin, pushMermaid, type Entry } from '../ui/nav';
 import { targetAt, type EnterTarget } from './enterTarget';
 import { isPluginTag } from '../core/registry';
 import { stem, withoutPageExt } from '../core/paths';
@@ -59,6 +59,7 @@ function enter() {
   if (!target) return;
   if (target.kind === 'link') openLink(target.href);
   else if (target.kind === 'viz') pushViz(target.file);
+  else if (target.kind === 'mermaid') pushMermaid(file, target.start);
   else pushPlugin(file, target.start);
 }
 

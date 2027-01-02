@@ -53,7 +53,9 @@ Stimmt trotzdem etwas nicht, [schreib bitte ein Issue](https://github.com/d4rkm0
 
 ## Auf GitHub und in anderen Werkzeugen
 
-Die Doku ist Text, du kannst sie also in jedem Editor, im Terminal und im Diff lesen. **Die Diagramme zeichnet nur Dyadox.** In der gerenderten Ansicht zieht GitHub die Zeilen eines Diagramms zu einem Absatz zusammen, und eine eingebundene `.viz`-Datei erscheint als kaputtes Bild mit einem Link auf die Datei.
+Die Doku ist Text, du kannst sie also in jedem Editor, im Terminal und im Diff lesen. **Die eigenen Diagrammtypen zeichnet nur Dyadox.** In der gerenderten Ansicht zieht GitHub die Zeilen eines solchen Diagramms zu einem Absatz zusammen, und eine eingebundene `.viz`-Datei erscheint als kaputtes Bild mit einem Link auf die Datei.
+
+Für Seiten, die man dort liest, nimmst du Mermaid: Einen ` ```mermaid `-Block zeichnen GitHub, GitLab und Dyadox, in Dyadox in den Farben deines Themes. Beides darf auf derselben Seite stehen.
 
 Wird deine Doku im Browser gelesen, bau sie mit `dyadox build` als Webseite; Vorlagen für GitHub und GitLab Pages liegen in [app/ci](app/ci). Für das Review erzeugt `dyadox diff` Bilder der geänderten Diagramme.
 

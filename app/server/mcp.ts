@@ -14,7 +14,8 @@ import { createInterface } from 'node:readline';
 import { TOOLS, WRITE_TOOLS, MAX_READ_LINES, pageTree, withHeader } from '../src/ai/toolSpecs';
 import { formatOutline, findSection, numbered, lines, applyEdit } from '../src/ai/doc';
 import { SearchIndex } from '../src/core/search';
-import { walk, runCheck, readTypes, type CheckIssue } from './check';
+import { walk, readTypes, type CheckIssue } from './check';
+import { checkDocs } from './checkMermaid';
 import { generateSection, readTemplatesIn, projectDocLang, typesInLang } from './agentDocs';
 import { openRenderer, type Renderer } from './render';
 import { folderTrusted } from './prefs';
@@ -75,7 +76,7 @@ const EXTRA: Tool[] = [
   },
   {
     name: 'convert_mermaid',
-    description: 'Converts the Mermaid blocks of a page into Dyadox diagrams (flowchart → flow, sequenceDiagram → sequence, pie and xychart → bars, gantt → gantt, gitGraph → git-graph) and writes the page. Use it when check_docs reports a Mermaid block. Mermaid types without a converter are listed with the Dyadox type to write instead.',
+    description: 'Converts the Mermaid blocks of a page into Dyadox diagrams (flowchart → flow, sequenceDiagram → sequence, pie and xychart → bars, gantt → gantt, gitGraph → git-graph) and writes the page. Use it when the user wants Dyadox diagrams instead of Mermaid; Mermaid blocks are allowed and drawn as they are. Mermaid types without a converter are listed with the Dyadox type to write instead.',
     inputSchema: { type: 'object', properties: { path: str('Page or .viz file, relative to the docs') }, required: ['path'] },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   },
@@ -166,8 +167,9 @@ export class DocsTools {
   }
 
   /** Write, then check the file: the agent gets the findings right away. */
-  private afterWrite(rel: string, verb: string): ToolResult {
-    const issues = runCheck(this.root, [rel]).issues.filter((i) => i.file === rel);
+  private async afterWrite(rel: string, verb: string): Promise<ToolResult> {
+    const { issues: all } = await checkDocs(this.root, [rel]);
+    const issues = all.filter((i) => i.file === rel);
     if (!issues.length) return text(`OK, ${rel} ${verb}. Check: no findings.`);
     const errors = issues.filter((i) => i.severity === 'error').length;
     return text(`OK, ${rel} ${verb}. Check found ${errors} error(s) and ${issues.length - errors} warning(s), please fix:\n${formatIssues(issues)}`);
@@ -209,20 +211,20 @@ export class DocsTools {
           const p = this.rel(a.path);
           if (typeof a.old_text !== 'string' || typeof a.new_text !== 'string') throw new Error('Parameters "old_text" and "new_text" are required.');
           this.write(p, applyEdit(this.read(p), { kind: 'replace', old: a.old_text, new: a.new_text }));
-          return this.afterWrite(p, 'changed');
+          return await this.afterWrite(p, 'changed');
         }
         case 'replace_section': {
           const p = this.rel(a.path);
           if (typeof a.section !== 'string' || typeof a.content !== 'string') throw new Error('Parameters "section" and "content" are required.');
           this.write(p, applyEdit(this.read(p), { kind: 'replace_section', section: a.section, content: a.content }));
-          return this.afterWrite(p, 'changed');
+          return await this.afterWrite(p, 'changed');
         }
         case 'insert_text': {
           const p = this.rel(a.path);
           if (typeof a.text !== 'string' || !a.text) throw new Error('Parameter "text" is missing.');
           const section = typeof a.section === 'string' && a.section ? a.section : undefined;
           this.write(p, applyEdit(this.read(p), { kind: 'insert', text: a.text, section, position: a.position === 'start' ? 'start' : 'end' }));
-          return this.afterWrite(p, 'changed');
+          return await this.afterWrite(p, 'changed');
         }
         case 'create_page': {
           const p = this.rel(a.path);
@@ -230,7 +232,7 @@ export class DocsTools {
           if (typeof a.content !== 'string') throw new Error('Parameter "content" is missing.');
           if (fs.existsSync(path.join(this.root, p))) throw new Error(`${p} already exists. Change it with replace_text or replace_section.`);
           this.write(p, a.content.endsWith('\n') ? a.content : a.content + '\n');
-          return this.afterWrite(p, 'created');
+          return await this.afterWrite(p, 'created');
         }
         case 'get_component_docs': {
           const lang = projectDocLang(this.root);
@@ -239,7 +241,7 @@ export class DocsTools {
         }
         case 'check_docs': {
           const only = a.path === undefined || a.path === '' ? undefined : [this.rel(a.path)];
-          const r = runCheck(this.root, only);
+          const r = await checkDocs(this.root, only);
           const errors = r.issues.filter((i) => i.severity === 'error').length;
           if (!r.issues.length) return text(`No findings in ${r.files} file(s).`);
           return text(`${errors} error(s), ${r.issues.length - errors} warning(s) in ${r.files} file(s):\n${formatIssues(r.issues)}`);
@@ -258,11 +260,11 @@ export class DocsTools {
               return `${loc} → <${i.tag}> converted${lost.length ? ` (left out: ${lost.join(', ')})` : ''}`;
             }
             if (i.reason === 'missing-type') return `${loc} not converted: the docs have no type <${i.tag}>`;
-            if (i.reason === 'unsupported') return `${loc} no converter yet: rewrite it yourself as <${i.tag}> (get_component_docs shows the syntax)`;
-            return `${loc} no matching Dyadox type, stays a code block`;
+            if (i.reason === 'unsupported') return `${loc} no converter yet, stays Mermaid (the Dyadox type would be <${i.tag}>, get_component_docs shows its syntax)`;
+            return `${loc} no matching Dyadox type, stays Mermaid`;
           });
           if (!r.files.length) return text(lines.join('\n'));
-          const check = this.afterWrite(p, 'changed').content[0] as { text: string };
+          const check = (await this.afterWrite(p, 'changed')).content[0] as { text: string };
           return text(`${lines.join('\n')}\n${check.text}`);
         }
         default: return text(`Unknown tool: ${name}`, true);

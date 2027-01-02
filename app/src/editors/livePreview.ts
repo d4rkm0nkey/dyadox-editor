@@ -11,7 +11,7 @@ import { hasPlayer } from '../plugins/spotlight';
 import { syntaxTree } from '@codemirror/language';
 import { segment, findElements } from '../core/scan';
 import { hiddenSyntax, inlineTagPair } from './hiddenSyntax';
-import { isVisual, shownAsText, showAsText, visualEditing } from './visual';
+import { isVisual, showAsText, visualEditing } from './visual';
 import { pasteHtml } from './pasteHtml';
 import { linkWindow } from './linkWindow';
 import { getCached } from '../core/store';
@@ -24,7 +24,9 @@ import { verticalTarget } from './vertical';
 import { showFullscreen } from '../ui/fullscreen';
 import { exportImage, FORMATS, type ImageFormat } from '../ui/exportImage';
 import { codeBlocks } from './codeBlocks';
-import { engagement, engagedChanged, isEngaged } from './engaged';
+import { engagement, engagedChanged } from './engaged';
+import { blockTouched } from './blockTouched';
+import { isMermaidFence } from '../core/mermaidBlocks';
 import { spaced } from './blockSpace';
 import { findFences } from '../core/codeInfo';
 import { mediaLineDeco, inlineMedia, mediaTheme } from './media';
@@ -199,7 +201,7 @@ function setBtn(btn: HTMLButtonElement, icon: string, text: string, title: strin
   btn.setAttribute('aria-label', btn.title);
 }
 
-type BlockKind = 'plugin' | 'html' | 'viz';
+type BlockKind = 'plugin' | 'html' | 'viz' | 'mermaid';
 
 /** Export per block (key: the widget element), so commands can export the selected rendering. */
 const exporters = new WeakMap<HTMLElement, (format?: ImageFormat) => void>();
@@ -265,6 +267,10 @@ class BlockWidget extends WidgetType {
         const p = view.posAtDOM(wrap);
         mount(body, this.text, { file: this.file, base: p, depth: 0, editable: false });
       });
+    } else if (this.kind === 'mermaid') {
+      label.replaceChildren(iconEl('workflow', 14), 'Mermaid');
+      btnEdit.onclick = (e) => { e.preventDefault(); openEditor({ kind: 'mermaid', file: this.file, start: posOf() }); };
+      requestAnimationFrame(() => mount(body, this.text, { file: this.file, base: view.posAtDOM(wrap), depth: 0, editable: false }));
     } else {
       label.replaceChildren(iconEl('code', 14), 'HTML');
       btnEdit.onclick = btnSrc.onclick;
@@ -299,7 +305,7 @@ class BlockWidget extends WidgetType {
     btnFull.onclick = (e) => {
       e.preventDefault();
       const title = titleOf();
-      const fluid = !hasFixedSize(this.kind === 'viz' ? (getCached(this.vizPath!) ?? '') : this.text);
+      const fluid = this.kind !== 'mermaid' && !hasFixedSize(this.kind === 'viz' ? (getCached(this.vizPath!) ?? '') : this.text);
       if (this.kind === 'viz') {
         showFullscreen(title, (root) => {
           const v = document.createElement('sd-viz');
@@ -383,16 +389,9 @@ class TableWidget extends WidgetType {
 
 function blockDecorations(state: EditorState, file: string): DecorationSet {
   const text = state.doc.toString();
-  const sel = state.selection.main;
   const b = new RangeSetBuilder<Decoration>();
   const items: { from: number; to: number; w: WidgetType; d?: Decoration }[] = [];
-  // A cursor exactly at the edge of a block keeps it as a preview (keyboard: block is "selected",
-  // Ctrl+Enter opens it). Only a cursor inside it or a selection touching it shows the raw text.
-  // Before the first use of the cursor (editors/engaged.ts) nothing is "touched".
-  const engaged = isEngaged(state);
-  const visual = isVisual(state);
-  const touching = (from: number, to: number) => (visual ? shownAsText(state, from, to)
-    : engaged && (sel.empty ? sel.head > from && sel.head < to : sel.from <= to && sel.to >= from));
+  const touching = (from: number, to: number) => blockTouched(state, from, to);
 
   for (const s of segment(text, isPluginTag)) {
     let end = s.end;
@@ -409,6 +408,9 @@ function blockDecorations(state: EditorState, file: string): DecorationSet {
       }
       // .viz embeds that stand alone on a line (not in code blocks)
       const fences = findFences(text.slice(s.start, s.end), s.start);
+      for (const f of fences) {
+        if (isMermaidFence(text, f) && !touching(f.from, f.to)) items.push({ from: f.from, to: f.to, w: new BlockWidget('mermaid', text.slice(f.from, f.to), file) });
+      }
       let pos = s.start;
       for (const line of text.slice(s.start, s.end).split('\n')) {
         const inFence = fences.some((f) => pos >= f.from && pos <= f.to);

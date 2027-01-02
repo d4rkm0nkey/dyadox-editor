@@ -15,7 +15,8 @@ import { writeAgents } from './agentDocs';
 import { declaredFormat, FORMAT_VERSION } from '../src/core/format';
 import { checkPages } from './checkPages';
 import { checkCovers } from './coversHint';
-import { findMermaidBlocks, convertMermaid } from '../src/core/mermaid';
+import { findMermaidBlocks } from '../src/core/mermaid';
+import type { MermaidSource } from './checkMermaid';
 import { isTemplateFile } from '../src/core/templates';
 import { t } from '../src/core/i18n/index';
 import { docLang } from '../src/core/i18n/docLang';
@@ -30,7 +31,7 @@ export interface CheckIssue {
   file: string; line: number; column: number; severity: Severity;
   code: string; message: string; suggestion?: string;
 }
-export interface CheckResult { root: string; files: number; issues: CheckIssue[] }
+export interface CheckResult { root: string; files: number; issues: CheckIssue[]; /** Mermaid blocks in the checked files, looked at by checkMermaid.ts */ mermaid?: MermaidSource[] }
 
 const LABEL = { error: 'cli.checkError', warning: 'cli.checkWarning', info: 'cli.checkInfo' } as const satisfies Record<Severity, string>;
 export const errorCount = (r: CheckResult) => r.issues.filter((i) => i.severity === 'error').length;
@@ -58,6 +59,7 @@ export function readTypes(root: string): TypeTable {
 /**
  * Checks `root`; with `select` (paths relative to root) only these files. `select` may also be a function
  * that selects based on the pages read (`--changed`); if it returns undefined, everything is checked.
+ * Without the syntax of Mermaid blocks: for that checkDocs (checkMermaid.ts).
  */
 export function runCheck(root: string, select?: string[] | ((texts: Map<string, string>) => string[] | undefined)): CheckResult {
   const paths = walk(root);
@@ -105,25 +107,10 @@ export function runCheck(root: string, select?: string[] | ((texts: Map<string, 
         message: st.replacedBy ? t('cli.checkTypeRetiredBy', { name: st.name, successor: st.replacedBy }) : t('cli.checkTypeRetired', { name: st.name }) });
     }
   }
-  // Mermaid blocks: Dyadox has its own type for them. Agents write Mermaid out of habit;
-  // the warning in the hook or MCP result makes them switch. Mermaid types without a counterpart (journey,
-  // sankey …) are named as info: they stay code blocks, and the reader should know why.
+  const mermaid: MermaidSource[] = [];
   for (const file of (only ?? [...texts.keys()]).filter((p) => /\.(md|viz)$/.test(p))) {
     const text = texts.get(file);
-    if (text === undefined) continue;
-    for (const b of findMermaidBlocks(text)) {
-      const r = convertMermaid(b.code);
-      if (!r.ok && r.reason === 'unknown') {
-        issues.push({ file, line: b.line, column: 1, severity: 'info', code: 'mermaid-unsupported', message: t('cli.checkMermaidNoType', { type: r.type }) });
-        continue;
-      }
-      const target = r.ok ? r.tag : r.target;
-      if (!target || !table.types.has(target)) continue;
-      const message = r.ok
-        ? t('cli.checkMermaidConvertible', { tag: target, command: `dyadox convert ${file} --write` })
-        : t('cli.checkMermaidUseType', { type: r.type, tag: target });
-      issues.push({ file, line: b.line, column: 1, severity: 'warning', code: 'mermaid', message });
-    }
+    if (text !== undefined) for (const b of findMermaidBlocks(text)) mermaid.push({ file, line: b.line, indent: b.indent.length, code: b.code });
   }
   // Front matter, page templates and <page-list>
   issues.push(...checkPages(paths, texts, only));
@@ -144,9 +131,11 @@ export function runCheck(root: string, select?: string[] | ((texts: Map<string, 
     && writeAgents(root, readTypes, { check: true }).changed) {
     issues.push({ file: 'AGENTS.md', line: 1, column: 1, severity: 'warning', code: 'agents-stale', message: t('cli.checkAgentsStale') });
   }
-  issues.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column);
-  return { root, files: only?.length ?? texts.size + specs.size, issues };
+  return { root, files: only?.length ?? texts.size + specs.size, issues: sortIssues(issues), mermaid };
 }
+
+/** By place: file, line, column. */
+export const sortIssues = (issues: CheckIssue[]) => issues.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column);
 
 /** Message with the suggestion, if any: "… – did you mean x?" */
 export const withSuggestion = (i: CheckIssue) => `${i.message}${i.suggestion ? t('cli.checkSuggestion', { suggestion: i.suggestion }) : ''}`;

@@ -27,7 +27,9 @@ Als Befehl `dyadox` aus dem Quellcode:
 npm run build && npm link            # Frontend + CLI bauen, Befehl `dyadox` anlegen
 ```
 
-Alle Pakete stehen unter `devDependencies`: Das Frontend liegt gebaut in `dist/`, das CLI bündelt esbuild in `dist-cli/dyadox.mjs` (nur Node-Module bleiben offen). Das veröffentlichte Paket braucht deshalb keine `dependencies`.
+Alle Pakete stehen unter `devDependencies`: Das Frontend liegt gebaut in `dist/`, das CLI bündelt esbuild in `dist-cli/dyadox.mjs` und Mermaids Parser daneben in `dist-cli/mermaid.mjs` (nur Node-Module bleiben offen). Das veröffentlichte Paket braucht deshalb keine `dependencies`.
+
+Mermaid steht mit genauer Version in `package.json`, weil `src/core/mermaidTheme.ts` die Farben seiner Zeichnungen auf unsere Theme-Variablen umsetzt. Nach einem Update `npm test -- mermaid` laufen lassen: Der Test zeichnet alle Typen und meldet Farben, die nicht aus dem Theme kommen.
 
 Paket zum Weitergeben, ohne zu veröffentlichen:
 

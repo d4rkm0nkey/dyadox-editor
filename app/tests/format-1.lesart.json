@@ -1294,7 +1294,16 @@
           ]
         }
       ],
-      "fences": [],
+      "fences": [
+        {
+          "line": 363,
+          "info": {
+            "lang": "mermaid",
+            "diff": false,
+            "marks": []
+          }
+        }
+      ],
       "media": []
     },
     "templates/entscheidung.md": {

@@ -2,6 +2,26 @@
 
 When a new version number reaches `main`, the pipeline publishes a release with the text of its section here.
 
+## 0.3.0
+
+### Mermaid
+
+Dyadox now draws ` ```mermaid ` blocks, all diagram types of Mermaid 13, in the colors of your theme, in light and dark. GitHub and GitLab draw the same blocks, so a page with Mermaid can be read there and in Dyadox. Dyadox's own diagram types stay as they are, both can stand on the same page.
+
+- The app, `dyadox build`, `dyadox render` and the embedded editor draw Mermaid with Mermaid itself. Until now they only showed a few types, and the app showed just the code.
+- You find 15 Mermaid types in the dialog for new diagrams and after `/`. You change them as text with a live preview; if a line is wrong, the message names it and the last drawing stays.
+- The button **Convert to …** makes a Dyadox diagram out of a block, where there is a matching type. `dyadox convert` still does the same for whole folders.
+- Blocks that set a theme of their own keep their colors. Scripts and callbacks in Mermaid blocks never run.
+- `dyadox check` no longer advises against Mermaid. Instead it warns, with line and column, if Mermaid cannot read a block.
+- `dyadox diff` shows changed Mermaid blocks before and after.
+- `AGENTS.md` tells AI agents when to use Mermaid: on pages that people also read on GitHub or GitLab. Run `dyadox docs` once to get the new text.
+
+The library is loaded only for pages that contain Mermaid. The npm package gets larger because of it.
+
+### Claude Code plugin 0.2.3
+
+- Claude writes Mermaid on pages that people also read on GitHub or GitLab, and leaves existing Mermaid blocks as they are.
+
 ## 0.2.0
 
 ### Gantt chart

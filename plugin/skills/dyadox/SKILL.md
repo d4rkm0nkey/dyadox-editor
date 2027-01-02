@@ -41,6 +41,6 @@ Only if no existing type fits: `/dyadox:new-component`. Then `dyadox docs`, so t
 
 ## What you do not do
 
-- No Mermaid, PlantUML or D2 blocks. Dyadox draws everything itself. `dyadox check` reports existing Mermaid blocks; `dyadox convert <file> --write` converts the types it knows (such as `flowchart` into `<flow>`), transfer other Mermaid types by hand into the Dyadox type it names.
+- No PlantUML or D2 blocks, and ` ```mermaid ` only on pages that people also read on GitHub, GitLab or in another Markdown viewer (a README, for example): these draw Mermaid themselves and show only the text of the Dyadox types. From version 0.3.0 on, Dyadox draws Mermaid too, and `dyadox check` reports blocks that Mermaid cannot read. Leave existing Mermaid blocks as they are unless the user wants Dyadox diagrams; `dyadox convert <file> --write` converts the types it knows (such as `flowchart` into `<flow>`).
 - Do not write coordinates into the shorthand. People set positions by dragging in the app, they are stored in `layout.json`.
 - Do not change `AGENTS.md` by hand between the markers `dyadox:begin` and `dyadox:end`.

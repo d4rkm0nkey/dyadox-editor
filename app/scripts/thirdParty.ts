@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 import type { Plugin } from 'vite';
 
 export const LICENSE_FILE = 'THIRD-PARTY-LICENSES.txt';
-const LICENSE_NAME = /^(licen[sc]e|copying|notice|ofl)([.-].*)?$/i;
+const LICENSE_NAME = /^(licen[sc]e|copying|notice|ofl|third_party_notices)([.-].*)?$/i;
 
 /** Folder of the package a module belongs to; null for our own code and virtual modules. */
 export function packageDir(module: string): string | null {

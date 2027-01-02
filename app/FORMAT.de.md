@@ -133,7 +133,7 @@ Eine Komponente ist ein HTML-Tag, dessen Name ein Diagrammtyp ist: `<flow>`, `<c
 
 **Wo eine Komponente steht, ist eine Komponente.** Ausnahme: Code-Blöcke, Inline-Code und der Seitenkopf. Soll ein Tag als Text erscheinen, gehört es in Backticks.
 
-**Mermaid** ist kein Teil des Formats. Ein Codeblock mit der Sprache `mermaid` bleibt in der Datei ein Codeblock. Die App zeigt ihn als Dyadox-Diagramm an, wenn er sich übersetzen lässt (bisher `flowchart` → `flow`, `sequenceDiagram` → `sequence`, `pie` und `xychart` → `bars`, `gantt` → `gantt`, `gitGraph` → `git-graph`), und `dyadox check` warnt. `dyadox convert --write` ersetzt ihn durch die Komponente.
+**Mermaid:** Ein Codeblock mit der Sprache `mermaid` ist ein Diagramm in der Schreibweise von [Mermaid](https://mermaid.js.org). Diese Schreibweise ist kein Teil dieses Formats: Mermaid selbst liest und zeichnet den Block, in den Farben des Themes, wenn der Block kein eigenes Theme setzt. `dyadox check` warnt, wenn Mermaid einen Block nicht lesen kann. In `.viz`-Dateien ist so ein Block auch erlaubt, GitHub und GitLab zeichnen ihn aber nur in Seiten.
 
 ### Kurzschreibweise der Graph-Diagramme
 
