@@ -65,7 +65,7 @@ md.renderer.rules.fence = (tokens, idx, opts, env: { file: string; depth: number
   if (!r.ok || !def) return defaultFence(tokens, idx, opts, env, self);
   const attrs = Object.entries(r.attrs).map(([k, v]) => ` ${k}="${escapeAttr(v)}"`).join('');
   const el = `<${def.name}${attrs} data-sd-file="${escapeAttr(env.file)}" data-sd-start="-1" data-sd-inner="-1" data-sd-depth="${env.depth}"><script type="text/x-sd">${r.body.replace(/<\/script/gi, '<\\/script')}</script></${def.name}>`;
-  const note = t(!r.dropped.length ? 'content.mermaidShown' : r.tag === 'bars' ? 'content.mermaidShownChartLossy' : 'content.mermaidShownLossy', { title: def.title });
+  const note = t(!r.dropped.length ? 'content.mermaidShown' : r.tag === 'bars' ? 'content.mermaidShownChartLossy' : r.tag === 'flow' ? 'content.mermaidShownLossy' : 'content.mermaidShownPartly', { title: def.title });
   const button = env.editable ? `<button type="button" class="sd-mermaid-convert" data-file="${escapeAttr(env.file)}" data-code="${escapeAttr(tok.content)}">${esc(t('content.mermaidConvert'))}</button>` : '';
   return `<div class="sd-mermaid">${el}<div class="sd-mermaid-note"><span>${esc(note)}</span>${button}</div></div>\n`;
 };

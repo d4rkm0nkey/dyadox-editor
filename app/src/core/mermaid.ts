@@ -6,9 +6,10 @@
 // warns about it, and `dyadox convert` / the MCP tool `convert_mermaid` write the converted diagram into
 // the file.
 //
-// Supported so far: flowchart / graph → flow, sequenceDiagram → sequence, pie and xychart → bars. Other Mermaid types are recognized
-// (MERMAID_TYPES) so that the check can name the matching Dyadox type; they stay code blocks until a converter
-// exists. Types without a counterpart (gitGraph, journey …) stay code blocks; the check names them as info.
+// Supported so far: flowchart / graph → flow, sequenceDiagram → sequence, pie and xychart → bars,
+// gantt → gantt, gitGraph → git-graph. Other Mermaid types are recognized (MERMAID_TYPES) so that the check can name the
+// matching Dyadox type; they stay code blocks until a converter exists. Types without a counterpart (journey, sankey …)
+// stay code blocks; the check names them as info.
 //
 // Purely functional (no DOM, no store): runs in the app, in the CLI and in tests.
 import type { GraphModel, GNode, GGroup } from '../plugins/graph/model';
@@ -25,7 +26,8 @@ export const MERMAID_TYPES: Record<string, string> = {
   erdiagram: 'erd',
   statediagram: 'states',
   'statediagram-v2': 'states',
-  gantt: 'timeline',
+  gantt: 'gantt',
+  gitgraph: 'git-graph',
   mindmap: 'mindmap',
   pie: 'bars',
   xychart: 'bars',
@@ -41,6 +43,8 @@ export type Dropped =
   | 'subgraph-edge'  // connections from or to a subgraph
   | 'axis'           // axis titles and ranges of a chart (bars starts at 0 and has no axis titles)
   | 'series'         // further data series of a chart (bars stacks several values, Mermaid draws them side by side)
+  | 'title'          // title inside the picture: the heading of the page says it
+  | 'time'           // times of day: a Gantt chart has whole days
   | 'unparsed'       // a line the converter did not understand
   | 'kind'           // export: kinds (tags) other than "decision" and "person"
   | 'description'    // export: descriptions, members, texts at the ends of a connection
@@ -66,16 +70,21 @@ export interface NotConverted {
 }
 export type MermaidResult = Converted | NotConverted;
 
+/** First word of a Mermaid block, without front matter and comments before it: 'flowchart', 'gitGraph'. */
+export const mermaidType = (code: string): string => statements(code)[0]?.text.split(/\s+/)[0].replace(/:$/, '') ?? '';
+
 /** Converts the content of a Mermaid block. */
 export function convertMermaid(code: string): MermaidResult {
   const stmts = statements(code);
   if (!stmts.length) return { ok: false, type: '', reason: 'empty' };
-  const type = stmts[0].text.split(/\s+/)[0];
+  const type = mermaidType(code);
   const target = MERMAID_TYPES[type.toLowerCase()];
   if (target === 'flow') return convertFlowchart(stmts);
   if (target === 'sequence') return convertSequence(stmts);
   if (type.toLowerCase() === 'pie') return convertPie(stmts);
   if (target === 'bars') return convertXyChart(stmts);
+  if (target === 'gantt') return convertGantt(stmts, type);
+  if (target === 'git-graph') return convertGitGraph(stmts, code);
   return target ? { ok: false, type, target, reason: 'unsupported' } : { ok: false, type, reason: 'unknown' };
 }
 
@@ -529,6 +538,300 @@ function convertXyChart(stmts: Stmt[]): MermaidResult {
   else if (head?.[1]?.toLowerCase() !== 'horizontal') attrs.form = 'columns';
   dropped.sort((a, b) => a.line - b.line);
   return { ok: true, tag: 'bars', attrs, body: rows.join('\n'), dropped };
+}
+
+// ---------------------------------------------------------------------------------------------
+// gantt
+
+/** What a `dateFormat` may contain; everything else (times alone, timestamps, quarters, day of the year) is no date. */
+const DATE_TOKEN_RE = /YYYY|YY|MMMM|MMM|MM|M|Do|DD|D|HH|H|hh|h|mm|m|ss|s|SSS|A|a|\[[^\]]*\]|[^A-Za-z]+|[A-Za-z]+/g;
+const MONTH_KEYS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+const DURATION_RE = /^(\d+(?:\.\d+)?)(ms|[smhdwMy])$/;
+/** Length of a duration unit in days; months and years follow the calendar */
+const UNIT_DAYS: Record<string, number> = { ms: 1 / 864e5, s: 1 / 86400, m: 1 / 1440, h: 1 / 24, d: 1, w: 7 };
+/** Times below a few seconds are rounding errors */
+const SAME = 1e-4;
+
+/** Reader for dates in a `dateFormat`: days since 1970, with the time as the part of the day. Null if the format has no year. */
+function dateReader(format: string): ((s: string) => number | null) | null {
+  const tokens = format.match(DATE_TOKEN_RE) ?? [];
+  const keys: string[] = [];
+  let re = '';
+  for (const k of tokens) {
+    const part: Record<string, string> = {
+      YYYY: '(\\d{4})', YY: '(\\d{2})', MMMM: '(\\p{L}+)', MMM: '(\\p{L}{3})', MM: '(\\d{1,2})', M: '(\\d{1,2})',
+      DD: '(\\d{1,2})', D: '(\\d{1,2})', Do: '(\\d{1,2})(?:st|nd|rd|th)', HH: '(\\d{1,2})', H: '(\\d{1,2})', hh: '(\\d{1,2})', h: '(\\d{1,2})',
+      mm: '(\\d{1,2})', m: '(\\d{1,2})', ss: '(\\d{1,2})', s: '(\\d{1,2})', SSS: '(\\d{3})', A: '([AP]M)', a: '([ap]m)',
+    };
+    if (part[k]) { re += part[k]; keys.push(k); }
+    else if (/^[A-Za-z]/.test(k) && k !== 'T' && k !== 'Z') return null;
+    else re += k.replace(/^\[|\]$/g, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+  if (!keys.some((k) => k[0] === 'Y')) return null;
+  const own = new RegExp(`^${re}$`, 'iu');
+  const day = (y: number, mo: number, d: number, time = 0) => {
+    const at = new Date(Date.UTC(y, mo - 1, d));
+    return at.getUTCMonth() === mo - 1 && at.getUTCDate() === d ? at.getTime() / 864e5 + time : null;
+  };
+  return (s) => {
+    const m = own.exec(s);
+    if (!m) {
+      // as in Mermaid: an ISO date is understood in every format
+      const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+      return iso ? day(+iso[1], +iso[2], +iso[3]) : null;
+    }
+    let y = 0, mo = 1, d = 1, h = 0, sec = 0, pm: boolean | null = null;
+    keys.forEach((k, i) => {
+      const v = m[i + 1];
+      if (k === 'YYYY') y = +v;
+      else if (k === 'YY') y = +v + (+v > 68 ? 1900 : 2000);
+      else if (k === 'MMM' || k === 'MMMM') mo = MONTH_KEYS.indexOf(v.slice(0, 3).toLowerCase()) + 1;
+      else if (k[0] === 'M') mo = +v;
+      else if (k[0] === 'D') d = +v;
+      else if (k[0] === 'H' || k[0] === 'h') h = +v;
+      else if (k[0] === 'm') sec += +v * 60;
+      else if (k[0] === 's') sec += +v;
+      else if (k === 'A' || k === 'a') pm = v.toLowerCase() === 'pm';
+    });
+    if (pm !== null) h = (h % 12) + (pm ? 12 : 0);
+    return mo ? day(y, mo, d, h / 24 + sec / 86400) : null;
+  };
+}
+
+function addDuration(start: number, n: number, unit: string): number {
+  if (unit !== 'M' && unit !== 'y') return start + n * UNIT_DAYS[unit];
+  const day = Math.floor(start), at = new Date(day * 864e5), months = Math.round(unit === 'y' ? n * 12 : n);
+  const y = at.getUTCFullYear(), m = at.getUTCMonth() + months;
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return Date.UTC(y, m, Math.min(at.getUTCDate(), last)) / 864e5 + start - day;
+}
+
+interface GanttTask {
+  name: string;
+  tags: string[];
+  kind: 'bar' | 'milestone' | 'vert';
+  id?: string;
+  /** As written: a date, "after a b", or undefined (right after the task before) */
+  from?: string;
+  /** As written: a date, a duration or "until a b" */
+  to: string;
+  section: number;
+  line: number;
+  /** Resolved times in days since 1970. `shown`: where the bar ends; `end` also counts excluded days behind it */
+  start?: number;
+  end?: number;
+  shown?: number;
+}
+
+/**
+ * gantt → <gantt>. Mermaid computes most dates (durations, "after", excluded days); Dyadox has the dates in the text, so
+ * they are computed here the way Mermaid does, and "after" also becomes a dependency line. Dyadox counts in whole days.
+ */
+function convertGantt(stmts: Stmt[], type: string): MermaidResult {
+  const dropped: Converted['dropped'] = [];
+  const drop = (kind: Dropped, line: number) => { if (!dropped.some((d) => d.kind === kind && d.line === line)) dropped.push({ kind, line }); };
+  const attrs: Record<string, string> = {};
+  const sections: string[] = [], tasks: GanttTask[] = [];
+  const excludes: string[] = [], includes: string[] = [];
+  let format = 'YYYY-MM-DD', inclusive = false, weekend = 5;
+  if (!/^gantt\s*$/i.test(stmts[0].text)) drop('unparsed', stmts[0].line);
+  for (const s of stmts.slice(1)) {
+    const t = s.text;
+    let m: RegExpExecArray | null;
+    if ((m = /^dateFormat\s+(.+)$/i.exec(t))) { format = m[1].trim(); continue; }
+    if (/^inclusiveEndDates\b/i.test(t)) { inclusive = true; continue; }
+    if ((m = /^(excludes|includes)\s+(.+)$/i.exec(t))) { (m[1].toLowerCase() === 'excludes' ? excludes : includes).push(...m[2].toLowerCase().split(/[\s,]+/).filter(Boolean)); continue; }
+    if ((m = /^weekend\s+(friday|saturday)$/i.exec(t))) { weekend = WEEKDAYS.indexOf(m[1].toLowerCase()); continue; }
+    if ((m = /^todayMarker\s+(.+)$/i.exec(t))) { if (m[1].trim().toLowerCase() === 'off') attrs.today = 'off'; else drop('styling', s.line); continue; }
+    // Dyadox divides the axis by its width
+    if (/^(axisFormat|tickInterval|weekday|topAxis|displayMode)\b/i.test(t) || /^acc(Title|Descr)\b/i.test(t)) continue;
+    if (/^title\s/i.test(t)) { drop('title', s.line); continue; }
+    if (/^click\s/i.test(t)) { drop('click', s.line); continue; }
+    if ((m = /^section\s+(.+)$/i.exec(t))) { sections.push(taskName(m[1]) || '?'); continue; }
+    const ci = t.indexOf(':');
+    const name = taskName(t.slice(0, Math.max(0, ci)));
+    if (!name) { drop('unparsed', s.line); continue; }
+    const data = t.slice(ci + 1).split(',').map((x) => x.trim());
+    const task: GanttTask = { name, tags: [], kind: 'bar', to: '', section: sections.length - 1, line: s.line };
+    for (; data.length && /^(active|done|crit|milestone|vert)$/.test(data[0]); data.shift()) {
+      if (data[0] === 'milestone' || data[0] === 'vert') task.kind = data[0];
+      else task.tags.push({ active: 'in-progress', done: 'done', crit: 'critical' }[data[0]]!);
+    }
+    if (!data.length || data.length > 3) { drop('unparsed', s.line); continue; }
+    task.to = data.pop()!;
+    task.from = data.pop();
+    task.id = data.pop();
+    tasks.push(task);
+  }
+
+  const read = dateReader(format);
+  // Only times of day or plain numbers: a picture of hours, which <gantt> does not have
+  if (!read) return { ok: false, type, reason: 'unknown' };
+  const isExcluded = (day: number) => {
+    const wd = (((day + 3) % 7) + 7) % 7;
+    const listed = (list: string[]) => list.includes(WEEKDAYS[wd]) || list.some((x) => read(x) === day);
+    return !listed(includes) && (listed(excludes) || (excludes.includes('weekends') && (wd === weekend || wd === weekend + 1)));
+  };
+  const ids = (s: string) => s.trim().split(/\s+/);
+  const byId = new Map(tasks.filter((x) => x.id).map((x) => [x.id!, x]));
+  const busy = new Set<GanttTask>();
+  /** Computes start and end of a task and, before it, of the tasks it refers to. False if something is missing. */
+  const resolve = (k: number): boolean => {
+    const task = tasks[k];
+    if (!task || busy.has(task)) return false;
+    if (task.end !== undefined) return true;
+    busy.add(task);
+    const others = (list: string) => ids(list).map((id) => byId.get(id)).filter((x): x is GanttTask => !!x && resolve(tasks.indexOf(x)));
+    const startOf = (): number | null => {
+      if (task.from === undefined) return resolve(k - 1) ? tasks[k - 1].end! : null;
+      const after = /^after\s+(.+)$/i.exec(task.from);
+      if (!after) return read(task.from);
+      const ends = others(after[1]).map((x) => x.end!);
+      return ends.length ? Math.max(...ends) : null;
+    };
+    const start = startOf();
+    let end: number | null = null, shown: number | null = null;
+    if (start !== null) {
+      const until = /^until\s+(.+)$/i.exec(task.to), dur = DURATION_RE.exec(task.to), date = read(task.to);
+      if (until) { const starts = others(until[1]).map((x) => x.start!); if (starts.length) end = Math.min(...starts); }
+      else if (date !== null) end = date + (inclusive ? 1 : 0);
+      else if (dur) {
+        end = shown = addDuration(start, +dur[1], dur[2]);
+        // Excluded days inside make the task longer, those right behind it only move the next one
+        let out = false;
+        for (let d = start + 1; excludes.length && d <= end + SAME && end - start < 20000; d++) {
+          if (!out) shown = end;
+          out = isExcluded(Math.floor(d + SAME));
+          if (out) end++;
+        }
+      }
+    }
+    busy.delete(task);
+    if (start === null || end === null) return false;
+    task.start = start;
+    task.end = Math.max(start, end);
+    task.shown = Math.max(start, shown ?? end);
+    return true;
+  };
+  const known = tasks.filter((x, k) => { const r = resolve(k); if (!r) drop('unparsed', x.line); return r; });
+  if (tasks.length && !known.length) return { ok: false, type, target: 'gantt', reason: 'unsupported' };
+
+  // "after": dependencies. They go by name, so a name that occurs several times gets its section or a number
+  const edges = known.flatMap((b) => {
+    const after = /^after\s+(.+)$/i.exec(b.from ?? '');
+    return after ? [...new Set(ids(after[1]))].map((id) => byId.get(id)).filter((a): a is GanttTask => !!a && known.includes(a) && a !== b).map((a) => [a, b] as const) : [];
+  });
+  const used = new Set(known.map((x) => x.name));
+  known.forEach((x, k) => {
+    if (!edges.some((e) => e.includes(x)) || known.findIndex((y) => y.name === x.name) === k) return;
+    const section = x.section >= 0 ? `${x.name} (${sections[x.section]})` : x.name;
+    let name = section;
+    for (let n = 2; used.has(name); n++) name = `${x.name} (${n})`;
+    used.add(x.name = name);
+  });
+
+  const iso = (day: number) => new Date(day * 864e5).toISOString().slice(0, 10);
+  const whole = (x: number) => Math.abs(x - Math.round(x)) < SAME;
+  const lineOf = (x: GanttTask) => {
+    const tags = x.tags.length ? ` [${x.tags.join(', ')}]` : '';
+    // A milestone lies in the middle of its duration
+    if (x.kind !== 'bar') return `◆ ${x.name}${tags}: ${iso(Math.floor((x.start! + x.shown!) / 2 + SAME))}`;
+    if (!whole(x.start!) || !whole(x.shown!)) drop('time', x.line);
+    // after a task that ends within a day: the next day, so the two do not overlap
+    const first = /^after\s/i.test(x.from ?? '') ? Math.ceil(x.start! - SAME) : Math.floor(x.start! + SAME);
+    const last = Math.max(first, Math.ceil(x.shown! - SAME) - 1);
+    return `${x.name}${tags}: ${iso(first)}${last > first ? ` .. ${iso(last)}` : ''}`;
+  };
+  // Vertical markers and tasks without a section stand before the first area, where they apply to all
+  const common = known.filter((x) => x.section < 0 || x.kind === 'vert').map(lineOf);
+  const blocks = [common, ...sections.map((name, i) => [`== ${name} ==`, ...known.filter((x) => x.section === i && x.kind !== 'vert').map(lineOf)])];
+  const chains: GanttTask[][] = [];
+  for (const [a, b] of edges) { const c = chains.find((x) => x[x.length - 1] === a); if (c) c.push(b); else chains.push([a, b]); }
+  blocks.push(chains.map((c) => c.map((x) => x.name).join(' -> ')));
+  return { ok: true, tag: 'gantt', attrs, body: blocks.filter((b) => b.length).map((b) => b.join('\n')).join('\n\n'), dropped: dropped.sort((a, b) => a.line - b.line) };
+}
+
+/** Name of a task or section: also without the signs a milestone or an area starts with in the shorthand. */
+const taskName = (s: string) => safeName(cleanText(s)).replace(/->/g, '→').replace(/^(◆|\*|<>|=+)\s*/, '').trim();
+
+// ---------------------------------------------------------------------------------------------
+// gitGraph
+
+const GIT_ATTR_RE = /\b(id|msg|tag|type|order|parent)\s*:\s*(?:"([^"]*)"|(\S+))|"([^"]*)"/gi;
+
+/**
+ * gitGraph → <git-graph>. Mermaid has a current branch ("checkout"), the shorthand names the branch on every line.
+ * A branch or merge is "a -> b" in both cases: the first time it creates b.
+ */
+function convertGitGraph(stmts: Stmt[], code: string): MermaidResult {
+  const dropped: Converted['dropped'] = [];
+  const drop = (kind: Dropped, line: number) => { if (!dropped.some((d) => d.kind === kind && d.line === line)) dropped.push({ kind, line }); };
+  const attrs: Record<string, string> = {};
+  const head = /^gitGraph\s*(LR|TB|BT)?\s*:?\s*$/i.exec(stmts[0].text);
+  if (!head) drop('unparsed', stmts[0].line);
+  else if (head[1]) attrs.direction = head[1].toUpperCase() === 'LR' ? 'lr' : 'tb';
+  const branchName = (s: string) => cleanText(s).replace(/[:[\]]/g, '-').replace(/-+>/g, '→').replace(/^[#/]+/, '');
+  // Tags stand in brackets at the end of a line, so a text must not end with one
+  const message = (s: string) => cleanText(s).replace(/\[([^\]]*)\]$/, '($1)');
+  const main = branchName(/\bmainBranchName["']?\s*:\s*["']?([^"'\s,}]+)/.exec(code)?.[1] ?? 'main');
+  const branches = new Set([main]);
+  /** Commits by id: for cherry-picks */
+  const commits = new Map<string, { branch: string; text: string }>();
+  const lines: string[] = [];
+  let current = main;
+
+  const attributes = (s: string, line: number) => {
+    const a: { id: string; text: string; tags: string[] } = { id: '', text: '', tags: [] };
+    let msg = '';
+    const rest = s.replace(GIT_ATTR_RE, (_, key: string | undefined, quoted: string | undefined, plain: string | undefined, bare: string | undefined) => {
+      const v = quoted ?? plain ?? bare ?? '';
+      const k = (key ?? 'msg').toLowerCase();
+      if (k === 'id') a.id = v;
+      else if (k === 'msg') msg = v;
+      else if (k === 'tag') { const tag = cleanText(v).replace(/,/g, ' ').replace(/\[/g, '(').replace(/\]/g, ')').trim(); if (tag) a.tags.push(tag); }
+      else if (k === 'order' || (k === 'type' && v.toUpperCase() !== 'NORMAL')) drop('styling', line);
+      return '';
+    });
+    if (rest.trim()) drop('unparsed', line);
+    a.text = message(msg || a.id);
+    return a;
+  };
+  const write = (start: string, a: { text: string; tags: string[] }, colon = false) =>
+    lines.push(`${start}${colon || a.text ? ':' : ''}${a.text ? ` ${a.text}` : ''}${a.tags.length ? ` [${a.tags.join(', ')}]` : ''}`);
+
+  for (const s of stmts.slice(1)) {
+    const t = s.text;
+    if (/^acc(Title|Descr)\b/i.test(t)) continue;
+    const m = /^(commit|branch|checkout|switch|merge|cherry-pick)(?![\w-])\s*(.*)$/i.exec(t);
+    const cmd = m?.[1].toLowerCase();
+    if (!m || !cmd) { drop('unparsed', s.line); continue; }
+    if (cmd === 'commit') {
+      const a = attributes(m[2], s.line);
+      if (a.id) commits.set(a.id, { branch: current, text: a.text });
+      write(current, a, true);
+      continue;
+    }
+    if (cmd === 'cherry-pick') {
+      const a = attributes(m[2], s.line), c = commits.get(a.id);
+      if (!c || c.branch === current) { drop('unparsed', s.line); continue; }
+      write(`${c.branch} --> ${current}`, { text: c.text, tags: a.tags });
+      continue;
+    }
+    const arg = /^("[^"]*"|\S+)\s*(.*)$/.exec(m[2]);
+    const name = arg ? branchName(arg[1]) : '';
+    if (!name || branches.has(name) === (cmd === 'branch') || (cmd === 'merge' && name === current)) { drop('unparsed', s.line); continue; }
+    if (cmd === 'merge') {
+      const a = attributes(arg![2], s.line);
+      if (a.id) commits.set(a.id, { branch: current, text: a.text });
+      write(`${name} -> ${current}`, a);
+      continue;
+    }
+    if (arg![2]) attributes(arg![2], s.line);
+    if (cmd === 'branch') { branches.add(name); lines.push(`${current} -> ${name}`); }
+    current = name;
+  }
+  return { ok: true, tag: 'git-graph', attrs, body: lines.join('\n'), dropped: dropped.sort((a, b) => a.line - b.line) };
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 {
   "name": "dyadox",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Write Dyadox docs correctly: instructions, a check after every change, and commands to set up docs, write them from the code, keep them current and create diagram types",
   "author": {
     "name": "Dyadox"

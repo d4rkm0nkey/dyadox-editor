@@ -322,3 +322,38 @@ Jeder Typ mit seiner Vorlage aus Format 1. Diese Seite muss mit jeder späteren 
     Normalisieren: 9
     Geocoding [extern]: 31
 </pipeline>
+
+## Gantt-Diagramm
+
+<gantt year="2027" from="2027-02-22" to="2027-04-04" scale="woche" today="aus">
+  == Checkout ==
+  Entwurf [fertig]: 1. Mär – 5. Mär
+  Bauen [läuft]: 8. Mär – 19. Mär
+    Erst Bezahlung, dann Gutscheine
+  Testen [geplant]: 22. Mär – 26. Mär
+  ◆ Release: 29. Mär
+
+  == Betrieb ==
+  ◆ Freigabe [fertig]: 2027-03-10
+  Monitoring [risiko]: 10. Mär – 19. Mär
+  Lasttest [geplant]: 22. Mär – 24. Mär
+
+  Entwurf -> Bauen -> Testen -> Release
+  Monitoring -> Lasttest
+</gantt>
+
+## Git-Graph
+
+<git-graph direction="tb">
+  main: Erste Version [v1.0]
+  main -> develop
+  develop: Suche ergänzt
+  # Notfall
+  main -> hotfix
+  hotfix: Checkout repariert
+  hotfix -> main [v1.0.1]
+  hotfix -> develop
+  main --> develop: Erste Version
+  develop:
+  develop -> main: Release: Frühjahr [v1.1, stabil]
+</git-graph>

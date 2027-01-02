@@ -1,5 +1,5 @@
 {
-  "revision": 4,
+  "revision": 5,
   "types": {
     "bars": {
       "since": 1,
@@ -350,6 +350,34 @@
         "5": {
           "en": "178e1fe276f4e5",
           "de": "0056ba137691c6"
+        }
+      }
+    },
+    "gantt": {
+      "since": 5,
+      "version": 1,
+      "files": {
+        "en": "planning/gantt.plugin.yaml",
+        "de": "planung/gantt.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "116d2041ea4a46",
+          "de": "15e28debbb4094"
+        }
+      }
+    },
+    "git-graph": {
+      "since": 5,
+      "version": 1,
+      "files": {
+        "en": "processes/git-graph.plugin.yaml",
+        "de": "prozesse/git-graph.plugin.yaml"
+      },
+      "versions": {
+        "1": {
+          "en": "0a06f3b8f217e2",
+          "de": "0930d7c0ca93bb"
         }
       }
     },

@@ -45,7 +45,9 @@ Eine Darstellung ist ein Tag wie `<flow>` oder `<kpi>` mitten in der Seite. Zwis
 | Entscheidungstabelle | `<decisions>` | Regeln, geprüft auf Lücken und Widersprüche | [Planung und Regeln](Darstellungen/Planung.md) |
 | Ablauf | `<flow>` | Prozesse und Zustände | [Diagramme](Darstellungen/Diagramme.md) |
 | Sequenzdiagramm | `<sequence>` | wer ruft wen in welcher Reihenfolge | [Sequenz](Darstellungen/Sequenz.md) |
+| Git-Graph | `<git-graph>` | Branches, Commits, Merges und Releases | [Diagramme](Darstellungen/Diagramme.md#git-graph) |
 | Zeitachse | `<timeline>` | Roadmaps und Meilensteine | [Zeitachse](Darstellungen/Zeitachse.md) |
+| Gantt-Diagramm | `<gantt>` | Aufgaben über Tage und Wochen, mit Abhängigkeiten | [Zeitachse](Darstellungen/Zeitachse.md#gantt-diagramm) |
 | Balkendiagramm | `<bars>` | Mengen vergleichen, Verläufe zeigen | [Zahlen](Darstellungen/Zahlen.md) |
 | Pipeline | `<pipeline>` | Verarbeitungsketten mit Messwerten | [Zahlen](Darstellungen/Zahlen.md) |
 | Kennzahl | `<kpi>` | eine wichtige Zahl | [Bausteine](Darstellungen/Bausteine.md) |
@@ -94,7 +96,7 @@ Wähl eine Darstellung an (Klick oder Cursor davor) und
 
 - <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>Enter</kbd> öffnet sie im **Vollbild** (<kbd>0</kbd> einpassen, <kbd>1</kbd> Originalgröße),
 - <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>S</kbd> **exportiert** sie als SVG, PNG oder JPG,
-- <kbd>Leertaste</kbd> **spielt** eine Sequenz, einen Ablauf oder eine Domain Story Schritt für Schritt ab: Jeder Druck zeigt den nächsten Schritt, nach dem letzten wieder alles. <kbd>Umschalt</kbd>+<kbd>Leertaste</kbd> geht zurück. Im Vollbild genauso.
+- <kbd>Leertaste</kbd> **spielt** eine Sequenz, einen Ablauf, einen Git-Graph oder eine Domain Story Schritt für Schritt ab: Jeder Druck zeigt den nächsten Schritt, nach dem letzten wieder alles. <kbd>Umschalt</kbd>+<kbd>Leertaste</kbd> geht zurück. Im Vollbild genauso.
 
 Im Editor für Diagramme mit Kästen und Pfeilen zoomst du mit <kbd>Strg</kbd>+Mausrad oder zwei Fingern auf dem Trackpad (<kbd>0</kbd> einpassen, <kbd>1</kbd> Originalgröße) und verschiebst die Fläche mit gedrückter <kbd>Leertaste</kbd> oder der mittleren Maustaste. Die Zoomstufe bleibt für jedes Diagramm erhalten, bis du den Tab schließt. Ist das Diagramm größer als die Fläche, zeigt unten rechts eine kleine Übersichtskarte, wo du gerade bist; ein Klick oder Ziehen darin verschiebt die Ansicht.
 

@@ -1,0 +1,18 @@
+# Gantt chart: the timeline with one row per task, over days and weeks. The behavior (shorthand, arrangement,
+# editor for dragging) is built in; texts, example and look can be changed here.
+# Colors of the areas: --doc-series-1 … --doc-series-4 in the theme.
+requires: 0.2.0
+extends: gantt
+title: { en: Gantt chart, de: Gantt-Diagramm }
+icon: gantt
+description:
+  en: Tasks as bars over days and weeks, one row per task, with dependencies
+  de: Aufgaben als Balken über Tage und Wochen, eine Zeile je Aufgabe, mit Abhängigkeiten
+useWhen:
+  en: Who does what when, and what waits for what? For sprints, releases, moves and other plans over days and weeks.
+  de: Wer macht was wann, und was wartet worauf? Für Sprints, Releases, Umzüge und andere Vorhaben über Tage und Wochen.
+
+# Appended after the built-in CSS. Classes: .lane / .s1 … .s4 (area), .bar (task),
+# .ms (milestone), .dep / .dep.late (dependency), .we (weekend), .today (today line). Every tag becomes a class: [running] → .t-running
+css: |
+  /* .bar.t-waiting { background: var(--doc-surface-2); color: var(--doc-text); border-style: dotted; } */

@@ -138,9 +138,10 @@ export const en = {
       --edit-url <u>  address to edit a file, with {path}; in GitLab and GitHub automatic
       --dry-run       check and pack only, send nothing
   dyadox convert [folder|file] [--write] [--json] [--to mermaid]
-                      Mermaid blocks to Dyadox diagrams (flowchart → flow, pie and
-                      xychart → bars). Without --write only shows what would change
-                      and what is left out.
+                      Mermaid blocks to Dyadox diagrams (flowchart → flow,
+                      sequenceDiagram → sequence, pie and xychart → bars,
+                      gantt → gantt, gitGraph → git-graph). Without --write
+                      only shows what would change and what is left out.
       --to mermaid    the other way: graph and sequence diagrams as Mermaid blocks
                       on stdout, what is left out on stderr
 
@@ -224,6 +225,8 @@ Environment
   convertDroppedSubgraphEdge: 'connection to a subgraph left out (line {lines})',
   convertDroppedAxis: 'axis title and range left out (line {lines})',
   convertDroppedSeries: 'further data series left out (line {lines})',
+  convertDroppedTitle: 'title left out (line {lines})',
+  convertDroppedTime: 'times rounded to whole days (line {lines})',
   convertDroppedUnparsed: 'not understood, left out (line {lines})',
   convertDroppedKind: 'kinds left out (line {lines})',
   convertDroppedDescription: 'descriptions left out (line {lines})',
@@ -721,7 +724,8 @@ export const de: Translation<typeof en> = {
       --dry-run       nur prüfen und packen, nichts schicken
   dyadox convert [ordner|datei] [--write] [--json] [--to mermaid]
                       Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow,
-                      pie und xychart → bars).
+                      sequenceDiagram → sequence, pie und xychart → bars,
+                      gantt → gantt, gitGraph → git-graph).
                       Ohne --write nur anzeigen, was sich ändert und was wegfällt.
       --to mermaid    umgekehrt: Graph- und Sequenzdiagramme als Mermaid-Blöcke
                       auf stdout, was wegfällt auf stderr
@@ -774,6 +778,8 @@ Umgebung
   convertDroppedSubgraphEdge: 'Verbindung zu einem Subgraph weggelassen (Zeile {lines})',
   convertDroppedAxis: 'Achsentitel und Wertebereich weggelassen (Zeile {lines})',
   convertDroppedSeries: 'weitere Datenreihen weggelassen (Zeile {lines})',
+  convertDroppedTitle: 'Titel weggelassen (Zeile {lines})',
+  convertDroppedTime: 'Uhrzeiten auf ganze Tage gerundet (Zeile {lines})',
   convertDroppedUnparsed: 'nicht verstanden, weggelassen (Zeile {lines})',
   convertDroppedKind: 'Arten weggelassen (Zeile {lines})',
   convertDroppedDescription: 'Beschreibungen weggelassen (Zeile {lines})',

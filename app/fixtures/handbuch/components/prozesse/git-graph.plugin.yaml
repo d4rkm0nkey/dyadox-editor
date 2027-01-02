@@ -1,0 +1,14 @@
+# Git-Graph: Branches, Commits, Merges und Cherry-Picks in zeitlicher Reihenfolge. Das Verhalten
+# (Kurzschreibweise, Anordnung) ist eingebaut; hier lassen sich Texte, Beispiel und Aussehen ändern.
+# Farben der Branches: --doc-series-1 … --doc-series-4 im Theme.
+requires: 0.2.0
+extends: git-graph
+title: Git-Graph
+icon: git-graph
+description: Branches, Commits, Merges und Cherry-Picks in zeitlicher Reihenfolge
+useWhen: Wie kommen Änderungen ins Produkt? Eine Branching-Strategie, ein Release oder einen Hotfix erklären.
+
+# Wird nach dem eingebauten CSS angehängt. Klassen: .road (Linie), .b0 … .b3 (Farbe des Branches), .dot (Commit), .merge,
+# .pick, .name-box (Name des Branches), .tag-box (Tag). Jeder Tag wird zur Klasse: [v1.0] → .t-v1.0
+css: |
+  /* z. B. .tag-box { fill: var(--doc-bg); } */

@@ -40,9 +40,9 @@ export const en = {
   timelineMissingName: 'name missing',
   timelineSyntaxDependency: 'New search -> Checkout',
   timelineSyntaxDependencyText: 'dependency: line from the end of one bar to the start of the other, red if it starts too early',
-  timelineSyntaxScaleText: 'division of the axis: month, quarter or year; empty = by width',
+  timelineSyntaxScaleText: 'division of the axis: day, week, month, quarter or year; empty = by width',
   timelineAttrScale: 'Division',
-  timelineAttrScaleHelp: 'month, quarter or year; empty = by width',
+  timelineAttrScaleHelp: 'day, week, month, quarter or year; empty = by width',
   timelineUnknownItem: 'no item named "{name}"',
   timelineLate: '"{to}" starts before "{from}" ends',
   timelineEmpty: 'No items yet. Example: "== Area ==" and below it "Project: Jan–Mar".',
@@ -62,6 +62,69 @@ export const en = {
   Unified monitoring [planned]: Q3
   Data center move [risk]: Sep–Dec
 </timeline>`,
+  // git graph
+  gitTitle: 'Git graph',
+  gitDescription: 'Branches, commits, merges and cherry-picks in chronological order',
+  gitUseWhen: 'How do changes get into the product? Explain a branching strategy, a release or a hotfix.',
+  gitSyntaxCommit: 'main: Add search',
+  gitSyntaxCommitText: 'commit on a branch; the first branch named is the one everything starts from, without a text only the dot appears',
+  gitSyntaxBranchText: 'new branch, if "develop" does not exist yet',
+  gitSyntaxMerge: 'develop -> main: Release',
+  gitSyntaxMergeText: 'merge, if "main" already exists; the text is optional',
+  gitSyntaxPick: 'main --> develop: Fix login',
+  gitSyntaxPickText: 'cherry-pick: takes the commit "Fix login" over from "main"; without a text the last one',
+  gitSyntaxTag: 'develop -> main [v1.0]',
+  gitSyntaxTagText: 'tag, at the end of any commit, merge or cherry-pick',
+  gitAttrDirection: 'Direction',
+  gitAttrDirectionHelp: 'lr = to the right, tb = down with the messages beside the graph; empty = by width',
+  gitEmpty: 'No commits yet. Example: "main: First commit" and below it "main -> develop".',
+  gitLine: '"{text}" is neither a commit ("main: message") nor a branch or merge ("main -> develop")',
+  gitUnknownBranch: 'no branch "{name}" yet. A line before creates it: "{first} -> {name}"',
+  gitSameBranch: '"{name}" cannot be merged into itself',
+  gitNewBranchMessage: 'this line creates the branch "{name}", because it does not exist yet. Only a merge can have a message or a tag',
+  gitUnknownCommit: 'no commit "{message}" on "{name}"',
+  gitNothingToMerge: 'nothing to merge: "{to}" already contains everything from "{from}"',
+  gitEmptyBranch: 'no commit on the branch "{name}"',
+  gitAriaFrom: 'branch from {name}',
+  gitAriaMerge: 'Merge of {from} into {to}',
+  gitAriaPick: 'Cherry-pick from {from} to {to}',
+  gitTemplate: `<git-graph>
+  main: First version [v1.0]
+  main -> develop
+  develop: Add search
+  develop -> feature/login
+  feature/login: Login form
+  main -> hotfix
+  hotfix: Fix checkout
+  hotfix -> main [v1.0.1]
+  hotfix -> develop
+  feature/login -> develop
+  develop -> main: Release [v1.1]
+</git-graph>`,
+  // Gantt chart: the timeline with one row per task
+  ganttTitle: 'Gantt chart',
+  ganttDescription: 'Tasks as bars over days and weeks, one row per task, with dependencies',
+  ganttUseWhen: 'Who does what when, and what waits for what? For sprints, releases, moves and other plans over days and weeks.',
+  ganttSyntaxTask: 'Task: 1 Mar – 12 Mar',
+  ganttSyntaxTaskText: 'bar, last day included; also 2027-03-01 .. 2027-03-12, a single day or whole months such as Mar–Apr',
+  ganttSyntaxStatus: 'Task [in-progress]: 8 Mar – 12 Mar',
+  ganttSyntaxMilestone: '◆ Release: 29 Mar',
+  ganttSyntaxDependency: 'Build -> Test',
+  ganttTemplate: `<gantt year="2027">
+  == Checkout ==
+  Design [done]: 1 Mar – 5 Mar
+  Build [in-progress]: 8 Mar – 19 Mar
+    Payment first, then vouchers
+  Test [planned]: 22 Mar – 26 Mar
+  ◆ Release: 29 Mar
+
+  == Operations ==
+  Monitoring [risk]: 10 Mar – 19 Mar
+  Load test [planned]: 22 Mar – 24 Mar
+
+  Design -> Build -> Test -> Release
+  Monitoring -> Load test
+</gantt>`,
 
   // story map
   storyMapTitle: 'User Story Map',
@@ -449,9 +512,9 @@ export const de: Translation<typeof en> = {
   timelineMissingName: 'Name fehlt',
   timelineSyntaxDependency: 'Neue Suche -> Checkout',
   timelineSyntaxDependencyText: 'Abhängigkeit: Linie vom Ende des einen zum Anfang des anderen Balkens, rot, wenn er zu früh beginnt',
-  timelineSyntaxScaleText: 'Einteilung der Achse: Monat, Quartal oder Jahr; leer = nach Breite',
+  timelineSyntaxScaleText: 'Einteilung der Achse: Tag, Woche, Monat, Quartal oder Jahr; leer = nach Breite',
   timelineAttrScale: 'Einteilung',
-  timelineAttrScaleHelp: 'Monat, Quartal oder Jahr; leer = nach Breite',
+  timelineAttrScaleHelp: 'Tag, Woche, Monat, Quartal oder Jahr; leer = nach Breite',
   timelineUnknownItem: 'kein Vorhaben namens „{name}“',
   timelineLate: '„{to}“ beginnt vor Ende von „{from}“',
   timelineEmpty: 'Noch keine Einträge. Beispiel: „== Bereich ==“ und darunter „Vorhaben: Jan–Mär“.',
@@ -471,6 +534,69 @@ export const de: Translation<typeof en> = {
   Monitoring vereinheitlichen [geplant]: Q3
   Umzug Rechenzentrum [risiko]: Sep–Dez
 </timeline>`,
+  // git graph
+  gitTitle: 'Git-Graph',
+  gitDescription: 'Branches, Commits, Merges und Cherry-Picks in zeitlicher Reihenfolge',
+  gitUseWhen: 'Wie kommen Änderungen ins Produkt? Eine Branching-Strategie, ein Release oder einen Hotfix erklären.',
+  gitSyntaxCommit: 'main: Suche ergänzt',
+  gitSyntaxCommitText: 'Commit auf einem Branch; vom zuerst genannten Branch geht alles aus, ohne Text erscheint nur der Punkt',
+  gitSyntaxBranchText: 'neuer Branch, wenn es „develop“ noch nicht gibt',
+  gitSyntaxMerge: 'develop -> main: Release',
+  gitSyntaxMergeText: 'Merge, wenn es „main“ schon gibt; der Text ist optional',
+  gitSyntaxPick: 'main --> develop: Login repariert',
+  gitSyntaxPickText: 'Cherry-Pick: übernimmt den Commit „Login repariert“ von „main“; ohne Text den letzten',
+  gitSyntaxTag: 'develop -> main [v1.0]',
+  gitSyntaxTagText: 'Tag, am Ende jedes Commits, Merges oder Cherry-Picks',
+  gitAttrDirection: 'Richtung',
+  gitAttrDirectionHelp: 'lr = nach rechts, tb = nach unten mit den Texten neben dem Graphen; leer = nach Breite',
+  gitEmpty: 'Noch keine Commits. Beispiel: „main: Erster Commit“ und darunter „main -> develop“.',
+  gitLine: '„{text}“ ist weder ein Commit („main: Text“) noch ein Branch oder Merge („main -> develop“)',
+  gitUnknownBranch: 'Den Branch „{name}“ gibt es noch nicht. Eine Zeile davor legt ihn an: „{first} -> {name}“',
+  gitSameBranch: '„{name}“ lässt sich nicht in sich selbst mergen',
+  gitNewBranchMessage: 'Diese Zeile legt den Branch „{name}“ an, weil es ihn noch nicht gibt. Text und Tags sind nur bei einem Merge möglich',
+  gitUnknownCommit: 'kein Commit „{message}“ auf „{name}“',
+  gitNothingToMerge: 'nichts zu mergen: „{to}“ enthält schon alles aus „{from}“',
+  gitEmptyBranch: 'kein Commit auf dem Branch „{name}“',
+  gitAriaFrom: 'Branch von {name}',
+  gitAriaMerge: 'Merge von {from} in {to}',
+  gitAriaPick: 'Cherry-Pick von {from} nach {to}',
+  gitTemplate: `<git-graph>
+  main: Erste Version [v1.0]
+  main -> develop
+  develop: Suche ergänzt
+  develop -> feature/login
+  feature/login: Login-Formular
+  main -> hotfix
+  hotfix: Checkout repariert
+  hotfix -> main [v1.0.1]
+  hotfix -> develop
+  feature/login -> develop
+  develop -> main: Release [v1.1]
+</git-graph>`,
+  // Gantt chart: the timeline with one row per task
+  ganttTitle: 'Gantt-Diagramm',
+  ganttDescription: 'Aufgaben als Balken über Tage und Wochen, eine Zeile je Aufgabe, mit Abhängigkeiten',
+  ganttUseWhen: 'Wer macht was wann, und was wartet worauf? Für Sprints, Releases, Umzüge und andere Vorhaben über Tage und Wochen.',
+  ganttSyntaxTask: 'Aufgabe: 1. Mär – 12. Mär',
+  ganttSyntaxTaskText: 'Balken, Enddatum eingeschlossen; auch 2027-03-01 .. 2027-03-12, ein einzelner Tag oder ganze Monate wie Mär–Apr',
+  ganttSyntaxStatus: 'Aufgabe [läuft]: 8. Mär – 12. Mär',
+  ganttSyntaxMilestone: '◆ Release: 29. Mär',
+  ganttSyntaxDependency: 'Bauen -> Testen',
+  ganttTemplate: `<gantt year="2027">
+  == Checkout ==
+  Entwurf [fertig]: 1. Mär – 5. Mär
+  Bauen [läuft]: 8. Mär – 19. Mär
+    Erst Bezahlung, dann Gutscheine
+  Testen [geplant]: 22. Mär – 26. Mär
+  ◆ Release: 29. Mär
+
+  == Betrieb ==
+  Monitoring [risiko]: 10. Mär – 19. Mär
+  Lasttest [geplant]: 22. Mär – 24. Mär
+
+  Entwurf -> Bauen -> Testen -> Release
+  Monitoring -> Lasttest
+</gantt>`,
 
   // story map
   storyMapTitle: 'User Story Map',

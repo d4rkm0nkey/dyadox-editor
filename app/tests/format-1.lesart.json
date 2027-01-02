@@ -152,6 +152,24 @@
       ]
     },
     {
+      "name": "gantt",
+      "file": "components/planung/gantt.plugin.yaml",
+      "attributes": [
+        "from",
+        "scale",
+        "to",
+        "today",
+        "year"
+      ]
+    },
+    {
+      "name": "git-graph",
+      "file": "components/prozesse/git-graph.plugin.yaml",
+      "attributes": [
+        "direction"
+      ]
+    },
+    {
       "name": "impact-map",
       "file": "components/planung/impact-map.plugin.yaml",
       "attributes": [
@@ -1253,6 +1271,26 @@
           "tag": "pipeline",
           "attrs": [
             "unit=% geändert"
+          ]
+        },
+        {
+          "line": 328,
+          "depth": 0,
+          "tag": "gantt",
+          "attrs": [
+            "year=2027",
+            "from=2027-02-22",
+            "to=2027-04-04",
+            "scale=woche",
+            "today=aus"
+          ]
+        },
+        {
+          "line": 347,
+          "depth": 0,
+          "tag": "git-graph",
+          "attrs": [
+            "direction=tb"
           ]
         }
       ],

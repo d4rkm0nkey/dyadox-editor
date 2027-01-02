@@ -240,6 +240,34 @@ A transition has the form `From -> To: event [condition] / action`, every part i
 
 Kinds: `[start]`, `[end]`, `[error]`, `[waiting]`. `-->` stands for automatic or timed transitions.
 
+## Git graph
+
+Branches, commits and merges in the order in which they happened: to explain a branching strategy, a release or a hotfix.
+
+<git-graph>
+  main: First version [v1.0]
+  main -> develop
+  develop: Add search
+  develop -> feature/login
+  feature/login: Login form
+  main -> hotfix
+  hotfix: Fix checkout
+  hotfix -> main [v1.0.1]
+  hotfix -> develop
+  feature/login -> develop
+  develop -> main: Release [v1.1]
+</git-graph>
+
+| Line | Meaning |
+|---|---|
+| `main: Add search` | commit on the branch `main`; without a text only the dot appears |
+| `main -> develop` | new branch, if `develop` does not exist yet |
+| `develop -> main: Release` | merge, if `main` already exists; the text is optional |
+| `main --> develop: Fix login` | cherry-pick: takes the commit `Fix login` over from `main`; without a text the last one |
+| `develop -> main [v1.1]` | tag, at the end of any commit, merge or cherry-pick |
+
+The first branch named is the one everything starts from. The graph runs to the right as long as it fits the page, otherwise down, with the texts beside it. `direction="lr"` or `direction="tb"` sets it. `dyadox check` reports branches that do not exist yet, and merges that have nothing to merge.
+
 ## Swimlane
 
 A flow across several participants: every top-level group becomes a lane, for example for a role, a team or a system. Write the steps indented below their lane and the connections below that at the top level. The lane of a step is decided by the line it is written in, not by the connection.

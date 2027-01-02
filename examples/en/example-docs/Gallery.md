@@ -67,6 +67,37 @@ All diagram types with a small example. Hover over an example and click **✎ Ed
   At risk [risk]: May–Oct
 </timeline>
 
+## Gantt chart
+
+<gantt year="2027">
+  == Checkout ==
+  Design [done]: 1 Mar – 5 Mar
+  Build [in-progress]: 8 Mar – 19 Mar
+    Payment first, then vouchers
+  Test [planned]: 22 Mar – 26 Mar
+  ◆ Release: 29 Mar
+
+  == Operations ==
+  Monitoring [risk]: 10 Mar – 19 Mar
+  Load test [planned]: 22 Mar – 24 Mar
+
+  Design -> Build -> Test -> Release
+  Monitoring -> Load test
+</gantt>
+
+## Git graph
+
+<git-graph>
+  main: First version [v1.0]
+  main -> develop
+  develop: Add search
+  main -> hotfix
+  hotfix: Fix checkout
+  hotfix -> main [v1.0.1]
+  hotfix -> develop
+  develop -> main: Release [v1.1]
+</git-graph>
+
 ## C4 component
 
 <c4-component>

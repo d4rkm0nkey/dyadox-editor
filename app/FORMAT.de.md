@@ -133,7 +133,7 @@ Eine Komponente ist ein HTML-Tag, dessen Name ein Diagrammtyp ist: `<flow>`, `<c
 
 **Wo eine Komponente steht, ist eine Komponente.** Ausnahme: Code-Blöcke, Inline-Code und der Seitenkopf. Soll ein Tag als Text erscheinen, gehört es in Backticks.
 
-**Mermaid** ist kein Teil des Formats. Ein Codeblock mit der Sprache `mermaid` bleibt in der Datei ein Codeblock. Die App zeigt ihn als Dyadox-Diagramm an, wenn er sich übersetzen lässt (bisher `flowchart` → `flow`, `sequenceDiagram` → `sequence`, `pie` und `xychart` → `bars`), und `dyadox check` warnt. `dyadox convert --write` ersetzt ihn durch die Komponente.
+**Mermaid** ist kein Teil des Formats. Ein Codeblock mit der Sprache `mermaid` bleibt in der Datei ein Codeblock. Die App zeigt ihn als Dyadox-Diagramm an, wenn er sich übersetzen lässt (bisher `flowchart` → `flow`, `sequenceDiagram` → `sequence`, `pie` und `xychart` → `bars`, `gantt` → `gantt`, `gitGraph` → `git-graph`), und `dyadox check` warnt. `dyadox convert --write` ersetzt ihn durch die Komponente.
 
 ### Kurzschreibweise der Graph-Diagramme
 
@@ -279,7 +279,9 @@ In der Vorlage gilt:
 **Eingebautes Verhalten** (`extends:`): Ein fester Typ mit Code bekommt eigene Texte, ein eigenes Beispiel und eigenes CSS, auf Wunsch unter eigenem `name`. Erlaubt sind nur die gemeinsamen Felder. Verhalten gibt es für:
 
 - `board`, `columns`: In `<columns>` ist jedes Element eine Spalte. Steht darin mindestens ein `<column>`, ist stattdessen jedes `<column>` eine Spalte, sein Inhalt ist Markdown und HTML. Text außerhalb von `<column>` wird dann nicht angezeigt. Attribute `widths`, `gap`, `align`.
-- `sequence`, `pipeline`, `bars`, `timeline` (Abhängigkeit zwischen Balken als eigene Zeile `A -> B` ohne Doppelpunkt, rot und von `dyadox check` als Warnung gemeldet, wenn B vor dem Ende von A beginnt; `scale="month|quarter|year"` für die Einteilung der Achse)
+- `sequence`, `pipeline`, `bars`, `timeline` (Abhängigkeit zwischen Balken als eigene Zeile `A -> B` ohne Doppelpunkt, rot und von `dyadox check` als Warnung gemeldet, wenn B vor dem Ende von A beginnt; `scale="day|week|month|quarter|year"` für die Einteilung der Achse)
+- `gantt`: Kurzschreibweise und Attribute von `timeline`, gezeichnet mit einer Zeile je Eintrag. Die Achse zeigt nur die Zeit, in der die Einträge liegen, und ihre Einteilung wird ohne `scale` so fein, wie es die Breite erlaubt, bis hin zu Tagen.
+- `git-graph`: eine Zeile je Schritt, in zeitlicher Reihenfolge. `branch: Text` ist ein Commit, der Text darf fehlen. `a -> b` legt den Branch `b` an, wenn es ihn noch nicht gibt, sonst mergt die Zeile `a` in `b`. `a --> b: Text` ist ein Cherry-Pick: Er übernimmt den Commit mit diesem Text von `a`, ohne Text den letzten. Tags stehen in `[ ]` am Zeilenende, ein neuer Branch hat weder Text noch Tags. Ein Pfeil zählt nur vor dem ersten Doppelpunkt. Vom zuerst genannten Branch geht alles aus. Attribut `direction` mit `lr` oder `tb`, ohne Angabe entscheidet die Breite.
 - `story-map`, `kanban` (eine Karte je Zeile, die Art in `[ ]` ist die Spalte, `@name` die zuständige Person, `columns="…"` legt Reihenfolge und Namen der Spalten fest), `journey`, `matrix`, `risk-matrix` (die Kurzschreibweise der Matrix als Raster 5 × 5), `decisions`
 - `page-list`: Übersicht über die Seiten eines Ordners mit Werten aus ihrem Seitenkopf (Attribute `from`, `columns`, `sort`, `where`, `group`, `view` mit `table`, `list`, `cards` oder `board` als Kanban mit einer Spalte je Gruppe, `depth`, `empty`). Der Typ `<page-list>` wird mitgeliefert.
 
@@ -302,7 +304,7 @@ Die Sprache der Oberfläche ist davon unabhängig und eine Einstellung der Perso
 |---|---|---|
 | Zeitachse: Monate | `Jan` … `Dec`, `January` … | `Mär`/`Mrz`, `Mai`, `Okt`, `Dez`, `Januar`, `März` … |
 | Zeitachse: Zeitraum, Tag | `Jan to Mar`, `15 Jun`, `Jun 15` | `Jan bis Mär`, `15. Jun` |
-| Zeitachse: Einteilung (`scale`) | `month`, `quarter`, `year` | `monat`, `quartal`, `jahr` |
+| Zeitachse und Gantt-Diagramm: Einteilung (`scale`) | `day`, `week`, `month`, `quarter`, `year` | `tag`, `woche`, `monat`, `quartal`, `jahr` |
 | Zeitachse: Status | `planned`, `in-progress`, `done`, `risk`, `critical`, `blocked`, `idea`, `open` | `geplant`, `läuft`/`in-arbeit`, `fertig`/`erledigt`, `risiko`, `kritisch`, `blockiert`, `idee`, `offen` |
 | Story Map: Status | `done`, `in-progress`, `risk` | `fertig`, `in-arbeit`, `risiko` |
 | Journey: Zeilen | `Pain`, `Problem`, `Opportunity`, `Idea` (auch als Teil des Namens) | `Schmerz`, `Problem`, `Chance`, `Idee` |

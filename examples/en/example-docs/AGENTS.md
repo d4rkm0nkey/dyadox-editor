@@ -439,6 +439,70 @@ Attributes: `direction` (tb | lr), `layout` (layered | tree | radial | list), `l
 </flow>
 ```
 
+### gantt – Gantt chart
+
+Tasks as bars over days and weeks, one row per task, with dependencies. Who does what when, and what waits for what? For sprints, releases, moves and other plans over days and weeks.
+
+Attributes: `year`, `from`, `to`, `today`, `scale` (day | week | month | quarter | year)
+
+- `== Area ==` new band, e.g. team or topic
+- `Task: 1 Mar – 12 Mar` bar, last day included; also 2027-03-01 .. 2027-03-12, a single day or whole months such as Mar–Apr
+- `Task [in-progress]: 8 Mar – 12 Mar` status: planned, in-progress, done, risk
+- `  Detail` indented below: points in the tooltip
+- `◆ Release: 29 Mar` milestone (also * Name: Jun); before the first lane it applies to all
+- `Build -> Test` dependency: line from the end of one bar to the start of the other, red if it starts too early
+- `year="2027"` year for values without a year
+- `from="2027-03-01" to="2027-04-30"` visible range
+- `today="off"` hide the today line (or a fixed month, e.g. 2026-06)
+- `scale="week"` division of the axis: day, week, month, quarter or year; empty = by width
+
+```html
+<gantt year="2027">
+  == Checkout ==
+  Design [done]: 1 Mar – 5 Mar
+  Build [in-progress]: 8 Mar – 19 Mar
+    Payment first, then vouchers
+  Test [planned]: 22 Mar – 26 Mar
+  ◆ Release: 29 Mar
+
+  == Operations ==
+  Monitoring [risk]: 10 Mar – 19 Mar
+  Load test [planned]: 22 Mar – 24 Mar
+
+  Design -> Build -> Test -> Release
+  Monitoring -> Load test
+</gantt>
+```
+
+### git-graph – Git graph
+
+Branches, commits, merges and cherry-picks in chronological order. How do changes get into the product? Explain a branching strategy, a release or a hotfix.
+
+Attributes: `direction` (lr | tb)
+
+- `main: Add search` commit on a branch; the first branch named is the one everything starts from, without a text only the dot appears
+- `main -> develop` new branch, if "develop" does not exist yet
+- `develop -> main: Release` merge, if "main" already exists; the text is optional
+- `main --> develop: Fix login` cherry-pick: takes the commit "Fix login" over from "main"; without a text the last one
+- `develop -> main [v1.0]` tag, at the end of any commit, merge or cherry-pick
+- `direction="tb"` lr = to the right, tb = down with the messages beside the graph; empty = by width
+
+```html
+<git-graph>
+  main: First version [v1.0]
+  main -> develop
+  develop: Add search
+  develop -> feature/login
+  feature/login: Login form
+  main -> hotfix
+  hotfix: Fix checkout
+  hotfix -> main [v1.0.1]
+  hotfix -> develop
+  feature/login -> develop
+  develop -> main: Release [v1.1]
+</git-graph>
+```
+
 ### impact-map – Impact Map
 
 From the goal via actors and desired impact to the deliverables. Justify why something is built – which goal, whose behavior should change, and which deliverable should achieve that? Good for roadmaps and prioritization.
@@ -801,7 +865,7 @@ Attributes: `direction` (tb | lr), `layout` (layered | tree | radial | list), `l
 
 Initiatives as bars across months, with milestones and areas. Roadmaps, release and project plans – what happens when, and what of it is done?
 
-Attributes: `year`, `from`, `to`, `today`, `scale` (month | quarter | year)
+Attributes: `year`, `from`, `to`, `today`, `scale` (day | week | month | quarter | year)
 
 - `== Area ==` new band, e.g. team or topic
 - `Project: Jan–Mar` bar; also 01-03, Q2, Jan to Mar, 2026-11 .. 2027-02
@@ -812,7 +876,7 @@ Attributes: `year`, `from`, `to`, `today`, `scale` (month | quarter | year)
 - `year="2026"` year for values without a year
 - `from="2026-01" to="2027-06"` visible range
 - `today="off"` hide the today line (or a fixed month, e.g. 2026-06)
-- `scale="quarter"` division of the axis: month, quarter or year; empty = by width
+- `scale="quarter"` division of the axis: day, week, month, quarter or year; empty = by width
 
 ```html
 <timeline year="2026">

@@ -29,6 +29,8 @@ export const DIAGRAM_ICONS: Record<string, string> = {
   flow: '<path d="M12 2l5 5-5 5-5-5z"/><path d="M12 12v3M17 7h3v11h-2"/><rect x="6" y="15" width="12" height="6" rx="3"/>',
   // Two lifelines with message and reply
   sequence: '<rect x="3" y="2" width="6" height="4" rx="1"/><rect x="15" y="2" width="6" height="4" rx="1"/><path d="M6 6v16M18 6v16" stroke-dasharray="2 2.5"/><path d="M6 11h12m-2.5-2 2.5 2-2.5 2M18 17H6m2.5-2L6 17l2.5 2"/>',
+  // A branch that leaves the line and comes back
+  'git-graph': '<path d="M2 17h3M9 17h6M19 17h3"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><circle cx="12" cy="7" r="2"/><path d="M7 15v-4a4 4 0 0 1 3-4M14 7a4 4 0 0 1 3 4v4"/>',
   // Start point, two states, way back
   states: `<circle cx="3.5" cy="7" r="1.5" ${DOT}/><path d="M5 7h2"/><rect x="7" y="4" width="10" height="6" rx="3"/><rect x="7" y="14" width="10" height="6" rx="3"/><path d="M17 7c4 0 4 10 0 10M12 10v4"/>`,
   // Goal, branching into impacts
@@ -61,6 +63,8 @@ export const DIAGRAM_ICONS: Record<string, string> = {
   // Page list: rows with number and title
   'page-list': '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h1.5M11 8h6M7 12h1.5M11 12h6M7 16h1.5M11 16h6"/>',
   timeline: '<path d="M2 12h20"/><circle cx="6" cy="12" r="2"/><circle cx="13" cy="12" r="2"/><path d="M19 9v6M6 6v4M13 14v4"/>',
+  // Bars one below the other, each a step later
+  gantt: '<path d="M3 3v18h18"/><rect x="6" y="4" width="7" height="3.5" rx="1"/><rect x="10" y="10" width="7" height="3.5" rx="1"/><rect x="15" y="15.5" width="6" height="3.5" rx="1"/>',
   // Events (event storming): notes, offset
   eventstorming: '<rect x="3" y="3" width="9" height="9" rx="1"/><rect x="12" y="12" width="9" height="9" rx="1"/><path d="M12 7.5h3.5V12"/>',
   // Domain story: person → document, with step number

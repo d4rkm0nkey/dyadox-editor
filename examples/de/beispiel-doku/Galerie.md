@@ -71,6 +71,37 @@ Alle Darstellungsarten mit einem kleinen Beispiel. Fahr mit der Maus über ein B
   Mit Risiko [risiko]: Mai–Okt
 </timeline>
 
+## Gantt-Diagramm
+
+<gantt year="2027">
+  == Checkout ==
+  Entwurf [fertig]: 1. Mär – 5. Mär
+  Bauen [läuft]: 8. Mär – 19. Mär
+    Erst Bezahlung, dann Gutscheine
+  Testen [geplant]: 22. Mär – 26. Mär
+  ◆ Release: 29. Mär
+
+  == Betrieb ==
+  Monitoring [risiko]: 10. Mär – 19. Mär
+  Lasttest [geplant]: 22. Mär – 24. Mär
+
+  Entwurf -> Bauen -> Testen -> Release
+  Monitoring -> Lasttest
+</gantt>
+
+## Git-Graph
+
+<git-graph>
+  main: Erste Version [v1.0]
+  main -> develop
+  develop: Suche ergänzt
+  main -> hotfix
+  hotfix: Checkout repariert
+  hotfix -> main [v1.0.1]
+  hotfix -> develop
+  develop -> main: Release [v1.1]
+</git-graph>
+
 ## C4-Komponente
 
 <c4-component>

@@ -1,0 +1,19 @@
+# Git graph: branches, commits, merges and cherry-picks in chronological order. The behavior
+# (shorthand, arrangement) is built in; texts, example and look can be changed here.
+# Colors of the branches: --doc-series-1 … --doc-series-4 in the theme.
+origin: git-graph@1
+requires: 0.2.0
+extends: git-graph
+title: { en: Git graph, de: Git-Graph }
+icon: git-graph
+description:
+  en: Branches, commits, merges and cherry-picks in chronological order
+  de: Branches, Commits, Merges und Cherry-Picks in zeitlicher Reihenfolge
+useWhen:
+  en: How do changes get into the product? Explain a branching strategy, a release or a hotfix.
+  de: Wie kommen Änderungen ins Produkt? Eine Branching-Strategie, ein Release oder einen Hotfix erklären.
+
+# Appended after the built-in CSS. Classes: .road (line), .b0 … .b3 (color of the branch), .dot (commit), .merge, .pick,
+# .name-box (branch name), .tag-box (tag). Every tag becomes a class: [v1.0] → .t-v1.0
+css: |
+  /* e.g. .tag-box { fill: var(--doc-bg); } */
