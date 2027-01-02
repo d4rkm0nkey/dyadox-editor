@@ -11,7 +11,8 @@ import { parseMediaTitle } from './media';
 import { parseVideoUrl, embedHtml, pageUrl, providerName } from './videoEmbed';
 import { ensureId } from './ops';
 import { fenceHtml } from './codeHighlight';
-import { convertMermaid, findMermaidBlocks, componentFor } from './mermaid';
+import { isMermaidInfo } from './mermaidBlocks';
+import { defineMermaid, MERMAID_TAG } from './mermaidElement';
 import { taskPrefix } from './tasks';
 import { beginRender, endRender } from './ready';
 import { isTrusted, setHtml, trustFixed } from './trust';
@@ -54,42 +55,16 @@ export interface RenderCtx {
 // Code blocks with highlighting per language, {3-5}, lines, diff (as in Live Preview, core/codeHighlight.ts)
 const md = new MarkdownIt({ html: true, linkify: true, breaks: false, highlight: (code, lang, attrs) => fenceHtml(code, `${lang} ${attrs}`) });
 
-// ```mermaid: shown as the Dyadox diagram it converts to (core/mermaid.ts), read-only, with a hint and,
-// in the editor, a button that writes the converted diagram into the file. Not convertible: normal code block.
+// ```mermaid: drawn with Mermaid (core/mermaidElement.ts), everything else a code block
+interface MdEnv { file: string; depth: number; editable: boolean; slugs?: Map<string, number>; lineStart?: (line: number) => number }
 const defaultFence = md.renderer.rules.fence!;
-md.renderer.rules.fence = (tokens, idx, opts, env: { file: string; depth: number; editable: boolean }, self) => {
+md.renderer.rules.fence = (tokens, idx, opts, env: MdEnv, self) => {
   const tok = tokens[idx];
-  if (tok.info.trim().split(/\s+/)[0].toLowerCase() !== 'mermaid') return defaultFence(tokens, idx, opts, env, self);
-  const r = convertMermaid(tok.content);
-  const def = r.ok ? pluginFor(r.tag) : undefined;
-  if (!r.ok || !def) return defaultFence(tokens, idx, opts, env, self);
-  const attrs = Object.entries(r.attrs).map(([k, v]) => ` ${k}="${escapeAttr(v)}"`).join('');
-  const el = `<${def.name}${attrs} data-sd-file="${escapeAttr(env.file)}" data-sd-start="-1" data-sd-inner="-1" data-sd-depth="${env.depth}"><script type="text/x-sd">${r.body.replace(/<\/script/gi, '<\\/script')}</script></${def.name}>`;
-  const note = t(!r.dropped.length ? 'content.mermaidShown' : r.tag === 'bars' ? 'content.mermaidShownChartLossy' : r.tag === 'flow' ? 'content.mermaidShownLossy' : 'content.mermaidShownPartly', { title: def.title });
-  const button = env.editable ? `<button type="button" class="sd-mermaid-convert" data-file="${escapeAttr(env.file)}" data-code="${escapeAttr(tok.content)}">${esc(t('content.mermaidConvert'))}</button>` : '';
-  return `<div class="sd-mermaid">${el}<div class="sd-mermaid-note"><span>${esc(note)}</span>${button}</div></div>\n`;
+  if (!isMermaidInfo(tok.info)) return defaultFence(tokens, idx, opts, env, self);
+  const start = tok.map && env.lineStart ? env.lineStart(tok.map[0]) : -1;
+  return `<${MERMAID_TAG} data-sd-file="${escapeAttr(env.file)}" data-sd-start="${start}" data-sd-depth="${env.depth}" data-sd-wide${env.editable ? ' data-sd-editable="1"' : ''}>`
+    + `<script type="text/x-sd">${tok.content.replace(/<\/script/gi, '<\\/script')}</script></${MERMAID_TAG}>\n`;
 };
-
-/** Button "convert": replaces the Mermaid block with the same code in the file by the Dyadox diagram. */
-const mermaidWatched = new WeakSet<ShadowRoot | HTMLElement>();
-function convertOnClick(container: ShadowRoot | HTMLElement) {
-  if (mermaidWatched.has(container)) return;
-  mermaidWatched.add(container);
-  container.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest?.('.sd-mermaid-convert') as HTMLElement | null;
-    if (!btn) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const file = btn.dataset.file ?? '';
-    const text = getCached(file) ?? '';
-    const code = (btn.dataset.code ?? '').replace(/\n$/, '');
-    const block = findMermaidBlocks(text).find((b) => b.code.replace(/\n$/, '') === code);
-    const r = block && convertMermaid(block.code);
-    if (!block || !r?.ok) return;
-    const nl = text.slice(block.start, block.end).endsWith('\n') ? '\n' : '';
-    replaceRange(file, block.start, block.end, componentFor(r, block.indent) + nl);
-  });
-}
 
 md.renderer.rules.image = (tokens, idx, _opts, env: { file: string; depth: number; editable: boolean }) => {
   const tok = tokens[idx];
@@ -198,9 +173,17 @@ md.core.ruler.after('inline', 'sd-tasks', (state) => {
   }
 });
 
-/** `slugs`: shared across several Markdown pieces of a page, so that equal headings get unique anchors. */
-export function renderMarkdown(text: string, ctx: RenderCtx, slugs?: Map<string, number>): string {
-  return md.render(text, { file: ctx.file, depth: ctx.depth, editable: ctx.editable, slugs });
+/**
+ * `slugs`: shared across several Markdown pieces of a page, so that equal headings get unique anchors.
+ * `offset`: where this piece starts in the text of `ctx` (for the position of Mermaid blocks).
+ */
+export function renderMarkdown(text: string, ctx: RenderCtx, slugs?: Map<string, number>, offset = 0): string {
+  let starts: number[] | null = null;
+  const lineStart = (line: number) => {
+    if (!starts) { starts = [0]; for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) starts.push(i + 1); }
+    return toAbs(ctx, offset + (starts[line] ?? text.length));
+  };
+  return md.render(text, { file: ctx.file, depth: ctx.depth, editable: ctx.editable, slugs, lineStart } satisfies MdEnv);
 }
 
 function pluginMarkup(text: string, start: number, innerStart: number, innerEnd: number, outerEnd: number, ctx: RenderCtx): string {
@@ -239,13 +222,14 @@ export function renderToHtml(text: string, ctx: RenderCtx): { html: string; scri
   let mdBuf = '';
   // Pieces between components and <details> (core/scan.ts) count equal headings together
   const slugs = new Map<string, number>();
+  let mdStart = 0;
   const flush = () => {
-    if (mdBuf.trim()) html += renderMarkdown(mdBuf, ctx, slugs);
+    if (mdBuf.trim()) html += renderMarkdown(mdBuf, ctx, slugs, mdStart);
     mdBuf = '';
   };
   for (const s of segment(text, isPluginTag)) {
     const slice = text.slice(s.start, s.end);
-    if (s.kind === 'md') { mdBuf += slice; continue; }
+    if (s.kind === 'md') { if (!mdBuf) mdStart = s.start; mdBuf += slice; continue; }
     flush();
     if (s.kind === 'plugin') {
       html += pluginMarkup(text, s.tag.outerStart, s.tag.innerStart, s.tag.innerEnd, s.tag.outerEnd, ctx);
@@ -351,7 +335,6 @@ export function mount(container: ShadowRoot | HTMLElement, text: string, ctx: Re
   const { html, scripts } = renderToHtml(text, ctx);
   setHtml(container, html);
   redrawOnToggle(container);
-  if (ctx.editable) convertOnClick(container);
   rewriteUrls(container, ctx.file);
   mediaCards(container);
   markUnknownTypes(container);
@@ -582,6 +565,7 @@ function addExplainButton(root: ShadowRoot, r: ExplainRequest) {
 
 export type OpenRequest =
   | { kind: 'plugin'; file: string; start: number }
+  | { kind: 'mermaid'; file: string; start: number }
   | { kind: 'viz'; file: string }
   | { kind: 'page'; file: string };
 
@@ -660,6 +644,17 @@ vizChromeSheet.replaceSync(`
 export function setupElements() {
   onPluginRegistered((d) => ensureElement(d.name));
   if (!customElements.get('sd-viz')) customElements.define('sd-viz', SdViz);
+  defineMermaid({
+    sheets: [docSheet, pluginChromeSheet],
+    linkAttrs,
+    openPage: (file) => openEditor({ kind: 'page', file }),
+    drawn: (el, root, code) => {
+      const file = el.dataset.sdFile ?? '', start = Number(el.dataset.sdStart ?? -1);
+      if (start < 0 || el.closest('[data-sd-own-editor]')) return;
+      if (el.dataset.sdEditable === '1') addEditButton(root, 'Mermaid', () => openEditor({ kind: 'mermaid', file, start }));
+      if (explaining) addExplainButton(root, { file, start, content: code, type: 'mermaid', title: 'Mermaid' });
+    },
+  });
 }
 
 export { findParts, dirname };

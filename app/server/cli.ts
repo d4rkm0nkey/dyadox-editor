@@ -27,7 +27,8 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULT_PORT, VERSION, ensureToken, startDaemon } from './daemon';
 import { folderTrusted, initServerLocale, stateDir } from './prefs';
 import { gitRoot } from './storage/fsStorage';
-import { runCheck, readTypes, formatText, formatJson, errorCount } from './check';
+import { readTypes, formatText, formatJson, errorCount } from './check';
+import { checkDocs } from './checkMermaid';
 import { FORMATS, formatGitlab, formatSarif, formatJunit, type Format } from './report';
 import { resolveBase, changedSince, selectChanged, gitRoot as gitTop, isShallow } from './changed';
 import { writeAgents, generateSection, readTemplatesIn, projectDocLang, typesInLang } from './agentDocs';
@@ -286,7 +287,7 @@ function target(rest: string[]): { root: string; file?: string; outside?: boolea
 }
 
 /** `dyadox check [folder|file] [--format f] [--changed [--base ref]] [--output file]` */
-function check(argv: string[]) {
+async function check(argv: string[]) {
   const { opts, rest } = parseOpts(argv, ['format', 'base', 'output'], ['json', 'changed', 'if-doc', 'fix']);
   const format = (opts.json ? 'json' : (opts.format as string | undefined) ?? 'text') as Format;
   if (!FORMATS.includes(format)) fail(t('cli.formatValues', { formats: FORMATS.join(', ') }));
@@ -304,7 +305,7 @@ function check(argv: string[]) {
     for (const f of fixed) console.error(t('cli.fixedSuperseded', { file: f }));
   }
 
-  let select: Parameters<typeof runCheck>[1] = file ? [file] : undefined;
+  let select: Parameters<typeof checkDocs>[1] = file ? [file] : undefined;
   let note = '';
   if (opts.changed) {
     const base = resolveBase(root, opts.base as string | undefined);
@@ -312,7 +313,7 @@ function check(argv: string[]) {
     select = (texts) => selectChanged(texts, changed, gone);
     note = t('cli.changedSince', { ref: base.ref, commit: base.commit.slice(0, 8) });
   }
-  const result = runCheck(root, select);
+  const result = await checkDocs(root, select);
 
   // Paths in the report relative to the Git root, as GitLab and GitHub expect them
   const top = gitTop(root);

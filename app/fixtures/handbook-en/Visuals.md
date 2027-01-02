@@ -90,6 +90,19 @@ Small visuals sit right in the text. Large ones, or those with a lot of custom H
 
 That way the text of the page stays short. Other tools do not draw the file: on GitHub you see its title as a link to the file. You will find an example on [Blocks](Visuals/Blocks.md).
 
+## Mermaid
+
+If people also read a page on GitHub or GitLab, write the diagram as a Mermaid block. GitHub, GitLab and Dyadox all draw it, here in the colors of your theme:
+
+```mermaid
+flowchart LR
+  write[Write a page] --> push[Push]
+  push --> github[GitHub draws it]
+  push --> dyadox[Dyadox draws it]
+```
+
+You find the Mermaid types at the end of the list under **＋ Insert** or after `/`. You change a Mermaid diagram as text, the drawing follows while you type. For some types the button **Convert to …** makes a Dyadox diagram out of it. That one can do more: you move and connect elements with the mouse, play it step by step, and `dyadox check` also looks at what is in it.
+
 ## Viewing and exporting
 
 Select a visual (click it or put the cursor in front of it) and

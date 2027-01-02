@@ -133,7 +133,7 @@ A component is an HTML tag whose name is a diagram type: `<flow>`, `<c4-context>
 
 **Where a component stands, it is a component.** Exceptions: code blocks, inline code and the front matter. If a tag should appear as text, it belongs in backticks.
 
-**Mermaid** is not part of the format. A code block with the language `mermaid` stays a code block in the file. The app shows it as a Dyadox diagram if it can be translated (so far `flowchart` → `flow`, `sequenceDiagram` → `sequence`, `pie` and `xychart` → `bars`, `gantt` → `gantt`, `gitGraph` → `git-graph`), and `dyadox check` warns. `dyadox convert --write` replaces it with the component.
+**Mermaid:** a code block with the language `mermaid` is a diagram in the syntax of [Mermaid](https://mermaid.js.org). That syntax is not part of this format: Mermaid itself reads and draws the block, in the colors of the theme unless the block sets a theme of its own. `dyadox check` warns if Mermaid cannot read a block. In `.viz` files such a block is allowed too, but GitHub and GitLab draw it only in pages.
 
 ### Shorthand of the graph diagrams
 

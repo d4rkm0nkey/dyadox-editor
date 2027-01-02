@@ -9,6 +9,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { readTypes } from './check';
 import { diagramsIn, type Diagram, type TypeTable } from './checkComponents';
+import { findMermaidBlocks } from '../src/core/mermaid';
 import { gitRoot } from './changed';
 import type { GraphModel } from '../src/plugins/graph/model';
 import type { Mark, Renderer } from './render';
@@ -31,6 +32,9 @@ export interface DiagramChange {
 }
 
 export interface DiffResult { base: string; commit: string; changes: DiagramChange[]; files: number; skipped: string[]; /** Files whose scripts did not run for the images */ blockedScripts: string[] }
+
+/** ```mermaid blocks as diagrams: compared line by line. */
+const mermaidIn = (text: string): Diagram[] => findMermaidBlocks(text.replace(/\r\n/g, '\n')).map((b, n) => ({ type: 'mermaid', key: `mermaid#${n}`, at: b.start, line: b.line, raw: b.code, attrs: {} }));
 
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
@@ -102,8 +106,8 @@ export function compareDocs(
   for (const file of [...pages].sort()) {
     const tb = read.before(file), ta = read.after(file);
     if (tb === null && ta === null) continue;
-    const db = tb === null ? [] : diagramsIn(tb, tables.before);
-    const da = ta === null ? [] : diagramsIn(ta, tables.after);
+    const db = tb === null ? [] : [...diagramsIn(tb, tables.before), ...mermaidIn(tb)];
+    const da = ta === null ? [] : [...diagramsIn(ta, tables.after), ...mermaidIn(ta)];
     const lb = layoutOf('before', file), la = layoutOf('after', file);
     const byKey = (ds: Diagram[]) => new Map(ds.map((d) => [d.key, d]));
     const mb = byKey(db), ma = byKey(da);

@@ -8,7 +8,7 @@ This folder is Dyadox documentation: Markdown with embedded diagrams that follow
 
 - Every page `X.md` may have a folder `X/`. Larger diagrams live there as `.viz` and are embedded with `![Title](X/name.viz)`. A `.viz` file has the same syntax as a page.
 - Components are HTML tags, their content is a shorthand (see below). Markdown, components and your own HTML can be mixed.
-- No Mermaid, PlantUML or other diagram languages: use the diagram types below. They follow the theme and are checked. Existing Mermaid blocks: `dyadox convert <file> --write`.
+- Diagrams: use the diagram types below. Only on pages that people also read on GitHub, GitLab or in another Markdown viewer (a README, for example) write a ```mermaid block instead: these draw Mermaid themselves and show only the text of the types below. No PlantUML or other diagram languages.
 - Content instead of presentation: no colors, no inline styles. The look comes from the theme and the components. In your own CSS only use theme variables like `var(--doc-primary)`.
 - Paragraphs and list items stay on exactly one line, without hard line breaks. The editor wraps at the edge.
 - Same name in a diagram = same element. If a name should appear several times as separate elements: `id = Name [tags]: Description` and connect with `$id`.

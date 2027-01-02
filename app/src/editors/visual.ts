@@ -20,6 +20,7 @@ import { contentOf, hiddenSyntax, inText, linePrefix } from './hiddenSyntax';
 import { segment } from '../core/scan';
 import { isPluginTag } from '../core/registry';
 import { findFences, type Fence } from '../core/codeInfo';
+import { isMermaidFence } from '../core/mermaidBlocks';
 import { peerPosition } from './remoteCursors';
 import { vimIdleNormal } from './vim';
 
@@ -110,8 +111,12 @@ export function fencesOf(doc: Text): Fence[] {
 /** The guarded ranges of a page: the fence lines of code blocks and every block drawn in place of its text. */
 export function guards(state: EditorState): Guard[] {
   const { doc } = state;
+  let whole: string | undefined;
+  const text = () => (whole ??= doc.toString());
   const out: Guard[] = [];
-  const fences = fencesOf(doc);
+  // Mermaid blocks are drawn as a whole: one block like any other, unless shown "as text"
+  const drawn = fencesOf(doc).filter((f) => isMermaidFence(text(), f) && !shownAsText(state, f.from, f.to));
+  const fences = fencesOf(doc).filter((f) => !drawn.includes(f));
   for (const f of fences) {
     if (!f.lineStarts.length || f.closeFrom < 0) {
       out.push({ from: f.from, to: f.to, stopFrom: true, stopTo: true, padFrom: true, padTo: true });

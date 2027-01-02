@@ -2,7 +2,8 @@
 // Without --write only shows what would change. `--to mermaid`: graph and sequence diagrams → Mermaid.
 import fs from 'node:fs';
 import path from 'node:path';
-import { convertMermaidInText, mermaidType, graphToMermaid, sequenceToMermaid, type Dropped } from '../src/core/mermaid';
+import { convertMermaidInText, graphToMermaid, sequenceToMermaid, type Dropped } from '../src/core/mermaid';
+import { mermaidType } from '../src/core/mermaidBlocks';
 import { walk, readTypes } from './check';
 import { diagramsIn } from './checkComponents';
 import { parseSequence } from '../src/plugins/charts';

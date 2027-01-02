@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { state, hasFile, getCached, getText, createFile, noticeNeedsFolder } from '../../core/store';
-import { nav, openFile, pushViz, pushPlugin, popTo } from '../nav';
+import { nav, openFile, pushViz, pushPlugin, pushMermaid, popTo } from '../nav';
 import { START_FILE } from '../../core/start';
 import { stem } from '../../core/paths';
 import { outsideSingle, single } from '../../core/single';
@@ -39,6 +39,7 @@ export function useNavigation() {
     if (outsideSingle(req.file)) { noticeNeedsFolder(); return; }
     if (req.kind === 'viz') pushViz(req.file);
     else if (req.kind === 'plugin') pushPlugin(req.file, req.start);
+    else if (req.kind === 'mermaid') pushMermaid(req.file, req.start);
     else openFile(req.file);
   }
 

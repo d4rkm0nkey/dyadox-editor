@@ -9,7 +9,8 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { parseDocument, isMap, isSeq, isScalar } from 'yaml';
 import { IGNORED } from './storage/fsStorage';
-import { runCheck, walk, formatText, type CheckResult } from './check';
+import { walk, formatText, type CheckResult } from './check';
+import { checkDocs } from './checkMermaid';
 import { t } from '../src/core/i18n/index';
 
 /** Name of the publish configuration in the docs folder (not dyadox.yaml, which holds the editor's settings). */
@@ -351,7 +352,7 @@ export async function runPublish(o: PublishOptions): Promise<PublishResult> {
     return { kind: 'config', config: { ...config, errors: [{ key: 'publishYmlSpace', params: { space: config.space, option: o.space } }] } };
   }
 
-  const check = runCheck(o.root);
+  const check = await checkDocs(o.root);
   if (check.issues.some((i) => i.severity === 'error')) return { kind: 'check', check };
 
   const source = sourceInfo(o.root, env, o.git ?? runGit);

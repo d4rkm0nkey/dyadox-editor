@@ -204,9 +204,9 @@ Environment
   launchFailed: 'could not start {cmd}',
   unknownOption: 'Unknown option {option}. Help: dyadox --help',
   mcpStarted: 'Dyadox MCP server for {path} (stdio)',
-  checkMermaidConvertible: 'Mermaid block – the docs have <{tag}> for this. Convert it with `{command}` (or the button in the app); then it follows the theme and the checks',
-  checkMermaidUseType: 'Mermaid block ({type}) – the docs have <{tag}> for this. Write the diagram in its shorthand (see AGENTS.md)',
-  checkMermaidNoType: 'Mermaid block ({type}) – Dyadox has no diagram type for this, so it is shown as a code block',
+  checkMermaidSyntax: 'Mermaid cannot read this block: {message}',
+  checkMermaidUnknown: 'Mermaid has no diagram type "{type}" – the first word of the block names the type, for example flowchart or sequenceDiagram',
+  checkMermaidEmpty: 'Empty Mermaid block',
   elementName: '"{name}" is written "{other}" in {at}. If it is the same element, write it the same way everywhere',
   elementKind: '"{name}" has the kind {kind} here, but {other} in {at}',
   elementTeam: '"{name}" belongs to {teams} here, but to {other} in {at}',
@@ -216,8 +216,8 @@ Environment
   convertDone: '{type} → <{tag}> converted',
   convertWould: '{type} → <{tag}>',
   convertMissingType: '{type} → <{tag}> not possible: the docs have no diagram type <{tag}> (dyadox init adds it)',
-  convertUnsupported: '{type}: no converter yet – write it as <{tag}>',
-  convertUnknown: '{type}: no matching Dyadox type, stays a code block',
+  convertUnsupported: '{type}: no converter yet, stays Mermaid (the Dyadox type would be <{tag}>)',
+  convertUnknown: '{type}: no matching Dyadox type, stays Mermaid',
   convertDroppedStyling: 'styling left out (line {lines})',
   convertDroppedClick: 'click actions left out (line {lines})',
   convertDroppedShape: 'shape shown as a box (line {lines})',
@@ -337,7 +337,7 @@ This folder is Dyadox documentation: Markdown with embedded diagrams that follow
 
 - Every page \`X.md\` may have a folder \`X/\`. Larger diagrams live there as \`.viz\` and are embedded with \`![Title](X/name.viz)\`. A \`.viz\` file has the same syntax as a page.
 - Components are HTML tags, their content is a shorthand (see below). Markdown, components and your own HTML can be mixed.
-- No Mermaid, PlantUML or other diagram languages: use the diagram types below. They follow the theme and are checked. Existing Mermaid blocks: \`dyadox convert <file> --write\`.
+- Diagrams: use the diagram types below. Only on pages that people also read on GitHub, GitLab or in another Markdown viewer (a README, for example) write a \`\`\`mermaid block instead: these draw Mermaid themselves and show only the text of the types below. No PlantUML or other diagram languages.
 - Content instead of presentation: no colors, no inline styles. The look comes from the theme and the components. In your own CSS only use theme variables like \`var(--doc-primary)\`.
 - Paragraphs and list items stay on exactly one line, without hard line breaks. The editor wraps at the edge.
 - Same name in a diagram = same element. If a name should appear several times as separate elements: \`id = Name [tags]: Description\` and connect with \`$id\`.
@@ -757,9 +757,9 @@ Umgebung
   launchFailed: 'konnte {cmd} nicht starten',
   unknownOption: 'Unbekannte Option {option}. Hilfe: dyadox --help',
   mcpStarted: 'Dyadox-MCP-Server für {path} (stdio)',
-  checkMermaidConvertible: 'Mermaid-Block – die Doku hat dafür <{tag}>. Umwandeln mit `{command}` (oder dem Knopf in der App); dann folgt es dem Theme und der Prüfung',
-  checkMermaidUseType: 'Mermaid-Block ({type}) – die Doku hat dafür <{tag}>. Das Diagramm in dessen Kurzschreibweise schreiben (siehe AGENTS.md)',
-  checkMermaidNoType: 'Mermaid-Block ({type}) – Dyadox hat dafür keinen Diagrammtyp, er wird als Codeblock angezeigt',
+  checkMermaidSyntax: 'Mermaid kann diesen Block nicht lesen: {message}',
+  checkMermaidUnknown: 'Mermaid kennt keinen Diagrammtyp „{type}“ – das erste Wort des Blocks nennt den Typ, zum Beispiel flowchart oder sequenceDiagram',
+  checkMermaidEmpty: 'Leerer Mermaid-Block',
   elementName: '„{name}“ heißt in {at} „{other}“. Ist es dasselbe Element, überall gleich schreiben',
   elementKind: '„{name}“ hat hier die Art {kind}, in {at} aber {other}',
   elementTeam: '„{name}“ gehört hier zu {teams}, in {at} aber zu {other}',
@@ -769,8 +769,8 @@ Umgebung
   convertDone: '{type} → <{tag}> umgewandelt',
   convertWould: '{type} → <{tag}>',
   convertMissingType: '{type} → <{tag}> nicht möglich: Die Doku hat keinen Diagrammtyp <{tag}> (dyadox init legt ihn an)',
-  convertUnsupported: '{type}: noch keine Umwandlung – als <{tag}> schreiben',
-  convertUnknown: '{type}: kein passender Dyadox-Typ, bleibt Codeblock',
+  convertUnsupported: '{type}: noch kein Umwandler, bleibt Mermaid (der Dyadox-Typ wäre <{tag}>)',
+  convertUnknown: '{type}: kein passender Dyadox-Typ, bleibt Mermaid',
   convertDroppedStyling: 'Gestaltung weggelassen (Zeile {lines})',
   convertDroppedClick: 'Klick-Aktionen weggelassen (Zeile {lines})',
   convertDroppedShape: 'Form als Kasten gezeigt (Zeile {lines})',
@@ -886,7 +886,7 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
 
 - Jede Seite \`X.md\` darf einen Ordner \`X/\` haben. Größere Diagramme liegen dort als \`.viz\` und werden mit \`![Titel](X/name.viz)\` eingebettet. Eine \`.viz\`-Datei hat dieselbe Syntax wie eine Seite.
 - Komponenten sind HTML-Tags, ihr Inhalt ist eine Kurzschreibweise (siehe unten). Markdown, Komponenten und eigenes HTML lassen sich mischen.
-- Kein Mermaid, PlantUML oder andere Diagramm-Sprachen: die Diagrammtypen unten verwenden. Sie folgen dem Theme und werden geprüft. Vorhandene Mermaid-Blöcke: \`dyadox convert <datei> --write\`.
+- Diagramme: die Diagrammtypen unten verwenden. Nur auf Seiten, die man auch auf GitHub, GitLab oder in einem anderen Markdown-Programm liest (zum Beispiel ein README), stattdessen einen \`\`\`mermaid-Block schreiben: Diese zeichnen Mermaid selbst und zeigen von den Typen unten nur den Text. Kein PlantUML und keine anderen Diagramm-Sprachen.
 - Inhalt statt Darstellung: keine Farben, keine Inline-Styles. Das Aussehen kommt aus Theme und Komponenten. In eigenem CSS nur Theme-Variablen wie \`var(--doc-primary)\` verwenden.
 - Absätze und Listenpunkte stehen in genau einer Zeile, ohne harte Umbrüche. Der Editor bricht am Rand um.
 - Gleicher Name im Diagramm = gleiches Element. Soll ein Name mehrfach als eigenes Element vorkommen: \`kennung = Name [tags]: Beschreibung\` und mit \`$kennung\` verbinden.

@@ -1,6 +1,6 @@
 {
   "name": "dyadox",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Technical docs in the Git repo: Markdown with diagrams as text, an editor and checks for people, pipelines and AI agents",
   "keywords": [
     "documentation",
@@ -65,7 +65,7 @@
     "beispiel:reset": "find ../examples/de/beispiel-doku -mindepth 1 -delete && cp -r fixtures/beispiel-doku/. ../examples/de/beispiel-doku/",
     "dev:en": "DOCS=../examples/en/example-docs vite --open",
     "catalog": "tsx scripts/catalog.ts",
-    "build:cli": "esbuild server/cli.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist-cli/dyadox.mjs --log-level=warning --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --metafile=dist-cli/meta.json && tsx scripts/thirdParty.ts dist-cli/meta.json dist-cli",
+    "build:cli": "node scripts/build-cli.mjs && tsx scripts/thirdParty.ts dist-cli/meta.json dist-cli",
     "pack:cli": "npm run build:cli && node scripts/pack-cli.mjs",
     "build:embed": "vite build --config vite.embed.config.ts",
     "build:lib": "vite build --config vite.lib.config.ts",
@@ -114,6 +114,7 @@
     "globals": "^17.15.0",
     "lucide-vue-next": "^1.0.0",
     "markdown-it": "^14.3.3",
+    "mermaid": "13.0.0",
     "playwright-core": "^1.65.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",

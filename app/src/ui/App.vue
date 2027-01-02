@@ -46,6 +46,7 @@ import { pluginFor } from '../core/registry';
 import { loadComponents, isSpecFile } from '../core/components';
 // The workshop for diagram types is rarely opened: loaded on first use, not at start (tests/size.test.ts)
 const PluginWorkshop = defineAsyncComponent(() => import('../editors/PluginWorkshop.vue'));
+const MermaidEditor = defineAsyncComponent(() => import('../editors/MermaidEditor.vue'));
 const WritingDialog = defineAsyncComponent(() => import('./WritingDialog.vue'));
 import ChatPanel from './ChatPanel.vue';
 import { ask, diagramContext } from '../ai/assistant';
@@ -53,6 +54,8 @@ import { assistantShown, hostAi } from '../ai/host';
 import { conn, connected, loadConfig } from '../ai/llm';
 import { explainDiagramsWith, type ExplainRequest } from '../core/render';
 import { readElement } from '../core/scan';
+import { mermaidAt, mermaidFence } from '../core/mermaidBlocks';
+import { fenceBody } from '../core/codeInfo';
 import SearchReplacePanel from './SearchReplacePanel.vue';
 import { replacePanel, openReplacePanel } from './searchJump';
 import type { FindOptions } from '../core/search';
@@ -80,17 +83,21 @@ function setChat(open: boolean) {
 function explain(r: ExplainRequest) {
   if (!connected() || conn.generating) { setChat(true); return; }
   const text = getCached(r.file) ?? '';
-  const el = readElement(text, r.start);
+  const el = r.type === 'mermaid' ? null : readElement(text, r.start);
   // Text changed above it: the page moved under the drawn diagram, but what is drawn is what was asked about
   const there = el && (r.content === undefined || text.slice(el.innerStart, el.innerEnd) === r.content);
   if (!there && r.content === undefined) return;
-  const source = there ? text.slice(el.outerStart, el.outerEnd) : `<${r.type}>${r.content}</${r.type}>`;
+  const source = there ? text.slice(el.outerStart, el.outerEnd) : r.type === 'mermaid' ? mermaidFence(r.content!) : `<${r.type}>${r.content}</${r.type}>`;
   setChat(true);
   void ask(t('ui.chatExplain', { title: r.title }), pageFile(), diagramContext(r.file, source, there ? text.slice(0, el.outerStart).split('\n').length : undefined));
 }
 /** The diagram that is open in its editor. */
 function openDiagram(): ExplainRequest | null {
   const e = nav.stack[nav.stack.length - 1];
+  if (e?.kind === 'mermaid') {
+    const text = getCached(e.ref.file) ?? '', f = mermaidAt(text, e.ref.start);
+    return f ? { file: e.ref.file, start: e.ref.start, title: 'Mermaid', type: 'mermaid', content: fenceBody(text, f) } : null;
+  }
   return e?.kind === 'plugin' ? { file: e.ref.file, start: e.ref.start, title: entryLabel(e) } : null;
 }
 explainDiagramsWith(explain);
@@ -363,6 +370,7 @@ onBeforeUnmount(() => {
         <BoardEditor v-else-if="editorKind === 'board'" :key="current.id" :entry="current" />
         <PropsEditor v-else-if="editorKind === 'properties'" :key="current.id" :entry="current" />
         <TimelineEditor v-else-if="editorKind === 'timeline'" :key="current.id" :entry="current" />
+        <MermaidEditor v-else-if="editorKind === 'mermaid'" :key="current.id" :entry="current" />
         <PluginWorkshop v-else-if="editorKind === 'workshop'" :key="current.id" :entry="current" />
         <FileView v-else :key="current.id" :entry="current" />
       </div>

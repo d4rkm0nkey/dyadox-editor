@@ -1,12 +1,15 @@
-// Mermaid → Dyadox (src/core/mermaid.ts), the check warning, `dyadox convert` and the MCP tool.
+// Mermaid → Dyadox (src/core/mermaid.ts), the check of Mermaid blocks, `dyadox convert` and the MCP tool.
+// How Mermaid is drawn and edited: mermaidDraw.test.ts.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { convertMermaid, findMermaidBlocks, convertMermaidInText, mermaidType, type Converted } from '../src/core/mermaid';
+import { convertMermaid, findMermaidBlocks, convertMermaidInText, type Converted } from '../src/core/mermaid';
+import { mermaidType } from '../src/core/mermaidBlocks';
 import { parseTimeline } from '../src/plugins/timeline/model';
 import { parseGitGraph } from '../src/plugins/gitGraph/model';
-import { runCheck } from '../server/check';
+import { runCheck, formatJson } from '../server/check';
+import { checkDocs } from '../server/checkMermaid';
 import { runConvert, formatConvert, runExport, formatExport } from '../server/convert';
 import { DocsTools } from '../server/mcp';
 import { parseSequence } from '../src/plugins/charts';
@@ -341,14 +344,8 @@ const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\
 
 {
   const root = dir({ 'components/flow.plugin.yaml': ex('processes/flow.plugin.yaml'), 'components/classes.plugin.yaml': ex('models/classes.plugin.yaml'), 'Orders.md': flowPage });
-  const issues = runCheck(root).issues.filter((i) => i.code === 'mermaid');
-  assert.deepEqual(issues.map((i) => `${i.file}:${i.line} ${i.severity}`), ['Orders.md:3 warning', 'Orders.md:10 warning']);
-  assert.match(issues[0].message, /<flow>.*dyadox convert Orders\.md --write/);
-  assert.match(issues[1].message, /classDiagram.*<classes>/);
-  // Without a counterpart: info, not a warning
-  const info = runCheck(root).issues.filter((i) => i.code === 'mermaid-unsupported');
-  assert.deepEqual(info.map((i) => `${i.line} ${i.severity}`), ['15 info']);
-  assert.match(info[0].message, /journey.*code block/);
+  // Mermaid is welcome: no findings
+  assert.deepEqual((await checkDocs(root)).issues, []);
 
   // Dry run changes nothing
   const dry = runConvert(root);
@@ -358,21 +355,37 @@ const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\
   assert.match(text, /Orders\.md:3 {2}flowchart → <flow> – styling left out \(line 7\)/);
   assert.match(text, /1 block can be converted/);
 
-  // Write: converted page passes the check apart from the remaining Mermaid block
+  // Write: converted page passes the check, the other Mermaid blocks stay
   runConvert(root, { write: true });
   const after = fs.readFileSync(path.join(root, 'Orders.md'), 'utf8');
   assert.ok(after.includes('<flow direction="lr">\n  Paid? [decision]\n\n  Order -> Paid?\n  Paid? -> Ship: yes\n</flow>'), after);
-  const left = runCheck(root).issues;
-  assert.deepEqual(left.map((i) => i.code), ['mermaid', 'mermaid-unsupported'], JSON.stringify(left));
-  assert.match(left[0].message, /classDiagram/);
+  assert.deepEqual((await checkDocs(root)).issues, []);
 }
 {
-  // Without the flow type: no conversion, no warning for flowchart
+  // Without the flow type: no conversion
   const root = dir({ 'Orders.md': flowPage });
-  assert.deepEqual(runCheck(root).issues.filter((i) => i.code === 'mermaid'), []);
   const r = runConvert(root, { write: true });
   assert.equal(r.items[0].reason, 'missing-type');
   assert.equal(fs.readFileSync(path.join(root, 'Orders.md'), 'utf8'), flowPage);
+}
+{
+  // Blocks Mermaid cannot read: a warning with the place in the file, also in lists and .viz files; runCheck alone stays without them
+  const page = '# A\n\n```mermaid\nflowchart LR\n  A[x --> B\n```\n\n```mermaid\nfoo\n  bar\n```\n\n```mermaid\n```\n\n- Point\n\n  ```mermaid\n  sequenceDiagram\n    A->>B: ok\n    A->>\n  ```\n\n~~~\n```mermaid\nfoo\n```\n~~~\n';
+  const root = dir({ 'A.md': page, 'A/b.viz': '```mermaid\npie\n  "a" : x\n```\n' });
+  assert.deepEqual(runCheck(root).issues, []);
+  const r = await checkDocs(root);
+  assert.deepEqual(r.issues.map((i) => `${i.file}:${i.line}:${i.column} ${i.severity} ${i.code}`), [
+    'A.md:5:4 warning mermaid', 'A.md:8:1 warning mermaid', 'A.md:13:1 warning mermaid', 'A.md:21:9 warning mermaid', 'A/b.viz:3:9 warning mermaid',
+  ], JSON.stringify(r.issues, null, 1));
+  assert.match(r.issues[0].message, /^Mermaid cannot read this block: .*`\]`/);
+  assert.match(r.issues[1].message, /no diagram type "foo"/);
+  assert.match(r.issues[2].message, /Empty/);
+  assert.equal(JSON.parse(formatJson(r)).length, 5);
+  // Only the selected file
+  assert.deepEqual((await checkDocs(root, ['A/b.viz'])).issues.map((i) => i.file), ['A/b.viz']);
+  // The MCP tool reports them after writing
+  const w = await new DocsTools({ root, distDir: '', version: 't' }).call('create_page', { path: 'C.md', content: '# C\n\n```mermaid\nflowchart LR\n  A[x --> B\n```\n' });
+  assert.match((w.content[0] as { text: string }).text, /0 error\(s\) and 1 warning\(s\)[\s\S]*Mermaid cannot read/);
 }
 {
   // MCP: convert_mermaid writes and returns the check findings; read-only refuses
@@ -382,17 +395,14 @@ const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\
   const r = await new DocsTools({ root, distDir: '', version: 't' }).call('convert_mermaid', { path: 'Orders.md' });
   const out = r.content.map((c) => (c.type === 'text' ? c.text : '')).join('\n');
   assert.match(out, /line 3: flowchart → <flow> converted \(left out: styling\)/);
-  assert.match(out, /line 10: classDiagram no converter yet: rewrite it yourself as <classes>/);
+  assert.match(out, /line 10: classDiagram no converter yet, stays Mermaid \(the Dyadox type would be <classes>/);
   assert.match(out, /Orders\.md changed/);
   assert.ok(fs.readFileSync(path.join(root, 'Orders.md'), 'utf8').includes('<flow direction="lr">'));
 }
 {
-  // Pie and xychart with the bars type in the docs: warning, convert, then the page passes the check
+  // Pie and xychart with the bars type in the docs: convert, then the page passes the check
   const page = '# Returns\n\n```mermaid\npie title Reasons\n  "Too small" : 42\n  "Damaged" : 30\n```\n\n```mermaid\nxychart-beta\n  x-axis [Mo, Tu]\n  y-axis 0 --> 50\n  bar [12, 30]\n```\n';
   const root = dir({ 'components/bars.plugin.yaml': ex('numbers/bars.plugin.yaml'), 'Returns.md': page });
-  const issues = runCheck(root).issues.filter((i) => i.code === 'mermaid');
-  assert.deepEqual(issues.map((i) => i.line), [3, 9]);
-  assert.match(issues[0].message, /<bars>/);
   const dry = formatConvert(runConvert(root));
   assert.match(dry, /Returns\.md:9 {2}xychart-beta → <bars> – axis title and range left out \(line 12\)/);
   runConvert(root, { write: true });

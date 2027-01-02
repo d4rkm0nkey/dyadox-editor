@@ -14,10 +14,11 @@ import * as ai from './messages/ai';
 import * as graph from './messages/graph';
 import * as views from './messages/views';
 import * as settings from './messages/settings';
+import * as mermaid from './messages/mermaid';
 
 export type { Msg } from './types';
 
-const AREAS = { common, cli, core, content, editor, diagramEditor, ui, tools, ai, graph, views, settings };
+const AREAS = { common, cli, core, content, editor, diagramEditor, ui, tools, ai, graph, views, settings, mermaid };
 type Areas = typeof AREAS;
 
 /** Every message key, e.g. 'common.cancel' or 'cli.checkNoErrors'. */

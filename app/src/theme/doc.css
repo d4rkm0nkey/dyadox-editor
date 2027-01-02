@@ -44,13 +44,6 @@ hr { border: 0; border-top: 1px solid var(--doc-border); margin: 2em 0; }
 .sd-unknown .sd-restore { font: inherit; font-weight: 600; color: var(--doc-text); background: var(--doc-bg); border: 1px solid var(--doc-border);
   border-radius: var(--doc-radius); padding: 2px 10px; margin-left: 4px; cursor: pointer; }
 .sd-unknown .sd-restore:hover { border-color: var(--doc-primary); }
-/* Mermaid block shown as a Dyadox diagram (core/mermaid.ts) */
-.sd-mermaid-note { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--doc-muted);
-  font: 12.5px/1.45 var(--doc-font); margin: 2px 0 8px; }
-.sd-mermaid-note span { flex: 1 1 280px; }
-.sd-mermaid-note button { font: inherit; font-weight: 600; color: var(--doc-text); background: var(--doc-bg); border: 1px solid var(--doc-border);
-  border-radius: var(--doc-radius-s); padding: 3px 10px; cursor: pointer; }
-.sd-mermaid-note button:hover { border-color: var(--doc-primary); }
 /* Script not executed, folder not trusted (core/trust.ts) */
 .sd-trust { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--doc-surface); color: var(--doc-text);
   border: 1px dashed var(--doc-border); border-radius: var(--doc-radius); padding: 10px 14px; font: 12.5px/1.45 var(--doc-font); margin: 4px 0; }

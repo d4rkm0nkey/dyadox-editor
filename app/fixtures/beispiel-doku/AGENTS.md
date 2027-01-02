@@ -8,7 +8,7 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
 
 - Jede Seite `X.md` darf einen Ordner `X/` haben. Größere Diagramme liegen dort als `.viz` und werden mit `![Titel](X/name.viz)` eingebettet. Eine `.viz`-Datei hat dieselbe Syntax wie eine Seite.
 - Komponenten sind HTML-Tags, ihr Inhalt ist eine Kurzschreibweise (siehe unten). Markdown, Komponenten und eigenes HTML lassen sich mischen.
-- Kein Mermaid, PlantUML oder andere Diagramm-Sprachen: die Diagrammtypen unten verwenden. Sie folgen dem Theme und werden geprüft. Vorhandene Mermaid-Blöcke: `dyadox convert <datei> --write`.
+- Diagramme: die Diagrammtypen unten verwenden. Nur auf Seiten, die man auch auf GitHub, GitLab oder in einem anderen Markdown-Programm liest (zum Beispiel ein README), stattdessen einen ```mermaid-Block schreiben: Diese zeichnen Mermaid selbst und zeigen von den Typen unten nur den Text. Kein PlantUML und keine anderen Diagramm-Sprachen.
 - Inhalt statt Darstellung: keine Farben, keine Inline-Styles. Das Aussehen kommt aus Theme und Komponenten. In eigenem CSS nur Theme-Variablen wie `var(--doc-primary)` verwenden.
 - Absätze und Listenpunkte stehen in genau einer Zeile, ohne harte Umbrüche. Der Editor bricht am Rand um.
 - Gleicher Name im Diagramm = gleiches Element. Soll ein Name mehrfach als eigenes Element vorkommen: `kennung = Name [tags]: Beschreibung` und mit `$kennung` verbinden.
@@ -609,7 +609,7 @@ Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `lo
 
 Vorhaben als Balken über Monate, mit Meilensteinen und Bereichen. Roadmaps, Release- und Projektpläne – was passiert wann, und was davon ist fertig?
 
-Attribute: `year`, `from`, `to`, `today`, `scale` (monat | quartal | jahr)
+Attribute: `year`, `from`, `to`, `today`, `scale` (tag | woche | monat | quartal | jahr)
 
 - `== Bereich ==` neues Band, z. B. Team oder Thema
 - `Vorhaben: Jan–Mär` Balken; auch 01-03, Q2, 2026-11 .. 2027-02
@@ -620,7 +620,7 @@ Attribute: `year`, `from`, `to`, `today`, `scale` (monat | quartal | jahr)
 - `year="2026"` Jahr für Angaben ohne Jahr
 - `from="2026-01" to="2027-06"` sichtbarer Zeitraum
 - `today="aus"` Heute-Linie ausblenden (oder fester Monat, z. B. 2026-06)
-- `scale="quarter"` Einteilung der Achse: Monat, Quartal oder Jahr; leer = nach Breite
+- `scale="quarter"` Einteilung der Achse: Tag, Woche, Monat, Quartal oder Jahr; leer = nach Breite
 
 ```html
 <timeline year="2026">
@@ -636,6 +636,16 @@ Attribute: `year`, `from`, `to`, `today`, `scale` (monat | quartal | jahr)
   Monitoring vereinheitlichen [geplant]: Q3
   Umzug Rechenzentrum [risiko]: Sep–Dez
 </timeline>
+```
+
+### web-panel – Web-Panel
+
+Zeigt eine Webseite (Grafana, ein Ticket-Board, eine Statusseite) in einem Rahmen in der Seite. Eine Live-Ansicht neben dem Text halten, der sie erklärt, statt eines Bildschirmfotos, das veraltet.
+
+Attribute: `src`, `title`, `height`
+
+```html
+<web-panel src="https://grafana.example.com/d/abc?kiosk" title="Bestellungen" height="420"></web-panel>
 ```
 
 <!-- dyadox:end -->

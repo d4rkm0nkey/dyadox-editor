@@ -1,21 +1,19 @@
 // Mermaid → Dyadox, and back for graph and sequence diagrams (end of file).
 //
-// Dyadox does not ship Mermaid. Mermaid blocks are read with our own parser and turned into the shorthand
-// of a Dyadox diagram type, so that they follow the theme and the checks. The same conversion serves
-// three places: the app shows a ```mermaid block as the converted diagram (read-only), `dyadox check`
-// warns about it, and `dyadox convert` / the MCP tool `convert_mermaid` write the converted diagram into
-// the file.
+// Mermaid blocks are drawn with Mermaid itself (mermaidElement.ts). This file turns them into a Dyadox diagram for
+// whoever wants one: read with our own parser and written as the shorthand of a Dyadox type. Used by the button
+// "Convert" in the Mermaid editor, `dyadox convert` and the MCP tool `convert_mermaid`.
 //
 // Supported so far: flowchart / graph → flow, sequenceDiagram → sequence, pie and xychart → bars,
-// gantt → gantt, gitGraph → git-graph. Other Mermaid types are recognized (MERMAID_TYPES) so that the check can name the
-// matching Dyadox type; they stay code blocks until a converter exists. Types without a counterpart (journey, sankey …)
-// stay code blocks; the check names them as info.
+// gantt → gantt, gitGraph → git-graph. For other Mermaid types MERMAID_TYPES names the matching Dyadox type, so that
+// the convert command can say what to rebuild by hand.
 //
 // Purely functional (no DOM, no store): runs in the app, in the CLI and in tests.
 import type { GraphModel, GNode, GGroup } from '../plugins/graph/model';
 import type { ArrowSpec } from '../plugins/graph/spec';
 import type { parseSequence } from '../plugins/charts';
 import { canonicalKeyword } from './i18n/keywords';
+import { mermaidType } from './mermaidBlocks';
 
 /** Mermaid diagram type (first word) → matching Dyadox type. */
 export const MERMAID_TYPES: Record<string, string> = {
@@ -70,8 +68,6 @@ export interface NotConverted {
 }
 export type MermaidResult = Converted | NotConverted;
 
-/** First word of a Mermaid block, without front matter and comments before it: 'flowchart', 'gitGraph'. */
-export const mermaidType = (code: string): string => statements(code)[0]?.text.split(/\s+/)[0].replace(/:$/, '') ?? '';
 
 /** Converts the content of a Mermaid block. */
 export function convertMermaid(code: string): MermaidResult {

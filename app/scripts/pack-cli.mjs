@@ -1,6 +1,6 @@
-// Packs the command line alone as dist-cli/dyadox-cli.tgz: package.json, bin/ and the bundled dist-cli/dyadox.mjs,
-// without the app, the examples or any dependency. A Dyadox Hub serves this file under /ci/dyadox-cli.tgz, so a
-// pipeline without internet can run `npm install -g <hub>/ci/dyadox-cli.tgz` and then `dyadox check` or `dyadox publish`.
+// Packs the command line alone as dist-cli/dyadox-cli.tgz: package.json, bin/ and the bundle in dist-cli/, without the
+// app, the examples or any dependency. A Dyadox Hub serves this file under /ci/dyadox-cli.tgz, so a pipeline
+// without internet can run `npm install -g <hub>/ci/dyadox-cli.tgz` and then `dyadox check` or `dyadox publish`.
 // Opening the editor (`dyadox [folder]`) needs the full package and does not work from this one.
 //
 //   npm run build:cli && node scripts/pack-cli.mjs
@@ -22,8 +22,7 @@ try {
   fs.mkdirSync(path.join(stage, 'bin'));
   fs.mkdirSync(path.join(stage, 'dist-cli'));
   fs.copyFileSync(path.join(appDir, 'bin', 'dyadox.mjs'), path.join(stage, 'bin', 'dyadox.mjs'));
-  fs.copyFileSync(bundle, path.join(stage, 'dist-cli', 'dyadox.mjs'));
-  fs.copyFileSync(path.join(appDir, 'dist-cli', 'THIRD-PARTY-LICENSES.txt'), path.join(stage, 'dist-cli', 'THIRD-PARTY-LICENSES.txt'));
+  for (const f of ['dyadox.mjs', 'mermaid.mjs', 'THIRD-PARTY-LICENSES.txt']) fs.copyFileSync(path.join(appDir, 'dist-cli', f), path.join(stage, 'dist-cli', f));
   for (const f of ['LICENSE', 'NOTICE']) fs.copyFileSync(path.join(appDir, f), path.join(stage, f));
   fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify({
     name: pkg.name,

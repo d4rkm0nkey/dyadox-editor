@@ -1,12 +1,16 @@
 // What is at a position in the page text that one can "enter" (Ctrl+Enter)?
 //   embedded component  <c4-context> … </c4-context>   → its editor
+//   Mermaid block       ```mermaid … ```                → its editor
 //   embedded view       ![Title](page/file.viz)         → the view
 //   link                [Text](target.md)               → the target
 import { segment } from '../core/scan';
 import { resolveLink, ext } from '../core/paths';
+import { findFences } from '../core/codeInfo';
+import { isMermaidFence } from '../core/mermaidBlocks';
 
 export type EnterTarget =
   | { kind: 'plugin'; start: number }
+  | { kind: 'mermaid'; start: number }
   | { kind: 'viz'; file: string }
   | { kind: 'link'; href: string };
 
@@ -19,6 +23,8 @@ export function targetAt(text: string, pos: number, file: string, isPluginTag: (
   for (const s of segment(text, isPluginTag)) {
     if (pos < s.start || pos > s.end) continue;
     if (s.kind === 'plugin') return { kind: 'plugin', start: s.tag.outerStart };
+    const fence = s.kind === 'md' ? findFences(text.slice(s.start, s.end), s.start).find((f) => pos >= f.from && pos <= f.to) : undefined;
+    if (fence && isMermaidFence(text, fence)) return { kind: 'mermaid', start: fence.from };
   }
   const lineStart = text.lastIndexOf('\n', pos - 1) + 1;
   const nl = text.indexOf('\n', pos);

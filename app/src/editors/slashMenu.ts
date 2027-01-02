@@ -5,7 +5,8 @@ import type { Completion, CompletionContext, CompletionResult, CompletionSection
 import type { IconCompletion } from './diagramComplete';
 import type { EditorView } from '@codemirror/view';
 import { allPlugins } from '../core/registry';
-import { OTHER, groupOf, groupLabel, comparePlugins } from '../ui/pluginGroups';
+import { OTHER, MERMAID, groupOf, groupLabel, comparePlugins } from '../ui/pluginGroups';
+import { mermaidKinds } from '../core/mermaidKinds';
 import { runCommand } from '../core/commands';
 import { toggleLinePrefix, insertBlock, insertTable, insertRule, tableTemplate } from './mdCommands';
 import { t, translate } from '../core/i18n';
@@ -64,6 +65,10 @@ function diagramItems(sections: (name: string) => CompletionSection): IconComple
     section: sections(groupLabel(OTHER)),
     apply: act(() => { runCommand('md.diagram'); }),
   });
+  for (const k of mermaidKinds()) {
+    out.push({ label: `${k.title} mermaid`, displayLabel: k.title, detail: 'Mermaid', info: t('mermaid.useWhen'), icon: k.icon, type: 'class', section: sections(groupLabel(MERMAID)),
+      apply: act((v) => insertBlock(v, k.template)) });
+  }
   return out;
 }
 

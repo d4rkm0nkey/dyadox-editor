@@ -13,6 +13,8 @@ import { segment } from '../core/scan';
 import { isPluginTag } from '../core/registry';
 import { parseInfo, findFences, fenceBody, showLineNumbers, startsCollapsed, diffKind, COLLAPSED_LINES, type Fence } from '../core/codeInfo';
 import { languageFor } from '../core/codeHighlight';
+import { isMermaidFence } from '../core/mermaidBlocks';
+import { blockTouched } from './blockTouched';
 import { engagement, engagedChanged, isEngaged } from './engaged';
 import { isVisual, shownAsText } from './visual';
 import { spaced } from './blockSpace';
@@ -167,6 +169,8 @@ function codeDecorations(state: EditorState): DecorationSet {
   const out: Range<Decoration>[] = [];
 
   for (const f of codeFences(text)) {
+    // Drawn as a diagram by the live preview
+    if (isMermaidFence(text, f) && !blockTouched(state, f.from, f.to)) continue;
     const info = parseInfo(f.info);
     const n = f.lineStarts.length;
     const raw = f.closeFrom < 0 || touching(f.from, f.to);
