@@ -101,6 +101,116 @@ try {
 } finally {
   await fs.rm(repo, { recursive: true, force: true });
 }
+
+// Symbolic links: reading up to the Git root, writing only inside the docs, nothing through a link that leads out
+{
+  const top = await fs.mkdtemp(path.join(os.tmpdir(), 'dyadox-links-'));
+  const docs = path.join(top, 'repo', 'docs'), away = path.join(top, 'away');
+  const s = fsStorage(docs);
+  const there = (p: string) => fs.lstat(p).then(() => true, () => false);
+  try {
+    for (const d of [path.join(top, 'repo', '.git'), path.join(top, 'repo', 'assets'), path.join(docs, 'real'), away]) await fs.mkdir(d, { recursive: true });
+    await fs.writeFile(path.join(top, 'repo', '.git', 'config'), 'secret');
+    await fs.writeFile(path.join(top, 'repo', 'assets', 'logo.svg'), '<svg/>');
+    await fs.writeFile(path.join(docs, 'real', 'page.md'), 'page');
+    await fs.writeFile(path.join(away, 'secret.md'), 'secret');
+    const link = (target: string, name: string) => fs.symlink(target, path.join(docs, name));
+    await link(path.join(away, 'secret.md'), 'file.md');
+    await link(away, 'folder');
+    await link(path.join(away, 'new.md'), 'nowhere.md');
+    await link('../.git', 'git');
+    await link('../assets', 'assets');
+    await link('real/page.md', 'inside.md');
+
+    for (const p of ['file.md', 'folder/secret.md', 'git/config']) {
+      await assert.rejects(s.read(p), code('invalid-path'), `read ${p}`);
+      await assert.rejects(s.readBytes(p), code('invalid-path'), `readBytes ${p}`);
+      await assert.rejects(s.readRepoFile!(p), code('invalid-path'), `readRepoFile ${p}`);
+    }
+    await assert.rejects(s.read('nowhere.md'), code('not-found'));
+    for (const p of ['file.md', 'folder/secret.md', 'folder/new.md', 'folder/deep/new.md', 'nowhere.md', 'git/hooks/pre-commit', 'assets/logo.svg', 'assets/new.svg']) {
+      await assert.rejects(s.write(p, 'x'), code('invalid-path'), `write ${p}`);
+      await assert.rejects(s.writeBytes(p, new Uint8Array([1])), code('invalid-path'), `writeBytes ${p}`);
+    }
+    await assert.rejects(s.mkdir('folder/new'), code('invalid-path'));
+    await assert.rejects(s.remove('folder/secret.md'), code('invalid-path'));
+    await assert.rejects(s.rename('folder/secret.md', 'taken.md'), code('invalid-path'));
+    await assert.rejects(s.rename('real/page.md', 'folder/page.md'), code('invalid-path'));
+    assert.deepEqual(await fs.readdir(away), ['secret.md']);
+    assert.equal(await fs.readFile(path.join(away, 'secret.md'), 'utf8'), 'secret');
+    assert.deepEqual(await fs.readdir(path.join(top, 'repo', '.git')), ['config']);
+
+    // Links that stay inside keep working: reading in the repo, writing in the docs (the link stays, its target changes)
+    assert.equal(await s.read('assets/logo.svg'), '<svg/>');
+    await s.write('inside.md', 'changed');
+    assert.equal(await fs.readFile(path.join(docs, 'real', 'page.md'), 'utf8'), 'changed');
+    assert.ok((await fs.lstat(path.join(docs, 'inside.md'))).isSymbolicLink());
+    // Deleting and renaming mean the link itself, never what it points to
+    await s.rename('file.md', 'other.md');
+    await s.remove('other.md');
+    await s.remove('folder');
+    assert.ok(!await there(path.join(docs, 'other.md')) && !await there(path.join(docs, 'folder')));
+    assert.ok(await there(path.join(away, 'secret.md')));
+
+    // The docs folder itself is not deleted through a link either
+    await link('..', 'up');
+    await assert.rejects(s.remove('up/docs'), code('invalid-path'));
+    await assert.rejects(s.rename('up/docs', 'up/gone'), code('invalid-path'));
+
+    // The docs folder itself may be a link that the user made …
+    await fs.symlink(away, path.join(top, 'my-docs'));
+    const mine = fsStorage(path.join(top, 'my-docs'));
+    assert.equal(await mine.read('secret.md'), 'secret');
+    await mine.write('deep/new.md', 'new');
+    assert.equal(await fs.readFile(path.join(away, 'deep', 'new.md'), 'utf8'), 'new');
+    await fs.symlink(path.join(top, 'repo', 'docs'), path.join(top, 'repo-docs'));
+    assert.equal(await fsStorage(path.join(top, 'repo-docs')).read('assets/logo.svg'), '<svg/>', 'the repo is that of the real folder');
+    await fs.symlink('docs', path.join(top, 'repo', 'documentation'));
+    assert.equal(await fsStorage(path.join(top, 'repo', 'documentation')).read('real/page.md'), 'changed');
+    // … but one that a repo brings must not lead out of it: into .git, a folder outside or another repo
+    await fs.mkdir(path.join(top, 'other', '.git'), { recursive: true });
+    await fs.writeFile(path.join(top, 'other', 'secret.md'), 'secret');
+    for (const [name, target, file] of [['a', '.git', 'config'], ['b', away, 'secret.md'], ['c', '../other', 'secret.md']]) {
+      await fs.symlink(target, path.join(top, 'repo', name));
+      const bad = fsStorage(path.join(top, 'repo', name));
+      await assert.rejects(bad.read(file), code('invalid-path'), `read through ${name}`);
+      await assert.rejects(bad.write('new.md', 'x'), code('invalid-path'), `write through ${name}`);
+      // … nor through a link of the user that leads to it, at its end or in the middle
+      await fs.symlink(path.join(top, 'repo', name), path.join(top, 'chain'));
+      await assert.rejects(fsStorage(path.join(top, 'chain')).read(file), code('invalid-path'), `chain to ${name}`);
+      await fs.unlink(path.join(top, 'chain'));
+      await fs.symlink(path.join(top, 'repo'), path.join(top, 'work'));
+      await assert.rejects(fsStorage(path.join(top, 'work', name)).read(file), code('invalid-path'), `${name} in a linked repo`);
+      await fs.unlink(path.join(top, 'work'));
+      await fs.unlink(path.join(top, 'repo', name));
+    }
+    // A linked projects folder is no problem
+    await fs.symlink(top, path.join(away, 'projects'));
+    assert.equal(await fsStorage(path.join(away, 'projects', 'repo', 'docs')).read('real/page.md'), 'changed');
+
+    // A link to a file that does not exist yet: inside the docs it is created, the link stays
+    await link('later.md', 'early.md');
+    await s.write('early.md', 'text');
+    assert.equal(await fs.readFile(path.join(docs, 'later.md'), 'utf8'), 'text');
+    assert.ok((await fs.lstat(path.join(docs, 'early.md'))).isSymbolicLink());
+
+    // If the docs are the root of the repo, .git is off limits as well, in any spelling
+    const whole = fsStorage(path.join(top, 'repo'));
+    await assert.rejects(whole.read('.git/config'), code('invalid-path'));
+    await assert.rejects(whole.write('.git/hooks/pre-commit', 'x'), code('invalid-path'));
+    for (const p of ['.GIT', '.git.', '.git ', '.git::$INDEX_ALLOCATION', 'git~1', '.g\u200cit']) {
+      await assert.rejects(whole.write(`${p}/hooks/pre-commit`, 'x'), code('invalid-path'), p);
+      await assert.rejects(whole.mkdir(p), code('invalid-path'), p);
+      await assert.rejects(whole.remove(p), code('invalid-path'), p);
+      await assert.rejects(whole.rename(p, 'x'), code('invalid-path'), p);
+    }
+    await whole.write('.gitignore', 'x');
+    await whole.write('..notes.md', 'x');
+  } finally {
+    await fs.rm(top, { recursive: true, force: true });
+  }
+}
+
 const plain = await fs.mkdtemp(path.join(os.tmpdir(), 'dyadox-plain-'));
 try {
   await fs.mkdir(path.join(plain, 'docs'));

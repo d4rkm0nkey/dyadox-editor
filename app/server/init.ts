@@ -4,6 +4,7 @@
 // AGENTS.md and CLAUDE.md for AI agents. Generated content is written in the document language (`--lang`, default English).
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToWrite } from './storage/inside';
 import { START_FILE } from '../src/core/start';
 import { COMPONENTS_DIR, SPEC_EXT } from '../src/core/typePaths';
 import { catalogOrigin, setOrigin, type Catalog } from '../src/core/catalog';
@@ -104,9 +105,10 @@ export function initDocs(
 ): InitResult {
   const created: string[] = [], kept: string[] = [];
   const rel = (p: string) => path.relative(root, p) || '.';
+  const inside = (file: string) => pathToWrite(root, path.relative(root, file));
   const make = (file: string, text: string) => {
     if (fs.existsSync(file)) { kept.push(rel(file)); return; }
-    fs.writeFileSync(file, text);
+    fs.writeFileSync(inside(file), text);
     created.push(rel(file));
   };
 
@@ -125,7 +127,7 @@ export function initDocs(
   if (typeof starterComponents !== 'string') starterComponents = starterComponents[lang] ?? starterComponents.en;
   if (fs.existsSync(comp)) kept.push(COMPONENTS_DIR + '/');
   else if (fs.existsSync(starterComponents)) {
-    fs.cpSync(starterComponents, comp, { recursive: true });
+    fs.cpSync(starterComponents, inside(comp), { recursive: true });
     markOrigins(comp);
     created.push(COMPONENTS_DIR + '/');
   }
@@ -139,12 +141,12 @@ export function initDocs(
       const available = [...new Set([...listTemplates(starterTemplates.dir), ...Object.keys(builtin)])].sort();
       throw new Error(t('cli.initTemplateMissing', { names: missing.join(', '), available: available.join(', ') }));
     }
-    if (names.length) fs.mkdirSync(path.join(root, TEMPLATES_DIR), { recursive: true });
+    if (names.length) fs.mkdirSync(inside(path.join(root, TEMPLATES_DIR)), { recursive: true });
     for (const n of names) {
       const to = path.join(root, TEMPLATES_DIR, `${n}.md`);
       if (fs.existsSync(to)) { kept.push(rel(to)); continue; }
-      if (fs.existsSync(source(n))) fs.copyFileSync(source(n), to);
-      else fs.writeFileSync(to, builtin[n]);
+      if (fs.existsSync(source(n))) fs.copyFileSync(source(n), inside(to));
+      else fs.writeFileSync(inside(to), builtin[n]);
       created.push(rel(to));
     }
   }
@@ -153,8 +155,8 @@ export function initDocs(
   // Generated files (renderings, reports) do not belong in the repo
   const gi = path.join(root, '.gitignore');
   const giText = fs.existsSync(gi) ? fs.readFileSync(gi, 'utf8') : null;
-  if (giText === null) { fs.writeFileSync(gi, '.dyadox/\n'); created.push('.gitignore'); }
-  else if (!/^\/?\.dyadox\/?\s*$/m.test(giText)) { fs.writeFileSync(gi, giText.replace(/\n?$/, '\n') + '.dyadox/\n'); created.push('.gitignore (+ .dyadox/)'); }
+  if (giText === null) { fs.writeFileSync(inside(gi), '.dyadox/\n'); created.push('.gitignore'); }
+  else if (!/^\/?\.dyadox\/?\s*$/m.test(giText)) { fs.writeFileSync(inside(gi), giText.replace(/\n?$/, '\n') + '.dyadox/\n'); created.push('.gitignore (+ .dyadox/)'); }
   else kept.push('.gitignore');
 
   const agents = writeAgents(root, readTypes, { lang });

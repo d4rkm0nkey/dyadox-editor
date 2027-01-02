@@ -8,6 +8,7 @@
 // Same logic as the app (src/core/catalog.ts); the catalog texts come from src/plugins/catalog/history/.
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToWrite } from './storage/inside';
 import {
   classify, planUpdate, keepLocal, withOrigin, variantFor, historyPath, isUpdate,
   type Catalog, type CatalogTexts, type TypeStatus, type UpdatePlan,
@@ -118,7 +119,7 @@ export async function addType(root: string, name: string, lang: string | undefin
   if (!e || e.removed) throw new Error(name);
   const variant = variantFor(e, lang);
   const rel = `${COMPONENTS_DIR}/${e.files[variant] ?? e.files.en}`;
-  const abs = path.join(root, rel);
+  const abs = pathToWrite(root, rel);
   if (fs.existsSync(abs)) return null;
   const text = await texts(name, e.version, variant);
   if (text === undefined) throw new Error(name);

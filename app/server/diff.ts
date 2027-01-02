@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToRead, within } from './storage/inside';
 import { execFileSync } from 'node:child_process';
 import { readTypes } from './check';
 import { diagramsIn, type Diagram, type TypeTable } from './checkComponents';
@@ -166,7 +167,9 @@ export function checkoutDocs(root: string, commit: string, dest: string): string
   try { git(top, ['cat-file', '-e', `${commit}:${rel || '.'}`]); } catch { return null; }
   const tar = execFileSync('git', ['archive', '--format=tar', commit, '--', rel || '.'], { cwd: top, maxBuffer: 512 * 1024 * 1024 });
   execFileSync('tar', ['-x', '-C', dest], { input: tar });
-  return path.join(dest, rel);
+  const dir = path.join(dest, rel);
+  // In that commit the docs folder may be a link, which leads anywhere from here
+  try { return within(fs.realpathSync.native(dest), fs.realpathSync.native(dir)) ? dir : null; } catch { return null; }
 }
 
 /** Files in the docs folder that changed since `commit` (relative to the docs folder, without following renames). */
@@ -191,7 +194,7 @@ export async function runDiff(root: string, o: DiffOptions): Promise<DiffResult>
     const beforeRoot = checkoutDocs(root, o.commit, tmp);
     const readIn = (dir: string | null) => (p: string) => {
       if (!dir) return null;
-      try { return fs.readFileSync(path.join(dir, p), 'utf8'); } catch { return null; }
+      try { return fs.readFileSync(pathToRead(dir, p), 'utf8'); } catch { return null; }
     };
     const emptyTable: TypeTable = { types: new Map(), issues: [] };
     const tables = { before: beforeRoot ? readTypes(beforeRoot) : emptyTable, after: readTypes(root) };

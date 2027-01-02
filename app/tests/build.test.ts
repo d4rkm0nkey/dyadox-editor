@@ -95,6 +95,15 @@ for (const [p, t] of Object.entries(docs)) { fs.mkdirSync(path.dirname(path.join
   assert.deepEqual(r.pages, []);
   assert.ok(fs.existsSync(path.join(out, 'Prozesse/Retoure.md')));
   assert.match(fs.readFileSync(path.join(out, 'llms-full.txt'), 'utf8'), /<!-- Seite: Betrieb\.md -->/);
+  // A diagram that is a link to a file outside the repo: its content does not get into the site
+  const away = path.join(tmp, '..', `${path.basename(tmp)}-away.viz`);
+  fs.writeFileSync(away, '<flow>\n  Secret -> Site\n</flow>\n');
+  fs.symlinkSync(away, path.join(root, 'link.viz'));
+  fs.writeFileSync(path.join(root, 'Link.md'), '# Link\n\n![Link](link.viz)\n');
+  await runBuild(root, 'dist', { out, noHtml: true });
+  const full = fs.readFileSync(path.join(out, 'llms-full.txt'), 'utf8');
+  assert.ok(full.includes('# Link') && !full.includes('Secret'), 'nothing from outside in the site');
+  for (const f of [away, path.join(root, 'link.viz'), path.join(root, 'Link.md')]) fs.rmSync(f);
 }
 {
   // The site follows the document language from dyadox.yaml; the German UI messages stay German
