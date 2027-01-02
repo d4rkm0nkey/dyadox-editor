@@ -10,6 +10,7 @@ import type { AddressInfo } from 'node:net';
 import { docsHandler } from './docsApi';
 import { prefsHandler } from './prefsApi';
 import { fsStorage } from './storage/fsStorage';
+import { pathToWrite } from './storage/inside';
 import { Cdp } from './cdp';
 import { findRenderBrowser } from './browser';
 import { t, getLocale } from '../src/core/i18n/index';
@@ -175,8 +176,10 @@ async function renderWith(cdp: Cdp, base: string, root: string, o: RenderOptions
     }
     const shot = await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { ...out.rect, scale: 1 } });
     const png = o.out ? path.resolve(o.out) : defaultPng(root, o);
-    mkdirSync(path.dirname(png), { recursive: true });
-    writeFileSync(png, Buffer.from(shot.data, 'base64'));
+    // The default is inside the docs, where a repo can have put a link; the path of `out` is the user's
+    const to = o.out ? png : pathToWrite(root, path.relative(root, png));
+    mkdirSync(path.dirname(to), { recursive: true });
+    writeFileSync(to, Buffer.from(shot.data, 'base64'));
     return {
       file: o.file, png, width: Math.round(out.rect.width * scale), height: Math.round(out.rect.height * scale),
       blocks: out.blocks, findings: out.findings, errors: [...out.errors, ...consoleErrors], pending: out.pending, broken: out.broken, blockedScripts: out.blockedScripts,

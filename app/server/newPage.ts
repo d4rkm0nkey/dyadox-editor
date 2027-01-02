@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { pathToRead, pathToWrite } from './storage/inside';
 import { walk } from './check';
 import { readTemplatesIn } from './agentDocs';
 import { instantiate } from '../src/core/templates';
@@ -46,7 +47,7 @@ export function runNew(root: string, name: string, title: string, o: { folder?: 
       superseded = old;
     }
   }
-  const abs = path.join(root, page.path);
+  const abs = pathToWrite(root, page.path);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, text, { flag: 'wx' });
   return { path: page.path, template: tpl.name, number: page.number, superseded };
@@ -76,7 +77,7 @@ export function planAdrImport(root: string, dir: string): AdrChange[] {
   const abs = path.join(root, dir);
   if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) throw new Error(t('cli.notAFolder', { path: dir }));
   const files = fs.readdirSync(abs).filter((f) => /^\d+.*\.md$/i.test(f)).sort().map((f) => (dir ? `${dir}/${f}` : f));
-  const texts = new Map(files.map((f) => [f, fs.readFileSync(path.join(root, f), 'utf8')]));
+  const texts = new Map(files.map((f) => [f, fs.readFileSync(pathToRead(root, f), 'utf8')]));
   const next = new Map(texts);
   const notes = new Map<string, string[]>();
   const note = (f: string, n: string) => notes.set(f, [...(notes.get(f) ?? []), n]);
@@ -125,5 +126,5 @@ export function formatAdrImport(changes: AdrChange[], written: boolean): string 
 }
 
 export function writeAdrImport(root: string, changes: AdrChange[]) {
-  for (const c of changes) fs.writeFileSync(path.join(root, c.file), c.after);
+  for (const c of changes) fs.writeFileSync(pathToWrite(root, c.file), c.after);
 }

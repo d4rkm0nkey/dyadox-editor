@@ -2,6 +2,7 @@
 // Without --write only shows what would change. `--to mermaid`: graph and sequence diagrams → Mermaid.
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToWrite } from './storage/inside';
 import { convertMermaidInText, kindForm, graphToMermaid, sequenceToMermaid, type Dropped } from '../src/core/mermaid';
 import { mermaidType } from '../src/core/mermaidBlocks';
 import { walk, readTypes } from './check';
@@ -47,7 +48,7 @@ export function runConvert(root: string, opts: { files?: string[]; write?: boole
     }
     if (conv.text !== text) {
       changed.push(file);
-      if (opts.write) fs.writeFileSync(abs, conv.text);
+      if (opts.write) fs.writeFileSync(pathToWrite(root, file), conv.text);
     }
   }
   return { root, write: !!opts.write, items, files: changed };

@@ -2,6 +2,18 @@
 
 When a new version number reaches `main`, the pipeline publishes a release with the text of its section here.
 
+## 0.4.1
+
+### Security: docs from others
+
+Please update (`npm install -g dyadox@latest`) if you open docs that are not your own. All versions up to 0.4.0 are affected:
+
+- The `unit` of a `<bars>` chart could run code as soon as the page was open, also in docs for which you had not allowed scripts. It is now shown as text. The same is true for the ID of an element in the board editor. The desktop app blocks such code and was not affected.
+- Symbolic links in a docs folder could lead out of it, so that Dyadox read or changed files elsewhere. Now it reads through a link only up to the Git root and writes only inside the docs folder. `.git` is off limits. This applies to the app in the browser and to all commands, also to `dyadox mcp`.
+- The API key for the assistant also went to a new server when you changed the address. Now only the server you entered it for gets it. The key stays stored and is used again when you go back to that server.
+
+**What changes for you:** If a repo contains the docs folder itself as a link that leads out of the repo, Dyadox no longer opens it. The message names the real folder, and you can open that one with its own path.
+
 ## 0.4.0
 
 ### Mistakes are marked while you write

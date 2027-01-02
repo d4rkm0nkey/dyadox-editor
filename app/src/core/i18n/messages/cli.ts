@@ -567,6 +567,9 @@ This folder is Dyadox documentation: Markdown with embedded diagrams that follow
 
   // storage/
   storageOutsideSpace: 'Path outside the space: {path}',
+  storageLinkOutside: 'Not allowed, a symbolic link leads outside here: {path}',
+  storageRootLink: '{path} is a symbolic link that leads out of the repo, to {target}. If you trust that folder, open it with its own path.',
+  storageRootGit: '{path} is a symbolic link into .git. Dyadox does not open anything there.',
   storageNotFound: '{path} not found',
   storageDeleteSpace: 'The space itself cannot be deleted',
   storageExists: '{path} already exists',
@@ -1098,6 +1101,9 @@ Dieser Ordner ist eine Dyadox-Doku: Markdown mit eingebetteten Diagrammen, die e
 
   // storage/
   storageOutsideSpace: 'Pfad außerhalb des Space: {path}',
+  storageLinkOutside: 'Nicht erlaubt, hier führt ein symbolischer Link nach außen: {path}',
+  storageRootLink: '{path} ist ein symbolischer Link, der aus dem Repo herausführt, nach {target}. Wenn du diesem Ordner vertraust, öffne ihn mit seinem eigenen Pfad.',
+  storageRootGit: '{path} ist ein symbolischer Link in den Ordner .git. Dort öffnet Dyadox nichts.',
   storageNotFound: '{path} nicht gefunden',
   // publish.ts
   publishNeedsHub: 'dyadox publish braucht die Adresse des Hubs: --hub oder DYADOX_HUB.',

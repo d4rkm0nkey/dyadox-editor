@@ -11,6 +11,7 @@ import { readFrontmatter, asText } from '../src/core/frontmatter';
 import { translate, withLocale, type MessageKey, type Params } from '../src/core/i18n/index';
 import { DEFAULT_DOC_LANG, PROJECT_CONFIG_FILE, detectLang, docLang, parseProjectConfig, withDocLang } from '../src/core/i18n/docLang';
 import { IGNORED } from './storage/fsStorage';
+import { pathToRead, pathToWrite } from './storage/inside';
 
 /** Start marker of the generated part, in the document language. Any `<!-- dyadox:begin … -->` is recognized. */
 export function beginMarker(lang = docLang()): string {
@@ -104,7 +105,9 @@ export function readTemplatesIn(root: string): PageTemplate[] {
   if (!fs.existsSync(dir)) return [];
   const texts: [string, string][] = [];
   for (const f of fs.readdirSync(dir)) {
-    if (f.endsWith('.md')) texts.push([`${TEMPLATES_DIR}/${f}`, fs.readFileSync(path.join(dir, f), 'utf8')]);
+    if (!f.endsWith('.md')) continue;
+    const rel = `${TEMPLATES_DIR}/${f}`;
+    try { texts.push([rel, fs.readFileSync(pathToRead(root, rel), 'utf8')]); } catch { /* a link that leads out or nowhere is no template */ }
   }
   return readTemplates(texts);
 }
@@ -154,10 +157,10 @@ export function writeAgents(root: string, types: TypeTable | ((root: string) => 
   const next = mergeAgents(existing, generateSection(table, readTemplatesIn(root), lang), lang);
   const result: DocsResult = { file, changed: next !== existing, created: existing === null };
   if (opts.check) return result;
-  if (result.changed) fs.writeFileSync(file, next);
+  if (result.changed) fs.writeFileSync(pathToWrite(root, 'AGENTS.md'), next);
   const claude = path.join(root, 'CLAUDE.md');
   if (!fs.existsSync(claude)) {
-    fs.writeFileSync(claude, '@AGENTS.md\n');
+    fs.writeFileSync(pathToWrite(root, 'CLAUDE.md'), '@AGENTS.md\n');
     result.claude = 'created';
   } else if (!/@AGENTS\.md|AGENTS\.md/.test(fs.readFileSync(claude, 'utf8'))) {
     result.claude = 'missing-reference';

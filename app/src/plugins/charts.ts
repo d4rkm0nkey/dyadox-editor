@@ -878,7 +878,8 @@ function renderBars(root: ShadowRoot, raw: string, attrs: Record<string, string>
   const lines = form === 'line' || form === 'area';
   /** Several values per row add up (bars, columns): sum in the tooltip and the table. Lines do not. */
   const stacked = nSeries > 1 && !lines;
-  const unit = attrs.unit ? ` ${attrs.unit}` : '';
+  /** Already escaped: it goes into the HTML below as it is. */
+  const unit = attrs.unit ? ` ${esc(attrs.unit)}` : '';
   const sc = (i: number) => `s${Math.min(i, 4)}`;
   const wrap = document.createElement('div');
   wrap.className = 'bc';

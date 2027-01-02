@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULT_PORT, VERSION, ensureToken, startDaemon } from './daemon';
 import { folderTrusted, initServerLocale, stateDir } from './prefs';
 import { gitRoot } from './storage/fsStorage';
+import { docsRoot, pathToWrite } from './storage/inside';
 import { readTypes, formatText, formatJson, errorCount } from './check';
 import { checkDocs } from './checkMermaid';
 import { FORMATS, formatGitlab, formatSarif, formatJunit, type Format } from './report';
@@ -77,13 +78,26 @@ export function resolveProject(arg: string | undefined, cwd = process.cwd()): st
   if (arg) {
     const abs = path.resolve(cwd, arg);
     if (!statSync(abs, { throwIfNoEntry: false })?.isDirectory()) fail(t('cli.notAFolder', { path: abs }));
-    return abs;
+    return checked(abs);
   }
   const root = gitRoot(cwd);
   const docs = root && path.join(root, 'docs');
   // When already inside docs/, it stays docs/
-  if (docs && statSync(docs, { throwIfNoEntry: false })?.isDirectory()) return docs;
+  if (docs && statSync(docs, { throwIfNoEntry: false })?.isDirectory()) return checked(docs);
   return cwd;
+}
+
+/** A docs folder that the repo brings as a link must not lead out of it (storage/inside.ts). */
+function checked(root: string): string {
+  try { docsRoot(root); } catch (e) { fail((e as Error).message); }
+  return root;
+}
+
+/** Default folder for generated files, inside the docs. */
+function outDir(root: string, name: string): string {
+  const rel = path.join('.dyadox', name);
+  try { pathToWrite(root, rel); } catch (e) { fail((e as Error).message); }
+  return path.join(root, rel);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -522,7 +536,7 @@ async function diff(argv: string[]) {
   if (theme && theme !== 'dark' && theme !== 'light') fail(t('cli.themeValues'));
   if (!gitTop(root)) fail(t('cli.diffNoGit', { path: path.relative(process.cwd(), root) || '.' }));
   const base = resolveBase(root, opts.base as string | undefined);
-  const out = path.resolve((opts.out as string | undefined) ?? path.join(root, '.dyadox', 'diff'));
+  const out = path.resolve((opts.out as string | undefined) ?? outDir(root, 'diff'));
   const result = await runDiff(root, {
     commit: base.commit, base: base.ref, out, images: !opts['no-images'], theme: theme as 'light' | 'dark' | undefined,
     scripts: await scriptsAllowed(opts, root), renderer: () => openRenderer(distDir),
@@ -537,7 +551,7 @@ async function build(argv: string[]) {
   if (file) fail(t('cli.buildNeedsFolder'));
   const theme = opts.theme as string | undefined;
   if (theme && theme !== 'dark' && theme !== 'light') fail(t('cli.themeValues'));
-  const out = path.resolve((opts.out as string | undefined) ?? path.join(root, '.dyadox', 'build'));
+  const out = path.resolve((opts.out as string | undefined) ?? outDir(root, 'build'));
   const result = await runBuild(root, distDir, {
     out, theme: theme as 'light' | 'dark' | undefined, noHtml: !!opts['no-html'], scripts: await scriptsAllowed(opts, root),
     log: opts.json ? undefined : (m) => process.stderr.write(m + '\n'),

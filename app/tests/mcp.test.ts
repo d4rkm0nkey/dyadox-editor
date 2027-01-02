@@ -81,6 +81,41 @@ const out = async (name: string, args: Record<string, unknown> = {}) => {
 
 // --- path safety --------------------------------------------------------------------------------
 
+// A symbolic link in the docs must not lead the agent out of them
+{
+  const away = dir({ 'secret.md': '# Secret\n' });
+  fs.symlinkSync(path.join(away, 'secret.md'), path.join(root, 'link.md'));
+  fs.symlinkSync(away, path.join(root, 'linked'));
+  const calls: [string, Record<string, unknown>][] = [
+    ['read_lines', { path: 'link.md' }],
+    ['read_lines', { path: 'linked/secret.md' }],
+    ['create_page', { path: 'linked/new.md', content: '# New\n' }],
+    ['replace_text', { path: 'link.md', old_text: 'Secret', new_text: 'Changed' }],
+  ];
+  for (const [name, args] of calls) {
+    const r = await out(name, args);
+    assert.ok(r.isError, `${name} ${args.path}`);
+    assert.match(r.text, /symbolic link/, `${name} ${args.path}: ${r.text}`);
+  }
+  assert.deepEqual(fs.readdirSync(away), ['secret.md']);
+  assert.equal(fs.readFileSync(path.join(away, 'secret.md'), 'utf8'), '# Secret\n');
+  // A link to a file of the repo next to the docs can be read, but not changed
+  const repo = dir({ '.git/HEAD': 'ref', 'NOTES.md': '# Notes\n\n```mermaid\nflowchart LR\n  A --> B\n```\n', 'docs/components/flow.plugin.yaml': fs.readFileSync('fixtures/handbuch/components/prozesse/flow.plugin.yaml', 'utf8') });
+  fs.symlinkSync('../NOTES.md', path.join(repo, 'docs', 'notes.md'));
+  const inRepo = new DocsTools({ ...opts, root: path.join(repo, 'docs') });
+  const before = fs.readFileSync(path.join(repo, 'NOTES.md'), 'utf8');
+  assert.ok(!(await inRepo.call('read_lines', { path: 'notes.md' })).isError);
+  for (const [name, args] of [['replace_text', { old_text: 'Notes', new_text: 'Changed' }], ['convert_mermaid', {}]] as const) {
+    const r = await inRepo.call(name, { path: 'notes.md', ...args });
+    assert.ok(r.isError && /symbolic link/.test(JSON.stringify(r.content)), `${name}: ${JSON.stringify(r.content)}`);
+  }
+  assert.equal(fs.readFileSync(path.join(repo, 'NOTES.md'), 'utf8'), before);
+  fs.rmSync(repo, { recursive: true, force: true });
+  fs.unlinkSync(path.join(root, 'link.md'));
+  fs.unlinkSync(path.join(root, 'linked'));
+  fs.rmSync(away, { recursive: true, force: true });
+}
+
 for (const bad of ['../outside.md', '/etc/passwd', '.git/config', 'a/../../x.md']) {
   const r = await out('read_lines', { path: bad });
   assert.ok(r.isError, bad);

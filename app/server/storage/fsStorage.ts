@@ -1,9 +1,9 @@
 // Storage on the local file system: a folder is a space.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { existsSync } from 'node:fs';
 import chokidar from 'chokidar';
 import { StorageError, normalizePath, type Change, type ChangeKind, type Entry, type Storage } from './storage';
+import { docsRoot, gitRoot, pathOfEntry, pathToRead, pathToWrite, within } from './inside';
 import { t } from '../../src/core/i18n/index';
 
 /** These names appear neither in the list nor in changes. */
@@ -12,31 +12,22 @@ export const IGNORED = new Set(['.git', 'node_modules', '.obsidian', '.trash', '
 
 const isIgnored = (rel: string) => rel.split('/').some((s) => IGNORED.has(s));
 
-/** Nearest folder with .git above (or `from` itself), otherwise null. */
-export function gitRoot(from: string): string | null {
-  for (let d = path.resolve(from); ; d = path.dirname(d)) {
-    if (existsSync(path.join(d, '.git'))) return d;
-    if (path.dirname(d) === d) return null;
-  }
-}
+export { gitRoot };
 
 /** Largest file that is embedded as code. */
 const MAX_CODE_FILE = 2 * 1024 * 1024;
 
-const within = (dir: string, p: string) => {
-  const r = path.relative(dir, p);
-  return r === '' || (!r.startsWith('..') && !path.isAbsolute(r));
-};
-
 export function fsStorage(dir: string): Storage {
   const root = path.resolve(dir);
 
-  /** Absolute path for a space path. normalizePath prevents breaking out of the folder. */
-  const abs = (rel: string) => path.join(root, normalizePath(rel));
+  // normalizePath prevents breaking out of the folder with "..", inside.ts with symbolic links
+  const toRead = (rel: string) => pathToRead(root, normalizePath(rel));
+  const toWrite = (rel: string) => pathToWrite(root, normalizePath(rel));
+  const entryOf = (rel: string) => pathOfEntry(root, normalizePath(rel));
 
   async function exists(p: string): Promise<boolean> {
     try {
-      await fs.access(p);
+      await fs.lstat(p);
       return true;
     } catch {
       return false;
@@ -74,31 +65,30 @@ export function fsStorage(dir: string): Storage {
 
     list: () => listDir(root, ''),
 
-    read: (rel) => notFound(rel, () => fs.readFile(abs(rel), 'utf8')),
+    read: (rel) => notFound(rel, async () => fs.readFile(toRead(rel), 'utf8')),
 
-    readBytes: (rel) => notFound(rel, async () => new Uint8Array(await fs.readFile(abs(rel)))),
+    readBytes: (rel) => notFound(rel, async () => new Uint8Array(await fs.readFile(toRead(rel)))),
 
     async write(rel, content) {
-      const p = abs(rel);
+      const p = toWrite(rel);
       await fs.mkdir(path.dirname(p), { recursive: true });
       await fs.writeFile(p, content, 'utf8');
     },
 
     async writeBytes(rel, bytes) {
-      const p = abs(rel);
-      if (p === root) throw new StorageError('invalid-path', t('cli.pathMissing'));
+      if (!normalizePath(rel)) throw new StorageError('invalid-path', t('cli.pathMissing'));
+      const p = toWrite(rel);
       await fs.mkdir(path.dirname(p), { recursive: true });
       await fs.writeFile(p, bytes);
     },
 
     async remove(rel) {
-      const p = abs(rel);
-      if (p === root) throw new StorageError('invalid-path', t('cli.storageDeleteSpace'));
-      await fs.rm(p, { recursive: true, force: true });
+      if (!normalizePath(rel)) throw new StorageError('invalid-path', t('cli.storageDeleteSpace'));
+      await fs.rm(entryOf(rel), { recursive: true, force: true });
     },
 
     async rename(from, to) {
-      const a = abs(from), b = abs(to);
+      const a = entryOf(from), b = entryOf(to);
       if (!(await exists(a))) throw new StorageError('not-found', t('cli.storageNotFound', { path: from }));
       if (await exists(b)) throw new StorageError('conflict', t('cli.storageExists', { path: to }));
       await fs.mkdir(path.dirname(b), { recursive: true });
@@ -106,13 +96,12 @@ export function fsStorage(dir: string): Storage {
     },
 
     async mkdir(rel) {
-      await fs.mkdir(abs(rel), { recursive: true });
+      await fs.mkdir(toWrite(rel), { recursive: true });
     },
 
     // Embedding code (<code-file>): the docs usually live in docs/ of a repo, the code next to them. That is why
     // this one read-only access may go out of the space – but only up to the Git root (without Git:
-    // only within the space), never into .git/ and not beyond symbolic links. All writing
-    // paths stay restricted to the space via normalizePath.
+    // only within the space), never into .git/ and not beyond symbolic links.
     async gitUser() {
       const { execFile } = await import('node:child_process');
       return new Promise<string>((resolve) => {
@@ -121,14 +110,13 @@ export function fsStorage(dir: string): Storage {
     },
 
     async readRepoFile(rel) {
-      const limit = gitRoot(root) ?? root;
-      const p = path.resolve(root, rel.replace(/\\/g, '/'));
+      const base = docsRoot(root), limit = gitRoot(base) ?? base;
+      const p = path.resolve(base, rel.replace(/\\/g, '/'));
       if (!within(limit, p) || path.relative(limit, p).split(path.sep).includes('.git')) {
         throw new StorageError('invalid-path', t('cli.storageOutsideRepo', { path: rel }));
       }
       return notFound(rel, async () => {
-        const real = await fs.realpath(p);
-        if (!within(await fs.realpath(limit), real)) throw new StorageError('invalid-path', t('cli.storageOutsideRepo', { path: rel }));
+        const real = pathToRead(root, rel.replace(/\\/g, '/'));
         const st = await fs.stat(real);
         if (!st.isFile()) throw new StorageError('not-found', t('cli.storageNotAFile', { path: rel }));
         if (st.size > MAX_CODE_FILE) throw new StorageError('invalid-path', t('cli.storageTooLarge', { path: rel }));
@@ -144,6 +132,8 @@ export function fsStorage(dir: string): Storage {
       watcher.on('error', (e) => console.error('[dyadox] file watcher:', (e as Error).message));
       watcher.on('all', (event, p) => {
         const change: Change = { event: event as ChangeKind, path: path.relative(root, p).split(path.sep).join('/') };
+        // The watcher follows links. What is behind one that leads outside cannot be read, so it is no news either
+        try { toRead(event.startsWith('unlink') ? path.posix.dirname(change.path) : change.path); } catch (e) { if (e instanceof StorageError) return; }
         listener(change);
       });
       return () => { void watcher.close(); };

@@ -1,6 +1,6 @@
 {
   "name": "dyadox",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Technical docs in the Git repo: Markdown with diagrams as text, an editor and checks for people, pipelines and AI agents",
   "keywords": [
     "documentation",
