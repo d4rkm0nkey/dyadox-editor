@@ -86,7 +86,7 @@ onMounted(() => {
       <div ref="pv" class="pv" :class="{ wide: p.def.value.textContent }" tabindex="-1" data-focus-default><div ref="preview" /></div>
       <JumpHint v-if="hasSource()" :canvas="preview" selector=":not(*)" cmd="props.toSource" />
     </div>
-    <SourcePane v-if="hasSource()" ref="source" to-source="props.toSource" :value="p.raw.value" :lang="p.def.value.htmlContent ? 'html' : 'text'" @change="p.setRaw" />
+    <SourcePane v-if="hasSource()" ref="source" to-source="props.toSource" :value="p.raw.value" :checks="p.checks.value" :lang="p.def.value.htmlContent ? 'html' : 'text'" @change="p.setRaw" />
   </div>
 </template>
 

@@ -22,7 +22,7 @@ export function setReadOnly(reason: string | null | undefined, action?: LockActi
 
 /** Commands that change files, by id; `md.` and `tree.` commands that only move the focus or show something stay. */
 const WRITING = new Set([
-  'app.undo', 'app.redo', 'app.searchReplace', 'docs.addShipped', 'viz.editFile',
+  'app.undo', 'app.redo', 'app.searchReplace', 'app.fixProblem', 'docs.addShipped', 'viz.editFile',
   'page.newSub', 'page.newViz', 'page.fromTemplate', 'page.rename', 'page.delete', 'page.moveTo',
   'tree.rename', 'tree.delete', 'tree.newPage', 'tree.fromTemplate', 'tree.newViz', 'tree.newFolder', 'tree.cut', 'tree.paste',
   'tree.moveUp', 'tree.moveDown', 'tree.moveTo', 'tree.select', 'tree.selectUp', 'tree.selectDown',

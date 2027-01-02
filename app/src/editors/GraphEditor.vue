@@ -773,7 +773,7 @@ const ALIGN: Record<string, string> = {
         </template>
       </aside>
     </div>
-    <SourcePane ref="source" to-source="graph.toSource" :value="p.raw.value" :plugin="p.def.value.name" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
+    <SourcePane ref="source" to-source="graph.toSource" :value="p.raw.value" :checks="p.checks.value" :plugin="p.def.value.name" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
   </div>
 </template>
 

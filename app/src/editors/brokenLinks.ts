@@ -7,7 +7,7 @@ import { Decoration, EditorView, ViewPlugin, hoverTooltip, type DecorationSet, t
 import { state, getCached } from '../core/store';
 import { bindCommand } from '../core/commands';
 import { brokenIn, brokenAt, fixesFor, openFixPicker, problemText } from '../ui/linkFix';
-import { iconEl } from '../ui/iconDom';
+import { fixTip, fixTipTheme } from './fixTip';
 import { rawFor } from '../core/linkCheck';
 import { ext, stem, basename } from '../core/paths';
 import { t } from '../core/i18n';
@@ -64,23 +64,7 @@ function fixTooltip(file: string) {
       pos: l.fullStart ?? l.start,
       end: l.fullEnd ?? l.end,
       above: true,
-      create: () => {
-        const dom = document.createElement('div');
-        dom.className = 'cm-broken-tip';
-        const head = document.createElement('div');
-        head.className = 'cm-broken-head';
-        head.append(iconEl('warn', 14), problemText(l));
-        dom.append(head);
-        for (const f of fixesFor(l)) {
-          const b = document.createElement('button');
-          b.append(iconEl(f.icon, 14), f.label);
-          if (f.detail) b.title = f.detail;
-          b.onmousedown = (e) => e.preventDefault();
-          b.onclick = () => { void f.run(); };
-          dom.append(b);
-        }
-        return { dom };
-      },
+      create: () => ({ dom: fixTip([{ message: problemText(l), repairs: fixesFor(l).map((f) => ({ ...f, run: () => { void f.run(); } })) }]) }),
     };
   }, { hoverTime: 250 });
 }
@@ -120,17 +104,9 @@ const theme = EditorView.theme({
     color: 'var(--doc-danger, #c0392b)', textDecoration: 'underline line-through wavy', textDecorationColor: 'var(--doc-danger, #c0392b)',
     textDecorationThickness: '1px', textUnderlineOffset: '3px',
   },
-  '.cm-tooltip.cm-tooltip-hover:has(.cm-broken-tip)': { border: '0', background: 'transparent' },
-  '.cm-broken-tip': { display: 'flex', flexDirection: 'column', gap: '2px', padding: '6px', minWidth: '220px', maxWidth: '420px',
-    background: 'var(--ui-raised)', color: 'var(--ui-text)', borderRadius: 'var(--ui-r-l)', boxShadow: 'var(--ui-shadow-2)', font: '13px var(--ui-font)' },
-  '.cm-broken-head': { display: 'flex', alignItems: 'center', gap: '6px', padding: '3px 6px 5px', color: 'var(--ui-danger)', fontWeight: '600' },
-  '.cm-broken-tip button': { display: 'flex', alignItems: 'center', gap: '8px', border: '0', background: 'none', color: 'inherit', textAlign: 'left',
-    padding: '5px 8px', borderRadius: 'var(--ui-r-s)', cursor: 'pointer', font: 'inherit' },
-  '.cm-broken-tip button:hover': { background: 'var(--ui-hover)' },
-  '.cm-broken-tip button:first-of-type': { color: 'var(--ui-accent)' },
 });
 
 /** Everything about links in the page editor (in all modes: edit, read, text). */
 export function linkTools(file: string): Extension {
-  return [marks(file), fixTooltip(file), treeDrop(file), theme];
+  return [marks(file), fixTooltip(file), treeDrop(file), theme, fixTipTheme];
 }

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { readTypes } from './check';
 import { diagramsIn, type Diagram, type TypeTable } from './checkComponents';
-import { findMermaidBlocks } from '../src/core/mermaid';
+import { findMermaidBlocks } from '../src/core/mermaidBlocks';
 import { gitRoot } from './changed';
 import type { GraphModel } from '../src/plugins/graph/model';
 import type { Mark, Renderer } from './render';

@@ -2,7 +2,7 @@
 // Without --write only shows what would change. `--to mermaid`: graph and sequence diagrams → Mermaid.
 import fs from 'node:fs';
 import path from 'node:path';
-import { convertMermaidInText, graphToMermaid, sequenceToMermaid, type Dropped } from '../src/core/mermaid';
+import { convertMermaidInText, kindForm, graphToMermaid, sequenceToMermaid, type Dropped } from '../src/core/mermaid';
 import { mermaidType } from '../src/core/mermaidBlocks';
 import { walk, readTypes } from './check';
 import { diagramsIn } from './checkComponents';
@@ -27,13 +27,14 @@ export interface ConvertResult { root: string; write: boolean; items: ConvertIte
 /** Converts the Mermaid blocks of `files` (paths relative to root; default all pages and .viz files). */
 export function runConvert(root: string, opts: { files?: string[]; write?: boolean } = {}): ConvertResult {
   const types = readTypes(root).types;
+  const flow = types.get('flow')?.dialect;
   const files = opts.files ?? walk(root).filter((p) => /\.(md|viz)$/.test(p));
   const items: ConvertItem[] = [];
   const changed: string[] = [];
   for (const file of files) {
     const abs = path.join(root, file);
     const text = fs.readFileSync(abs, 'utf8');
-    const conv = convertMermaidInText(text, (tag) => types.has(tag));
+    const conv = convertMermaidInText(text, (tag) => types.has(tag), flow && kindForm(flow));
     for (const b of conv.blocks) {
       const r = b.result;
       const type = r.ok ? mermaidType(b.code) : r.type;

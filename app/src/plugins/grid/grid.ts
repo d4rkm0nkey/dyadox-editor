@@ -14,14 +14,15 @@ import { textWidth, editTable, removeLine, TABLE_EDIT_CSS } from '../charts';
 import { setCell, insertRow, insertColumn, deleteColumn } from '../../core/mdTable';
 import { symbolSvg } from '../../core/diagramIcons';
 import { fitScale } from '../graph/css';
+import { lineNumber } from '../../core/scan';
 import { trackPointer } from '../../core/pointerDrag';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const fmt = (n: number) => formatNumber(n, { maximumFractionDigits: 1 });
 /** Text inside the diagram: in the document language, like the rest of the page. */
 const dt = (key: MessageKey, params?: Params) => translate(docLang(), key, params);
-const errBox = (errors: Problem[]) => (errors.length
-  ? `<div class="sd-err">${errors.map((e) => esc(t('views.atLine', { line: e.line + 1, text: e.message }))).join('<br>')}</div>` : '');
+const errBox = (raw: string, errors: Problem[]) => (errors.length
+  ? `<div class="sd-err">${errors.map((e) => esc(t('views.atLine', { line: lineNumber(raw, e.line), text: e.message }))).join('<br>')}</div>` : '');
 
 const BASE_CSS = `
 :host { display: block; }
@@ -159,7 +160,7 @@ function renderStoryMap(root: ShadowRoot, raw: string, attrs: Record<string, str
     return `<div class="rl${cut}" style="grid-column: 1; grid-row: ${row}">${esc(r.label)}</div>${cells}`;
   }).join('');
   root.innerHTML = `<div class="sm" style="grid-template-columns: 92px repeat(${cols}, minmax(130px, 1fr)); --sd-w: ${92 + cols * 138}px">`
-    + `<div class="rl" style="grid-column: 1; grid-row: 1 / span 2"></div>${acts}${stepRow}${bands}</div>${errBox(m.errors)}`;
+    + `<div class="rl" style="grid-column: 1; grid-row: 1 / span 2"></div>${acts}${stepRow}${bands}</div>${errBox(raw, m.errors)}`;
 }
 
 textPlugin({
@@ -290,7 +291,7 @@ function renderJourney(root: ShadowRoot, raw: string) {
       + `<path class="area" d="${area}"/><path d="${d}"/></svg>`
       + `<div class="dots">${pts.map((p) => `<span class="dot f${level(p.v)}" style="left:${p.x}%; top:${p.y}%" title="${fmt(p.v)}">${FACES[level(p.v)]}</span>`).join('')}</div></div>`;
   }).join('');
-  root.innerHTML = `<div class="jr" style="grid-template-columns: 110px repeat(${n}, minmax(140px, 1fr)); --sd-w: ${110 + n * 140}px">${head}${rows}</div>${errBox(j.errors)}`;
+  root.innerHTML = `<div class="jr" style="grid-template-columns: 110px repeat(${n}, minmax(140px, 1fr)); --sd-w: ${110 + n * 140}px">${head}${rows}</div>${errBox(raw, j.errors)}`;
 }
 
 textPlugin({
@@ -437,7 +438,7 @@ function renderMatrix(root: ShadowRoot, raw: string, attrs: Record<string, strin
   });
   svg += '</svg>';
   const legend = groups.length > 1 ? `<div class="lg">${groups.map((g, i) => `<span><i style="background:${SERIES[i % SERIES.length]}"></i>${esc(g || dt('views.matrixNoKind'))}</span>`).join('')}</div>` : '';
-  root.innerHTML = `<div class="mx">${m.items.length ? '' : `<div class="empty">${esc(t('views.matrixEmpty'))}</div>`}${svg}${legend}</div>${errBox(m.errors)}`;
+  root.innerHTML = `<div class="mx">${m.items.length ? '' : `<div class="empty">${esc(t('views.matrixEmpty'))}</div>`}${svg}${legend}</div>${errBox(raw, m.errors)}`;
   if (!edit) return;
   // Editor: dragging a point changes the two numbers of its (first) line, rounded to a step that gives 10 to 100 steps
   // across the axis; the label shows the values meanwhile
@@ -556,7 +557,7 @@ function renderRiskMatrix(root: ShadowRoot, raw: string, attrs: Record<string, s
   const list = m.items.length
     ? `<ol class="rl">${m.items.map((it) => `<li>${esc(it.name)}: <span class="v">${esc(matrixValues(it, attrs))}</span></li>`).join('')}</ol>`
     : `<div class="empty">${esc(t('views.matrixEmpty'))}</div>`;
-  root.innerHTML = grid + legend + list + errBox(m.errors);
+  root.innerHTML = grid + legend + list + errBox(raw, m.errors);
 }
 
 textPlugin({
@@ -610,7 +611,7 @@ const FINDING_CLASS: Record<DecisionTable['findings'][number]['kind'], string> =
 
 function renderDecisions(root: ShadowRoot, raw: string, attrs: Record<string, string>, edit?: PluginCtx['editRaw']) {
   const tbl = parseDecisions(raw, attrs);
-  if (!tbl.inputs.length && !tbl.outputs.length) { root.innerHTML = errBox(tbl.errors); return; }
+  if (!tbl.inputs.length && !tbl.outputs.length) { root.innerHTML = errBox(raw, tbl.errors); return; }
   const flagged = new Set(tbl.findings.flatMap((f) => f.rules));
   const ni = tbl.inputs.length;
   // Editor: editable cells and header names, buttons to add a column behind one or remove it and to add or remove rules
@@ -631,7 +632,7 @@ function renderDecisions(root: ShadowRoot, raw: string, attrs: Record<string, st
   root.innerHTML = `<div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`
     + (edit ? `<button data-act="addRow">+ ${esc(t('views.tableAddRow'))}</button>` : '')
     + `<div class="pol">${esc(dt(tbl.policy === 'first' ? 'views.decisionsPolicyFirst' : 'views.decisionsPolicyUnique'))}</div>`
-    + (findings ? `<div class="fx">${findings}</div>` : '') + errBox(tbl.errors);
+    + (findings ? `<div class="fx">${findings}</div>` : '') + errBox(raw, tbl.errors);
   if (!edit) return;
   // the text changes as in a Markdown table (core/mdTable); a result column in the header keeps its "→"
   const name = (col: number, text: string) => (col >= ni ? `→ ${text}` : text);

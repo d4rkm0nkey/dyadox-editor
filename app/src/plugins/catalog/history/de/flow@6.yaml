@@ -1,0 +1,32 @@
+name: flow
+title: Ablauf
+icon: flow
+description: Ablauf oder Zustände mit Übergängen
+useWhen: Prozesse, Statusmodelle oder Entscheidungswege Schritt für Schritt darstellen.
+direction: lr
+
+node:
+  color: surface
+
+tags:
+  start: { label: Start, color: success, shape: pill, rank: first }
+  ende: { label: Ende, color: plain, shape: pill, rank: last }
+  frage: { label: Entscheidung, color: warning, shape: hexagon }
+  db: { label: Datenbank, color: system, shape: cylinder }
+  dokument: { label: Dokument, color: surface, shape: document }
+  person: { label: Person, color: person, shape: person }
+  fehler: { label: Fehler, style: "background: color-mix(in srgb, var(--doc-danger) 14%, var(--doc-bg)); border-color: var(--doc-danger)" }
+
+arrows:
+  "->": { label: Übergang }
+  "-->": { label: optional / später, dashed: true }
+
+template: |
+  Eingang [start] -> Prüfung
+  Prüfung [frage] -> Versand: ok
+  Prüfung -> Klärung: unklar
+  Versand -> Fertig [ende]
+
+css: |
+  /* Ende: kräftiger Ring in Textfarbe, wie der Endzustand in UML */
+  .t-ende { border-width: calc(2 * var(--doc-node-line-width)); border-color: var(--doc-text); }

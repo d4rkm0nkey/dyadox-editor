@@ -2,6 +2,33 @@
 
 When a new version number reaches `main`, the pipeline publishes a release with the text of its section here.
 
+## 0.4.0
+
+### Mistakes are marked while you write
+
+The editor now reads along and marks what `dyadox check` would report: a typo in a diagram, an unknown component, a wrong attribute or value, a header that is no valid YAML, a Mermaid block that Mermaid cannot read. It does so in the page editor, in the source of every diagram and in the HTML editor.
+
+- A wavy line stands under the exact place, red for errors and yellow for warnings, and the line number takes the same color.
+- Point at the place to read what is wrong. If it is clear what was meant, a button puts it in: **Replace with ->**.
+- A bar at the bottom shows the mistake at the cursor or the next one, and how many there are. `F8` and `Shift+F8` go from one to the next, `Ctrl+.` puts the one at the cursor right.
+- Nothing turns red in the middle of a word: new marks wait until you pause or leave the line. The **Read** view has none.
+
+### Converting from Mermaid
+
+- `dyadox convert` keeps what the named shapes of Mermaid mean: database, document, person, start, stop and decision become kinds of `<flow>`. Until now they became plain boxes.
+- For this, `<flow>` has the new kinds `db`, `document` and `person`. Run `dyadox types update flow` to get them in your docs.
+- In German docs, decisions were lost when converting, in both directions. They now become `[frage]`.
+
+### `dyadox check`
+
+- It warns about a typo in the kind of an element, such as `[desicion]`. Until now that silently counted as a free tag.
+- It finds errors in the variants of a diagram, and arrows from other notations in a `<sequence>`, such as `->>`. Your pipeline may therefore report something new.
+- Drawings count the lines in their messages from the first line of the content, as the source below the diagram does.
+
+### Fixed
+
+- After a key such as `F6` or `Tab`, a click on something at the bottom edge could miss, because the key hints disappeared and moved it.
+
 ## 0.3.0
 
 ### Mermaid

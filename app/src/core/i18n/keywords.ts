@@ -85,6 +85,10 @@ export const KEYWORDS = {
     not: { de: ['nicht'] },
     or: { de: ['oder'] },
   },
+  /** Flow: kinds a Mermaid flowchart has a shape for (core/mermaid.ts), `Name [decision]`. */
+  flowKind: {
+    start: {}, end: { de: ['ende'] }, decision: { de: ['frage'] }, db: {}, document: { de: ['dokument'] }, person: {},
+  },
   /** Sequence diagram: note line `note A: text`. */
   sequenceNote: {
     note: { de: ['notiz'] },

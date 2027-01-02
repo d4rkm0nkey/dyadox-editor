@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { convertMermaid, findMermaidBlocks, convertMermaidInText, type Converted } from '../src/core/mermaid';
-import { mermaidType } from '../src/core/mermaidBlocks';
+import { convertMermaid, convertMermaidInText, kindForm, type Converted } from '../src/core/mermaid';
+import { findMermaidBlocks, mermaidType } from '../src/core/mermaidBlocks';
 import { parseTimeline } from '../src/plugins/timeline/model';
 import { parseGitGraph } from '../src/plugins/gitGraph/model';
 import { runCheck, formatJson } from '../server/check';
@@ -13,6 +13,7 @@ import { checkDocs } from '../server/checkMermaid';
 import { runConvert, formatConvert, runExport, formatExport } from '../server/convert';
 import { DocsTools } from '../server/mcp';
 import { parseSequence } from '../src/plugins/charts';
+import type { Dialect } from '../src/plugins/graph/model';
 import { setLocale } from '../src/core/i18n/index';
 import { setDocLang } from '../src/core/i18n/docLang';
 
@@ -77,11 +78,35 @@ const lines = (r: Converted) => r.body.split('\n');
   assert.deepEqual(r.dropped.map((d) => `${d.kind}@${d.line}`), ['arrowhead@2', 'arrowhead@3', 'arrowhead@4', 'arrowhead@5']);
 }
 {
-  // Shapes: decision becomes a tag, plain boxes are no loss, others are reported
+  // Shapes: decisions and databases become kinds, plain boxes are no loss, others are reported
   const r = ok('flowchart TD\n  A([Start]) --> B[(Database)]\n  B --> C((Circle))\n  C --> D{{Hex}}\n  D --> E{Choice}\n  E --> F@{ shape: diamond, label: "New syntax" }');
+  assert.ok(lines(r).includes('Database [db]'));
   assert.ok(lines(r).includes('Choice [decision]'));
   assert.ok(lines(r).includes('New syntax [decision]'));
-  assert.deepEqual(r.dropped.map((d) => `${d.kind}@${d.line}`), ['shape@2', 'shape@3', 'shape@4']);
+  assert.deepEqual(r.dropped.map((d) => `${d.kind}@${d.line}`), ['shape@3', 'shape@4']);
+}
+{
+  // Shapes named by meaning (Mermaid 11.3): the meaning becomes the kind, names without a counterpart are reported
+  const code = [
+    'flowchart LR',
+    '  a@{ shape: person, label: "Customer" } --> b@{ shape: process, label: "Order" }',
+    '  b --> c@{ shape: database, label: "Orders" }',
+    '  b --> d@{ shape: docs, label: "Invoices" }',
+    '  b --> e@{ shape: hourglass, label: "Wait" }',
+    '  s@{ shape: terminal, label: "Begin" } --> b',
+    '  b --> m@{ shape: terminal, label: "Middle" } --> t@{ shape: terminal, label: "Done" }',
+    '  u@{ shape: sm-circ, label: "First" } --> v@{ shape: stop, label: "Last" }',
+  ].join('\n');
+  const r = ok(code);
+  assert.deepEqual(lines(r).slice(0, lines(r).indexOf('')), ['Customer [person]', 'Orders [db]', 'Invoices [document]', 'Begin [start]', 'Done [end]', 'First [start]', 'Last [end]']);
+  assert.deepEqual(r.dropped.map((d) => `${d.kind}@${d.line}`), ['shape@5']);
+  // German docs write their own names; a flow without the kind keeps the text in a box and says so
+  const german: Dialect = { arrows: ['->'], tagAliases: { start: 'start', ende: 'ende', frage: 'frage', dokument: 'dokument' } };
+  const de = convertMermaid(code + '\n  v --> w{Ok?}', kindForm(german));
+  assert.ok(de.ok);
+  assert.ok(lines(de).includes('Invoices [dokument]') && lines(de).includes('Done [ende]') && lines(de).includes('Ok? [frage]'), de.body);
+  assert.ok(!/\[(person|db|decision)\]/.test(de.body), de.body);
+  assert.deepEqual(de.dropped.map((d) => `${d.kind}@${d.line}`), ['shape@2', 'shape@3', 'shape@5']);
 }
 {
   // Styling and click are left out and reported, comments ignored
@@ -108,7 +133,7 @@ const lines = (r: Converted) => r.body.split('\n');
     'Backend:',
     '  Payment',
     '  Storage:',
-    '    Orders',
+    '    Orders [db]',
     '',
     'Shop -> Payment',
     'Payment -> Orders',
@@ -375,7 +400,7 @@ const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\
   assert.deepEqual(runCheck(root).issues, []);
   const r = await checkDocs(root);
   assert.deepEqual(r.issues.map((i) => `${i.file}:${i.line}:${i.column} ${i.severity} ${i.code}`), [
-    'A.md:5:4 warning mermaid', 'A.md:8:1 warning mermaid', 'A.md:13:1 warning mermaid', 'A.md:21:9 warning mermaid', 'A/b.viz:3:9 warning mermaid',
+    'A.md:5:4 warning mermaid', 'A.md:9:1 warning mermaid', 'A.md:13:1 warning mermaid', 'A.md:21:9 warning mermaid', 'A/b.viz:3:9 warning mermaid',
   ], JSON.stringify(r.issues, null, 1));
   assert.match(r.issues[0].message, /^Mermaid cannot read this block: .*`\]`/);
   assert.match(r.issues[1].message, /no diagram type "foo"/);

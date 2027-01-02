@@ -21,6 +21,22 @@ In the editor the cursor starts in the source below the canvas, so you can start
 
 <kbd>Esc</kbd> or the breadcrumbs at the top take you back one level, from the source just as from the canvas.
 
+## Mistakes are marked while you write
+
+Dyadox reads along: a typo in a diagram, an unknown component or a wrong value gets a wavy line, red for errors and yellow for warnings, and the line number takes the same color. It waits until you pause, so nothing turns red in the middle of a word.
+
+```html
+<flow>
+  Order => Check [desicion]
+</flow>
+```
+
+Here `=>` is marked, because there is no such arrow, and `[desicion]`, because it is almost `[decision]`. Point at a marked place and a small window says what is wrong. If it is clear what you meant, a button puts it right, here **Replace with ->**.
+
+In the **Text** view and in the source of a diagram, the bar at the bottom shows the mistake at the cursor, otherwise the next one, and how many there are. While you edit the page with its visuals drawn, the bar appears as soon as the cursor is on a marked line. <kbd>F8</kbd> goes to the next mistake, <kbd>Shift</kbd>+<kbd>F8</kbd> to the previous one, <kbd>Ctrl</kbd>+<kbd>.</kbd> puts the one at the cursor right. Nothing is marked in the **Read** view.
+
+The rules are those of [`dyadox check`](Command.md). What needs all pages, such as an element spelled differently on another page, only the command reports.
+
 ## What can I do with the mouse?
 
 | I want to … | How it works |

@@ -144,7 +144,7 @@ assert.equal(G.pasteLines('  X\n', c4, '').raw, '  X\n');
 assert.equal(dup('G:\n  A\nB\n', ['A'], 'G').raw, 'G:\n  A\n  a = A\nB\n');
 // errors: reference without definition, duplicate definition
 assert.match(parseGraph('$x -> A', c4).errors[0].message, /\$x ist nicht definiert/); // i18n-ok: German message
-assert.match(parseGraph('a = A\na = B', c4).errors[0].message, /schon in Zeile 1/); // i18n-ok: German message
+assert.match(parseGraph('a = A\na = B', c4).errors[0].message, /weiter oben schon definiert/); // i18n-ok: German message
 // unknown arrow: an error with line, allowed arrows and the closest one, instead of an element named after the line
 const ua = parseGraph('A -> B\nA -- B: text', c4);
 assert.deepEqual(ua.errors.map((e) => e.line), [1]);
@@ -163,7 +163,7 @@ assert.ok(!k4.includes('k1'));
 // the same errors in English
 setLocale('en');
 assert.match(parseGraph('$x -> A', c4).errors[0].message, /\$x is not defined/);
-assert.match(parseGraph('a = A\na = B', c4).errors[0].message, /already defined in line 1/);
+assert.match(parseGraph('a = A\na = B', c4).errors[0].message, /already defined further up/);
 assert.equal(parseGraph('A -- B', c4).errors[0].message, 'Unknown arrow -- – did you mean ->? Allowed are: ->, -->');
 setLocale('de');
 

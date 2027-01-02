@@ -4,6 +4,23 @@
 import type { Messages, Translation } from '../types';
 
 export const en = {
+  // problems.ts (dyadox check and the marks while writing)
+  componentBroken: '<{tag}> cannot be drawn: its description {file} has an error (see there)',
+  typeMissing: 'Type <{tag}> is missing in components/ (deleted?). Restore it with `{command}` or via "+ Diagram type → Use example"',
+  unknownComponent: '<{tag}> is no known component and no HTML tag – the browser will then not show the content as a diagram. {known}If it is not a tag, put it in backticks',
+  unknownComponentKnown: 'Known: {names}. ',
+  unknownComponentNone: 'No type is defined in components/ yet. ',
+  unclosedComponent: '<{tag}> is not closed – “</{tag}>” is missing',
+  unknownAttribute: '<{tag}> does not know the attribute “{name}”. {options}',
+  attributeOptions: 'Possible: {values}',
+  noAttributes: 'This type has no attributes',
+  attributeValue: '“{name}” of <{tag}> is “{value}”. Possible: {values}',
+  attributeNotNumber: '“{name}” of <{tag}> should be a number, but is “{value}”',
+  frontmatterYaml: 'Front matter is not valid YAML: {error}',
+  mermaidSyntax: 'Mermaid cannot read this block: {message}',
+  mermaidUnknown: 'Mermaid has no diagram type "{type}" – the first word of the block names the type, for example flowchart or sequenceDiagram',
+  mermaidEmpty: 'Empty Mermaid block',
+
   // media.ts
   mediaDefaultName: 'attachment',
   mediaKindPdf: 'PDF document',
@@ -95,6 +112,23 @@ export const en = {
 } satisfies Messages;
 
 export const de: Translation<typeof en> = {
+  // problems.ts (dyadox check and the marks while writing)
+  componentBroken: '<{tag}> lässt sich nicht zeichnen: Seine Beschreibung {file} hat einen Fehler (siehe dort)',
+  typeMissing: 'Typ <{tag}> fehlt in components/ (gelöscht?). Zurückholen mit `{command}` oder per „+ Diagrammtyp → Beispiel übernehmen“',
+  unknownComponent: '<{tag}> ist keine bekannte Komponente und kein HTML-Tag – der Browser zeigt den Inhalt dann nicht als Diagramm. {known}Ist es kein Tag, in Backticks setzen',
+  unknownComponentKnown: 'Bekannt: {names}. ',
+  unknownComponentNone: 'In components/ ist noch kein Typ angelegt. ',
+  unclosedComponent: '<{tag}> wird nicht geschlossen – „</{tag}>“ fehlt',
+  unknownAttribute: '<{tag}> kennt das Attribut „{name}“ nicht. {options}',
+  attributeOptions: 'Möglich: {values}',
+  noAttributes: 'Dieser Typ hat keine Attribute',
+  attributeValue: '„{name}“ von <{tag}> ist „{value}“. Möglich: {values}',
+  attributeNotNumber: '„{name}“ von <{tag}> soll eine Zahl sein, ist aber „{value}“',
+  frontmatterYaml: 'Seitenkopf ist kein gültiges YAML: {error}',
+  mermaidSyntax: 'Mermaid kann diesen Block nicht lesen: {message}',
+  mermaidUnknown: 'Mermaid kennt keinen Diagrammtyp „{type}“ – das erste Wort des Blocks nennt den Typ, zum Beispiel flowchart oder sequenceDiagram',
+  mermaidEmpty: 'Leerer Mermaid-Block',
+
   // media.ts
   mediaDefaultName: 'anhang',
   mediaKindPdf: 'PDF-Dokument',

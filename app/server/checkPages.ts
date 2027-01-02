@@ -17,6 +17,7 @@ import { buildPageList, FIXED_COLUMNS } from '../src/plugins/pageList/model';
 import { findElements, attr } from '../src/core/scan';
 import { findFences } from '../src/core/codeInfo';
 import { maskCode } from '../src/core/usages';
+import { frontmatterProblems } from '../src/core/problems';
 import { lineCol, editDistance } from '../src/core/linkCheck';
 import { dirname, ext } from '../src/core/paths';
 import type { CheckIssue } from './check';
@@ -63,7 +64,7 @@ export function checkPages(paths: string[], texts: Map<string, string>, only?: s
   for (const [file, text] of pages) {
     if (!report(file)) continue;
     const fm = readFrontmatter(text);
-    if (fm.error) issues.push({ file, line: 1, column: 1, severity: 'warning', code: 'frontmatter-yaml', message: t('cli.frontmatterYaml', { error: fm.error }) });
+    for (const p of frontmatterProblems(text)) issues.push({ file, ...at(text, p.from), severity: p.severity, code: p.code, message: p.message });
     if (fm.data.width !== undefined && !pageWidth(fm.data)) {
       issues.push({ file, line: keyLine(text, 'width'), column: 1, severity: 'warning', code: 'page-width', message: t('cli.pageWidthUnknown', { value: asText(fm.data.width) }) });
     }

@@ -567,7 +567,7 @@ const segs = (text: string) => text.split(/(\{\w+\})/).filter(Boolean);
         </template>
       </aside>
     </div>
-    <SourcePane ref="source" to-source="timeline.toSource" :value="p.raw.value" lang="text" :plugin="p.def.value.alias" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
+    <SourcePane ref="source" to-source="timeline.toSource" :value="p.raw.value" :checks="p.checks.value" lang="text" :plugin="p.def.value.alias" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
   </div>
 </template>
 

@@ -23,7 +23,7 @@ import { gitRoot } from './changed';
 import { linksIn, lineCol, isLinkSource } from '../src/core/linkCheck';
 import { parseLineRange } from '../src/core/codeInfo';
 import { resolveLink, isPage } from '../src/core/paths';
-import { maskCode } from './checkComponents';
+import { maskCode } from '../src/core/problems';
 import { t } from '../src/core/i18n/index';
 
 export interface DriftRef {

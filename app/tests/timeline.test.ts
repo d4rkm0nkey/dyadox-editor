@@ -138,7 +138,7 @@ assert.equal(T.parseTimeline(r, Y).items[0].name, 'Erstes');
 // Errors with line number
 const bad = T.parseTimeline('\n  Ohne Zeitraum\n  Kaputt: Sommer\n', Y);
 assert.equal(bad.errors.length, 2);
-assert.match(bad.errors[0].message, /^Zeile 2:/);
+assert.match(bad.errors[0].message, /^Zeile 1:/);
 
 assert.equal(bad.errors[0].text, 'Zeitraum fehlt, z. B. „Ohne Zeitraum: Jan–Mär“'); // i18n-ok
 assert.equal(m.lang, 'de', 'German status tags and month names → German block');
@@ -218,7 +218,7 @@ const depsRaw = '\n  Design: Jan–Feb\n  Build: Mar–May\n  Test: May\n  ◆ L
 const deps = T.parseTimeline(depsRaw, Y);
 assert.deepEqual(deps.items.length, 4, 'a dependency line is not an item');
 assert.deepEqual(deps.deps.map((d) => [d.from, d.to, d.late]), [[0, 1, false], [1, 2, true], [1, 3, false]]);
-assert.deepEqual(deps.errors.map((e) => e.message), ['Line 8: no item named "Nope"'], 'only the unknown name is a format error');
+assert.deepEqual(deps.errors.map((e) => e.message), ['Line 7: no item named "Nope"'], 'only the unknown name is a format error');
 assert.deepEqual(deps.warnings, [{ line: 5, text: '"Test" starts before "Build" ends' }], 'a planning conflict is a warning');
 const renamed = T.updateItem(depsRaw, deps, 1, { name: 'Code' });
 assert.deepEqual(renamed.split('\n').slice(2, 7), ['  Code: Mar–May', '  Test: May', '  ◆ Launch: Jun', '  Design -> Code -> Test', '  Code -> Launch'], 'renaming carries the dependency lines along');
@@ -263,7 +263,7 @@ assert.deepEqual(T.visibleRange(T.parseTimeline('\n  A: Nov–Feb\n', Y), { scal
 
 // English messages
 const badEn = T.parseTimeline('\n  No range\n  Broken: summer\n', Y);
-assert.equal(badEn.errors[0].message, 'Line 2: time range missing, e.g. "No range: Jan–Mar"');
-assert.match(badEn.errors[1].message, /^Line 3: "summer" is not a time range/);
+assert.equal(badEn.errors[0].message, 'Line 1: time range missing, e.g. "No range: Jan–Mar"');
+assert.match(badEn.errors[1].message, /^Line 2: "summer" is not a time range/);
 
 console.log('timeline ok');
