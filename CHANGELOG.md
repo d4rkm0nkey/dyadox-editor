@@ -2,6 +2,12 @@
 
 When a new version number reaches `main`, the pipeline publishes a release with the text of its section here.
 
+## Unreleased
+
+### Claude Code plugin 0.3.0
+
+- New skill `/dyadox:technical-docs`: writes technical docs for a whole codebase, from the ideas behind it to deep dives, decisions recovered from the history and guides for changes. The diagrams are Dyadox types, or Mermaid on pages that people also read on GitHub or GitLab. It brings two scripts: one surveys the repo, the other finds names, files and options in the docs that do not exist in the code.
+
 ## 0.3.0
 
 ### Mermaid

@@ -8,6 +8,8 @@ Write or extend the Dyadox docs of this repo from the code. Focus: $ARGUMENTS
 
 **Principle: facts from the code, not from imagination.** Every statement about systems, interfaces, tables and processes must be backed by the code, the configuration or the schema. Write down what you cannot back up as an open question, not as a fact.
 
+This is the quick way to a few first pages. If the user wants complete docs that explain how the software works inside, with deep dives and decisions, use the skill `technical-docs` instead.
+
 1. **Get an overview:** find the docs folder (usually `docs/` with an `AGENTS.md`). If there is none, suggest `/dyadox:init` and stop. Read `AGENTS.md`. Look at the existing pages: extend them instead of writing things twice, and keep their language.
 2. **Read the code:** entry points, configuration (ports, queues, databases, external URLs), interfaces (controllers, OpenAPI, messages), data model (migrations, entities), deployment (Dockerfile, Compose, Helm, CI).
 3. **Plan the pages** (show the plan to the user before you write a lot). In English docs for example:

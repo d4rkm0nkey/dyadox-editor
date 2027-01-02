@@ -1,0 +1,19 @@
+<ol class="steps">
+  <li><h4>1 · The file</h4><pre>Shop -> API
+API -> DB</pre><p>Two lines, two connections.</p></li>
+  <li><h4>2 · You drag from DB to Shop</h4><pre>Shop -> API
+API -> DB
+<mark>DB -> Shop</mark></pre><p>One line is added at the end. Nothing else moves.</p></li>
+  <li><h4>3 · The diff in the review</h4><pre>  API -> DB
+<ins>+ DB -> Shop</ins></pre><p>The reviewer sees what you did, not a new drawing.</p></li>
+</ol>
+
+<style>
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--doc-space-m); }
+.steps li { margin: 0; padding: var(--doc-space-m); background: var(--doc-surface); border: 1px solid var(--doc-border); border-radius: var(--doc-radius); }
+.steps h4 { margin: 0 0 8px; font-size: .9em; }
+.steps pre { margin: 0; padding: 8px 10px; background: var(--doc-bg); border: 1px solid var(--doc-border); border-radius: var(--doc-radius-s); font: 13px/1.6 var(--doc-font-mono); font-variant-ligatures: none; white-space: pre; overflow-x: auto; }
+.steps p { margin: 8px 0 0; font-size: .85em; color: var(--doc-muted); }
+.steps mark { background: color-mix(in srgb, var(--doc-warning) 24%, transparent); color: inherit; border-radius: 3px; }
+.steps ins { text-decoration: none; background: color-mix(in srgb, var(--doc-success) 20%, transparent); border-radius: 3px; }
+</style>

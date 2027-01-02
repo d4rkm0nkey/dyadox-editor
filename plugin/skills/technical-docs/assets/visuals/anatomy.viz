@@ -1,0 +1,14 @@
+<div class="anatomy" role="img" aria-label="A line of shorthand: element, kind, arrow, element, label">
+  <span><code>API</code><small>element</small></span>
+  <span><code>[db]</code><small>kind, from the diagram type</small></span>
+  <span><code>--&gt;</code><small>arrow: asynchronous</small></span>
+  <span><code>Queue</code><small>element, created by its name</small></span>
+  <span><code>: order.created</code><small>label</small></span>
+</div>
+
+<style>
+.anatomy { display: flex; flex-wrap: wrap; gap: 4px var(--doc-space-m); }
+.anatomy span { display: grid; gap: 6px; justify-items: center; align-content: start; max-width: 150px; }
+.anatomy code { font: 600 18px/1.5 var(--doc-font-mono); font-variant-ligatures: none; background: none; padding: 0 4px; white-space: pre; }
+.anatomy small { border-top: 2px solid var(--doc-primary); padding-top: 6px; width: 100%; text-align: center; font-size: 12px; line-height: 1.35; color: var(--doc-muted); }
+</style>
