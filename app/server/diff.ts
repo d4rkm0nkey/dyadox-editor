@@ -30,7 +30,7 @@ export interface DiagramChange {
   png?: { before?: string; after?: string };
 }
 
-export interface DiffResult { base: string; commit: string; changes: DiagramChange[]; files: number; skipped: string[] }
+export interface DiffResult { base: string; commit: string; changes: DiagramChange[]; files: number; skipped: string[]; /** Files whose scripts did not run for the images */ blockedScripts: string[] }
 
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
@@ -177,7 +177,7 @@ export function changedFiles(root: string, commit: string): string[] {
   return [...out].filter((p) => !p.startsWith('.dyadox/'));
 }
 
-export interface DiffOptions { commit: string; base: string; out: string; images: boolean; theme?: 'light' | 'dark'; renderer?: () => Promise<Renderer> }
+export interface DiffOptions { commit: string; base: string; out: string; images: boolean; theme?: 'light' | 'dark'; /** Run scripts in the docs, before and after (RenderOptions.scripts) */ scripts?: boolean; renderer?: () => Promise<Renderer> }
 
 /** Whole run: unpack, compare, draw, write the report. */
 export async function runDiff(root: string, o: DiffOptions): Promise<DiffResult> {
@@ -193,6 +193,7 @@ export async function runDiff(root: string, o: DiffOptions): Promise<DiffResult>
     const tables = { before: beforeRoot ? readTypes(beforeRoot) : emptyTable, after: readTypes(root) };
     const changes = compareDocs(files, { before: readIn(beforeRoot), after: readIn(root) }, tables);
     const skipped: string[] = [];
+    const blocked = new Set<string>();
     // Only remove our own files from the last run, never the whole folder (--out . would be fatal otherwise)
     fs.mkdirSync(o.out, { recursive: true });
     for (const f of fs.readdirSync(o.out)) if (f === 'report.md' || f === 'bericht.md' || /^\d{2,}-.*-(before|after|vorher|nachher)\.png$/.test(f)) fs.rmSync(path.join(o.out, f)); // i18n-ok: old names
@@ -209,7 +210,8 @@ export async function runDiff(root: string, o: DiffOptions): Promise<DiffResult>
             if (at === undefined) return undefined;
             const png = path.join(o.out, `${base}-${side}.png`);
             try {
-              await r.render(dir, { file: c.file, at, theme: o.theme, out: png, mark: c.mark[side] });
+              const shown = await r.render(dir, { file: c.file, at, theme: o.theme, out: png, mark: c.mark[side], scripts: o.scripts });
+              if (shown.blockedScripts) blocked.add(c.file);
               return png;
             } catch (e) {
               skipped.push(`${c.file} (${c.key}, ${side === 'before' ? t('cli.diffBefore') : t('cli.diffAfter')}): ${(e as Error).message.split('\n')[0]}`);
@@ -220,7 +222,7 @@ export async function runDiff(root: string, o: DiffOptions): Promise<DiffResult>
         }
       } finally { r.close(); }
     }
-    const result: DiffResult = { base: o.base, commit: o.commit, changes, files: files.length, skipped };
+    const result: DiffResult = { base: o.base, commit: o.commit, changes, files: files.length, skipped, blockedScripts: [...blocked] };
     fs.writeFileSync(path.join(o.out, 'report.md'), formatDiffMarkdown(result, o.out));
     return result;
   } finally {
@@ -273,6 +275,7 @@ export function formatDiffMarkdown(r: DiffResult, outDir: string): string {
     if (c.png?.before || c.png?.after) lines.push(`| ${t('cli.diffBeforeTitle')} | ${t('cli.diffAfterTitle')} |`, '|---|---|', `| ${img(c.png.before)} | ${img(c.png.after)} |`, '');
   }
   if (r.skipped.length) lines.push(`## ${t('cli.diffNotDrawnTitle')}`, '', ...r.skipped.map((s) => `- ${s}`), '');
+  if (r.blockedScripts.length) lines.push(t('cli.scriptsBlocked', { files: r.blockedScripts.join(', ') }), '');
   return lines.join('\n') + '\n';
 }
 
@@ -285,6 +288,7 @@ export function formatDiffText(r: DiffResult, cwd: string, outDir: string): stri
     for (const x of items(c)) lines.push(`  ${x}`);
   }
   for (const s of r.skipped) lines.push(t('cli.diffNotDrawn', { item: s }));
+  if (r.blockedScripts.length) lines.push('', t('cli.scriptsBlocked', { files: r.blockedScripts.join(', ') }));
   lines.push('', t('cli.diffReport', { file: path.relative(cwd, path.join(outDir, 'report.md')) || path.join(outDir, 'report.md') }));
   return lines.join('\n') + '\n';
 }

@@ -34,10 +34,12 @@ export interface BuildOptions {
   theme?: 'light' | 'dark';
   /** only llms.txt and llms-full.txt, without a browser */
   noHtml?: boolean;
+  /** Run scripts in the docs while drawing (RenderOptions.scripts) */
+  scripts?: boolean;
   renderer?: () => Promise<Renderer>;
   log?: (msg: string) => void;
 }
-export interface BuildResult { out: string; pages: string[]; files: string[]; problems: { page: string; message: string }[] }
+export interface BuildResult { out: string; pages: string[]; files: string[]; problems: { page: string; message: string }[]; /** Pages whose scripts did not run */ blockedScripts: string[] }
 
 const MARKER = '.dyadox-build';
 
@@ -290,7 +292,7 @@ export async function runBuild(root: string, distDir: string, o: BuildOptions): 
   for (const p of pages) copy(p);
   fs.writeFileSync(path.join(out, 'llms.txt'), llmsTxt(nav, read));
   fs.writeFileSync(path.join(out, 'llms-full.txt'), llmsFullTxt(pages, readOpt));
-  const result: BuildResult = { out, pages: [], files: [], problems: [] };
+  const result: BuildResult = { out, pages: [], files: [], problems: [], blockedScripts: [] };
   if (o.noHtml) { result.files = [...copied]; return result; }
 
   const renderer = await (o.renderer ?? (() => openRenderer(distDir)))();
@@ -327,9 +329,10 @@ export async function runBuild(root: string, distDir: string, o: BuildOptions): 
       const lang = langOf(page);
       setDocLang(lang);
       let r;
-      try { r = await renderer.render(root, { file: page, export: true, theme, lang }); }
+      try { r = await renderer.render(root, { file: page, export: true, theme, lang, scripts: o.scripts }); }
       catch (e) { result.problems.push({ page, message: (e as Error).message }); continue; }
       const ex = r.exported!;
+      if (r.blockedScripts) result.blockedScripts.push(page);
       for (const err of [...r.errors, ...r.broken.map((b) => t('cli.buildBrokenRef', { ref: b }))]) result.problems.push({ page, message: err });
       const own = htmlName(page);
       const pageCss = cssFile(ex.pageCss, 'doc');
@@ -360,5 +363,6 @@ export function formatBuild(r: BuildResult, cwd: string): string {
   const rel = !rel0 ? '.' : rel0.startsWith(`..${path.sep}..`) ? r.out : rel0;
   const lines = [`${rel}: ${t('cli.buildSummary', { pages: t('cli.buildHtmlPages', { n: r.pages.length }), files: t('cli.buildFiles', { n: r.files.length }) })}`];
   for (const p of r.problems) lines.push(`  ${p.page}: ${p.message}`);
+  if (r.blockedScripts.length) lines.push('', t('cli.scriptsBlocked', { files: r.blockedScripts.join(', ') }));
   return lines.join('\n');
 }

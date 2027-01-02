@@ -77,9 +77,9 @@ assert.deepEqual(lineDiff('a\nb\nb', 'b\nc\nb'), { added: ['c'], removed: ['a'] 
   const same = compareDocs(['A.md'], { before: read(before), after: () => before['A.md'].replace('  Alt', '    Alt') }, { before: table, after: table });
   assert.equal(same.length, 1);   // the shorthand differs as text …
   assert.deepEqual([same[0].nodes, same[0].edges].map((x) => Object.values(x).flat()), [[], []]);   // … but not in content
-  assert.match(formatDiffMarkdown({ base: 'main', commit: 'abcdef123', changes: same, files: 1, skipped: [] }, '/o'), /Nur Schreibweise geändert/);
+  assert.match(formatDiffMarkdown({ base: 'main', commit: 'abcdef123', changes: same, files: 1, skipped: [], blockedScripts: [] }, '/o'), /Nur Schreibweise geändert/);
   setLocale('en');
-  assert.match(formatDiffMarkdown({ base: 'main', commit: 'abcdef123', changes: [a], files: 1, skipped: [] }, '/o'), /^# Diagram changes\n[\s\S]*## A\.md: flow \(changed\)[\s\S]*- New elements: “Neu”/);
+  assert.match(formatDiffMarkdown({ base: 'main', commit: 'abcdef123', changes: [a], files: 1, skipped: [], blockedScripts: [] }, '/o'), /^# Diagram changes\n[\s\S]*## A\.md: flow \(changed\)[\s\S]*- New elements: “Neu”/);
   setLocale('de');
 }
 

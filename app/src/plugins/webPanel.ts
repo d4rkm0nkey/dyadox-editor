@@ -108,8 +108,10 @@ registerPlugin({
     frame.title = ctx.attrs.title || url.host;
     frame.loading = 'lazy';
     frame.referrerPolicy = 'no-referrer';
-    // Scripts and its own login work, but it cannot reach the page around it, open dialogs or navigate it
-    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');
+    // Scripts and its own login work, but it cannot reach the page around it, open dialogs or navigate it. A page from
+    // the app's own address gets no origin: otherwise it could act as the app, and a file of the docs is such a page
+    const own = url.origin === location.origin;
+    frame.setAttribute('sandbox', `allow-scripts ${own ? '' : 'allow-same-origin '}allow-forms allow-popups${own ? '' : ' allow-popups-to-escape-sandbox'}`);
     frame.style.height = `${height}px`;
     box.append(frame);
   },

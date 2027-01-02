@@ -5,7 +5,7 @@ import { docsApi } from './server/docsApi';
 import { fsStorage } from './server/storage/fsStorage';
 import { aiApi } from './server/aiApi';
 import { prefsApi } from './server/prefsApi';
-import { initServerLocale } from './server/prefs';
+import { folderTrusted, initServerLocale } from './server/prefs';
 import { thirdPartyLicenses } from './scripts/thirdParty';
 
 initServerLocale();
@@ -17,7 +17,7 @@ export default defineConfig({
   base: './',
   plugins: [
     vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('sd-') } } }),
-    docsApi(fsStorage(docs)),
+    docsApi(fsStorage(docs), () => folderTrusted(docs)),
     aiApi(),
     prefsApi(docs),
     thirdPartyLicenses(),

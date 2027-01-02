@@ -16,7 +16,7 @@ Only the latest release. The Claude Code plugin comes straight from `main`, so t
 
 These are the borders that matter most. If you find a way across one of them, that is a vulnerability:
 
-- **Docs from others run no code in the app.** JavaScript in docs runs there only after you have allowed it for this folder. Until then HTML is shown without scripts.
+- **Docs from others run no code.** JavaScript in docs runs only after you have allowed it for this folder, in the app as well as with `dyadox render`, `diff` and `build`. Until then HTML is shown without scripts. This also covers HTML and SVG files in the folder and pages shown in a `<web-panel>`: they never get the access of the app.
 - **The local server is only for you.** It listens on `127.0.0.1` and gives out files only to a window that the command `dyadox` has opened, not to other websites in your browser.
 - **In your repo, the app writes only inside the docs folder.** Code from the repo can be shown on a page (`<code-file>`), but only up to the Git root and only for reading.
 - **`dyadox mcp --read-only` does not change the docs.**
@@ -25,4 +25,4 @@ These are the borders that matter most. If you find a way across one of them, th
 ## What you should know
 
 - Once you allow scripts in a folder, they can read and change the files in it. Allow them only for docs you trust.
-- `dyadox render`, `dyadox diff` and `dyadox build` draw the pages in a browser of their own, without a window, and **run the scripts in the docs without asking**. The server behind it can only read. For docs from someone you do not trust, use the app or `dyadox check`, which runs nothing.
+- `dyadox render`, `diff` and `build` also run scripts with the option `--allow-scripts`. Such a script cannot change files, but it can read every text file up to the Git root and send it anywhere. Leave the option out in a pipeline that runs for pull requests from strangers.

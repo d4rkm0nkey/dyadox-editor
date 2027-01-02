@@ -17,6 +17,9 @@
 
 import { cleanTree, externalAsks } from './external';
 
+/** Name of the permission in the project settings, for the app (trustPrefs.ts) and the command line (server/prefs.ts). */
+export const TRUST_KEY = 'trusted';
+
 let trusted = false;
 let forced: boolean | null = null;
 

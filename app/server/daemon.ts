@@ -20,7 +20,7 @@ import { docsHandler } from './docsApi';
 import { prefsHandler } from './prefsApi';
 import { aiHandler } from './aiApi';
 import { fsStorage } from './storage/fsStorage';
-import { patchPrefs, readPrefs, stateDir } from './prefs';
+import { folderTrusted, patchPrefs, readPrefs, stateDir } from './prefs';
 import { getLocale, t } from '../src/core/i18n/index';
 
 export { APP_VERSION as VERSION } from '../src/core/version';
@@ -122,7 +122,7 @@ export async function startDaemon({ port, distDir }: DaemonOptions) {
     const abs = path.resolve(root);
     const id = projectId(abs);
     if (!statSync(abs, { throwIfNoEntry: false })?.isDirectory()) throw new Error(t('cli.notAFolder', { path: abs }));
-    const docs = docsHandler(fsStorage(abs));
+    const docs = docsHandler(fsStorage(abs), () => folderTrusted(abs));
     docs.onClients(() => { if (!windows()) idleSince = Date.now(); });
     const p: Project = { id, root: abs, docs, prefs: prefsHandler(abs) };
     projects.set(id, p);

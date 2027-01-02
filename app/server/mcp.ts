@@ -17,6 +17,7 @@ import { SearchIndex } from '../src/core/search';
 import { walk, runCheck, readTypes, type CheckIssue } from './check';
 import { generateSection, readTemplatesIn, projectDocLang, typesInLang } from './agentDocs';
 import { openRenderer, type Renderer } from './render';
+import { folderTrusted } from './prefs';
 import { setDocLang } from '../src/core/i18n/docLang';
 import { IGNORED } from './storage/fsStorage';
 import { runConvert } from './convert';
@@ -282,7 +283,7 @@ export class DocsTools {
     // The browser stays open between calls: the first image takes a few seconds, later ones about one
     this.renderer ??= openRenderer(this.opts.distDir);
     let r;
-    try { r = await (await this.renderer).render(this.root, { file: p, block, width, theme }); }
+    try { r = await (await this.renderer).render(this.root, { file: p, block, width, theme, scripts: await folderTrusted(this.root) }); }
     catch (e) { this.close(); throw e; }
     const lines: string[] = [`${p}: ${r.width} × ${r.height} px, ${r.blocks} diagram(s)`];
     for (const e of r.errors) lines.push(`error: ${e.replace(/\s+/g, ' ')}`);
@@ -290,6 +291,7 @@ export class DocsTools {
     for (const b of r.broken) lines.push(`error: image not found: ${b}`);
     for (const f of r.findings) lines.push(`${f.kind}${f.block ? ` (diagram ${f.block})` : ' (theme)'}: ${f.message}`);
     if (lines.length === 1) lines.push('No layout findings.');
+    if (r.blockedScripts) lines.push(`note: ${r.blockedScripts} script(s) in this page did not run, so parts they draw are missing. Only the user can allow scripts, in the app.`);
     const content: Content[] = [{ type: 'text', text: lines.join('\n') }];
     if (r.png && fs.existsSync(r.png)) content.push({ type: 'image', data: fs.readFileSync(r.png).toString('base64'), mimeType: 'image/png' });
     return { content, ...(r.errors.length || r.pending.length || r.broken.length ? { isError: true } : {}) };

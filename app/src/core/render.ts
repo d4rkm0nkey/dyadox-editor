@@ -382,6 +382,7 @@ function blockedNotice(n: number): HTMLElement {
   const box = document.createElement('div');
   box.className = 'sd-trust';
   box.setAttribute('role', 'note');
+  box.dataset.scripts = String(n);   // counted by the render mode
   const text = document.createElement('span');
   text.textContent = t('content.renderScriptsBlocked', { n });
   if (trustFixed()) {

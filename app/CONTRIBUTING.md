@@ -47,6 +47,7 @@ Eine Testdatei, die ohne Browser oder Build nicht laufen konnte, zählt als übe
 ```
 server/docsApi.ts         Dateizugriff (REST + Änderungs-Events), als Handler und als Vite-Plugin
 server/prefsApi.ts        Einstellungen und Zustand als Dateien (server/prefs.ts)
+server/requests.ts        was die Handler ablehnen, damit eine Doku das Vertrauen nicht umgeht (Formulare, HTML- und SVG-Dateien)
 server/daemon.ts          eigenständiger Server für alle Projekte unter /p/<id>/, Anmeldung per Ticket und Cookie
 server/cli.ts             Befehl `dyadox`: Projekt finden, Hintergrundprozess starten, App-Fenster öffnen
 server/check.ts           `dyadox check` (Komponenten: checkComponents.ts, Formate: report.ts, --changed: changed.ts)

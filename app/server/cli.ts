@@ -25,7 +25,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_PORT, VERSION, ensureToken, startDaemon } from './daemon';
-import { initServerLocale, stateDir } from './prefs';
+import { folderTrusted, initServerLocale, stateDir } from './prefs';
 import { gitRoot } from './storage/fsStorage';
 import { runCheck, readTypes, formatText, formatJson, errorCount } from './check';
 import { FORMATS, formatGitlab, formatSarif, formatJunit, type Format } from './report';
@@ -455,9 +455,16 @@ function init(argv: string[]) {
   console.log('\n' + t('cli.initOpen', { command: `dyadox ${rel === 'docs' && top ? '' : rel}`.trimEnd() }) + '\n' + t('cli.initCheck', { command: `dyadox check ${rel}` }));
 }
 
-/** `dyadox render <file> [--block n] [--theme dark] [--width px] [--scale n] [--out file] [--json]` */
+const ALLOW_SCRIPTS = 'allow-scripts';
+
+/** May render, diff and build run the scripts in the docs: with --allow-scripts or if the folder is trusted in the app. */
+async function scriptsAllowed(opts: Record<string, string | true>, root: string): Promise<boolean> {
+  return !!opts[ALLOW_SCRIPTS] || await folderTrusted(root);
+}
+
+/** `dyadox render <file> [--block n] [--theme dark] [--width px] [--scale n] [--out file] [--allow-scripts] [--json]` */
 async function render(argv: string[]) {
-  const { opts, rest } = parseOpts(argv, ['block', 'theme', 'width', 'scale', 'out'], ['json']);
+  const { opts, rest } = parseOpts(argv, ['block', 'theme', 'width', 'scale', 'out'], ['json', ALLOW_SCRIPTS]);
   if (rest.length !== 1) fail(t('cli.renderOneFile'));
   const { root, file } = target(rest);
   if (!file) fail(t('cli.renderNeedsFile'));
@@ -473,6 +480,7 @@ async function render(argv: string[]) {
   const result = await renderPage(root, distDir, {
     file, block: num('block', 1, 999), theme: theme as 'light' | 'dark' | undefined,
     width: num('width', 200, 4000), scale: num('scale', 1, 4), out: opts.out as string | undefined,
+    scripts: await scriptsAllowed(opts, root),
   });
   process.stdout.write(opts.json ? JSON.stringify(result, null, 2) + '\n' : formatRender(result, process.cwd()));
   process.exitCode = result.errors.length || result.pending.length || result.broken.length ? 1 : 0;
@@ -504,9 +512,9 @@ function drift(argv: string[]) {
   process.exitCode = errorCount(result) || (opts.strict && result.issues.length) ? 1 : 0;
 }
 
-/** `dyadox diff [folder] [--base ref] [--out folder] [--no-images] [--theme dark] [--json]` */
+/** `dyadox diff [folder] [--base ref] [--out folder] [--no-images] [--theme dark] [--allow-scripts] [--json]` */
 async function diff(argv: string[]) {
-  const { opts, rest } = parseOpts(argv, ['base', 'out', 'theme'], ['no-images', 'json']);
+  const { opts, rest } = parseOpts(argv, ['base', 'out', 'theme'], ['no-images', 'json', ALLOW_SCRIPTS]);
   const { root, file } = target(rest);
   if (file) fail(t('cli.diffNeedsFolder'));
   const theme = opts.theme as string | undefined;
@@ -516,21 +524,21 @@ async function diff(argv: string[]) {
   const out = path.resolve((opts.out as string | undefined) ?? path.join(root, '.dyadox', 'diff'));
   const result = await runDiff(root, {
     commit: base.commit, base: base.ref, out, images: !opts['no-images'], theme: theme as 'light' | 'dark' | undefined,
-    renderer: () => openRenderer(distDir),
+    scripts: await scriptsAllowed(opts, root), renderer: () => openRenderer(distDir),
   });
   process.stdout.write(opts.json ? JSON.stringify(result, null, 2) + '\n' : formatDiffText(result, process.cwd(), out));
 }
 
-/** `dyadox build [folder] [--out folder] [--theme dark] [--no-html] [--json]` */
+/** `dyadox build [folder] [--out folder] [--theme dark] [--no-html] [--allow-scripts] [--json]` */
 async function build(argv: string[]) {
-  const { opts, rest } = parseOpts(argv, ['out', 'theme'], ['no-html', 'json']);
+  const { opts, rest } = parseOpts(argv, ['out', 'theme'], ['no-html', 'json', ALLOW_SCRIPTS]);
   const { root, file } = target(rest);
   if (file) fail(t('cli.buildNeedsFolder'));
   const theme = opts.theme as string | undefined;
   if (theme && theme !== 'dark' && theme !== 'light') fail(t('cli.themeValues'));
   const out = path.resolve((opts.out as string | undefined) ?? path.join(root, '.dyadox', 'build'));
   const result = await runBuild(root, distDir, {
-    out, theme: theme as 'light' | 'dark' | undefined, noHtml: !!opts['no-html'],
+    out, theme: theme as 'light' | 'dark' | undefined, noHtml: !!opts['no-html'], scripts: await scriptsAllowed(opts, root),
     log: opts.json ? undefined : (m) => process.stderr.write(m + '\n'),
   });
   process.stdout.write(opts.json ? JSON.stringify(result, null, 2) + '\n' : formatBuild(result, process.cwd()) + '\n');

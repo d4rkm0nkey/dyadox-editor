@@ -128,6 +128,8 @@ Without a folder the server takes the docs above the folder it starts in. Client
 
 Docs may contain their own HTML, CSS and JavaScript. JavaScript runs only once you trust the folder: a script in the app could read and change files, and a freshly cloned repo from someone else should not do that unnoticed. Until then Dyadox shows the content without scripts, and a button **Allow scripts in this folder**. Your decision is stored in your settings, not in the docs. To take it back, use the command palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, “Stop trusting folder”).
 
+`dyadox render`, `diff` and `build` follow the same decision and say which pages have scripts that did not run. In a pipeline, where there is no app, the option `--allow-scripts` allows them. A script can then read every text file in the Git repo and send it anywhere, so leave the option out where merge requests from strangers run.
+
 ## How to use it, in 2 minutes
 
 On the Mac, <kbd>Ctrl</kbd> is <kbd>⌘</kbd>, <kbd>Alt</kbd> is <kbd>⌥</kbd> and <kbd>Shift</kbd> is <kbd>⇧</kbd>.

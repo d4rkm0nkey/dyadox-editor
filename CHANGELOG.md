@@ -2,7 +2,22 @@
 
 When a new version number reaches `main`, the pipeline publishes a release with the text of its section here.
 
-## Unreleased
+## 0.1.2
+
+### Security: scripts in docs from others
+
+Dyadox runs JavaScript in docs only after you have allowed it for the folder. Up to 0.1.1 there were ways around that, so please update (`npm install -g dyadox@latest`) if you open docs that are not your own:
+
+- `dyadox render`, `dyadox diff` and `dyadox build` ran scripts in the docs without asking. A script could read text files in the whole Git repo and send them anywhere. Now these commands follow the permission from the app and name the pages whose scripts did not run.
+- In the app, a link, a form or a web panel in the docs could start scripts without the permission, and they could change files in the docs folder. A form could also give the permission itself. Now HTML and SVG files from the docs open without scripts, and the app's server accepts changes only from the app.
+
+The desktop app never runs scripts from docs and was not affected.
+
+**What changes for you:** If your docs draw something with their own scripts, allow scripts for the folder once in the app. In a pipeline add `--allow-scripts` to `dyadox build`, `diff` or `render`, but only if it does not run for merge requests from strangers.
+
+### Claude Code plugin 0.2.1
+
+- Claude no longer allows scripts in docs on its own: it tells you when some did not run.
 
 ### Claude Code plugin 0.2.0
 

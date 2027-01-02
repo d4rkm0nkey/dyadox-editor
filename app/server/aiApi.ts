@@ -13,6 +13,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { configDir } from './prefs';
 import { t } from '../src/core/i18n/index';
+import { fromForm } from './requests';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 interface AiConfig { baseUrl: string; model: string; apiKey?: string }
@@ -71,6 +72,7 @@ export function aiHandler() {
     const url = new URL(req.url ?? '/', 'http://x');
     if (!url.pathname.startsWith('/api/ai/')) return next();
     try {
+      if (fromForm(req)) return send(res, 403, { error: t('cli.serverForm') });
       if (url.pathname === '/api/ai/config' && req.method === 'GET') {
         const c = await readConfig();
         return send(res, 200, { baseUrl: c.baseUrl, model: c.model, hasKey: !!c.apiKey, path: configFile() });
