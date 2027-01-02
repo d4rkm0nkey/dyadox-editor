@@ -33,6 +33,12 @@ const files = computed(() => { void state.files; void changes.list.length; retur
 const showSettings = ref(false);
 const form = reactive({ baseUrl: '', model: '', apiKey: '', clearKey: false });
 const models = ref<string[]>([]);
+/** The stored key is only for the server it was entered for: what the field says about the address in the form. */
+const keyHint = computed(() => {
+  if (!conn.keyFor) return t('ui.chatApiKeyNone');
+  const same = URL.canParse(form.baseUrl) && new URL(form.baseUrl).origin === conn.keyFor;
+  return same ? t('ui.chatApiKeyStored') : t('ui.chatApiKeyOther', { server: conn.keyFor });
+});
 const test = reactive({ busy: false, ok: '', error: '' });
 
 function fillForm() {
@@ -211,9 +217,9 @@ function useExample(q: string) { input.value = q; send(); }
         <datalist id="sd-ai-models"><option v-for="m in models" :key="m" :value="m" /></datalist>
       </label>
       <label class="field">{{ t('ui.chatApiKey') }} <span class="muted">{{ t('ui.chatApiKeyHint') }}</span>
-        <input v-model="form.apiKey" type="password" autocomplete="off" :placeholder="conn.hasKey ? t('ui.chatApiKeyStored') : t('ui.chatApiKeyNone')" />
+        <input v-model="form.apiKey" type="password" autocomplete="off" :placeholder="keyHint" />
       </label>
-      <label v-if="conn.hasKey" class="check"><input v-model="form.clearKey" type="checkbox" /> {{ t('ui.chatApiKeyClear') }}</label>
+      <label v-if="conn.keyFor" class="check"><input v-model="form.clearKey" type="checkbox" /> {{ t('ui.chatApiKeyClear') }}</label>
       <div class="row">
         <button class="btn small" :disabled="!form.baseUrl || test.busy" @click="testConnection">{{ test.busy ? t('ui.chatTesting') : t('ui.chatTest') }}</button>
         <span class="spacer" />
