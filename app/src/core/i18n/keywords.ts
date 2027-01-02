@@ -29,6 +29,8 @@ export const KEYWORDS = {
   },
   /** Timeline: attribute `scale`, the division of the axis. */
   timelineScale: {
+    day: { de: ['tag'] },
+    week: { de: ['woche'] },
     month: { de: ['monat'] },
     quarter: { de: ['quartal'] },
     year: { de: ['jahr'] },

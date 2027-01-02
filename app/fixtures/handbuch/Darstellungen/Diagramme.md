@@ -241,6 +241,34 @@ Ein Übergang hat die Form `Von -> Nach: Ereignis [Bedingung] / Aktion`, jeder T
 
 Arten: `[start]`, `[ende]`, `[fehler]`, `[warten]`. `-->` steht für automatische oder zeitgesteuerte Übergänge.
 
+## Git-Graph
+
+Branches, Commits und Merges in der Reihenfolge, in der sie passiert sind: um eine Branching-Strategie, ein Release oder einen Hotfix zu erklären.
+
+<git-graph>
+  main: Erste Version [v1.0]
+  main -> develop
+  develop: Suche ergänzt
+  develop -> feature/login
+  feature/login: Login-Formular
+  main -> hotfix
+  hotfix: Checkout repariert
+  hotfix -> main [v1.0.1]
+  hotfix -> develop
+  feature/login -> develop
+  develop -> main: Release [v1.1]
+</git-graph>
+
+| Zeile | Bedeutung |
+|---|---|
+| `main: Suche ergänzt` | Commit auf dem Branch `main`; ohne Text erscheint nur der Punkt |
+| `main -> develop` | neuer Branch, wenn es `develop` noch nicht gibt |
+| `develop -> main: Release` | Merge, wenn es `main` schon gibt; der Text ist optional |
+| `main --> develop: Login repariert` | Cherry-Pick: übernimmt den Commit `Login repariert` von `main`; ohne Text den letzten |
+| `develop -> main [v1.1]` | Tag, am Ende jedes Commits, Merges oder Cherry-Picks |
+
+Vom zuerst genannten Branch geht alles aus. Der Graph läuft nach rechts, solange er in die Seite passt, sonst nach unten mit den Texten daneben. `direction="lr"` oder `direction="tb"` legt es fest. `dyadox check` meldet Branches, die es noch nicht gibt, und Merges, bei denen es nichts zu mergen gibt.
+
 ## Swimlane
 
 Ein Ablauf über mehrere Beteiligte: Jede Gruppe auf oberster Ebene wird zu einer Bahn, etwa für eine Rolle, ein Team oder ein System. Schreib die Schritte eingerückt unter ihre Bahn und die Verbindungen darunter auf oberster Ebene. Welche Bahn ein Schritt hat, bestimmt die Zeile, in der er steht, nicht die Verbindung.

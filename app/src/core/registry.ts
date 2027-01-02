@@ -58,6 +58,8 @@ export interface PluginDef {
   textContent?: boolean;
   css?: string;
   template: string;           // example to insert
+  /** Variant of an editor that several types share, kept by types that extend this one: 'gantt' for the timeline editor. */
+  behavior?: 'gantt';
   /** Cheat sheet: notation → meaning (picker dialog, autocompletion) */
   syntax?: { code: string; text: string }[];
   /** What is the type good for? (one sentence for the picker dialog) */

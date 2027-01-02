@@ -26,6 +26,9 @@ const startDrag = usePointerDrag();
 const attrs = computed(() => p.attrMap.value);
 const baseYear = computed(() => T.defaultBaseYear(attrs.value));
 const model = computed(() => T.parseTimeline(p.raw.value, baseYear.value));
+const gantt = computed(() => p.def.value.behavior === 'gantt');
+/** The axis is divided into weeks or days: everything snaps to days, and new entries are days long instead of months. */
+const daily = ref(false);
 
 const canvas = ref<HTMLElement | null>(null);
 const nameInput = ref<HTMLInputElement | null>(null);
@@ -57,7 +60,7 @@ const isStatus = (tag: string) => statuses.value.includes(T.timelineStatus(tag) 
 /** The panel shows months (choice list) or days (date fields). Entries with exact days always with days. */
 const panelDays = ref(false);
 const itemIsDays = computed(() => !!item.value && !(T.isMonthEdge(item.value.start) && T.isMonthEdge(item.value.end)));
-watch(() => sel.value, () => { panelDays.value = itemIsDays.value; });
+watch(() => sel.value, () => { panelDays.value = itemIsDays.value || daily.value; });
 watch(itemIsDays, (v) => { if (v) panelDays.value = true; });
 
 function setUnit(days: boolean) {
@@ -91,7 +94,8 @@ function render() {
   applyFileCss(sr, getCached(p.ref.file) ?? '');
   const box = document.createElement('div');
   sr.replaceChildren(...[...sr.children].filter((c) => c.tagName === 'STYLE'), box);
-  L = renderTimeline(box, p.raw.value, attrs.value, { width, selected: sel.value, editable: true });
+  L = renderTimeline(box, p.raw.value, attrs.value, { width, selected: sel.value, editable: true, gantt: gantt.value });
+  daily.value = L.daily;
   box.querySelectorAll<HTMLElement>('.lane').forEach((el) => {
     if (selLane.value !== null && +el.dataset.lane! === selLane.value) el.classList.add('drop');
   });
@@ -139,7 +143,8 @@ function onPointerDown(ev: PointerEvent) {
     const lane = track ? +(track.closest('.lane') as HTMLElement).dataset.lane! : null;
     if (lane !== null && twice) {
       // in the row "All" (above the lanes) a milestone, elsewhere a bar
-      const m = Math.floor(monthAt(track!, ev.clientX));
+      const at = timeAt(track!, ev.clientX);
+      const m = daily.value ? T.fromDays(Math.floor(T.dayNumber(at))) : Math.floor(at);
       if (lane === -1 && model.value.lanes.length) addMilestone(lane, m); else addBar(lane, m);
       return;
     }
@@ -158,15 +163,17 @@ function onPointerDown(ev: PointerEvent) {
   const wrap = sr!.querySelector<HTMLElement>('.tl')!;
   const sx = ev.clientX, sy = ev.clientY;
   let s = it.start, e = it.end, lane = it.lane, moved = false;
-  const pct = (m: number) => `${((m - lay.first) / lay.months) * 100}%`;
+  const pct = (x: number) => `${(x / lay.trackW) * 100}%`;
   const info = document.createElement('div');
   info.className = 'drag-info';
   const durDays = T.toDays(it.end) - T.toDays(it.start);
   const wrapBox = wrap.getBoundingClientRect();
 
-  // Without Shift everything snaps to months, with Shift to days
-  const snap = (f: number, days: boolean) => {
-    const center = (it.start + it.end) / 2 + f;
+  // Without Shift everything snaps to months, with Shift or on an axis with weeks or days to days
+  const snap = (dx: number, days: boolean) => {
+    /** `p` moved by the way of the pointer */
+    const by = (p: number) => lay.at(lay.x(p) + dx);
+    const center = lay.at((lay.x(it.start) + lay.x(it.end)) / 2 + dx);
     if (it.kind === 'milestone') {
       // the day or month the center now lies in
       if (days) { const { m: mo, d } = T.dateAt(center); s = mo + (d - 1) / T.daysIn(mo); }
@@ -175,14 +182,14 @@ function onPointerDown(ev: PointerEvent) {
       return;
     }
     if (mode === 'move') {
-      if (days) { s = T.snapDay(it.start + f); e = T.fromDays(T.toDays(s) + durDays); }
-      else { const d = Math.round(f); s = T.snapDay(it.start + d); e = T.snapDay(it.end + d); }
+      if (days) { s = T.snapDay(by(it.start)); e = T.fromDays(T.toDays(s) + durDays); }
+      else { const d = Math.round(by(it.start) - it.start); s = T.snapDay(it.start + d); e = T.snapDay(it.end + d); }
     } else if (mode === 'start') {
-      s = days ? T.snapDay(it.start + f) : Math.round(it.start + f);
+      s = days ? T.snapDay(by(it.start)) : Math.round(by(it.start));
       const minGap = days ? T.fromDays(T.toDays(e) - 1) : Math.ceil(e - 1e-6) - 1;
       s = Math.min(s, minGap);
     } else {
-      e = days ? T.snapDay(it.end + f) : Math.round(it.end + f);
+      e = days ? T.snapDay(by(it.end)) : Math.round(by(it.end));
       e = Math.max(e, days ? T.nextDay(s) : Math.floor(s + 1e-6) + 1);
     }
   };
@@ -191,10 +198,12 @@ function onPointerDown(ev: PointerEvent) {
     if (!moved && Math.hypot(m.clientX - sx, m.clientY - sy) < 4) return;
     if (!moved) { moved = true; wrap.classList.add('dragging'); wrap.appendChild(info); if (outLbl) outLbl.style.visibility = 'hidden'; }
     s = it.start; e = it.end;
-    snap((m.clientX - sx) / lay.monthPx, m.shiftKey);
-    if (it.kind === 'milestone') shape.style.left = pct((s + e) / 2);
-    else { shape.style.left = pct(s); shape.style.width = `${((e - s) / lay.months) * 100}%`; }
-    info.innerHTML = `<b>${T.describeRange(s, e)}</b><span>${m.shiftKey ? t('diagramEditor.timelineSnapDays') : t('diagramEditor.timelineSnapMonths')}</span>`;
+    const days = lay.daily || m.shiftKey;
+    snap(m.clientX - sx, days);
+    const x0 = lay.x(s), x1 = lay.x(e);
+    if (it.kind === 'milestone') shape.style.left = pct((x0 + x1) / 2);
+    else { shape.style.left = pct(x0); shape.style.width = pct(x1 - x0); }
+    info.innerHTML = `<b>${T.describeRange(s, e)}</b><span>${days ? t('diagramEditor.timelineSnapDays') : t('diagramEditor.timelineSnapMonths')}</span>`;
     info.style.left = `${Math.min(m.clientX - wrapBox.left + 14, wrap.clientWidth - 230)}px`;
     info.style.top = `${m.clientY - wrapBox.top - 46}px`;
     if (mode === 'move') {
@@ -219,18 +228,18 @@ function onPointerDown(ev: PointerEvent) {
   startDrag(ev, null, { move, end, cancel });
 }
 
-/** Month position (fractional) under `x` in a lane's track. */
-function monthAt(track: HTMLElement, x: number) {
+/** Position in time under `x` in a lane's track. */
+function timeAt(track: HTMLElement, x: number) {
   const r = track.getBoundingClientRect();
-  return L!.first + ((x - r.left) / r.width) * L!.months;
+  return L!.at(((x - r.left) / r.width) * L!.trackW);
 }
 
-/** Drag on an empty track: adds a bar over the dragged range (whole months, with Shift days). */
+/** Drag on an empty track: adds a bar over the dragged range (whole months, with Shift or on an axis with weeks or days whole days). */
 function drawBar(ev: PointerEvent, lane: number) {
   // looked up on every move: deselecting on pointerdown redraws the canvas once more
   const track = () => sr?.querySelector<HTMLElement>(`.lane[data-lane="${lane}"] .track`) ?? null;
-  const a = monthAt(track()!, ev.clientX);
-  const pct = (m: number) => `${((m - L!.first) / L!.months) * 100}%`;
+  const a = timeAt(track()!, ev.clientX);
+  const pct = (x: number) => `${(x / L!.trackW) * 100}%`;
   const ghost = document.createElement('div');
   ghost.className = 'bar t-planned';
   ghost.style.top = '8px';
@@ -239,12 +248,13 @@ function drawBar(ev: PointerEvent, lane: number) {
     const tr = track();
     if (!tr || (!moved && Math.abs(m.clientX - ev.clientX) < 4)) return;
     moved = true;
-    const b = monthAt(tr, m.clientX);
+    const b = timeAt(tr, m.clientX);
     const lo = Math.min(a, b), hi = Math.max(a, b);
-    if (m.shiftKey) { s = T.snapDay(lo); e = Math.max(T.snapDay(hi), T.nextDay(s)); }
+    if (L!.daily) { s = T.fromDays(Math.floor(T.dayNumber(lo))); e = T.fromDays(Math.ceil(T.dayNumber(hi))); }
+    else if (m.shiftKey) { s = T.snapDay(lo); e = Math.max(T.snapDay(hi), T.nextDay(s)); }
     else { s = Math.floor(lo); e = Math.ceil(hi); }
-    ghost.style.left = pct(s);
-    ghost.style.width = `${((e - s) / L!.months) * 100}%`;
+    ghost.style.left = pct(L!.x(s));
+    ghost.style.width = pct(L!.x(e) - L!.x(s));
     ghost.textContent = T.describeRange(s, e);
     tr.appendChild(ghost);
   };
@@ -286,21 +296,28 @@ function defaultLane() {
   return model.value.lanes.length ? 0 : -1;
 }
 
+/** Where a new entry starts without a place given: today if it is in the picture, otherwise at its start. */
+function defaultStart() {
+  const now = daily.value ? T.today() : Math.floor(T.today() + 1e-6);
+  if (!L) return now;
+  return daily.value && now >= L.end ? L.start : Math.max(L.start, now);
+}
+/** End of a new bar: a month, on an axis with weeks or days five days. */
+const defaultEnd = (s: number) => (daily.value ? T.fromDays(T.toDays(s) + 5) : s + 1);
+
 function addBar(lane = defaultLane(), start?: number, end?: number) {
-  const now = new Date();
-  const s = start ?? Math.max(L?.first ?? 0, now.getFullYear() * 12 + now.getMonth());
-  const name = newItemName(translate(docLang(), 'diagramEditor.docNewBar'));
-  const { raw } = T.addItem(p.raw.value, model.value, lane, { kind: 'bar', name, tags: [T.spellStatus(model.value, 'planned')], start: s, end: end ?? s + 1 });
+  const s = start ?? defaultStart();
+  const name = newItemName(translate(docLang(), gantt.value ? 'diagramEditor.docNewTask' : 'diagramEditor.docNewBar'));
+  const { raw } = T.addItem(p.raw.value, model.value, lane, { kind: 'bar', name, tags: [T.spellStatus(model.value, 'planned')], start: s, end: end ?? defaultEnd(s) });
   commit(raw, (m) => m.items.findIndex((x) => x.name === name));
   selLane.value = null;
   focusName();
 }
 
 function addMilestone(lane = defaultLane(), start?: number) {
-  const now = new Date();
-  const s = start ?? Math.max(L?.first ?? 0, now.getFullYear() * 12 + now.getMonth());
+  const s = start ?? defaultStart();
   const name = newItemName(translate(docLang(), 'diagramEditor.docMilestone'));
-  const { raw } = T.addItem(p.raw.value, model.value, lane, { kind: 'milestone', name, start: s, end: s + 1 });
+  const { raw } = T.addItem(p.raw.value, model.value, lane, { kind: 'milestone', name, start: s, end: daily.value ? T.nextDay(s) : s + 1 });
   commit(raw, (m) => m.items.findIndex((x) => x.name === name));
   selLane.value = null;
   focusName();
@@ -381,14 +398,16 @@ function deleteLane() {
 }
 
 /**
- * Moves the selected initiative: one month, with Shift one day.
+ * Moves the selected initiative: one month, with Shift one day; on an axis with weeks or days one day, with Shift a week.
  * `endOnly` only changes the end (one month, for entries with exact days one day).
  */
 function shiftSel(d: -1 | 1, ev: unknown, endOnly: boolean) {
   const it = item.value;
   if (!it) return;
-  const days = endOnly ? itemIsDays.value : !!(ev as KeyboardEvent | undefined)?.shiftKey;
-  const shift = (x: number) => (days ? T.fromDays(T.toDays(x) + d) : T.snapDay(x + d));
+  const shiftKey = !!(ev as KeyboardEvent | undefined)?.shiftKey;
+  const days = daily.value || (endOnly ? itemIsDays.value : shiftKey);
+  const n = daily.value && shiftKey && !endOnly ? 7 * d : d;
+  const shift = (x: number) => (days ? T.fromDays(T.toDays(x) + n) : T.snapDay(x + n));
   if (endOnly) {
     if (it.kind !== 'bar') return;
     const e = shift(it.end);
@@ -464,10 +483,10 @@ const segs = (text: string) => text.split(/(\{\w+\})/).filter(Boolean);
 <template>
   <div class="te sd-ed" :class="{ 'has-sel': !!item || (selLane !== null && selLane >= 0) }" data-scope="editor.timeline">
     <div class="toolbar">
-      <CmdButton cmd="timeline.addBar" class="btn primary"><Icon name="plus" :size="15" />{{ t('diagramEditor.timelineAddBar') }}</CmdButton>
+      <CmdButton cmd="timeline.addBar" class="btn primary"><Icon name="plus" :size="15" />{{ t(gantt ? 'diagramEditor.ganttTask' : 'diagramEditor.timelineAddBar') }}</CmdButton>
       <CmdButton cmd="timeline.addMilestone" class="btn"><Icon name="diamond" :size="15" />{{ t('diagramEditor.timelineAddMilestone') }}</CmdButton>
       <CmdButton cmd="timeline.addLane" class="btn"><Icon name="plus" :size="15" />{{ t('diagramEditor.timelineAddLane') }}</CmdButton>
-      <span class="hint"><template v-for="(s, i) in segs(t('diagramEditor.timelineHint'))" :key="i"><kbd v-if="s === '{shift}'">{{ t('diagramEditor.keyShift') }}</kbd><template v-else>{{ s }}</template></template></span>
+      <span class="hint"><template v-for="(s, i) in segs(t(daily ? 'diagramEditor.timelineHintDays' : 'diagramEditor.timelineHint'))" :key="i"><kbd v-if="s === '{shift}'">{{ t('diagramEditor.keyShift') }}</kbd><template v-else>{{ s }}</template></template></span>
       <span class="spacer" />
       <label class="att">{{ t('diagramEditor.timelineYear') }} <input type="number" :value="attrs.year ?? ''" :placeholder="String(baseYear)" @change="p.setAttr('year', ($event.target as HTMLInputElement).value)" /></label>
       <label class="att">{{ t('diagramEditor.timelineFrom') }} <input :value="attrs.from ?? ''" placeholder="auto" @change="p.setAttr('from', ($event.target as HTMLInputElement).value)" /></label>
@@ -479,7 +498,7 @@ const segs = (text: string) => text.split(/(\{\w+\})/).filter(Boolean);
       <aside class="panel sheet" data-region="panel" data-scope="panel" :aria-label="t('diagramEditor.panelProperties')">
         <button v-if="item || (selLane !== null && selLane >= 0)" class="icon-btn sheet-close" :title="t('common.close')" @click="closeSheet"><Icon name="x" :size="16" /></button>
         <template v-if="item">
-          <div class="panel-title">{{ item.kind === 'milestone' ? t('diagramEditor.timelineMilestone') : t('diagramEditor.timelineBar') }}</div>
+          <div class="panel-title">{{ item.kind === 'milestone' ? t('diagramEditor.timelineMilestone') : t(gantt ? 'diagramEditor.ganttTask' : 'diagramEditor.timelineBar') }}</div>
           <label class="field"><span>{{ t('diagramEditor.fieldName') }}</span><input ref="nameInput" v-model="fName" @change="saveName" @keydown.enter="toCanvas" /></label>
           <div class="field"><span class="lbl">{{ t('diagramEditor.timelineUnit') }}</span>
             <div class="chips">
@@ -528,7 +547,7 @@ const segs = (text: string) => text.split(/(\{\w+\})/).filter(Boolean);
             <textarea v-model="fDetails" rows="5" @change="saveDetails" />
           </label>
           <label class="field"><span>{{ t('diagramEditor.timelineMoreTags') }}</span><input v-model="fTags" @change="saveTags" @keydown.enter="toCanvas" /></label>
-          <p class="hint">{{ t('diagramEditor.timelineKeysHint') }}</p>
+          <p class="hint">{{ t(daily ? 'diagramEditor.timelineKeysHintDays' : 'diagramEditor.timelineKeysHint') }}</p>
           <div class="row end"><button class="btn danger" @click="deleteSel">{{ t('common.delete') }}</button></div>
         </template>
         <template v-else-if="selLane !== null && selLane >= 0">
@@ -536,14 +555,14 @@ const segs = (text: string) => text.split(/(\{\w+\})/).filter(Boolean);
           <label class="field"><span>{{ t('diagramEditor.fieldName') }}</span><input v-model="fLane" @change="saveLaneName" @keydown.enter="toCanvas" /></label>
           <p class="hint">{{ t('diagramEditor.timelineLaneHint', { n: model.items.filter((x) => x.lane === selLane).length }) }}</p>
           <div class="row end">
-            <button class="btn" @click="addBar(selLane!)"><Icon name="plus" :size="15" />{{ t('diagramEditor.timelineAddBarHere') }}</button>
+            <button class="btn" @click="addBar(selLane!)"><Icon name="plus" :size="15" />{{ t(gantt ? 'diagramEditor.ganttAddTaskHere' : 'diagramEditor.timelineAddBarHere') }}</button>
             <button class="btn danger" @click="deleteLane">{{ t('diagramEditor.timelineDeleteLane') }}</button>
           </div>
         </template>
         <template v-else>
-          <div class="panel-title">{{ t('diagramEditor.timelineTitle') }}</div>
+          <div class="panel-title">{{ p.def.value.title }}</div>
           <p class="hint">{{ t('diagramEditor.timelineHelp') }}</p>
-          <p class="hint">{{ t('diagramEditor.timelineCounts', { bars: model.items.filter((x) => x.kind === 'bar').length, milestones: model.items.filter((x) => x.kind === 'milestone').length, lanes: model.lanes.length }) }}</p>
+          <p class="hint">{{ t(gantt ? 'diagramEditor.ganttCounts' : 'diagramEditor.timelineCounts', { bars: model.items.filter((x) => x.kind === 'bar').length, milestones: model.items.filter((x) => x.kind === 'milestone').length, lanes: model.lanes.length }) }}</p>
           <div v-if="model.errors.length" class="hint err">{{ model.errors.map((e) => e.message).join('\n') }}</div>
         </template>
       </aside>

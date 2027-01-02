@@ -7,6 +7,8 @@
 //   ◆ Portal go-live: Jun               milestone (also "* Name: Jun")
 //   Call center pilot -> Campaign       dependency (chains like "A -> B -> C" too)
 //
+// The Gantt chart (<gantt>) reads the same shorthand, it only draws it differently (timeline.ts).
+//
 // Months: 3, 03, Mar, March, 2027-03, Mar 2027, Q2, 2027-Q2 (German aliases from core/i18n/keywords.ts).
 // Days: 15 Jun, Jun 15, 15. Jun, 15 June 2027, Jun 15, 2027, 15.06., 15.06.2027, 2026-06-15.
 // Ranges: "Jan–Mar", "Jan to Mar", "01-03", "Q1 to Q2", "2026-11 .. 2027-02", "15 Jun – 15 Jul"; a single
@@ -111,6 +113,14 @@ export function isoOf(p: number): string {
 export function toDays(p: number): number { const { m, d } = dateAt(snapDay(p)); return Date.UTC(Math.floor(m / 12), m % 12, d) / 864e5; }
 /** Position of day n (days since 1970). */
 export function fromDays(n: number): number { const t = new Date(Math.round(n) * 864e5); return dayPos(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()); }
+/** Like toDays, but with the part of the day: positions on an axis on which every day is equally wide. */
+export function dayNumber(p: number): number { const m = Math.floor(p + EPS); return Date.UTC(Math.floor(m / 12), m % 12, 1) / 864e5 + Math.max(0, p - m) * daysIn(m); }
+/** Inverse of dayNumber. */
+export function atDayNumber(n: number): number { const d = Math.floor(n + EPS); const t = new Date(d * 864e5); return monthIndex(t.getUTCFullYear(), t.getUTCMonth() + 1) + (t.getUTCDate() - 1 + Math.max(0, n - d)) / daysIn(monthIndex(t.getUTCFullYear(), t.getUTCMonth() + 1)); }
+/** Day of the week of day n (days since 1970): 0 = Monday … 6 = Sunday. */
+export const weekday = (n: number) => (((n + 3) % 7) + 7) % 7;
+/** Position of today. */
+export const today = (now = new Date()) => dayPos(now.getFullYear(), now.getMonth() + 1, now.getDate());
 /** Position from YYYY-MM-DD; null for an invalid value. */
 export function fromIso(v: string): number | null { const r = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); return r ? dayPos(+r[1], +r[2], +r[3]) : null; }
 
@@ -425,6 +435,50 @@ export function visibleRange(model: TlModel, attrs: Record<string, string>): { f
   last = to !== undefined ? Math.ceil(to - EPS) - 1 : last + (unit - 1 - (((last % unit) + unit) % unit));
   if (last < first) last = first;
   return { first, last };
+}
+
+export type TlScale = 'day' | 'week' | 'month' | 'quarter' | 'year';
+/** The drawn period [start, end) and its division. `daily`: every day is equally wide (day, week), otherwise every month. */
+export interface TlAxis { scale: TlScale; daily: boolean; start: number; end: number }
+
+/** Width in px from which a division has room for its texts. */
+const DAY_MIN = 16, WEEK_MIN = 24, MONTH_MIN = 34, QUARTER_MIN = 8;
+
+/**
+ * Period and division for a track of `trackW` px. A Gantt chart (`fit`) and the divisions day and week only show the time
+ * the items take, in whole weeks or months, otherwise it is visibleRange(). Without the attribute `scale` the division is
+ * the finest one with room for its texts; only a Gantt chart gets as fine as weeks and days by itself.
+ * `margin`: room before and after the items to add more (editor), only where the period follows the items.
+ */
+export function axisOf(model: TlModel, attrs: Record<string, string>, trackW: number, opts: { fit?: boolean; margin?: boolean; now?: Date } = {}): TlAxis {
+  const wanted = canonicalKeyword('timelineScale', attrs.scale ?? '') as TlScale | undefined;
+  const byWidth = (months: number): TlScale => { const px = trackW / months; return px >= MONTH_MIN ? 'month' : px >= QUARTER_MIN ? 'quarter' : 'year'; };
+  if (!opts.fit && wanted !== 'day' && wanted !== 'week') {
+    const { first, last } = visibleRange(model, attrs);
+    return { scale: wanted ?? byWidth(last + 1 - first), daily: false, start: first, end: last + 1 };
+  }
+  const from = attrs.from ? parsePoint(attrs.from, model.baseYear)?.start : undefined;
+  const to = attrs.to ? parsePoint(attrs.to, model.baseYear)?.end : undefined;
+  // without items: four weeks from today, or from the start of the given year
+  const now = today(opts.now);
+  const empty = yearOf(now) === model.baseYear ? now : model.baseYear * 12;
+  const a = from ?? (model.items.length ? Math.min(...model.items.map((x) => x.start)) : to !== undefined ? Math.min(empty, to - 1) : empty);
+  const b = Math.max(nextDay(a), to ?? (model.items.length ? Math.max(...model.items.map((x) => x.end)) : atDayNumber(dayNumber(a) + 28)));
+  let d0 = Math.round(dayNumber(a)), d1 = Math.round(dayNumber(b));
+  if (from === undefined) d0 -= weekday(d0);
+  if (to === undefined) d1 += (7 - weekday(d1)) % 7;
+  const px = trackW / (d1 - d0);
+  let m0 = Math.floor(a + EPS), m1 = Math.ceil(b - EPS);
+  const scale = wanted ?? (px >= DAY_MIN ? 'day' : px * 7 >= WEEK_MIN ? 'week' : byWidth(m1 - m0));
+  if (scale === 'day' || scale === 'week') {
+    if (opts.margin) { if (from === undefined) d0 -= 7; if (to === undefined) d1 += 7; }
+    return { scale, daily: true, start: atDayNumber(d0), end: atDayNumber(d1) };
+  }
+  const unit = scale === 'month' ? 1 : scale === 'quarter' ? 3 : 12;
+  if (opts.margin) { if (from === undefined) m0 -= unit; if (to === undefined) m1 += unit; }
+  if (from === undefined) m0 -= ((m0 % unit) + unit) % unit;
+  if (to === undefined) m1 += (unit - (m1 % unit)) % unit;
+  return { scale, daily: false, start: m0, end: m1 };
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -225,6 +225,42 @@ assert.deepEqual(renamed.split('\n').slice(2, 7), ['  Code: Mar–May', '  Test:
 assert.deepEqual(T.visibleRange(deps, { scale: 'jahr' }), { first: at(1), last: at(12) }); // i18n-ok
 assert.deepEqual(T.visibleRange(T.parseTimeline('\n  A: Nov–Feb\n', Y), { scale: 'year' }), { first: at(1), last: at(24) });
 
+// Axis: days and weeks are equally wide, a Gantt chart (`fit`) only shows the time its items take
+{
+  const day = (mo: number, d: number, y = 2027) => T.dayPos(y, mo, d);
+  const near = (a: number, b: number, msg: string) => assert.ok(Math.abs(a - b) < 1e-6, `${msg}: ${T.isoOf(a)} instead of ${T.isoOf(b)}`);
+  for (const p of [day(1, 1), day(2, 28), day(3, 1), day(12, 31), day(2, 29, 2028), day(3, 1) + 0.5 / 31]) near(T.atDayNumber(T.dayNumber(p)), p, 'there and back');
+  assert.equal(T.dayNumber(day(3, 1)) - T.dayNumber(day(2, 1)), 28);
+  assert.equal(T.weekday(T.toDays(day(3, 1))), 0, '1 March 2027 is a Monday');
+  assert.equal(T.weekday(T.toDays(day(3, 7))), 6);
+
+  const plan = T.parseTimeline('  Design: 3 Mar – 5 Mar\n  Build: 8 Mar – 18 Mar\n', 2027);
+  const fit = (w: number, attrs: Record<string, string> = {}, m = plan, margin = false) => T.axisOf(m, attrs, w, { fit: true, margin });
+  const wide = fit(600);
+  assert.deepEqual([wide.scale, wide.daily], ['day', true], '21 days on 600 px: days');
+  near(wide.start, day(3, 1), 'from the Monday before the first item');
+  near(wide.end, day(3, 22), 'to the end of the week of the last item');
+  assert.equal(fit(200).scale, 'week', 'no room for days: weeks');
+  const margin = fit(900, {}, plan, true);
+  near(margin.start, day(2, 22), 'the editor has a week of room before');
+  near(margin.end, day(3, 29), 'and after');
+  const cut = fit(600, { from: '2027-03-04', to: '2027-03-10' });
+  near(cut.start, day(3, 4), 'from as given');
+  near(cut.end, day(3, 11), 'to as given, last day included');
+  assert.equal(fit(600, { scale: 'woche' }).scale, 'week', 'German alias'); // i18n-ok
+  const long = T.parseTimeline('  A: Jan–Dec\n  B: Mar 2028\n', 2027);
+  assert.deepEqual([fit(700, {}, long).scale, fit(300, {}, long).scale], ['month', 'quarter'], 'the longer, the coarser');
+  const empty = T.axisOf(T.parseTimeline('', 2027), {}, 700, { fit: true, now: new Date(2027, 2, 3) });
+  near(empty.start, day(3, 1), 'without items: from this week');
+  near(empty.end, day(4, 5), 'four weeks and the rest of the last one');
+
+  // A timeline only gets weeks and days when asked to; without `scale` it stays as it was
+  const tl = (w: number, attrs: Record<string, string> = {}) => T.axisOf(plan, attrs, w);
+  assert.deepEqual(tl(900), { scale: 'month', daily: false, start: 2027 * 12, end: 2028 * 12 });
+  assert.equal(tl(300).scale, 'quarter');
+  assert.deepEqual([tl(900, { scale: 'week' }).daily, tl(900, { scale: 'day' }).scale], [true, 'day']);
+}
+
 // English messages
 const badEn = T.parseTimeline('\n  No range\n  Broken: summer\n', Y);
 assert.equal(badEn.errors[0].message, 'Line 2: time range missing, e.g. "No range: Jan–Mar"');

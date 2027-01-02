@@ -59,6 +59,7 @@ export const en = {
   // render.ts: ```mermaid block shown as a Dyadox diagram (core/mermaid.ts)
   mermaidShown: 'Mermaid, shown as {title}. Converted, it follows the checks and can be edited.',
   mermaidShownLossy: 'Mermaid, shown as {title}. Styling and some shapes are left out; converted, it follows the checks and can be edited.',
+  mermaidShownPartly: 'Mermaid, shown as {title}. Some details are left out; converted, it follows the checks and can be edited.',
   mermaidShownChartLossy: 'Mermaid, shown as {title}. Axis titles and some data series are left out; converted, it follows the checks and can be edited.',
   mermaidConvert: 'Convert to Dyadox diagram',
   renderExplain: 'Explain',
@@ -155,6 +156,7 @@ export const de: Translation<typeof en> = {
   // render.ts: ```mermaid-Block als Dyadox-Diagramm (core/mermaid.ts)
   mermaidShown: 'Mermaid, angezeigt als {title}. Umgewandelt wird es geprüft und lässt sich bearbeiten.',
   mermaidShownLossy: 'Mermaid, angezeigt als {title}. Gestaltung und manche Formen fallen weg; umgewandelt wird es geprüft und lässt sich bearbeiten.',
+  mermaidShownPartly: 'Mermaid, angezeigt als {title}. Einzelheiten fallen weg; umgewandelt wird es geprüft und lässt sich bearbeiten.',
   mermaidShownChartLossy: 'Mermaid, angezeigt als {title}. Achsentitel und manche Datenreihen fallen weg; umgewandelt wird es geprüft und lässt sich bearbeiten.',
   mermaidConvert: 'In Dyadox-Diagramm umwandeln',
   renderExplain: 'Erklären',

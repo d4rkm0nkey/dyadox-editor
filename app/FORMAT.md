@@ -133,7 +133,7 @@ A component is an HTML tag whose name is a diagram type: `<flow>`, `<c4-context>
 
 **Where a component stands, it is a component.** Exceptions: code blocks, inline code and the front matter. If a tag should appear as text, it belongs in backticks.
 
-**Mermaid** is not part of the format. A code block with the language `mermaid` stays a code block in the file. The app shows it as a Dyadox diagram if it can be translated (so far `flowchart` → `flow`, `sequenceDiagram` → `sequence`, `pie` and `xychart` → `bars`), and `dyadox check` warns. `dyadox convert --write` replaces it with the component.
+**Mermaid** is not part of the format. A code block with the language `mermaid` stays a code block in the file. The app shows it as a Dyadox diagram if it can be translated (so far `flowchart` → `flow`, `sequenceDiagram` → `sequence`, `pie` and `xychart` → `bars`, `gantt` → `gantt`, `gitGraph` → `git-graph`), and `dyadox check` warns. `dyadox convert --write` replaces it with the component.
 
 ### Shorthand of the graph diagrams
 
@@ -279,7 +279,9 @@ In the template:
 **Built-in behavior** (`extends:`): A fixed type with code gets its own texts, its own example and its own CSS, if you like under its own `name`. Only the common fields are allowed. There is behavior for:
 
 - `board`, `columns`: In `<columns>` every element is a column. If it contains at least one `<column>`, every `<column>` is a column instead and its content is Markdown and HTML. Text outside of `<column>` is then not shown. Attributes `widths`, `gap`, `align`.
-- `sequence`, `pipeline`, `bars`, `timeline` (dependency between bars as a line of its own `A -> B` without a colon, red and reported by `dyadox check` as a warning if B starts before A ends; `scale="month|quarter|year"` for the division of the axis)
+- `sequence`, `pipeline`, `bars`, `timeline` (dependency between bars as a line of its own `A -> B` without a colon, red and reported by `dyadox check` as a warning if B starts before A ends; `scale="day|week|month|quarter|year"` for the division of the axis)
+- `gantt`: the shorthand and the attributes of `timeline`, drawn with one row per entry. The axis only shows the time the entries take, and without `scale` its division gets as fine as the width allows, down to days.
+- `git-graph`: one line per step, in chronological order. `branch: message` is a commit, the message may be missing. `a -> b` creates the branch `b` if it does not exist yet, otherwise it merges `a` into `b`. `a --> b: message` is a cherry-pick: it takes the commit with this message from `a`, without a message the last one. Tags are in `[ ]` at the end of the line, a new branch has neither a message nor tags. An arrow only counts before the first colon. The first branch named is the one everything starts from. Attribute `direction` with `lr` or `tb`, without it the width decides.
 - `story-map`, `kanban` (one card per line, the kind in `[ ]` is the column, `@name` the person in charge, `columns="…"` sets order and names of the columns), `journey`, `matrix`, `risk-matrix` (the shorthand of the matrix as a 5 × 5 grid), `decisions`
 - `page-list`: overview of the pages of a folder with values from their front matter (attributes `from`, `columns`, `sort`, `where`, `group`, `view` with `table`, `list`, `cards` or `board` as a Kanban board with one column per group, `depth`, `empty`). The type `<page-list>` is shipped.
 
@@ -302,7 +304,7 @@ The language of the interface is independent of this and a setting of the person
 |---|---|---|
 | Timeline: months | `Jan` … `Dec`, `January` … | `Mär`/`Mrz`, `Mai`, `Okt`, `Dez`, `Januar`, `März` … |
 | Timeline: period, day | `Jan to Mar`, `15 Jun`, `Jun 15` | `Jan bis Mär`, `15. Jun` |
-| Timeline: division (`scale`) | `month`, `quarter`, `year` | `monat`, `quartal`, `jahr` |
+| Timeline and Gantt chart: division (`scale`) | `day`, `week`, `month`, `quarter`, `year` | `tag`, `woche`, `monat`, `quartal`, `jahr` |
 | Timeline: status | `planned`, `in-progress`, `done`, `risk`, `critical`, `blocked`, `idea`, `open` | `geplant`, `läuft`/`in-arbeit`, `fertig`/`erledigt`, `risiko`, `kritisch`, `blockiert`, `idee`, `offen` |
 | Story map: status | `done`, `in-progress`, `risk` | `fertig`, `in-arbeit`, `risiko` |
 | Journey: rows | `Pain`, `Problem`, `Opportunity`, `Idea` (also as part of the name) | `Schmerz`, `Problem`, `Chance`, `Idee` |

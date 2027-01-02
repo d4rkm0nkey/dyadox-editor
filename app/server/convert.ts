@@ -2,7 +2,7 @@
 // Without --write only shows what would change. `--to mermaid`: graph and sequence diagrams → Mermaid.
 import fs from 'node:fs';
 import path from 'node:path';
-import { convertMermaidInText, graphToMermaid, sequenceToMermaid, type Dropped } from '../src/core/mermaid';
+import { convertMermaidInText, mermaidType, graphToMermaid, sequenceToMermaid, type Dropped } from '../src/core/mermaid';
 import { walk, readTypes } from './check';
 import { diagramsIn } from './checkComponents';
 import { parseSequence } from '../src/plugins/charts';
@@ -35,7 +35,7 @@ export function runConvert(root: string, opts: { files?: string[]; write?: boole
     const conv = convertMermaidInText(text, (tag) => types.has(tag));
     for (const b of conv.blocks) {
       const r = b.result;
-      const type = r.ok ? (b.code.trim().split(/\s+/)[0] ?? '') : r.type;
+      const type = r.ok ? mermaidType(b.code) : r.type;
       const tag = r.ok ? r.tag : r.target;
       items.push({
         file, line: b.line, type, tag, converted: b.replaced,
@@ -59,6 +59,8 @@ const DROPPED = {
   'subgraph-edge': 'cli.convertDroppedSubgraphEdge',
   axis: 'cli.convertDroppedAxis',
   series: 'cli.convertDroppedSeries',
+  title: 'cli.convertDroppedTitle',
+  time: 'cli.convertDroppedTime',
   unparsed: 'cli.convertDroppedUnparsed',
   kind: 'cli.convertDroppedKind',
   description: 'cli.convertDroppedDescription',

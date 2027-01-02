@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { convertMermaid, findMermaidBlocks, convertMermaidInText, type Converted } from '../src/core/mermaid';
+import { convertMermaid, findMermaidBlocks, convertMermaidInText, mermaidType, type Converted } from '../src/core/mermaid';
+import { parseTimeline } from '../src/plugins/timeline/model';
+import { parseGitGraph } from '../src/plugins/gitGraph/model';
 import { runCheck } from '../server/check';
 import { runConvert, formatConvert, runExport, formatExport } from '../server/convert';
 import { DocsTools } from '../server/mcp';
@@ -139,7 +141,94 @@ const lines = (r: Converted) => r.body.split('\n');
 
 assert.deepEqual(convertMermaid('classDiagram\n  A <|-- B'), { ok: false, type: 'classDiagram', target: 'classes', reason: 'unsupported' });
 assert.deepEqual(convertMermaid('stateDiagram-v2\n  [*] --> A'), { ok: false, type: 'stateDiagram-v2', target: 'states', reason: 'unsupported' });
-assert.deepEqual(convertMermaid('gitGraph\n  commit'), { ok: false, type: 'gitGraph', reason: 'unknown' });
+assert.deepEqual(convertMermaid('journey\n  title Day'), { ok: false, type: 'journey', reason: 'unknown' });
+
+// --- gantt → gantt: dates are computed as in Mermaid, the last day is part of a Dyadox bar ------------------------
+
+const day = (body: string) => ok(`gantt\n${body}`);
+{
+  // Start after a task, after the one before, dates as the end (exclusive), tags, sections, dependency chains
+  const r = day([
+    '  title A plan', '  dateFormat YYYY-MM-DD', '  axisFormat %d.%m.', '  tickInterval 1week', '  todayMarker off', '  section Shop',
+    '  Design :done, des, 2027-03-01, 5d', '  Build: crit, active, b, after des, 2w', '  Test :2d', '  Release :milestone, r, after b, 0d',
+    '  section Ops', '  Move : 2027-03-08, 2027-03-10', '  Fill up : f, 2027-03-08, until r', '  Month : 2027-01-31, 1M', '  click des href "https://example.com"',
+  ].join('\n'));
+  assert.equal(r.tag, 'gantt');
+  assert.deepEqual(r.attrs, { today: 'off' });
+  assert.deepEqual(lines(r), [
+    '== Shop ==', 'Design [done]: 2027-03-01 .. 2027-03-05', 'Build [critical, in-progress]: 2027-03-06 .. 2027-03-19', 'Test: 2027-03-20 .. 2027-03-21', '◆ Release: 2027-03-20', '',
+    '== Ops ==', 'Move: 2027-03-08 .. 2027-03-09', 'Fill up: 2027-03-08 .. 2027-03-19', 'Month: 2027-01-31 .. 2027-02-27', '',
+    'Design -> Build -> Release',
+  ]);
+  assert.deepEqual(r.dropped, [{ kind: 'title', line: 2 }, { kind: 'click', line: 16 }]);
+  const m = parseTimeline(r.body, 2027);
+  assert.deepEqual([m.errors, m.warnings], [[], []], 'the result is a valid plan');
+}
+{
+  // Excluded days make a task longer (Fri 5 Mar + 3 days = Fri, Mon, Tue); a weekend right behind it only moves the next one
+  const r = day('  excludes weekends, 2027-03-10\n  A :a, 2027-03-05, 3d\n  B :b, after a, 3d\n  C :c, after b, 1d');
+  assert.deepEqual(lines(r).slice(0, 3), ['A: 2027-03-05 .. 2027-03-09', 'B: 2027-03-11 .. 2027-03-15', 'C: 2027-03-16']);
+  const fri = day('  excludes weekends\n  A :a, 2027-03-01, 5d\n  B :1d');
+  assert.deepEqual(lines(fri), ['A: 2027-03-01 .. 2027-03-05', 'B: 2027-03-08']);
+  const other = day('  excludes weekends\n  weekend friday\n  includes 2027-03-06\n  A :a, 2027-03-04, 2d');
+  assert.deepEqual(lines(other), ['A: 2027-03-04 .. 2027-03-06'], 'weekend on Friday and Saturday, this Saturday counts');
+}
+{
+  // Other date formats; inclusive end dates; tasks before the first section and vertical markers apply to all areas
+  assert.deepEqual(lines(day('  dateFormat DD.MM.YYYY\n  A :01.03.2027, 03.03.2027')), ['A: 2027-03-01 .. 2027-03-02']);
+  assert.deepEqual(lines(day('  dateFormat D MMM YYYY\n  A :1 Mar 2027, 2d')), ['A: 2027-03-01 .. 2027-03-02']);
+  assert.deepEqual(lines(day('  inclusiveEndDates\n  A :2027-03-01, 2027-03-03')), ['A: 2027-03-01 .. 2027-03-03']);
+  assert.deepEqual(lines(day('  Kickoff :milestone, 2027-03-01, 1d\n  section X\n  A :2027-03-02, 1d\n  Freeze :vert, 2027-03-05, 0d')), ['◆ Kickoff: 2027-03-01', '◆ Freeze: 2027-03-05', '', '== X ==', 'A: 2027-03-02']);
+}
+{
+  // Hours: whole days, without overlapping what comes after
+  const r = day('  dateFormat YYYY-MM-DD HH:mm\n  A :a, 2027-03-01 09:00, 20h\n  B :b, after a, 48h\n  C :2027-03-08 00:00, 24h');
+  assert.deepEqual(lines(r).slice(0, 3), ['A: 2027-03-01 .. 2027-03-02', 'B: 2027-03-03 .. 2027-03-04', 'C: 2027-03-08']);
+  assert.deepEqual(r.dropped, [{ kind: 'time', line: 3 }, { kind: 'time', line: 4 }]);
+  assert.deepEqual(parseTimeline(r.body, 2027).warnings, []);
+  // only times of day or numbers: no plan over days, it stays a code block
+  assert.deepEqual(convertMermaid('gantt\n  dateFormat HH:mm\n  A :17:49, 2m'), { ok: false, type: 'gantt', reason: 'unknown' });
+  assert.deepEqual(convertMermaid('gantt\n  dateFormat X\n  A :0, 71'), { ok: false, type: 'gantt', reason: 'unknown' });
+}
+{
+  // Names: equal ones get the section or a number when a dependency needs them, signs of the shorthand do not break the line
+  const r = day('  section One\n  Test :a, 2027-03-01, 1d\n  section Two\n  Test :b, after a, 1d\n  Test :c, after b, 1d\n  * a -> b [x] :2027-03-01, 1d');
+  assert.deepEqual(lines(r).filter(Boolean), ['== One ==', 'Test: 2027-03-01', '== Two ==', 'Test (Two): 2027-03-02', 'Test (2): 2027-03-03', 'a → b (x): 2027-03-01', 'Test -> Test (Two) -> Test (2)']);
+  assert.deepEqual(parseTimeline(r.body, 2027).errors, []);
+  // Unknown references, circles and broken data are reported, the rest stays
+  const bad = day('  A :a, 2027-03-01, 1d\n  B :b, after nope, 1d\n  C :c, after d, 1d\n  D :d, after c, 1d\n  E :2027-02-31, 1d\n  no colon\n  F :2027-03-04, 1d');
+  assert.deepEqual(lines(bad), ['A: 2027-03-01', 'F: 2027-03-04']);
+  assert.deepEqual(bad.dropped.map((d) => `${d.kind} ${d.line}`), ['unparsed 3', 'unparsed 4', 'unparsed 5', 'unparsed 6', 'unparsed 7']);
+  assert.deepEqual(convertMermaid('gantt\n  A :1d'), { ok: false, type: 'gantt', target: 'gantt', reason: 'unsupported' }, 'no task has a date');
+}
+
+// --- gitGraph → git-graph: the branch on every line instead of "checkout" ------------------------------------------
+
+{
+  const r = ok([
+    'gitGraph TB:', '  commit id: "Start"', '  commit msg: "Two words" tag: "v1.0"', '  commit', '  branch develop', '  checkout develop', '  commit "feat: a -> b"',
+    '  commit id: "Fix [x]" type: HIGHLIGHT', '  switch main', '  cherry-pick id: "Fix [x]"', '  merge develop id: "Release" tag: "v1.1"', '  branch "release/1" order: 3', '  commit',
+    '  checkout nope', '  merge release/1', '  reset main',
+  ].join('\n'));
+  assert.equal(r.tag, 'git-graph');
+  assert.deepEqual(r.attrs, { direction: 'tb' });
+  assert.deepEqual(lines(r), [
+    'main: Start', 'main: Two words [v1.0]', 'main:', 'main -> develop', 'develop: feat: a -> b', 'develop: Fix (x)', 'develop --> main: Fix (x)', 'develop -> main: Release [v1.1]',
+    'main -> release/1', 'release/1:',
+  ]);
+  assert.deepEqual(r.dropped.map((d) => `${d.kind} ${d.line}`), ['styling 8', 'styling 12', 'unparsed 14', 'unparsed 15', 'unparsed 16'], 'an unknown branch, a merge into itself and "reset" are reported');
+  const g = parseGitGraph(r.body);
+  assert.deepEqual(g.errors, []);
+  assert.deepEqual(g.commits.map((c) => c.kind), ['commit', 'commit', 'commit', 'commit', 'commit', 'pick', 'merge', 'commit']);
+}
+{
+  // Name of the first branch from the configuration; without a direction the width decides
+  const r = ok('---\nconfig:\n  gitGraph:\n    mainBranchName: \'trunk\'\n---\ngitGraph\n  commit\n  branch x\n  commit\n  checkout trunk\n  merge x');
+  assert.deepEqual(r.attrs, {});
+  assert.deepEqual(lines(r), ['trunk:', 'trunk -> x', 'x:', 'x -> trunk']);
+  assert.deepEqual(ok('%%{init: {"gitGraph": {"mainBranchName": "trunk"}}}%%\ngitGraph LR:\n  commit').body, 'trunk:');
+  assert.equal(mermaidType('---\ntitle: X\n---\ngitGraph:\n  commit'), 'gitGraph', 'the type without front matter');
+}
 
 // --- sequenceDiagram → sequence: participants, arrows, notes, frames -----------------------------------
 
@@ -248,7 +337,7 @@ function dir(files: Record<string, string>) {
   return root;
 }
 const ex = (p: string) => fs.readFileSync(path.join('src/plugins/examples', p), 'utf8');
-const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\n  B -->|yes| C[Ship]\n  classDef x fill:red\n```\n\n```mermaid\nclassDiagram\n  A <|-- B\n```\n\n```mermaid\ngitGraph\n  commit\n```\n';
+const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\n  B -->|yes| C[Ship]\n  classDef x fill:red\n```\n\n```mermaid\nclassDiagram\n  A <|-- B\n```\n\n```mermaid\njourney\n  title Day\n```\n';
 
 {
   const root = dir({ 'components/flow.plugin.yaml': ex('processes/flow.plugin.yaml'), 'components/classes.plugin.yaml': ex('models/classes.plugin.yaml'), 'Orders.md': flowPage });
@@ -259,12 +348,12 @@ const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\
   // Without a counterpart: info, not a warning
   const info = runCheck(root).issues.filter((i) => i.code === 'mermaid-unsupported');
   assert.deepEqual(info.map((i) => `${i.line} ${i.severity}`), ['15 info']);
-  assert.match(info[0].message, /gitGraph.*code block/);
+  assert.match(info[0].message, /journey.*code block/);
 
   // Dry run changes nothing
   const dry = runConvert(root);
   assert.equal(fs.readFileSync(path.join(root, 'Orders.md'), 'utf8'), flowPage);
-  assert.deepEqual(dry.items.map((i) => `${i.line} ${i.type} ${i.converted} ${i.reason ?? ''}`), ['3 flowchart true ', '10 classDiagram false unsupported', '15 gitGraph false unknown']);
+  assert.deepEqual(dry.items.map((i) => `${i.line} ${i.type} ${i.converted} ${i.reason ?? ''}`), ['3 flowchart true ', '10 classDiagram false unsupported', '15 journey false unknown']);
   const text = formatConvert(dry);
   assert.match(text, /Orders\.md:3 {2}flowchart → <flow> – styling left out \(line 7\)/);
   assert.match(text, /1 block can be converted/);

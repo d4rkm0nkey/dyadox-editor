@@ -381,6 +381,70 @@ Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `lo
 </flow>
 ```
 
+### gantt – Gantt-Diagramm
+
+Aufgaben als Balken über Tage und Wochen, eine Zeile je Aufgabe, mit Abhängigkeiten. Wer macht was wann, und was wartet worauf? Für Sprints, Releases, Umzüge und andere Vorhaben über Tage und Wochen.
+
+Attribute: `year`, `from`, `to`, `today`, `scale` (tag | woche | monat | quartal | jahr)
+
+- `== Bereich ==` neues Band, z. B. Team oder Thema
+- `Aufgabe: 1. Mär – 12. Mär` Balken, Enddatum eingeschlossen; auch 2027-03-01 .. 2027-03-12, ein einzelner Tag oder ganze Monate wie Mär–Apr
+- `Aufgabe [läuft]: 8. Mär – 12. Mär` Status: geplant, läuft, fertig, risiko
+- `  Detail` eingerückt darunter: Punkte im Tooltip
+- `◆ Release: 29. Mär` Meilenstein (auch * Name: Jun); vor dem ersten Bereich gilt er für alle
+- `Bauen -> Testen` Abhängigkeit: Linie vom Ende des einen zum Anfang des anderen Balkens, rot, wenn er zu früh beginnt
+- `year="2027"` Jahr für Angaben ohne Jahr
+- `from="2027-03-01" to="2027-04-30"` sichtbarer Zeitraum
+- `today="aus"` Heute-Linie ausblenden (oder fester Monat, z. B. 2026-06)
+- `scale="week"` Einteilung der Achse: Tag, Woche, Monat, Quartal oder Jahr; leer = nach Breite
+
+```html
+<gantt year="2027">
+  == Checkout ==
+  Entwurf [fertig]: 1. Mär – 5. Mär
+  Bauen [läuft]: 8. Mär – 19. Mär
+    Erst Bezahlung, dann Gutscheine
+  Testen [geplant]: 22. Mär – 26. Mär
+  ◆ Release: 29. Mär
+
+  == Betrieb ==
+  Monitoring [risiko]: 10. Mär – 19. Mär
+  Lasttest [geplant]: 22. Mär – 24. Mär
+
+  Entwurf -> Bauen -> Testen -> Release
+  Monitoring -> Lasttest
+</gantt>
+```
+
+### git-graph – Git-Graph
+
+Branches, Commits, Merges und Cherry-Picks in zeitlicher Reihenfolge. Wie kommen Änderungen ins Produkt? Eine Branching-Strategie, ein Release oder einen Hotfix erklären.
+
+Attribute: `direction` (lr | tb)
+
+- `main: Suche ergänzt` Commit auf einem Branch; vom zuerst genannten Branch geht alles aus, ohne Text erscheint nur der Punkt
+- `main -> develop` neuer Branch, wenn es „develop“ noch nicht gibt
+- `develop -> main: Release` Merge, wenn es „main“ schon gibt; der Text ist optional
+- `main --> develop: Login repariert` Cherry-Pick: übernimmt den Commit „Login repariert“ von „main“; ohne Text den letzten
+- `develop -> main [v1.0]` Tag, am Ende jedes Commits, Merges oder Cherry-Picks
+- `direction="tb"` lr = nach rechts, tb = nach unten mit den Texten neben dem Graphen; leer = nach Breite
+
+```html
+<git-graph>
+  main: Erste Version [v1.0]
+  main -> develop
+  develop: Suche ergänzt
+  develop -> feature/login
+  feature/login: Login-Formular
+  main -> hotfix
+  hotfix: Checkout repariert
+  hotfix -> main [v1.0.1]
+  hotfix -> develop
+  feature/login -> develop
+  develop -> main: Release [v1.1]
+</git-graph>
+```
+
 ### impact-map – Impact Map
 
 Vom Ziel über Akteure und gewünschte Wirkung zu den Lieferungen. Begründen, warum etwas gebaut wird – welches Ziel, wessen Verhalten soll sich ändern, und welche Lieferung soll das bewirken? Gut für Roadmaps und Priorisierung.
@@ -639,7 +703,7 @@ Attribute: `direction` (tb | lr), `layout` (layered | tree | radial | list), `lo
 
 Vorhaben als Balken über Monate, mit Meilensteinen und Bereichen. Roadmaps, Release- und Projektpläne – was passiert wann, und was davon ist fertig?
 
-Attribute: `year`, `from`, `to`, `today`, `scale` (monat | quartal | jahr)
+Attribute: `year`, `from`, `to`, `today`, `scale` (tag | woche | monat | quartal | jahr)
 
 - `== Bereich ==` neues Band, z. B. Team oder Thema
 - `Vorhaben: Jan–Mär` Balken; auch 01-03, Q2, 2026-11 .. 2027-02
@@ -650,7 +714,7 @@ Attribute: `year`, `from`, `to`, `today`, `scale` (monat | quartal | jahr)
 - `year="2026"` Jahr für Angaben ohne Jahr
 - `from="2026-01" to="2027-06"` sichtbarer Zeitraum
 - `today="aus"` Heute-Linie ausblenden (oder fester Monat, z. B. 2026-06)
-- `scale="quarter"` Einteilung der Achse: Monat, Quartal oder Jahr; leer = nach Breite
+- `scale="quarter"` Einteilung der Achse: Tag, Woche, Monat, Quartal oder Jahr; leer = nach Breite
 
 ```html
 <timeline year="2026">

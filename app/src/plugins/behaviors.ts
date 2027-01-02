@@ -3,6 +3,7 @@
 // know the same types. Add new code plugins here as long as they need no DOM when imported.
 import './basic';
 import './charts';
-import './timeline/timeline';
+import './timeline/plugin';
+import './gitGraph/plugin';
 import './grid/grid';
 import './pageList/pageList';

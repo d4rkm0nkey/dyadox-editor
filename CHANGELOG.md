@@ -2,6 +2,53 @@
 
 When a new version number reaches `main`, the pipeline publishes a release with the text of its section here.
 
+## 0.2.0
+
+### Gantt chart
+
+`<gantt>` draws tasks as bars over days and weeks, one row per task, with milestones and dependencies. The syntax is that of the timeline:
+
+```
+<gantt year="2027">
+  Design [done]: 1 Mar – 5 Mar
+  Build [in-progress]: 8 Mar – 19 Mar
+  ◆ Release: 22 Mar
+  Design -> Build -> Release
+</gantt>
+```
+
+The axis shows days as long as they fit, with shaded weekends, otherwise weeks, months or quarters. In the editor you drag tasks and their ends with the mouse, everything snaps to days.
+
+`<timeline>` can now also be divided into days and weeks (`scale="day"`, `scale="week"`). Timelines without `scale` look the same as before.
+
+### Git graph
+
+`<git-graph>` shows branches, commits, merges and cherry-picks in chronological order, to explain a branching strategy, a release or a hotfix:
+
+```
+<git-graph>
+  main: First version [v1.0]
+  main -> develop
+  develop: Add search
+  develop -> main: Release [v1.1]
+</git-graph>
+```
+
+It runs to the right as long as it fits the page, otherwise down. You can play it step by step.
+
+### Mermaid
+
+- `dyadox convert --write` now also converts `gantt` and `gitGraph` blocks. The built site (`dyadox build`) and the pictures of `dyadox render` already show them as Dyadox diagrams without converting. Dates that Mermaid computes (durations, `after`, excluded days) become fixed dates, and `after` also becomes a dependency. Gantt blocks that only contain times of day stay code blocks.
+- `dyadox convert` names the type of blocks that start with a configuration, instead of `---`.
+
+### Getting the new types
+
+New docs (`dyadox init`) have both types. Existing docs get them with `dyadox types add gantt git-graph`, or in the app in the dialog for new diagrams.
+
+### Claude Code plugin 0.2.2
+
+- Claude knows when to use the two new types, and only uses types your docs have.
+
 ## 0.1.2
 
 ### Security: scripts in docs from others

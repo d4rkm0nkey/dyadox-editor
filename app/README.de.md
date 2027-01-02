@@ -47,7 +47,7 @@ dyadox               # öffnet docs/ in einem eigenen Fenster
 
 **Prüfen:** `dyadox check` findet kaputte Links, unbekannte Komponenten, falsche Attribute und Fehler in der Kurzschreibweise, mit Zeile und Vorschlag.
 
-**Mermaid:** Vorhandene ` ```mermaid `-Blöcke zeigt Dyadox im eigenen Stil an, `dyadox check` meldet sie, und `dyadox convert --write` oder der Knopf unter dem Diagramm wandelt sie um. Bisher für `flowchart`, `sequenceDiagram`, `pie` und `xychart`, andere Typen bleiben Codeblöcke. Dyadox bindet kein Mermaid ein, sondern liest die Syntax von Mermaid 11 selbst und zeichnet im eigenen Layout und Theme. Die Standards für Layout und Look einer Mermaid-Version (etwa die neuen in Mermaid 12) ändern daher nichts, Frontmatter und `%%{init}%%` werden übergangen.
+**Mermaid:** Vorhandene ` ```mermaid `-Blöcke zeigt Dyadox im eigenen Stil an, `dyadox check` meldet sie, und `dyadox convert --write` oder der Knopf unter dem Diagramm wandelt sie um. Bisher für `flowchart`, `sequenceDiagram`, `pie`, `xychart`, `gantt` und `gitGraph`, andere Typen bleiben Codeblöcke. Dyadox bindet kein Mermaid ein, sondern liest die Syntax von Mermaid 11 selbst und zeichnet im eigenen Layout und Theme. Die Standards für Layout und Look einer Mermaid-Version (etwa die neuen in Mermaid 12) ändern daher nichts, Frontmatter und `%%{init}%%` werden übergangen.
 
 ## Befehle
 
@@ -73,7 +73,7 @@ dyadox drift [ordner] --all        # jede Seite mit ihrer eigenen letzten Änder
 dyadox build [ordner] --out public # statische Seite mit Navigation, dazu llms.txt und llms-full.txt
 dyadox mcp [ordner] [--read-only] # MCP-Server für KI-Clients (stdio)
 dyadox mcp --tools                # die Werkzeuge zum Lesen als JSON (der Hub bettet sie ein)
-dyadox convert [ordner|datei] [--write]  # Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow, sequenceDiagram → sequence, pie und xychart → bars)
+dyadox convert [ordner|datei] [--write]  # Mermaid-Blöcke in Dyadox-Diagramme umwandeln (flowchart → flow, sequenceDiagram → sequence, pie und xychart → bars, gantt → gantt, gitGraph → git-graph)
 dyadox convert [ordner|datei] --to mermaid  # umgekehrt: Graph- und Sequenzdiagramme als Mermaid, was wegfällt, steht auf stderr
 dyadox publish [ordner] --hub <url> --token <t>  # prüfen, packen und als Repo-Space an einen Dyadox Hub schicken (in der Pipeline; der Hub ist noch nicht erschienen)
 ```

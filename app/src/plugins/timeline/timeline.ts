@@ -1,13 +1,15 @@
-// Timeline (roadmap, release plan, project plan): items as bars over months, milestones,
-// lanes as bands. Available through a description with "extends: timeline" in components/.
-// It is edited in the timeline editor (TimelineEditor.vue): dragging changes exactly one line.
-import { registerPlugin, type PluginDef } from '../../core/registry';
+// Drawing of the timeline and the Gantt chart, for the page and for the editor (TimelineEditor.vue). The types are in
+// plugin.ts; this part is loaded when the first one is drawn.
 import { parseColor, readableOn, contrastRatio } from '../../core/contrast';
 import { t, translate, type MessageKey, type Params } from '../../core/i18n';
 import { docLang } from '../../core/i18n/docLang';
-import { canonicalKeyword, spellKeyword } from '../../core/i18n/keywords';
+import { canonicalKeyword } from '../../core/i18n/keywords';
 import { ARROW_MARKERS } from '../graph/look';
-import { parseTimeline, visibleRange, defaultBaseYear, describeRange, monthName, yearOf, timelineStatus, STATUS_CHOICES, type TlModel, type TlItem } from './model';
+import { BAR_H } from './look';
+import {
+  parseTimeline, axisOf, defaultBaseYear, describeRange, monthName, yearOf, timelineStatus, dayNumber, atDayNumber, weekday, dateAt, fromDays, today as todayPos, nextDay, parsePoint,
+  STATUS_CHOICES, type TlAxis, type TlModel, type TlItem,
+} from './model';
 
 /** Text inside the diagram: in the document language, like the rest of the page. */
 const dt = (key: MessageKey, params?: Params) => translate(docLang(), key, params);
@@ -39,29 +41,29 @@ function tagClasses(tags: string[]): string {
   return [...out].join(' ');
 }
 
-export interface TlLayout {
+export interface TlLayout extends TlAxis {
   model: TlModel;
-  first: number;
-  months: number;
   labelW: number;
   trackW: number;
-  monthPx: number;
+  /** Position in time → px from the left end of the track */
+  x(p: number): number;
+  /** px from the left end of the track → position in time */
+  at(x: number): number;
 }
 
 const ROW = 30;
-const BAR_H = 24;
 const PAD = 8;
 
 interface Placed { it: TlItem; idx: number; row: number; x: number; w: number; labelOut: '' | 'right' | 'left' }
 
-/** Distributes items over rows so that bars and their labels do not overlap. */
-function pack(items: { it: TlItem; idx: number }[], L: TlLayout): Placed[] {
+/** Distributes items over rows so that bars and their labels do not overlap; `oneEach`: every item has its own row (Gantt chart). */
+function pack(items: { it: TlItem; idx: number }[], L: TlLayout, oneEach = false): Placed[] {
   const rows: number[][][] = [];
   const out: Placed[] = [];
   for (const { it, idx } of items) {
     const ms = it.kind === 'milestone';
-    const x = ms ? ((it.start + it.end) / 2 - L.first) * L.monthPx : (it.start - L.first) * L.monthPx;
-    const w = ms ? 0 : Math.max(3, (it.end - it.start) * L.monthPx);
+    const x = ms ? (L.x(it.start) + L.x(it.end)) / 2 : L.x(it.start);
+    const w = ms ? 0 : Math.max(3, L.x(it.end) - L.x(it.start));
     const icon = statusIcon(it.tags) ? 18 : 0;
     const tw = textWidth(it.name, 12.5, 600) + 18 + icon;
     let labelOut: Placed['labelOut'] = '';
@@ -70,7 +72,7 @@ function pack(items: { it: TlItem; idx: number }[], L: TlLayout): Placed[] {
     else if (tw > w - 2) {
       if (x + w + tw <= L.trackW) { labelOut = 'right'; b = x + w + tw; } else { labelOut = 'left'; a = x - tw; }
     }
-    let row = rows.findIndex((r) => r.every(([s, e]) => b + 6 <= s || a >= e + 6));
+    let row = oneEach ? -1 : rows.findIndex((r) => r.every(([s, e]) => b + 6 <= s || a >= e + 6));
     if (row < 0) { row = rows.length; rows.push([]); }
     rows[row].push([a, b]);
     out.push({ it, idx, row, x, w, labelOut });
@@ -78,12 +80,14 @@ function pack(items: { it: TlItem; idx: number }[], L: TlLayout): Placed[] {
   return out;
 }
 
-export function layoutFor(model: TlModel, attrs: Record<string, string>, width: number): TlLayout {
-  const { first, last } = visibleRange(model, attrs);
-  const months = last - first + 1;
-  const labelW = width < 640 ? 92 : 148;
-  const trackW = Math.max(200, width - labelW);
-  return { model, first, months, labelW, trackW, monthPx: trackW / months };
+export function layoutFor(model: TlModel, attrs: Record<string, string>, opts: RenderOpts): TlLayout {
+  // the column for the names of the areas; a Gantt chart without areas does not need it
+  const labelW = opts.gantt && !model.lanes.length ? 0 : opts.width < 640 ? 92 : 148;
+  const trackW = Math.max(200, opts.width - labelW);
+  const axis = axisOf(model, attrs, trackW, { fit: opts.gantt, margin: opts.editable });
+  const unit = axis.daily ? dayNumber : (p: number) => p;
+  const u0 = unit(axis.start), px = trackW / (unit(axis.end) - u0);
+  return { ...axis, model, labelW, trackW, x: (p) => (unit(p) - u0) * px, at: (x) => (axis.daily ? atDayNumber(u0 + x / px) : u0 + x / px) };
 }
 
 /** Filled arrowhead of the graphs, and a copy in the danger color for dependencies that start too early. */
@@ -94,7 +98,7 @@ const DEP_MARKERS = ARROW + ARROW.replace('id="m-arrow"', 'id="m-arrow-late"').r
  * Dependencies "A -> B" as right-angled lines from the end of A to the start of B, below the bars.
  * x in percent like the bars, y from the drawn lanes (so only when `wrap` is in the page).
  */
-function drawDeps(wrap: HTMLElement, model: TlModel, placed: Placed[], L: TlLayout) {
+function drawDeps(wrap: HTMLElement, model: TlModel, placed: Placed[], L: TlLayout, gantt = false) {
   if (!model.deps.length || !wrap.isConnected) return;
   const pos = (idx: number) => {
     const p = placed[idx];
@@ -106,7 +110,8 @@ function drawDeps(wrap: HTMLElement, model: TlModel, placed: Placed[], L: TlLayo
     const s = pos(d.from), e = pos(d.to);
     const arrow = ` marker-end="url(#${d.late ? 'm-arrow-late' : 'm-arrow'})"`;
     let path: string;
-    if (e.a > s.b) {
+    if (gantt && !d.late) path = ganttDep(placed[d.from], placed[d.to], s, e, seg, arrow);
+    else if (e.a > s.b) {
       // gap: out of the end of A, across in the middle, into the start of B
       const mid = (s.b + e.a) / 2, ys = s.y + BAR_H / 2, ye = e.y + BAR_H / 2;
       path = seg(s.b, ys, mid, ys) + seg(mid, ys, mid, ye) + seg(mid, ye, e.a, ye, arrow);
@@ -121,16 +126,36 @@ function drawDeps(wrap: HTMLElement, model: TlModel, placed: Placed[], L: TlLayo
   wrap.querySelector('.over')!.insertAdjacentHTML('beforeend', `<svg class="deps"><defs>${DEP_MARKERS}</defs>${lines.join('')}</svg>`);
 }
 
-function todayIndex(attrs: Record<string, string>, baseYear: number, now = new Date()): number | null {
+type Ends = { a: number; b: number; y: number };
+/**
+ * Dependency in a Gantt chart, where every item has its own row: down (or up) from the end of A and into the start of B,
+ * so the line stays clear of the label to the right of A. Onto B from above if B is a milestone or has its label at the left.
+ * An inner svg puts px at a place in percent.
+ */
+function ganttDep(A: Placed, B: Placed, s: Ends, e: Ends, seg: (x1: number, y1: number, x2: number, y2: number, arrow?: string) => string, arrow: string): string {
+  const at = (x: number, d: string, mark = '') => `<svg x="${x}%" overflow="visible"><path d="${d}"${mark}/></svg>`;
+  const down = e.y >= s.y, ys = s.y + BAR_H / 2, ye = e.y + BAR_H / 2;
+  const ms = B.it.kind === 'milestone';
+  const back = A.it.kind === 'milestone' ? 0 : Math.min(8, A.w / 2);
+  const out = A.it.kind === 'milestone' ? ys + (down ? 11 : -11) : down ? s.y + BAR_H : s.y;
+  if (B.labelOut === 'left' || (ms && (A.labelOut !== 'right' || B.x - A.x - A.w < 24))) {
+    const dx = ms ? 0 : Math.min(8, B.w / 2), top = ms ? ye + (down ? -11 : 11) : down ? e.y : e.y + BAR_H;
+    // with the label of A in the way: between the two rows instead of straight out of A
+    const y = A.labelOut === 'right' ? ys + (down ? ROW / 2 : -ROW / 2) : ys;
+    return (y === ys ? '' : at(s.b, `M${-back} ${out} V${y} h${back}`)) + seg(s.b, y, e.a, y) + at(e.a, `M0 ${y} h${dx} V${top}`, arrow);
+  }
+  // the arrowhead ends at the edge of the diamond, the line behind it at its middle
+  return at(s.b, `M${-back} ${out} V${ye} h${back}`, e.a - s.b < 0.01 ? arrow : '') + (e.a - s.b < 0.01 ? '' : ms ? seg(s.b, ye, e.a, ye) + at(e.a, `M-22 ${ye} h10`, arrow) : seg(s.b, ye, e.a, ye, arrow));
+}
+
+/** Position of the today line, null = none. On an axis with days it runs through the middle of the day. */
+function todayAt(attrs: Record<string, string>, daily: boolean): number | null {
   const v = attrs.today;
   if (v && canonicalKeyword('yesNo', v) === 'no') return null;
-  if (v) {
-    const m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(v);
-    if (m) return +m[1] * 12 + +m[2] - 1 + (m[3] ? (+m[3] - 1) / 30 : 0.5);
-    void baseYear;
-    return null;
-  }
-  return now.getFullYear() * 12 + now.getMonth() + (now.getDate() - 1) / 30;
+  if (v && !/^\d{4}-\d{1,2}(-\d{1,2})?$/.test(v)) return null;
+  const p = v ? parsePoint(v, 0) : { start: todayPos(), end: nextDay(todayPos()), kind: 'diso' };
+  if (!p) return null;
+  return p.kind === 'num' || daily ? (p.start + p.end) / 2 : p.start;
 }
 
 function tipHtml(it: TlItem): string {
@@ -139,7 +164,7 @@ function tipHtml(it: TlItem): string {
   return `<b>${esc(it.name)}</b><div class="tt-when">${it.kind === 'milestone' ? '◆ ' : ''}${describeRange(it.start, it.end)}</div>${tags}${det}`;
 }
 
-export interface RenderOpts { width: number; selected?: number | null; editable?: boolean }
+export interface RenderOpts { width: number; selected?: number | null; editable?: boolean; /** One row per item, and the axis follows the items (<gantt>) */ gantt?: boolean }
 
 /** Draws the timeline into `host`. Returns the layout (for the editor). */
 /**
@@ -162,46 +187,67 @@ function readableBars(wrap: HTMLElement) {
 
 export function renderTimeline(host: HTMLElement | ShadowRoot, raw: string, attrs: Record<string, string>, opts: RenderOpts): TlLayout {
   const model = parseTimeline(raw, defaultBaseYear(attrs));
-  const L = layoutFor(model, attrs, opts.width);
+  const L = layoutFor(model, attrs, opts);
   const wrap = document.createElement('div');
-  wrap.className = 'tl' + (opts.editable ? ' editable' : '');
+  wrap.className = 'tl' + (opts.gantt ? ' gantt' : '') + (opts.editable ? ' editable' : '');
   wrap.style.setProperty('--tl-label', `${L.labelW}px`);
   // The built page does not redraw (--sd-static-min, server/build.ts): it stretches with the percentages but
   // keeps a minimum width, narrower it scrolls instead of letting labels and rows overlap
   wrap.style.minWidth = `min(${opts.width}px, var(--sd-static-min, 0px))`;
-  const pct = (m: number) => `${((m - L.first) / L.months) * 100}%`;
+  const pct = (p: number) => `${(L.x(p) / L.trackW) * 100}%`;
+  const span = (a: number, b: number) => `left:${pct(a)};width:${((L.x(b) - L.x(a)) / L.trackW) * 100}%`;
 
-  // Header: years and months or quarters
+  // Header: above the years, or the months on an axis with days; below months, quarters, weeks or days
   const years: string[] = [];
   // Where the header texts are (row, from, to in px), so that the today mark can avoid them
   const taken: [number, number, number][] = [];
-  for (let m = L.first; m < L.first + L.months;) {
-    const y = yearOf(m);
-    const end = Math.min(L.first + L.months, (y + 1) * 12);
-    const x = (m - L.first) * L.monthPx;
-    taken.push([0, x, x + textWidth(String(y), 12.5, 700) + 8]);
-    years.push(`<div class="yr" style="left:${pct(m)};width:${((end - m) / L.months) * 100}%">${y}</div>`);
-    m = end;
-  }
-  // Division of the axis: attribute scale, else months if they have room, then quarters, then only years
-  const scale = canonicalKeyword('timelineScale', attrs.scale ?? '') ?? (L.monthPx >= 34 ? 'month' : L.monthPx >= 8 ? 'quarter' : 'year');
-  const quarters = scale !== 'month';
-  const cells: string[] = [];
-  const cell = (m: number, end: number, cls: string, text: string) => {
-    cells.push(`<div class="mo${cls}" style="left:${pct(m)};width:${((end - m) / L.months) * 100}%">${text}</div>`);
-    const c = ((m + end) / 2 - L.first) * L.monthPx, half = textWidth(text, 11.5) / 2 + 3;
-    taken.push([1, c - half, c + half]);
+  const top = (a: number, b: number, texts: string[]) => {
+    // a part of a month at the edge may be too narrow for its name and year: then only the name, or nothing
+    const text = texts.find((s) => textWidth(s, 12.5, 700) + 8 <= L.x(b) - L.x(a)) ?? (texts.length > 1 ? '' : texts[0]);
+    if (text) taken.push([0, L.x(a), L.x(a) + textWidth(text, 12.5, 700) + 8]);
+    years.push(`<div class="yr" style="${span(a, b)}">${text}</div>`);
   };
-  for (let m = L.first; m < L.first + L.months && scale !== 'year'; m++) {
-    if (quarters) {
-      if (m % 3 !== 0 && m !== L.first) continue;
-      cell(m, Math.min(L.first + L.months, m - (m % 3) + 3), ' q', `Q${Math.floor((m % 12) / 3) + 1}`);
-    } else cell(m, m + 1, m % 12 === 0 ? ' jan' : '', monthName(m));
-  }
+  const cells: string[] = [];
+  const cell = (a: number, b: number, cls: string, text: string, left = false) => {
+    cells.push(`<div class="mo${cls}" style="${span(a, b)}">${text}</div>`);
+    const w = textWidth(text, 11.5), x = left ? L.x(a) + 4 : (L.x(a) + L.x(b) - w) / 2;
+    taken.push([1, x - 3, x + w + 3]);
+  };
   const grid: string[] = [];
-  for (let m = L.first + 1; m < L.first + L.months; m++) {
-    if ((quarters && m % 3 !== 0) || (scale === 'year' && m % 12 !== 0)) continue;
-    grid.push(`<div class="gl${m % 12 === 0 ? ' yl' : m % 3 === 0 ? ' ql' : ''}" style="left:${pct(m)}"></div>`);
+  const line = (p: number, cls = '') => { grid.push(`<div class="gl${cls}" style="left:${pct(p)}"></div>`); };
+  const { scale, start, end } = L;
+  if (L.daily) {
+    for (let m = Math.floor(start + 1e-6); m < end - 1e-6; m++) {
+      const a = Math.max(start, m);
+      top(a, Math.min(end, m + 1), [`${monthName(m)} ${yearOf(m)}`, monthName(m)]);
+      if (scale === 'week' && m > start) line(m, ' ql');
+    }
+    const d0 = Math.round(dayNumber(start)), d1 = Math.round(dayNumber(end)), px = L.trackW / (d1 - d0);
+    const num = (n: number) => String(dateAt(fromDays(n)).d);
+    // Days with their number, weeks with that of their Monday; too narrow for that, only every second or fourth Monday has one
+    const days = scale === 'day' && px >= textWidth('30', 11.5) + 3;
+    const nth = [1, 2, 4, 8, 16].find((k) => k * 7 * px >= textWidth('30', 11.5) + 8) ?? 16;
+    for (let n = d0, k = 0; n < d1; n++) {
+      const wd = weekday(n);
+      if (wd === 0 && n > d0) line(fromDays(n), scale === 'day' ? ' ql' : '');
+      else if (scale === 'day' && n > d0 && px >= 6) line(fromDays(n));
+      if (scale === 'day' && wd >= 5) grid.push(`<div class="we" style="${span(fromDays(n), fromDays(n + 1))}"></div>`);
+      if (days) cell(fromDays(n), fromDays(n + 1), wd >= 5 ? ' d we' : ' d', num(n));
+      else if (wd === 0 && k++ % nth === 0) cell(fromDays(n), fromDays(Math.min(d1, n + 7 * nth)), ' w', num(n), true);
+    }
+  } else {
+    for (let m = start; m < end;) { const e = Math.min(end, (yearOf(m) + 1) * 12); top(m, e, [String(yearOf(m))]); m = e; }
+    const quarters = scale !== 'month';
+    for (let m = start; m < end && scale !== 'year'; m++) {
+      if (quarters) {
+        if (m % 3 !== 0 && m !== start) continue;
+        cell(m, Math.min(end, m - (m % 3) + 3), ' q', `Q${Math.floor((m % 12) / 3) + 1}`);
+      } else cell(m, m + 1, m % 12 === 0 ? ' jan' : '', monthName(m));
+    }
+    for (let m = start + 1; m < end; m++) {
+      if ((quarters && m % 3 !== 0) || (scale === 'year' && m % 12 !== 0)) continue;
+      line(m, m % 12 === 0 ? ' yl' : m % 3 === 0 ? ' ql' : '');
+    }
   }
 
   const sel = opts.selected ?? null;
@@ -233,9 +279,12 @@ export function renderTimeline(host: HTMLElement | ShadowRoot, raw: string, attr
 
   const band = (name: string, laneIdx: number, cls: string) => {
     const list = model.items.map((it, idx) => ({ it, idx })).filter((x) => x.it.lane === laneIdx);
-    const ms = pack(list.filter((x) => x.it.kind === 'milestone'), L);
+    // milestones above the bars; in a Gantt chart every item has its row, in the order they are written
+    // (milestones for all areas stay together)
+    const own = !!opts.gantt && !(laneIdx === -1 && model.lanes.length);
+    const ms = own ? [] : pack(list.filter((x) => x.it.kind === 'milestone'), L);
     const msRows = ms.length ? Math.max(...ms.map((p) => p.row)) + 1 : 0;
-    const bars = pack(list.filter((x) => x.it.kind === 'bar'), L).map((p) => ({ ...p, row: p.row + msRows }));
+    const bars = pack(own ? list : list.filter((x) => x.it.kind === 'bar'), L, own).map((p) => ({ ...p, row: p.row + msRows }));
     const rows = Math.max(1, msRows + (bars.length ? Math.max(...bars.map((p) => p.row - msRows)) + 1 : 0));
     const h = PAD * 2 + rows * ROW - (ROW - BAR_H);
     for (const p of [...ms, ...bars]) placed[p.idx] = p;
@@ -246,20 +295,20 @@ export function renderTimeline(host: HTMLElement | ShadowRoot, raw: string, attr
 
   const lanes: string[] = [];
   const global = model.items.filter((x) => x.lane === -1);
-  if (global.length || !model.lanes.length) lanes.push(band(model.lanes.length ? dt('views.timelineAllLanes') : '', -1, 'lane-all'));
+  if (global.length || !model.lanes.length) lanes.push(band(model.lanes.length ? dt('views.timelineAllLanes') : '', -1, opts.gantt && !model.lanes.length ? 's1 lane-all' : 'lane-all'));
   model.lanes.forEach((l, i) => lanes.push(band(l.name, i, `s${(i % 4) + 1}`)));
 
   // Milestones before the first lane apply to all: vertical line across all bands
   const vlines = model.lanes.length
-    ? global.filter((x) => x.kind === 'milestone').map((it) => `<div class="vl" style="left:${pct((it.start + it.end) / 2)}"></div>`).join('')
+    ? global.filter((x) => x.kind === 'milestone').map((it) => `<div class="vl" style="left:${((L.x(it.start) + L.x(it.end)) / 2 / L.trackW) * 100}%"></div>`).join('')
     : '';
-  const ti = todayIndex(attrs, model.baseYear);
+  const ti = todayAt(attrs, L.daily);
   let today = '';
-  if (ti !== null && ti >= L.first && ti <= L.first + L.months) {
+  if (ti !== null && ti >= start && ti <= end) {
     // The mark goes into the year row right of the line, otherwise to the first free place: left of it, in the
     // month row, behind the year number the line runs through; never past the right edge
     const label = dt('views.timelineToday');
-    const x = (ti - L.first) * L.monthPx, w = textWidth(label, 10.5, 700) + 6;
+    const x = L.x(ti), w = textWidth(label, 10.5, 700) + 6;
     const free = ([row, a]: number[]) => x + a + w <= L.trackW && !taken.some(([r, s, e]) => r === row && x + a < e && x + a + w > s);
     const behindYear = taken.filter(([r, s, e]) => !r && s <= x && x < e).map(([, , e]) => [0, e - x]);
     const [row, a] = [[0, 3], [0, -w - 3], [1, 3], [1, -w - 3], ...behindYear].find(free) ?? [0, -w - 3];
@@ -291,145 +340,10 @@ export function renderTimeline(host: HTMLElement | ShadowRoot, raw: string, attr
   });
   wrap.addEventListener('pointerleave', () => { tip.hidden = true; });
 
-  host.replaceChildren(wrap);
+  // other children stay: the buttons of the page and the editor are there before this part has loaded
+  host.querySelector('.tl')?.remove();
+  host.prepend(wrap);
   readableBars(wrap);
-  drawDeps(wrap, model, placed, L);
+  drawDeps(wrap, model, placed, L, opts.gantt);
   return L;
 }
-
-export const TIMELINE_CSS = `
-:host { display: block; }
-.tl { position: relative; font-family: var(--doc-font); color: var(--doc-text); font-size: 12.5px; user-select: none; }
-.head { display: grid; grid-template-columns: var(--tl-label) 1fr; border-bottom: 1px solid var(--doc-border); }
-.scale { position: relative; height: 40px; }
-.yrs, .mos { position: absolute; left: 0; right: 0; height: 20px; }
-.yrs { top: 0; } .mos { top: 20px; }
-.yr { position: absolute; top: 0; height: 20px; font-weight: 700; padding-left: 4px; box-sizing: border-box; border-left: 1px solid var(--doc-border); color: var(--doc-text); }
-.mo { position: absolute; top: 0; height: 20px; text-align: center; color: var(--doc-muted); font-size: 11.5px; line-height: 20px; overflow: hidden; }
-.lanes { position: relative; }
-.lane { display: grid; grid-template-columns: var(--tl-label) 1fr; border-bottom: 1px solid var(--doc-border); --lane: var(--doc-primary); }
-.lane.s1 { --lane: var(--doc-series-1, var(--doc-primary)); }
-.lane.s2 { --lane: var(--doc-series-2, var(--doc-system)); }
-.lane.s3 { --lane: var(--doc-series-3, var(--doc-success)); }
-.lane.s4 { --lane: var(--doc-series-4, var(--doc-warning)); }
-.lane.lane-all { --lane: var(--doc-text); }
-.ln { padding: 10px 10px 8px 2px; font-weight: 650; display: flex; gap: 8px; align-items: flex-start; min-width: 0; }
-.lane .ln::before { content: ''; flex: none; width: 4px; align-self: stretch; border-radius: 2px; background: var(--lane); }
-.lane-all .ln::before { display: none; }
-.ln span { overflow-wrap: anywhere; }
-.track { position: relative; z-index: 1; }
-.over { position: absolute; top: 0; bottom: 0; left: var(--tl-label); right: 0; pointer-events: none; }
-.grid { position: absolute; inset: 0; }
-.gl { position: absolute; top: 0; bottom: 0; border-left: 1px solid color-mix(in srgb, var(--doc-border) 55%, transparent); }
-.gl.ql { border-left-color: var(--doc-border); }
-.gl.yl { border-left: 1.5px solid var(--doc-muted); }
-.vl { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--doc-text); opacity: .45; }
-.deps { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.dep line { stroke: var(--doc-muted); stroke-width: 1.5; stroke-linecap: square; }
-.dep.late line { stroke: var(--doc-danger); pointer-events: stroke; }
-.sd-mk-head { fill: var(--doc-muted); } .sd-mk-late { fill: var(--doc-danger); }
-.today { position: absolute; top: -40px; bottom: 0; border-left: 2px solid color-mix(in srgb, var(--doc-danger) 80%, transparent); z-index: 0; }
-.today span { position: absolute; white-space: nowrap; font-size: 10.5px; line-height: 16px; font-weight: 700; color: var(--doc-danger); background: var(--doc-bg); padding: 0 3px; border-radius: 3px; }
-
-.bar { position: absolute; height: ${BAR_H}px; box-sizing: border-box; border-radius: var(--doc-radius-s); padding: 0 8px; display: flex; align-items: center;
-  background: var(--lane); color: var(--bar-text, #fff); border: 1.5px solid color-mix(in srgb, var(--lane) 70%, #000); overflow: hidden; }
-.bar .lbl, .lbl.out { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; line-height: ${BAR_H}px; }
-.lbl.out { position: absolute; height: ${BAR_H}px; color: var(--doc-text); }
-.ic { display: inline-block; margin-right: 5px; font-weight: 800; }
-/* Status (canonical classes, see tagClasses) */
-.bar.t-planned, .bar.t-idea, .bar.t-open { background: color-mix(in srgb, var(--lane) 14%, var(--doc-bg)); color: var(--doc-text); border-style: dashed; border-color: var(--lane); }
-.bar.t-done { background: color-mix(in srgb, var(--lane) 45%, var(--doc-bg)); border-color: transparent; color: var(--doc-text); }
-.bar.t-risk, .bar.t-critical, .bar.t-blocked { box-shadow: 0 0 0 2px var(--doc-danger); }
-/* On full bars the red frame shows the risk; the icon itself stays readable in the text color */
-.lbl.out.t-risk .ic, .lbl.out.t-critical .ic, .lbl.out.t-blocked .ic,
-.bar.t-planned.t-risk .ic, .bar.t-done.t-risk .ic { color: var(--doc-danger); }
-.lbl.out.t-done .ic { color: var(--doc-success); }
-
-.ms { position: absolute; height: ${BAR_H}px; display: flex; align-items: center; }
-.dia { position: absolute; left: -8px; width: 14px; height: 14px; transform: rotate(45deg); background: var(--lane); border: 1.5px solid var(--doc-bg); box-shadow: 0 0 0 1px var(--lane); }
-.ms.t-done .dia { background: var(--doc-bg); }
-.ms .lbl { position: absolute; left: 20px; white-space: nowrap; font-weight: 650; line-height: ${BAR_H}px;
-  -webkit-text-stroke: 4px var(--doc-bg); paint-order: stroke fill; }
-.ms .lbl.left { left: auto; right: 20px; }
-
-.editable .bar, .editable .ms { cursor: grab; }
-.editable .hd { position: absolute; top: 0; bottom: 0; width: 7px; cursor: ew-resize; }
-.editable .hd.l { left: 0; } .editable .hd.r { right: 0; }
-.editable .track { cursor: copy; }
-/* A finger drags entries and their ends instead of scrolling; the ends are wide enough for it */
-.editable :is(.bar, .ms, .hd) { touch-action: none; }
-@media (pointer: coarse) { .editable .hd { width: 16px; } }
-.sel.bar, .sel .dia { outline: 2.5px solid var(--doc-text); outline-offset: 2px; }
-.dragging, .dragging * { cursor: grabbing !important; }
-.drag-info { position: absolute; z-index: 40; pointer-events: none; background: var(--doc-text); color: var(--doc-bg); border-radius: var(--doc-radius-s);
-  padding: 5px 9px; font-size: 12px; line-height: 1.35; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
-.drag-info b { display: block; font-weight: 650; } .drag-info span { opacity: .75; font-size: 11px; }
-.dragging .sd-tip { display: none; }
-.lane.drop { background: color-mix(in srgb, var(--doc-primary) 7%, transparent); }
-
-.empty, .sd-err { padding: 10px 2px; color: var(--doc-muted); }
-.sd-err { color: var(--doc-danger); font: 12px var(--doc-font-mono); }
-.sd-tip { position: absolute; z-index: 30; pointer-events: none; background: var(--doc-text); color: var(--doc-bg);
-  font: 12px/1.45 var(--doc-font); padding: 7px 10px; border-radius: var(--doc-radius-s); max-width: 320px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
-.sd-tip b { font-weight: 650; }
-.sd-tip .tt-when { opacity: .8; }
-.sd-tip .tt-tags span { display: inline-block; margin: 3px 4px 0 0; padding: 0 6px; border-radius: 999px; border: 1px solid currentColor; font-size: 11px; opacity: .85; }
-.sd-tip ul { margin: 4px 0 0; padding-left: 16px; }
-@media print { .today, .sd-tip { display: none; } }
-`;
-
-const timelinePlugin: PluginDef = {
-  name: 'sd-timeline',
-  alias: 'timeline',
-  get title() { return t('views.timelineTitle'); },
-  icon: 'timeline',
-  get description() { return t('views.timelineDescription'); },
-  get useWhen() { return t('views.timelineUseWhen'); },
-  get syntax() {
-    return [
-      { code: t('views.timelineSyntaxLane'), text: t('views.timelineSyntaxLaneText') },
-      { code: t('views.timelineSyntaxBar'), text: t('views.timelineSyntaxBarText') },
-      { code: t('views.timelineSyntaxStatus'), text: t('views.timelineSyntaxStatusText') },
-      { code: t('views.timelineSyntaxDetail'), text: t('views.timelineSyntaxDetailText') },
-      { code: t('views.timelineSyntaxMilestone'), text: t('views.timelineSyntaxMilestoneText') },
-      { code: t('views.timelineSyntaxDependency'), text: t('views.timelineSyntaxDependencyText') },
-      { code: 'year="2026"', text: t('views.timelineSyntaxYearText') },
-      { code: 'from="2026-01" to="2027-06"', text: t('views.timelineSyntaxFromToText') },
-      { code: t('views.timelineSyntaxToday'), text: t('views.timelineSyntaxTodayText') },
-      { code: 'scale="quarter"', text: t('views.timelineSyntaxScaleText') },
-    ];
-  },
-  editor: 'timeline',
-  textContent: true,
-  validate: (raw, attrs) => {
-    const m = parseTimeline(raw, defaultBaseYear(attrs));
-    return [...m.errors.map((e) => ({ line: e.line, message: e.text })), ...m.warnings.map((w) => ({ line: w.line, message: w.text, severity: 'warning' as const }))];
-  },
-  get attributes() {
-    return {
-      year: { label: t('views.timelineAttrYear'), type: 'number' as const, help: t('views.timelineAttrYearHelp') },
-      from: { label: t('views.timelineAttrFrom'), type: 'text' as const, help: t('views.timelineAttrFromHelp') },
-      to: { label: t('views.timelineAttrTo'), type: 'text' as const, help: t('views.timelineAttrToHelp') },
-      today: { label: t('views.timelineAttrToday'), type: 'text' as const, help: t('views.timelineAttrTodayHelp') },
-      scale: { label: t('views.timelineAttrScale'), type: 'enum' as const, values: ['month', 'quarter', 'year'].map((v) => spellKeyword('timelineScale', v, docLang())), help: t('views.timelineAttrScaleHelp') },
-    };
-  },
-  /** Example to insert: in the document language, because it ends up in the page. */
-  get template() { return dt('views.timelineTemplate'); },
-  css: TIMELINE_CSS,
-  render(ctx) {
-    const el = ctx.el as HTMLElement & { __tlRO?: ResizeObserver; __tlW?: number };
-    const draw = () => {
-      const w = el.clientWidth || el.parentElement?.clientWidth || 860;
-      el.__tlW = w;
-      renderTimeline(ctx.root, ctx.raw, ctx.attrs, { width: w });
-    };
-    draw();
-    el.__tlRO?.disconnect();
-    if (typeof ResizeObserver !== 'undefined') {
-      el.__tlRO = new ResizeObserver(() => { if (Math.abs((el.clientWidth || 0) - (el.__tlW ?? 0)) > 16) draw(); });
-      el.__tlRO.observe(el);
-    }
-  },
-};
-registerPlugin(timelinePlugin);

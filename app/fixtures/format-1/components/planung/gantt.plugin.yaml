@@ -1,0 +1,14 @@
+# Gantt-Diagramm: die Zeitachse mit einer Zeile je Aufgabe, über Tage und Wochen. Das Verhalten (Kurzschreibweise,
+# Anordnung, Editor zum Ziehen) ist eingebaut; hier lassen sich Texte, Beispiel und Aussehen ändern.
+# Farben der Bereiche: --doc-series-1 … --doc-series-4 im Theme.
+requires: 0.2.0
+extends: gantt
+title: Gantt-Diagramm
+icon: gantt
+description: Aufgaben als Balken über Tage und Wochen, eine Zeile je Aufgabe, mit Abhängigkeiten
+useWhen: Wer macht was wann, und was wartet worauf? Für Sprints, Releases, Umzüge und andere Vorhaben über Tage und Wochen.
+
+# Wird nach dem eingebauten CSS angehängt. Klassen: .lane / .s1 … .s4 (Bereich), .bar (Aufgabe), .ms (Meilenstein),
+# .dep / .dep.late (Abhängigkeit), .we (Wochenende), .today (Heute-Linie). Jeder Tag wird zur Klasse: [läuft] → .t-läuft
+css: |
+  /* .bar.t-wartet { background: var(--doc-surface-2); color: var(--doc-text); border-style: dotted; } */

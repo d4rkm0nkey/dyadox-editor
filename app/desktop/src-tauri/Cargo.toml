@@ -1,6 +1,6 @@
 [package]
 name = "dyadox-desktop"
-version = "0.1.2"
+version = "0.2.0"
 description = "Dyadox for Markdown files on this computer"
 authors = ["Tim Jeske"]
 license = "Apache-2.0"
