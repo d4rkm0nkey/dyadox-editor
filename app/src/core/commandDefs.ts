@@ -155,6 +155,10 @@ const SPECS: CommandSpec[] = [
   { id: 'app.toggleTree', category: 'view', keys: ['Mod+Shift+B'], forms: true, code: true },
   { id: 'app.nextRegion', category: 'navigation', keys: ['F6'] },
   { id: 'app.prevRegion', category: 'navigation', keys: ['Shift+F6'] },
+  { id: 'app.nextProblem', category: 'text', keys: ['F8'] },
+  { id: 'app.prevProblem', category: 'text', keys: ['Shift+F8'] },
+  // In a page md.fixLink has the same key: a broken link at the cursor comes first
+  { id: 'app.fixProblem', category: 'text', keys: ['Mod+.'], code: true },
   { id: 'nav.historyBack', category: 'navigation', keys: ['Alt+ArrowLeft'] },
   { id: 'nav.historyForward', category: 'navigation', keys: ['Alt+ArrowRight'] },
   { id: 'app.toggleHints', category: 'view' },

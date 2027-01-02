@@ -9,6 +9,8 @@ import { getCached, setText, replaceRange, subscribe, layoutPath, ensureLayoutLo
 import { segment, dedent } from '../core/scan';
 import { isPluginTag } from '../core/registry';
 import { mount, docSheet, dedentMap, applyFileCss } from '../core/render';
+import { tagProblems } from '../core/problems';
+import { docTypes, problemMarks } from './problems';
 import type { Entry } from '../ui/nav';
 import { t } from '../core/i18n';
 import { vGlideBar } from '../ui/motion';
@@ -97,7 +99,7 @@ onMounted(async () => {
   counts.value = { css: parts.css.trim() ? 1 : 0, js: parts.js.trim() ? 1 : 0 };
   await nextTick();
   if (!htmlHost.value || !preview.value) return; // already closed again
-  eds.html = codeEditor({ parent: htmlHost.value!, doc: parts.html, lang: 'html', extensions: [diagramCompletion(undefined, { withHtml: true })], onChange: (d) => { parts.html = d; write(); } });
+  eds.html = codeEditor({ parent: htmlHost.value!, doc: parts.html, lang: 'html', extensions: [diagramCompletion(undefined, { withHtml: true }), problemMarks({ now: (text) => tagProblems(text, docTypes) }, { open: () => { tab.value = 'html'; } })], onChange: (d) => { parts.html = d; write(); } });
   if (isViz) {
     eds.css = codeEditor({ parent: cssHost.value!, doc: parts.css, lang: 'css', placeholder: t('diagramEditor.htmlCssPlaceholder'), onChange: (d) => { parts.css = d; write(); } });
     eds.js = codeEditor({ parent: jsHost.value!, doc: parts.js, lang: 'js', placeholder: t('diagramEditor.htmlJsPlaceholder'), onChange: (d) => { parts.js = d; write(); } });

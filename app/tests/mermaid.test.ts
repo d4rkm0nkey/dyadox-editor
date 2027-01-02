@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { convertMermaid, findMermaidBlocks, convertMermaidInText, kindForm, type Converted } from '../src/core/mermaid';
-import { mermaidType } from '../src/core/mermaidBlocks';
+import { convertMermaid, convertMermaidInText, kindForm, type Converted } from '../src/core/mermaid';
+import { findMermaidBlocks, mermaidType } from '../src/core/mermaidBlocks';
 import { parseTimeline } from '../src/plugins/timeline/model';
 import { parseGitGraph } from '../src/plugins/gitGraph/model';
 import { runCheck, formatJson } from '../server/check';
@@ -400,7 +400,7 @@ const flowPage = '# Orders\n\n```mermaid\nflowchart LR\n  A[Order] --> B{Paid?}\
   assert.deepEqual(runCheck(root).issues, []);
   const r = await checkDocs(root);
   assert.deepEqual(r.issues.map((i) => `${i.file}:${i.line}:${i.column} ${i.severity} ${i.code}`), [
-    'A.md:5:4 warning mermaid', 'A.md:8:1 warning mermaid', 'A.md:13:1 warning mermaid', 'A.md:21:9 warning mermaid', 'A/b.viz:3:9 warning mermaid',
+    'A.md:5:4 warning mermaid', 'A.md:9:1 warning mermaid', 'A.md:13:1 warning mermaid', 'A.md:21:9 warning mermaid', 'A/b.viz:3:9 warning mermaid',
   ], JSON.stringify(r.issues, null, 1));
   assert.match(r.issues[0].message, /^Mermaid cannot read this block: .*`\]`/);
   assert.match(r.issues[1].message, /no diagram type "foo"/);

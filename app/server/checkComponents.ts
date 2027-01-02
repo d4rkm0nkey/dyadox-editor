@@ -4,12 +4,12 @@
 import '../src/plugins/behaviors';
 import { allPlugins, type PluginDef } from '../src/core/registry';
 import { parseSpec, graphDialect, graphAttributes, graphSyntax, graphTemplate, SpecError, type GraphSpec } from '../src/plugins/graph/spec';
-import { parseGraph, isRef, isTeam, teamsOf, type Dialect, type GraphModel } from '../src/plugins/graph/model';
+import { parseGraph, graphProblems, isRef, isTeam, teamsOf, type Dialect, type GraphModel } from '../src/plugins/graph/model';
 import { parseBlockSpec, parseExtendSpec, buildBlockPlugin, extendPlugin, specKind } from '../src/plugins/block/block';
-import { findElements, findClose } from '../src/core/scan';
+import { findElements } from '../src/core/scan';
 import { webPanelProblems } from '../src/core/frameSources';
-import { findFences } from '../src/core/codeInfo';
-import { lineCol, closest } from '../src/core/linkCheck';
+import { lineCol } from '../src/core/linkCheck';
+import { maskCode, tagProblems, type TagTable } from '../src/core/problems';
 import type { CheckIssue } from './check';
 import { t, translate } from '../src/core/i18n/index';
 import { requiresNewer, specName, type Catalog } from '../src/core/catalog';
@@ -18,7 +18,6 @@ import catalogJson from '../src/plugins/catalog/catalog.json';
 const CATALOG = catalogJson as Catalog;
 import { APP_VERSION } from '../src/core/version';
 import { docLang } from '../src/core/i18n/docLang';
-import { KEYWORDS, canonicalKeyword, type KeywordGroupName } from '../src/core/i18n/keywords';
 
 /** What the check needs to know about a type. */
 export type TypeInfo = Pick<PluginDef, 'alias' | 'attributes' | 'validate' | 'htmlContent'>
@@ -83,7 +82,7 @@ export function loadTypes(specFiles: Map<string, string>): TypeTable {
         info = {
           alias: spec.name, title: spec.title, description: spec.description, useWhen: spec.useWhen,
           attributes: graphAttributes(spec), syntax: graphSyntax(spec), template: graphTemplate(spec, lang),
-          validate: (raw) => parseGraph(raw, dialect).errors,
+          validate: (raw) => graphProblems(raw, dialect),
           graph: (raw) => parseGraph(raw, dialect), arrows: spec.arrows, dialect,
         };
         fixedColors(file, text, spec.css, issues);
@@ -131,111 +130,27 @@ function fixedColors(file: string, text: string, css: string | undefined, issues
 // ---------------------------------------------------------------------------------------------
 // Tags in the document
 
-/** HTML and SVG elements: everything else is either a component or a typo. */
-const HTML_TAGS = new Set((
-  'a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite code col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link main map mark menu meta meter nav noscript object ol optgroup option output p param picture pre progress q rp rt ruby s samp script search section select slot small source span strong style sub summary sup table tbody td template textarea tfoot th thead time title tr track u ul var video wbr center font big tt strike nobr marquee '
-  + 'svg g path rect circle ellipse line polyline polygon text tspan textpath defs use symbol marker lineargradient radialgradient stop clippath mask pattern filter foreignobject image desc animate animatemotion animatetransform set fegaussianblur feoffset feblend fecolormatrix femerge femergenode feflood fecomposite '
-  + 'math mi mn mo ms mrow msup msub mfrac msqrt '
-  + 'part '   // <part> in diagrams, part of the format
-  + 'column'  // <column> in <columns>, part of the format
-).split(/\s+/).filter(Boolean));
-
-const GLOBAL_ATTRS = new Set(['id', 'class', 'style', 'title', 'hidden', 'lang', 'dir', 'slot', 'tabindex', 'role']);
-const isGlobalAttr = (a: string) => GLOBAL_ATTRS.has(a) || a.startsWith('data-') || a.startsWith('aria-');
-/** Components without content whose closing tag may be missing (as in core/scan.ts). */
-const OPTIONAL_CLOSE = new Set(['code-file']);
-
-/** Replace code, inline code and front matter with spaces (lines and positions stay the same). */
-export function maskCode(text: string): string {
-  const chars = text.split('');
-  const blank = (from: number, to: number) => { for (let i = from; i < to; i++) if (chars[i] !== '\n') chars[i] = ' '; };
-  // Front matter (YAML): description: "… <name> …" is text, not a tag
-  const fm = /^---\r?\n[\s\S]*?\r?\n---(?=\r?\n|$)/.exec(text);
-  if (fm) blank(0, fm[0].length);
-  for (const f of findFences(text)) blank(f.from, f.to);
-  // `inline code` within a line, backtick runs of equal length open and close
-  for (const m of chars.join('').matchAll(/(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g)) blank(m.index!, m.index! + m[0].length);
-  return chars.join('');
-}
-
-/** Is `value` another spelling of an allowed value (format keyword alias, e.g. `ja` for `yes`)? */
-function sameKeyword(value: string, allowed: string[]): boolean {
-  return (Object.keys(KEYWORDS) as KeywordGroupName[]).some((g) => {
-    const c = canonicalKeyword(g, value);
-    return c !== undefined && allowed.some((v) => canonicalKeyword(g, v) === c);
-  });
+/** The types of the docs as the shared rules need them (src/core/problems.ts). */
+function tagTable({ types, broken }: TypeTable): TagTable {
+  return {
+    type: (name) => { const n = name.toLowerCase(); return types.get(n) ?? types.get(n.replace(/^sd-/, '')); },
+    names: () => [...types.keys()],
+    list: types.size > CORE_COUNT ? [...types.keys()] : [],
+    missing: (name) => {
+      const file = broken?.get(name);
+      if (file) return { code: 'component-broken', message: t('content.componentBroken', { tag: name, file }) };
+      // A type of the catalog that the docs deleted (or never added): say how to get it back
+      const entry = CATALOG.types[name];
+      return entry && !entry.removed ? { code: 'type-missing', message: t('content.typeMissing', { tag: name, command: `dyadox types add ${name}` }) } : undefined;
+    },
+  };
 }
 
 /** Checks all component tags of a .md or .viz file. */
 export function checkComponents(file: string, text: string, table: TypeTable): CheckIssue[] {
-  const issues: CheckIssue[] = [];
-  const { types } = table;
-  const masked = maskCode(text);
-  const typeOf = (name: string) => { const n = name.toLowerCase(); return types.get(n) ?? types.get(n.replace(/^sd-/, '')); };
-  const isCandidate = (name: string) => !!typeOf(name) || !HTML_TAGS.has(name.toLowerCase());
-  const at = (pos: number) => lineCol(text, pos);
-  const push = (pos: number, severity: CheckIssue['severity'], code: string, message: string, suggestion?: string) =>
-    issues.push({ file, ...at(pos), severity, code, message, suggestion });
-
-  const visit = (from: number, to: number) => {
-    for (const el of findElements(masked, isCandidate, from, to)) {
-      const tag = el.name.toLowerCase();
-      const def = typeOf(tag);
-      if (!def) {
-        // A type of the catalog that the docs deleted (or never added): say how to get it back
-        const catalogName = tag.replace(/^sd-/, '');
-        const brokenIn = table.broken?.get(catalogName);
-        if (brokenIn) {
-          push(el.outerStart, 'error', 'component-broken', t('cli.componentBroken', { tag: el.name, file: brokenIn }));
-          continue;
-        }
-        const entry = CATALOG.types[catalogName];
-        if (entry && !entry.removed) {
-          push(el.outerStart, 'error', 'type-missing', t('cli.typeMissing', { tag: el.name, command: `dyadox types add ${catalogName}` }));
-          continue;
-        }
-        const hint = closest(tag, types.keys());
-        push(el.outerStart, 'error', 'unknown-component',
-          t('cli.unknownComponent', { tag: el.name, known: types.size > CORE_COUNT ? t('cli.unknownComponentKnown', { names: [...types.keys()].sort().join(', ') }) : t('cli.unknownComponentNone') }),
-          hint && `<${hint}>`);
-        continue;
-      }
-      // Closing tag missing: the scanner then takes the rest of the file as content
-      if (!el.selfClosing && !OPTIONAL_CLOSE.has(def.alias) && !findClose(masked, el.name, el.innerStart)) {
-        push(el.outerStart, 'error', 'unclosed-component', t('cli.unclosedComponent', { tag: el.name }));
-        continue;
-      }
-      const attrs: Record<string, string> = {};
-      const known = def.attributes ?? {};
-      for (const a of el.attrs) {
-        attrs[a.name] = a.value;
-        const pos = el.outerStart + Math.max(0, text.slice(el.outerStart, el.innerStart).indexOf(a.name));
-        const spec = known[a.name];
-        if (!spec) {
-          if (isGlobalAttr(a.name)) continue;
-          const names = Object.keys(known);
-          push(pos, 'error', 'unknown-attribute',
-            t('cli.unknownAttribute', { tag: def.alias, name: a.name, options: names.length ? t('cli.attributeOptions', { values: names.join(', ') }) : t('cli.noAttributes') }),
-            closest(a.name, names));
-          continue;
-        }
-        if (spec.type === 'enum' && spec.values?.length && !spec.values.includes(a.value) && !sameKeyword(a.value, spec.values)) {
-          push(pos, 'error', 'attribute-value', t('cli.attributeValue', { name: a.name, tag: def.alias, value: a.value, values: spec.values.join(', ') }), closest(a.value, spec.values));
-        } else if (spec.type === 'number' && a.value.trim() !== '' && !Number.isFinite(Number(a.value.replace(',', '.')))) {
-          push(pos, 'warning', 'attribute-value', t('cli.attributeNotNumber', { name: a.name, tag: def.alias, value: a.value }));
-        }
-      }
-      if (def.validate && !el.selfClosing) {
-        const first = at(el.innerStart).line;
-        for (const e of def.validate(text.slice(el.innerStart, el.innerEnd), attrs)) {
-          issues.push({ file, line: first + e.line, column: 1, severity: e.severity ?? 'error', code: 'syntax', message: `<${def.alias}>: ${e.message}` });
-        }
-      }
-      if (def.htmlContent && !el.selfClosing) visit(el.innerStart, el.innerEnd);
-    }
-  };
-  visit(0, text.length);
-  return issues;
+  return tagProblems(text, tagTable(table)).map((p) => ({
+    file, ...lineCol(text, p.from), severity: p.severity, code: p.code, message: p.tag ? `<${p.tag}>: ${p.message}` : p.message, suggestion: p.suggestion,
+  }));
 }
 
 // ---------------------------------------------------------------------------------------------

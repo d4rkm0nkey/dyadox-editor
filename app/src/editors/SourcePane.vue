@@ -18,13 +18,19 @@ import { focusWanted, focusRegion } from '../ui/regions';
 import { touchFirst } from '../ui/touch';
 import Kbd from '../ui/Kbd.vue';
 import { dedentSource, reindentSource, type SourceView } from './sourceIndent';
+import { checkAgain, problemMarks, type Checks } from './problems';
 
-/** toSource: command that switches between canvas and source; set by editors with a canvas (shows the hint). */
-const props = defineProps<{ value: string; lang?: 'text' | 'html'; plugin?: string; highlight?: number[]; toSource?: string }>();
+/**
+ * toSource: command that switches between canvas and source; set by editors with a canvas (shows the hint).
+ * checks: what is marked as wrong, for the text as it is shown here.
+ */
+const props = defineProps<{ value: string; lang?: 'text' | 'html'; plugin?: string; highlight?: number[]; toSource?: string; checks?: Checks }>();
 /** cursor: `entering` is true when the focus just came in (opening, Mod+J, F6), not for a click or a cursor move. */
 const emit = defineEmits<{ (e: 'change', v: string): void; (e: 'cursor', line: number, entering?: boolean): void }>();
 // On touch it starts closed: the canvas needs the room, and the text is typed on the screen keyboard
 const open = ref(!touchFirst() && getPref('state', 'sourcePane.open', true));
+/** Named in the head while the pane is closed; otherwise the bar below the text says it. */
+const problems = ref({ n: 0, errors: false });
 const host = ref<HTMLElement | null>(null);
 let ed: ReturnType<typeof codeEditor> | null = null;
 
@@ -65,6 +71,7 @@ onMounted(() => {
       diagramCompletion(() => (props.plugin ? pluginFor(props.plugin) : undefined)),
       hlField,
       hlTheme,
+      problemMarks({ now: (text) => props.checks?.now?.(text) ?? [] }, { open: () => { open.value = true; }, onCount: (n, errors) => { problems.value = { n, errors }; } }),
       // Report cursor movements of the user, not our own jumps. Vim motions (hjkl, w, G …) set the selection
       // without a user event, so every explicit selection counts unless reveal() made it.
       EditorView.updateListener.of((u) => {
@@ -102,6 +109,7 @@ useEventListener(document, 'focusin', trackFocus);
 useEventListener(document, 'focusout', trackFocus);
 watch(() => props.value, (v) => { sv = dedentSource(v, sv.indent); ed?.set(sv.text); applyHighlight(); });
 watch(() => props.highlight, applyHighlight);
+watch(() => props.checks, () => ed?.view.dispatch({ effects: checkAgain.of(null) }));
 watch(open, (v) => { if (!touchFirst()) setPref('state', 'sourcePane.open', v); });
 
 function applyHighlight() {
@@ -160,7 +168,7 @@ defineExpose({ reveal, toggle });
 <template>
   <div ref="root" class="src" :class="{ open }" data-region="source" data-scope="source" :aria-label="t('diagramEditor.sourceTitle')">
     <button class="head" @click="open = !open">
-      <span class="chev">{{ open ? '▾' : '▸' }}</span> {{ t('diagramEditor.sourceTitle') }} <span class="hint"><template v-for="(s, i) in t('diagramEditor.sourceHint').split(/(\{keys\})/)" :key="i"><template v-if="s === '{keys}'"><kbd>{{ t('diagramEditor.keyCtrl') }}+{{ t('diagramEditor.keySpace') }}</kbd></template><template v-else>{{ s }}</template></template><template v-if="toSource"> · <template v-for="(s, i) in t('diagramEditor.sourceSwitchHint').split(/(\{leave\}|\{back\})/)" :key="'w' + i"><Kbd v-if="s === '{leave}'" cmd="source.leave" /><Kbd v-else-if="s === '{back}'" :cmd="toSource" /><template v-else>{{ s }}</template></template></template></span>
+      <span class="chev">{{ open ? '▾' : '▸' }}</span> {{ t('diagramEditor.sourceTitle') }} <span v-if="!open && problems.n" class="problems" :class="{ warning: !problems.errors }">{{ t('editor.problemCount', { n: problems.n }) }}</span> <span class="hint"><template v-for="(s, i) in t('diagramEditor.sourceHint').split(/(\{keys\})/)" :key="i"><template v-if="s === '{keys}'"><kbd>{{ t('diagramEditor.keyCtrl') }}+{{ t('diagramEditor.keySpace') }}</kbd></template><template v-else>{{ s }}</template></template><template v-if="toSource"> · <template v-for="(s, i) in t('diagramEditor.sourceSwitchHint').split(/(\{leave\}|\{back\})/)" :key="'w' + i"><Kbd v-if="s === '{leave}'" cmd="source.leave" /><Kbd v-else-if="s === '{back}'" :cmd="toSource" /><template v-else>{{ s }}</template></template></template></span>
     </button>
     <div v-show="open" class="body">
       <div ref="host" class="cm-host" />
@@ -175,6 +183,8 @@ defineExpose({ reveal, toggle });
 .src.open { height: 34%; min-height: 140px; }
 .head { border: 0; background: var(--ui-side); text-align: left; padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: 13px; }
 .chev { display: inline-block; width: 12px; }
+.problems { color: var(--ui-danger); margin: 0 4px; }
+.problems.warning { color: var(--ui-warn); }
 /* The key hints mean nothing without a keyboard */
 @media (hover: none) and (pointer: coarse) { .head .hint { display: none; } }
 .body { flex: 1; min-height: 0; overflow: hidden; position: relative; }

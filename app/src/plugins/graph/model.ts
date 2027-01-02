@@ -27,8 +27,9 @@
 // dialect lists them (Dialect.tagAliases). The written forms are kept, so that editing keeps them.
 import { findParts, blankParts, type PartMatch } from '../../core/scan';
 import { t as tr } from '../../core/i18n';
-import { closest } from '../../core/linkCheck';
+import { closest, editDistance } from '../../core/linkCheck';
 import { canonicalKeyword } from '../../core/i18n/keywords';
+import type { LineProblem } from '../../core/registry';
 
 export interface GNode {
   id: string;                 // name, or "$key" for elements with a key
@@ -79,7 +80,7 @@ export interface GraphModel {
   groups: Map<string, GGroup>;
   lines: string[];
   parts: PartMatch[];
-  errors: { line: number; message: string }[];
+  errors: LineProblem[];
   /** First written form of each canonical kind in the whole diagram (canonical → written form). */
   tagForms?: Map<string, string>;
 }
@@ -143,6 +144,18 @@ export function declHead(n: Pick<GNode, 'id' | 'label' | 'link'>): string {
 /** Arrow-like token between two name parts, e.g. "--" in "A -- B": at least two of - . = < > | o * x, one of them - . or =. An ellipsis "..." is text. */
 const ARROW_LIKE_RE = /\S\s+(?=[-.=<>|ox*]{2,}\s)(?!\.{3,}\s)([<>|ox*]*[-.=][-.=<>|ox*]*)\s+\S/;
 
+/** A token in `text` that looks like an arrow but is none of `arrows`: where it stands, and the one probably meant. */
+export function unknownArrow(text: string, arrows: string[]): { span: [number, number]; message: string; fix?: string } | null {
+  const m = ARROW_LIKE_RE.exec(text);
+  if (!m) return null;
+  const arrow = m[1], from = m.index + 1 + /^\s+/.exec(m[0].slice(1))![0].length;
+  const suggestion = closest(arrow, arrows);
+  return {
+    span: [from, from + arrow.length], fix: suggestion,
+    message: tr(suggestion ? 'graph.modelArrowUnknownSuggest' : 'graph.modelArrowUnknown', { arrow, suggestion: suggestion ?? '', arrows: arrows.join(', ') }),
+  };
+}
+
 function escRe(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -158,7 +171,7 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
   const teams: GraphModel['teams'] = new Map();
   const edges: GEdge[] = [];
   const errors: GraphModel['errors'] = [];
-  const defined = new Map<string, number>(); // $key → line
+  const defined = new Set<string>(); // $keys
   const arrows = [...dialect.arrows].sort((a, b) => b.length - a.length);
   const edgeRe = new RegExp(`^(.+?)\\s+(${arrows.map(escRe).join('|')})\\s+([^:]+?)\\s*(?::\\s*(.*))?$`);
 
@@ -200,7 +213,7 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
     const line = lines[i];
     const t = line.trim();
     if (!t || t.startsWith('#') || t.startsWith('//') || (i === variants[0]?.start && variants[0].name)) continue;
-    const ind = indentOf(line);
+    const ind = indentOf(line), col = line.length - line.trimStart().length;
     while (stack.length && stack[stack.length - 1].indent >= ind) stack.pop();
     const top = stack[stack.length - 1];
 
@@ -244,8 +257,8 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
       label = named.text;
       link = named.link;
       if (!label) { errors.push({ line: i, message: tr('graph.modelRefNameMissing', { ref: h.text, key: def[1] }) }); continue; }
-      if (defined.has(h.text)) errors.push({ line: i, message: tr('graph.modelRefDuplicate', { ref: h.text, line: defined.get(h.text)! + 1 }) });
-      defined.set(h.text, i);
+      if (defined.has(h.text)) errors.push({ line: i, span: [col, col + def[1].length], message: tr('graph.modelRefDuplicate', { ref: h.text }) });
+      defined.add(h.text);
     } else ({ text: h.text, link } = splitLink(h.text));
     if (!h.text) { errors.push({ line: i, message: tr('graph.modelNameMissing') }); continue; }
     // without a link "@Shop" stays an element, as in any other diagram
@@ -267,10 +280,9 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
       }
       continue;
     }
-    const arrow = ARROW_LIKE_RE.exec(head)?.[1];
+    const arrow = unknownArrow(head, dialect.arrows);
     if (arrow) {
-      const suggestion = closest(arrow, dialect.arrows);
-      errors.push({ line: i, message: tr(suggestion ? 'graph.modelArrowUnknownSuggest' : 'graph.modelArrowUnknown', { arrow, suggestion: suggestion ?? '', arrows: dialect.arrows.join(', ') }) });
+      errors.push({ ...arrow, line: i, span: [col + arrow.span[0], col + arrow.span[1]] });
       continue;
     }
     const n = ensure(h.text, group);
@@ -293,7 +305,8 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
   const reported = new Set<string>();
   for (const e of edges) for (const id of [e.from, e.to]) {
     if (isRef(id) && !defined.has(id) && !reported.has(id)) {
-      errors.push({ line: e.line, message: tr('graph.modelRefUndefined', { ref: id, key: id.slice(1) }) });
+      const at = lines[e.line].indexOf(id), fix = closest(id, defined);
+      errors.push({ line: e.line, ...(at < 0 ? {} : { span: [at, at + id.length] }), ...(fix ? { fix } : {}), message: tr('graph.modelRefUndefined', { ref: id, key: id.slice(1) }) });
       reported.add(id);
     }
   }
@@ -302,6 +315,47 @@ export function parseGraph(raw: string, dialect: Dialect): GraphModel {
   for (const g of groups.keys()) if (nodes.has(g) && nodes.get(g)!.declLine === undefined) nodes.delete(g);
 
   return { nodes, edges, groups, teams, lines: raw.split('\n'), parts, errors, tagForms };
+}
+
+/** What is wrong in the shorthand: errors of the base and of every variant, and kinds with a typo. */
+export function graphProblems(raw: string, dialect: Dialect): LineProblem[] {
+  // An error in the base would come once per variant
+  const texts = [raw, ...variantSections(raw.split('\n')).slice(1).map((v) => variantText(raw, dialect, v.name))];
+  const errors = new Map(texts.flatMap((text) => parseGraph(text, dialect).errors).map((e) => [`${e.line} ${e.message}`, e]));
+  return [...errors.values(), ...kindTypos(raw, dialect)];
+}
+
+/**
+ * The same letters in another order, or one letter wrong, missing or too many. Strict, as free tags are words too: a
+ * longer form (`[errors]`), another first letter (`[gone]`, a kind is `zone`) and short words (`[code]`) are left alone.
+ */
+function isTypo(word: string, of: string): boolean {
+  if (word.length < 4 || word[0] !== of[0] || word.startsWith(of) || of.startsWith(word)) return false;
+  const letters = (w: string) => [...w].sort().join('');
+  return letters(word) === letters(of) || (Math.min(word.length, of.length) > 4 && editDistance(word, of) === 1);
+}
+
+/**
+ * Tags that are almost a kind of the type, `[desicion]`. Any other word is a free tag and fine; a typo would silently
+ * turn the kind into one, and the element loses its shape and color.
+ */
+function kindTypos(raw: string, dialect: Dialect): LineProblem[] {
+  const kinds = Object.keys(dialect.tagAliases ?? {});
+  const g = parseGraph(raw, dialect);
+  const typos = new Map<string, string>();
+  for (const tag of new Set([...g.nodes.values(), ...g.groups.values(), ...g.edges].flatMap((x) => x.tags))) {
+    const word = tag.toLowerCase();
+    const kind = isTeam(tag) || kinds.includes(word) ? undefined : kinds.find((k) => isTypo(word, k));
+    if (kind) typos.set(word, kind);
+  }
+  if (!typos.size) return [];
+  return blankParts(raw, g.parts).split('\n').flatMap((text, line) => (/^\s*(#|\/\/)/.test(text) ? [] : [...text.matchAll(/\[([^\]]*)\]/g)].flatMap((m) =>
+    [...m[1].matchAll(/[^,]+/g)].flatMap((x): LineProblem[] => {
+      const word = x[0].trim(), fix = typos.get(word.toLowerCase());
+      if (!fix) return [];
+      const from = m.index + 1 + x.index + x[0].indexOf(word);
+      return [{ line, severity: 'warning', span: [from, from + word.length], fix, message: tr('graph.modelKindTypo', { tag: word, kind: fix }) }];
+    }))));
 }
 
 /** Indentation of the least indented line: variant lines and "- " lines stand there (the content of a tag is often indented). */

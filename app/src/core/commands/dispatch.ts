@@ -215,9 +215,9 @@ function onHoldEnd() {
   clearTimeout(holdTimer);
   ui.keyHints = false;
 }
-function onPointer() {
-  onHoldEnd();
-  ui.keyboardMode = false;
+/** The hint bar goes after the click, not when the button goes down: the layout above it moves, and the click would miss. */
+function onPointerDone() {
+  setTimeout(() => { ui.keyboardMode = false; });
 }
 
 /** The app's only global keydown listener. */
@@ -246,7 +246,9 @@ export function installKeyDispatcher(): () => void {
   window.addEventListener('keydown', onHoldDown, true);
   window.addEventListener('keyup', onHoldEnd, true);
   window.addEventListener('blur', onHoldEnd);
-  window.addEventListener('pointerdown', onPointer, true);
+  window.addEventListener('pointerdown', onHoldEnd, true);
+  window.addEventListener('pointerup', onPointerDone, true);
+  window.addEventListener('pointercancel', onPointerDone, true);
   void detectLayout();
   void loadUserKeys();
   return () => {
@@ -257,7 +259,9 @@ export function installKeyDispatcher(): () => void {
     window.removeEventListener('keydown', onHoldDown, true);
     window.removeEventListener('keyup', onHoldEnd, true);
     window.removeEventListener('blur', onHoldEnd);
-    window.removeEventListener('pointerdown', onPointer, true);
+    window.removeEventListener('pointerdown', onHoldEnd, true);
+    window.removeEventListener('pointerup', onPointerDone, true);
+    window.removeEventListener('pointercancel', onPointerDone, true);
   };
 }
 

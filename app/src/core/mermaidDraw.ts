@@ -9,6 +9,9 @@ import { followTheme } from './colorScheme';
 const mermaid = createMermaid();
 mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default', gantt: { fontSize: 12, sectionFontSize: 12 } });
 
+/** Only reads `code`, draws nothing; rejects like drawMermaid. */
+export const parseMermaid = (code: string): Promise<unknown> => mermaid.parse(code);
+
 export const mermaidSheet = new CSSStyleSheet();
 mermaidSheet.replaceSync(MERMAID_CSS);
 followTheme(mermaidSheet);

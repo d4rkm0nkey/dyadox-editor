@@ -4,6 +4,8 @@ import { getCached, replaceRange, subscribe, readLayout, writeLayout, layoutPath
 import { single } from '../core/single';
 import { readElement, type Attr } from '../core/scan';
 import { pluginFor } from '../core/registry';
+import { contentProblems } from '../core/problems';
+import { docTypes, type Checks } from './problems';
 import { layoutKeyFor } from '../core/render';
 import { setOpenTagAttrs, ensureId, extractToViz } from '../core/ops';
 import { replaceTopWithPlugin, nav, type Entry } from '../ui/nav';
@@ -21,6 +23,8 @@ export function usePluginEntry(entry: Entry) {
   const raw = computed(() => { const e = el.value; return e ? (getCached(r.file) ?? '').slice(e.innerStart, e.innerEnd) : ''; });
   const attrs = computed<Attr[]>(() => el.value?.attrs ?? []);
   const attrMap = computed(() => Object.fromEntries(attrs.value.map((a) => [a.name, a.value])));
+  /** For the marks in the source (problems.ts): a new function when an attribute or the type changes, so that it is checked again */
+  const checks = computed<Checks>(() => { const d = def.value, a = attrMap.value; return { now: (text) => (d ? contentProblems(text, a, d, docTypes) : []) }; });
   const isViz = computed(() => ext(r.file) === '.viz');
   const layoutKey = computed(() => layoutKeyFor(def.value, attrMap.value.id, getCached(r.file) ?? '', r.start));
   const positions = computed<Positions | undefined>(() => { void version.value; return readLayout(r.file)[layoutKey.value]; });
@@ -81,5 +85,5 @@ export function usePluginEntry(entry: Entry) {
     return false;
   }
 
-  return { ref: r, version, el, def, raw, attrs, attrMap, layoutKey, positions, setRaw, setAttr, savePositions, canPlace, requireViz, ORIGIN };
+  return { ref: r, version, el, def, raw, attrs, attrMap, checks, layoutKey, positions, setRaw, setAttr, savePositions, canPlace, requireViz, ORIGIN };
 }

@@ -27,6 +27,8 @@ Dieses Handbuch schreibt die Kürzel für Windows und Linux. Auf dem Mac gilt: <
 | <kbd>G</kbd> <kbd>E</kbd> | zum Editor |
 | <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> | zurück / vor im Verlauf |
 | <kbd>Strg</kbd>+<kbd>Enter</kbd> | öffnen, was unter dem Cursor steht: Link, Darstellung, Diagramm |
+| <kbd>F8</kbd> / <kbd>Umschalt</kbd>+<kbd>F8</kbd> | nächster / voriger [markierter Fehler](Bearbeiten.md#fehler-werden-beim-schreiben-markiert) |
+| <kbd>Strg</kbd>+<kbd>.</kbd> | den Fehler oder den kaputten Link am Cursor beheben |
 | <kbd>Esc</kbd> | eine Ebene zurück |
 | <kbd>↓</kbd> <kbd>↑</kbd> / <kbd>J</kbd> <kbd>K</kbd> | in der Ansicht **Lesen**: Seite scrollen. <kbd>Esc</kbd> führt dort zur Seite im Dateibaum. |
 

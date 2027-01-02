@@ -23,10 +23,11 @@ export const en = {
 
   // shorthand (model.ts)
   modelRefNameMissing: 'Name for {ref} missing ("{key} = Name")',
-  modelRefDuplicate: 'Key {ref} is already defined in line {line}',
+  modelRefDuplicate: 'Key {ref} is already defined further up',
   modelNameMissing: 'Name missing',
   modelRefUndefined: 'Key {ref} is not defined – add e.g. "{key} = Name"',
   modelArrowUnknown: 'Unknown arrow {arrow}. Allowed are: {arrows}',
+  modelKindTypo: '[{tag}] is no kind of this type and counts as a free tag – did you mean [{kind}]?',
   modelArrowUnknownSuggest: 'Unknown arrow {arrow} – did you mean {suggestion}? Allowed are: {arrows}',
 
   // preview in the HTML editor (plugins.ts)
@@ -193,10 +194,11 @@ export const de: Translation<typeof en> = {
   drawEdgeGrip: 'Auf ein anderes Element ziehen, um dieses Ende umzuhängen',
 
   modelRefNameMissing: 'Name für {ref} fehlt („{key} = Name“)',
-  modelRefDuplicate: 'Kennung {ref} ist schon in Zeile {line} definiert',
+  modelRefDuplicate: 'Kennung {ref} ist weiter oben schon definiert',
   modelNameMissing: 'Name fehlt',
   modelRefUndefined: 'Kennung {ref} ist nicht definiert – z. B. „{key} = Name“ ergänzen',
   modelArrowUnknown: 'Unbekannter Pfeil {arrow}. Erlaubt sind: {arrows}',
+  modelKindTypo: '[{tag}] ist keine Art dieses Typs und zählt als freies Tag – meintest du [{kind}]?',
   modelArrowUnknownSuggest: 'Unbekannter Pfeil {arrow} – meintest du {suggestion}? Erlaubt sind: {arrows}',
 
   previewNameTaken: '„{name}“ gibt es in diesem Diagramm schon.',

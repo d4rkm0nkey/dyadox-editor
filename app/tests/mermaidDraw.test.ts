@@ -118,11 +118,11 @@ async function editing() {
   await editor.locator('sd-mermaid svg', { hasText: 'Invoice' }).waitFor();
   await until(() => /A\[Order\] --> B\[Ship\]\n\s*B --> C\[Invoice\]\n```\n\nAfter\.\n$/.test(read('Edit.md')), () => `saved into the block: ${read('Edit.md')}`);
   await page.keyboard.type('\n  C --> D[Archive');
-  await editor.locator('.problem').waitFor();
-  assert.match(await editor.locator('.problem').innerText(), /line 4/);
+  await editor.locator('.sd-problem-bar').waitFor();
+  assert.equal(await editor.locator('.cm-gutterElement.cm-problem-line').innerText(), '4');
   assert.equal(await editor.locator('sd-mermaid .stale svg', { hasText: 'Invoice' }).count(), 1, 'the last drawing stays');
   await page.keyboard.type(']');
-  await editor.locator('.problem').waitFor({ state: 'detached' });
+  await editor.locator('.sd-problem-bar').waitFor({ state: 'detached' });
   await editor.getByRole('button', { name: /Convert to/ }).click();
   await until(() => /<flow direction="lr">\n {2}Order -> Ship\n {2}Ship -> Invoice\n {2}Invoice -> Archive\n<\/flow>/.test(read('Edit.md')), () => `converted: ${read('Edit.md')}`);
   await page.context().close();

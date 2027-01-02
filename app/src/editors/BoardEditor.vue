@@ -414,7 +414,7 @@ const EDIT_CSS = `
       <div ref="canvas" class="canvas" tabindex="-1" data-focus-default />
       <JumpHint :canvas="canvas" selector=".board-item.sel" cmd="board.toSource" />
     </div>
-    <SourcePane ref="source" to-source="board.toSource" :value="p.raw.value" lang="html" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
+    <SourcePane ref="source" to-source="board.toSource" :value="p.raw.value" :checks="p.checks.value" lang="html" :highlight="selLines" @change="p.setRaw" @cursor="onSourceCursor" />
   </div>
 </template>
 

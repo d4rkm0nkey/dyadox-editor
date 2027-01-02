@@ -6,7 +6,6 @@ export const en = {
   label: 'Mermaid diagram ({type})',
   error: 'Mermaid cannot read this diagram: {message}',
   errorLine: 'Mermaid cannot read this diagram, line {line}: {message}',
-  errorJump: 'Go to line {line}',
 
   // MermaidEditor
   editorHint: 'Dyadox, GitHub and GitLab all draw this block. Colors come from the theme here, from the platform there.',
@@ -56,7 +55,6 @@ export const de: Translation<typeof en> = {
   label: 'Mermaid-Diagramm ({type})',
   error: 'Mermaid kann dieses Diagramm nicht lesen: {message}',
   errorLine: 'Mermaid kann dieses Diagramm nicht lesen, Zeile {line}: {message}',
-  errorJump: 'Zu Zeile {line}',
 
   editorHint: 'Diesen Block zeichnen Dyadox, GitHub und GitLab. Die Farben kommen hier aus dem Theme, dort von der Plattform.',
   syntaxLink: 'Mermaid-Schreibweise',

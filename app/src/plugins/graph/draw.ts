@@ -7,6 +7,7 @@ import { layoutLanes, laneAt } from './lanes';
 import { buildTree, layoutTree, treeLink } from './tree';
 import { splitStep, stepLead } from './steps';
 import { snapToNeighbours } from '../../core/snap';
+import { lineNumber } from '../../core/scan';
 import { trackPointer } from '../../core/pointerDrag';
 import { t } from '../../core/i18n';
 import type { DrawOptions, GraphStyle, LabelLayout, Rect } from './drawTypes';
@@ -153,7 +154,7 @@ export async function drawGraph(container: HTMLElement | ShadowRoot, model: Grap
   if (model.errors.length) {
     const e = document.createElement('div');
     e.className = 'sd-error';
-    e.textContent = model.errors.map((x) => t('graph.drawErrorLine', { line: x.line + 1, message: x.message })).join('\n');
+    e.textContent = model.errors.map((x) => t('graph.drawErrorLine', { line: lineNumber(model.lines.join('\n'), x.line), message: x.message })).join('\n');
     container.appendChild(e);
   }
 

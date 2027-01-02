@@ -13,7 +13,7 @@ import type { Dialect, GraphModel, GNode, GGroup } from '../plugins/graph/model'
 import type { ArrowSpec } from '../plugins/graph/spec';
 import type { parseSequence } from '../plugins/charts';
 import { canonicalKeyword, keywordForms, type KEYWORDS } from './i18n/keywords';
-import { mermaidType } from './mermaidBlocks';
+import { findMermaidBlocks, mermaidType, type MermaidBlock } from './mermaidBlocks';
 
 /** Mermaid diagram type (first word) → matching Dyadox type. */
 export const MERMAID_TYPES: Record<string, string> = {
@@ -872,46 +872,7 @@ function convertGitGraph(stmts: Stmt[], code: string): MermaidResult {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Mermaid blocks in a page
-
-export interface MermaidBlock {
-  /** Offsets of the whole block in the text, fence lines included; end after the closing line break */
-  start: number;
-  end: number;
-  /** Line of the opening fence (1-based) */
-  line: number;
-  /** Indentation of the fence (blocks in lists) */
-  indent: string;
-  code: string;
-}
-
-/** Fenced blocks with the language "mermaid", not inside other fences. */
-export function findMermaidBlocks(text: string): MermaidBlock[] {
-  const out: MermaidBlock[] = [];
-  const lines = text.split('\n');
-  let pos = 0;
-  let open: { ch: string; len: number; indent: string; mermaid: boolean; start: number; line: number; body: string[] } | null = null;
-  lines.forEach((l, i) => {
-    const lineStart = pos;
-    pos += l.length + 1;
-    const f = /^(\s*)(`{3,}|~{3,})\s*([^`\s]*)?.*$/.exec(l.replace(/\r$/, ''));
-    if (!open) {
-      if (f && f[1].length <= 12) open = { ch: f[2][0], len: f[2].length, indent: f[1], mermaid: (f[3] ?? '').toLowerCase() === 'mermaid', start: lineStart, line: i + 1, body: [] };
-      return;
-    }
-    const close = /^(\s*)(`{3,}|~{3,})\s*$/.exec(l.replace(/\r$/, ''));
-    if (close && close[2][0] === open.ch && close[2].length >= open.len) {
-      if (open.mermaid) {
-        const ind = open.indent;
-        out.push({ start: open.start, end: Math.min(pos, text.length), line: open.line, indent: ind, code: open.body.map((b) => (b.startsWith(ind) ? b.slice(ind.length) : b.trimStart())).join('\n') });
-      }
-      open = null;
-      return;
-    }
-    open.body.push(l.replace(/\r$/, ''));
-  });
-  return out;
-}
+// Converting in a page
 
 /** The converted diagram as a component tag, indented like the block. */
 export function componentFor(c: Converted, indent = ''): string {

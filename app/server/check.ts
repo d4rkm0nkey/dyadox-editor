@@ -5,9 +5,9 @@
 import { isPage } from '../src/core/paths';
 import fs from 'node:fs';
 import path from 'node:path';
-import { checkLinks, isLinkSource } from '../src/core/linkCheck';
+import { checkLinks, isLinkSource, lineCol } from '../src/core/linkCheck';
 import { hardWraps } from '../src/core/hardWraps';
-import { detailsIssues } from '../src/core/detailsCheck';
+import { detailsProblems } from '../src/core/detailsCheck';
 import { IGNORED } from './storage/fsStorage';
 import { isSpecFile } from '../src/core/typePaths';
 import { loadTypes, checkComponents, checkSharedElements, type TypeTable } from './checkComponents';
@@ -15,7 +15,7 @@ import { writeAgents } from './agentDocs';
 import { declaredFormat, FORMAT_VERSION } from '../src/core/format';
 import { checkPages } from './checkPages';
 import { checkCovers } from './coversHint';
-import { findMermaidBlocks } from '../src/core/mermaid';
+import { findMermaidBlocks } from '../src/core/mermaidBlocks';
 import type { MermaidSource } from './checkMermaid';
 import { isTemplateFile } from '../src/core/templates';
 import { t } from '../src/core/i18n/index';
@@ -82,7 +82,7 @@ export function runCheck(root: string, select?: string[] | ((texts: Map<string, 
     for (const w of hardWraps(text)) {
       issues.push({ file, line: w.line, column: w.column, severity: 'warning', code: 'hard-wrap', message: t('content.hardWrap') });
     }
-    for (const d of detailsIssues(text)) issues.push({ file, ...d });
+    for (const p of detailsProblems(text)) issues.push({ file, ...lineCol(text, p.from), severity: p.severity, code: p.code, message: p.message });
   }
   // Components: load types from components/, then check every tag in .md and .viz
   const specs = specFiles(root, paths);

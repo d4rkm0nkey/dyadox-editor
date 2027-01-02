@@ -7,10 +7,12 @@
 // only the lines concerned change.
 // Keywords (note, kinds, attribute values) are accepted in every language, see core/i18n/keywords.ts.
 // Labels inside the diagrams and numbers follow the document language, messages and type descriptions the UI language.
-import { registerPlugin, type PluginDef, type PluginCtx } from '../core/registry';
+import { registerPlugin, type LineProblem, type PluginDef, type PluginCtx } from '../core/registry';
 import { t, translate, type MessageKey, type Params } from '../core/i18n';
+import { lineNumber } from '../core/scan';
 import { docLang, formatNumber, parseNumber } from '../core/i18n/docLang';
 import { canonicalKeyword, spellKeyword, allKeywordForms, type KeywordGroupName } from '../core/i18n/keywords';
+import { unknownArrow } from './graph/model';
 import { labelSize, LABEL_FONT, FONT } from './graph/route';
 import { stepLead, STEP_CSS } from './graph/steps';
 import { fitToColumn } from './graph/css';
@@ -27,9 +29,8 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const dt = (key: MessageKey, params?: Params) => translate(docLang(), key, params);
 /** Form of a keyword for a new value (attribute choices): in the document language. */
 const spell = (group: KeywordGroupName, canonical: string) => spellKeyword(group, canonical, docLang());
-/** Message with line prefix ("Line 3: …") and the same as { line, message } for validate (line from 0). */
-interface LineProblem { line: number; message: string }
-const lineMessage = (p: LineProblem) => t('views.atLine', { line: p.line + 1, text: p.message });
+/** Message with line prefix ("Line 3: …") for the drawing. */
+const lineMessage = (raw: string) => (p: LineProblem) => t('views.atLine', { line: lineNumber(raw, p.line), text: p.message });
 
 /** Number formatted in the document language. */
 const fmt = (n: number, digits = 0) => formatNumber(n, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
@@ -50,9 +51,9 @@ export function textWidth(text: string, size: number, weight = 400, family = 'Ba
   return measureCtx.measureText(text).width;
 }
 
-/** Content lines without blank lines and comments, with indent and line number. */
+/** Content lines without blank lines and comments, with indent (a tab counts 2), first column and line number. */
 function contentLines(raw: string) {
-  return raw.split('\n').map((l, i) => ({ text: l.trim(), indent: /^\s*/.exec(l)![0].replace(/\t/g, '  ').length, line: i }))
+  return raw.split('\n').map((l, i) => ({ text: l.trim(), indent: /^\s*/.exec(l)![0].replace(/\t/g, '  ').length, col: l.length - l.trimStart().length, line: i }))
     .filter((l) => l.text && !l.text.startsWith('#') && !l.text.startsWith('//'));
 }
 
@@ -151,7 +152,7 @@ export function parseSequence(raw: string) {
   };
   let n = 0;
   const open: { op: string; line: number }[] = [];
-  for (const { text: tx, line } of contentLines(raw)) {
+  for (const { text: tx, line, col } of contentLines(raw)) {
     let m: RegExpExecArray | null;
     if ((m = /^==+\s*(.*?)\s*=*$/.exec(tx))) { steps.push({ kind: 'divider', label: m[1], line }); continue; }
     if ((m = noteRegExp().exec(tx))) {
@@ -180,6 +181,9 @@ export function parseSequence(raw: string) {
       continue;
     }
     const ci = tx.indexOf(':');
+    // "A ->> B: text" as in Mermaid would otherwise be a participant with a strange name
+    const arrow = unknownArrow(ci >= 0 ? tx.slice(0, ci) : tx, ['->', '-->']);
+    if (arrow) { problems.push({ ...arrow, line, span: [col + arrow.span[0], col + arrow.span[1]] }); continue; }
     const p = ensure(ci >= 0 ? tx.slice(0, ci) : tx, line);
     if (ci >= 0) p.desc = tx.slice(ci + 1).trim();
     if (!p.name) problems.push({ line, message: t('views.sequenceMissingName') });
@@ -188,7 +192,7 @@ export function parseSequence(raw: string) {
     problems.push({ line: b.line, message: t('views.sequenceBlockOpen') });
     steps.push({ kind: 'end', line: b.line });
   }
-  return { participants: [...parts.values()], steps, errors: problems.map(lineMessage), problems };
+  return { participants: [...parts.values()], steps, errors: problems.map(lineMessage(raw)), problems };
 }
 
 /** Moves line `from` in front of line `before` (behind the last line for `before` = number of lines). */
@@ -772,7 +776,7 @@ export function parseBars(raw: string) {
     if (vals.some((v) => v === null)) { problems.push({ line: l.line, message: t('views.barsNeedsNumbers') }); continue; }
     rows.push({ label: l.text.slice(0, ci).trim(), values: vals as number[], line: l.line });
   }
-  return { rows, errors: problems.map(lineMessage), problems };
+  return { rows, errors: problems.map(lineMessage(raw)), problems };
 }
 
 /**

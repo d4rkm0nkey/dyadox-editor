@@ -101,7 +101,7 @@ flowchart LR
   push --> dyadox[Dyadox zeichnet]
 ```
 
-Die Mermaid-Typen findest du am Ende der Liste unter **＋ Einfügen** oder nach `/`. Ein Mermaid-Diagramm änderst du als Text, die Zeichnung folgt beim Tippen. Bei einigen Typen macht der Knopf **In … umwandeln** ein Dyadox-Diagramm daraus. Das kann mehr: Elemente verschiebst und verbindest du mit der Maus, du spielst es Schritt für Schritt ab, und `dyadox check` prüft auch, was darin steht.
+Die Mermaid-Typen findest du am Ende der Liste unter **＋ Einfügen** oder nach `/`. Ein Mermaid-Diagramm änderst du als Text, die Zeichnung folgt beim Tippen, und die Stelle, die Mermaid nicht lesen kann, ist markiert. Bei einigen Typen macht der Knopf **In … umwandeln** ein Dyadox-Diagramm daraus. Das kann mehr: Elemente verschiebst und verbindest du mit der Maus, du spielst es Schritt für Schritt ab, und `dyadox check` prüft auch, was darin steht.
 
 ## Ansehen und exportieren
 

@@ -4,7 +4,7 @@
 import { cleanCss } from '../../core/external';
 import { single } from '../../core/single';
 import { registerPlugin, type PluginCtx, type PluginDef } from '../../core/registry';
-import { parseGraph, isRef, isTeam, teamsOf, splitColumn, keyRow, variantSections, variantText, type Dialect, type GNode, type GraphModel } from './model';
+import { parseGraph, isRef, isTeam, teamsOf, splitColumn, keyRow, graphProblems, variantSections, variantText, type Dialect, type GNode, type GraphModel } from './model';
 import { drawGraph } from './draw';
 import { GRAPH_CSS } from './css';
 import type { GraphStyle, Interaction } from './drawTypes';
@@ -247,13 +247,7 @@ export function buildGraphPlugin(spec: GraphSpec): GraphPluginDef {
       : '',
     spec,
     render: (ctx: PluginCtx) => renderGraphPlugin(def, ctx),
-    validate: (raw: string) => {
-      // the base and every variant; an error in the base would come once per variant
-      const d = graphDialect(spec);
-      const texts = [raw, ...variantSections(raw.split('\n')).slice(1).map((v) => variantText(raw, d, v.name))];
-      const errors = new Map(texts.flatMap((text) => parseGraph(text, d).errors).map((e) => [`${e.line} ${e.message}`, e]));
-      return [...errors.values()];
-    },
+    validate: (raw: string) => graphProblems(raw, graphDialect(spec)),
   };
   return def;
 }
